@@ -50,30 +50,39 @@ class NutritionProvider extends ChangeNotifier {
     return selected.isBefore(DateTime(today.year, today.month, today.day));
   }
 
-  /// The pin set the latest toggle sent, and whose it is. Pins are the
-  /// trainer's per client, not per day, and each write sends the whole set,
-  /// so while writes are in flight this is what the server will hold if the
-  /// latest succeeds — and what a load they overlapped shows.
+  /// The pin set the trainer last asked for, per client: what their latest
+  /// toggle put on screen. Pins are the trainer's per client, not per day,
+  /// and each write sends the whole set.
   ///
-  /// It used to be read off the summary on screen instead. A day switch
-  /// clears the summary before it reads, so the one read that most needed
-  /// the guard — pin, then page to another day at once — found nothing to
-  /// keep, took the old pins from a GET served before the PUT committed, and
-  /// showed the pin as lost although it had saved.
-  ({String clientId, List<String> keys})? _pinsSent;
+  /// Kept in a field of its own rather than read off the summary on screen.
+  /// A day switch clears the summary before it reads, so the one read that
+  /// most needed the guard — pin, then page to another day at once — found
+  /// nothing to keep, took the old pins from a GET served before the PUT
+  /// committed, and showed the pin as lost although it had saved.
+  final Map<String, List<String>> _pinsWanted = {};
 
-  /// Whether the write [_pinsSent] made has failed. Its outcome is the one
-  /// that settles the pins, but only once no write is in flight any more.
-  bool _latestPinWriteFailed = false;
+  /// The clients whose wanted set has yet to be sent, in the order they
+  /// were toggled. A toggle made while a write is in flight waits here.
+  final Set<String> _pinsUnsent = {};
+
+  /// The client whose pin write is in flight, if one is. One at a time, for
+  /// every client: [_sendWantedPins] sends the next only once this one has
+  /// settled.
+  ///
+  /// Toggles used to send a write each, all at once. Each write sends the
+  /// whole set, so which one the server kept depended on the order they
+  /// were applied in, and two that both succeeded could answer in the other
+  /// order: the set confirmed last was then the older one, and a later
+  /// failure put the wrong pins back. One write at a time makes the answers
+  /// arrive in the order the writes were sent.
+  String? _pinWriteFor;
 
   /// The last pin set the server confirmed, per client: the last write that
   /// succeeded, or what a read that no write overlapped returned. What the
-  /// pins go back to when the latest write fails.
+  /// pins go back to when the last write fails.
   ///
-  /// Not the set on screen when that write was sent. With two toggles in
-  /// flight, the second one's "before" is the first one's optimistic set,
-  /// which the server holds only if the first succeeded. Restoring it after
-  /// both failed showed a pin the server never saved, in either order.
+  /// Not the set on screen when that write was sent, which may be an
+  /// optimistic one the server never held.
   final Map<String, List<String>> _pinsConfirmed = {};
 
   /// Loads [clientId]'s summary for the selected day.
@@ -146,16 +155,17 @@ class NutritionProvider extends ChangeNotifier {
   /// A read a pin write overlapped can't tell whether its pins are from
   /// before the write or after. A refresh like that is dropped and read again
   /// ([PaneReads.write]); this is for a load, such as a day switch, which is
-  /// applied. While a write is in flight it shows what the latest toggle
-  /// sent, and once none is, what the server confirmed.
+  /// applied. While the client's pins are still being sent it shows what the
+  /// trainer last asked for, and once they aren't, what the server confirmed.
   ClientNutritionSummary _withPinsKept(
     String clientId,
     ClientNutritionSummary summary,
     PaneRead read,
   ) {
-    final sent = _pinsSent;
-    if (read.overlappedWrite && sent != null && sent.clientId == clientId) {
-      final pins = _reads.isWriting ? sent.keys : _pinsConfirmed[clientId];
+    if (read.overlappedWrite && _pinsWanted.containsKey(clientId)) {
+      final sending =
+          _pinWriteFor == clientId || _pinsUnsent.contains(clientId);
+      final pins = sending ? _pinsWanted[clientId] : _pinsConfirmed[clientId];
       if (pins != null) return _withPins(summary, pins);
     }
     _pinsConfirmed[clientId] = summary.pinnedNutrients;
@@ -163,15 +173,11 @@ class NutritionProvider extends ChangeNotifier {
   }
 
   /// Adds or removes [key] from the pinned set, optimistically — the bar
-  /// list updates immediately rather than waiting on a round trip. If the
-  /// latest toggle's write fails, puts back the last set the server confirmed
-  /// and surfaces [pinError]; never leaves the UI claiming a selection the
-  /// server never saved.
-  ///
-  /// Each write sends the whole set, so with several in flight it is the
-  /// latest toggle's outcome that settles the pins, once the last of them
-  /// has settled. An earlier write that fails meanwhile changes nothing: the
-  /// later one sent its pins again.
+  /// list updates immediately rather than waiting on a round trip — and
+  /// sends the set, or leaves it to go next if a pin write is in flight.
+  /// If the last write for the client fails with nothing more asked for,
+  /// puts back the last set the server confirmed and surfaces [pinError];
+  /// never leaves the UI claiming a selection the server never saved.
   Future<void> togglePin(String clientId, String key) async {
     final current = _summary;
     if (current == null) return;
@@ -183,42 +189,65 @@ class NutritionProvider extends ChangeNotifier {
 
     _pinError = null;
     _summary = _withPins(current, after);
-    final sent = (clientId: clientId, keys: after);
-    _pinsSent = sent;
-    _latestPinWriteFailed = false;
+    _pinsWanted[clientId] = after;
+    _pinsUnsent.add(clientId);
     notifyListeners();
 
-    final saved = await _reads.write(() async {
-      try {
-        await _repository.setClientNutrientPins(clientId, after);
-        return true;
-      } catch (e, stackTrace) {
-        _logger.e(
-          'Failed to save nutrient pins for client $clientId',
-          error: e,
-          stackTrace: stackTrace,
-        );
-        return false;
-      }
-    });
-    if (saved) {
-      _pinsConfirmed[clientId] = after;
-    } else if (identical(_pinsSent, sent)) {
-      _latestPinWriteFailed = true;
-    }
+    if (_pinWriteFor != null) return;
+    await _sendWantedPins();
+  }
 
-    // The last write in flight decides, whichever it is.
-    if (_reads.isWriting || !_latestPinWriteFailed) return;
-    _latestPinWriteFailed = false;
-    final latest = _pinsSent!;
+  /// Sends each client's wanted set, one write at a time, until none is
+  /// left unsent.
+  ///
+  /// When a write settles and the trainer has asked that client for another
+  /// set meanwhile, that set goes next, and this write's outcome is
+  /// superseded: a failure says nothing, since the next write sends the
+  /// pins again. Only when the write that settled is the last one for the
+  /// client does its outcome stand, and a failure then puts back what the
+  /// server confirmed.
+  Future<void> _sendWantedPins() async {
+    while (_pinsUnsent.isNotEmpty) {
+      final clientId = _pinsUnsent.first;
+      _pinsUnsent.remove(clientId);
+      final keys = _pinsWanted[clientId]!;
+      _pinWriteFor = clientId;
+      final saved = await _reads.write(() async {
+        try {
+          await _repository.setClientNutrientPins(clientId, keys);
+          return true;
+        } catch (e, stackTrace) {
+          _logger.e(
+            'Failed to save nutrient pins for client $clientId',
+            error: e,
+            stackTrace: stackTrace,
+          );
+          return false;
+        }
+      });
+      _pinWriteFor = null;
+      if (saved) _pinsConfirmed[clientId] = keys;
+
+      // Toggled again while this was in flight. Toggled back to the same
+      // set, there is nothing more to send.
+      if (_pinsUnsent.contains(clientId)) {
+        if (!listEquals(_pinsWanted[clientId], keys)) continue;
+        _pinsUnsent.remove(clientId);
+      }
+      if (!saved) _putConfirmedPinsBack(clientId);
+    }
+  }
+
+  /// The last write for [clientId] failed: what the trainer asked for is
+  /// not what the server holds, so the pins go back to what it confirmed.
+  void _putConfirmedPinsBack(String clientId) {
+    final confirmed = _pinsConfirmed[clientId] ?? const <String>[];
     // Only on screen if this is still the client being shown — a slow
     // failure for a client the trainer has since left must not rewrite what
     // they're looking at now. Any day of theirs: pins aren't per day.
-    if (_loadedClientId != latest.clientId) return;
+    if (_loadedClientId != clientId) return;
     final shownNow = _summary;
-    if (shownNow != null) {
-      _summary = _withPins(shownNow, _pinsConfirmed[latest.clientId] ?? const []);
-    }
+    if (shownNow != null) _summary = _withPins(shownNow, confirmed);
     _pinError = ConsoleError.saveNutrientPins;
     notifyListeners();
   }

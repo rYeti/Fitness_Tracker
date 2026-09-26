@@ -116,6 +116,10 @@ class _PinWrites extends FakeTrainerConsoleRepository {
 
   final writes = <Completer<void>>[];
 
+  /// What each write sent, and for whom, in the order they went out.
+  final sent = <List<String>>[];
+  final clients = <String>[];
+
   @override
   Future<void> setClientNutrientPins(
     String clientId,
@@ -123,6 +127,8 @@ class _PinWrites extends FakeTrainerConsoleRepository {
   ) {
     final write = Completer<void>();
     writes.add(write);
+    sent.add(nutrientKeys);
+    clients.add(clientId);
     return write.future;
   }
 }
@@ -885,79 +891,112 @@ void main() {
       expect(nutrition.summary?.pinnedNutrients, ['vitaminD']);
     });
 
-    group('two toggles in flight, from no pins: vitamin D, then iron,', () {
-      // Each write sends the whole set: the first [vitaminD], the second
-      // [vitaminD, iron]. The server holds whichever succeeded last, or the
-      // empty set it started with if neither did.
+    group('toggled again while a write is in flight, from no pins:', () {
+      // Vitamin D, then iron. Each write sends the whole set, one at a
+      // time, so the answers arrive in the order the writes went out and
+      // the server holds whatever was sent last and succeeded.
       late _PinWrites repository;
       late NutritionProvider nutrition;
-      late Future<void> first;
-      late Future<void> second;
+      late Future<void> sending;
 
       setUp(() async {
         repository = _PinWrites();
         nutrition = nutritionOf(repository);
         await nutrition.load('client-1');
-        first = nutrition.togglePin('client-1', 'vitaminD');
-        second = nutrition.togglePin('client-1', 'iron');
+        sending = nutrition.togglePin('client-1', 'vitaminD');
+        await nutrition.togglePin('client-1', 'iron');
         expect(nutrition.summary?.pinnedNutrients, ['vitaminD', 'iron']);
       });
 
       void fail(int write) => repository.writes[write].completeError(Exception('boom'));
 
-      test('both fail, the later first: nothing stays pinned', () async {
-        fail(1);
-        await second;
-        // The first is still in flight, and its outcome may yet stand.
+      test('only one write is in flight, and the toggle is sent next', () async {
+        expect(repository.writes, hasLength(1), reason: 'one at a time');
+        expect(repository.sent.single, ['vitaminD']);
+
+        repository.writes[0].complete();
+        await _settle();
+        expect(repository.writes, hasLength(2));
+        expect(repository.sent[1], ['vitaminD', 'iron']);
+
+        repository.writes[1].complete();
+        await sending;
         expect(nutrition.summary?.pinnedNutrients, ['vitaminD', 'iron']);
         expect(nutrition.pinError, isNull);
-
-        fail(0);
-        await first;
-        expect(nutrition.summary?.pinnedNutrients, isEmpty);
-        expect(nutrition.pinError, isNotNull);
       });
 
-      test('both fail, the earlier first: nothing stays pinned', () async {
+      test('a failure followed by the queued toggle says nothing, and the toggle saves', () async {
         fail(0);
-        await first;
+        await _settle();
+        // The next write sends the pins again, so this failure is moot.
+        expect(nutrition.pinError, isNull);
         expect(nutrition.summary?.pinnedNutrients, ['vitaminD', 'iron']);
 
-        fail(1);
-        await second;
-        expect(nutrition.summary?.pinnedNutrients, isEmpty);
-        expect(nutrition.pinError, isNotNull);
-      });
-
-      test('the earlier fails and the later succeeds: both stay pinned', () async {
-        fail(0);
-        await first;
         repository.writes[1].complete();
-        await second;
-
+        await sending;
         expect(nutrition.summary?.pinnedNutrients, ['vitaminD', 'iron']);
-        expect(nutrition.pinError, isNull, reason: 'what was asked for saved');
+        expect(nutrition.pinError, isNull);
       });
 
-      test('the earlier succeeds and the later fails: vitamin D stays pinned', () async {
-        repository.writes[0].complete();
-        await first;
+      test('a failure followed by the queued toggle failing too: nothing stays pinned', () async {
+        fail(0);
+        await _settle();
         fail(1);
-        await second;
+        await sending;
+
+        expect(nutrition.summary?.pinnedNutrients, isEmpty);
+        expect(nutrition.pinError, isNotNull);
+      });
+
+      test('the last write failing puts back the set the first one saved', () async {
+        repository.writes[0].complete();
+        await _settle();
+        fail(1);
+        await sending;
 
         expect(nutrition.summary?.pinnedNutrients, ['vitaminD']);
         expect(nutrition.pinError, isNotNull);
       });
+    });
 
-      test('the later fails, then the earlier succeeds: vitamin D stays pinned', () async {
-        fail(1);
-        await second;
-        repository.writes[0].complete();
-        await first;
+    test('toggled back to the set in flight, nothing more is sent, and its failure stands', () async {
+      final repository = _PinWrites();
+      final nutrition = nutritionOf(repository);
+      await nutrition.load('client-1');
+      final sending = nutrition.togglePin('client-1', 'vitaminD');
+      await nutrition.togglePin('client-1', 'vitaminD');
+      await nutrition.togglePin('client-1', 'vitaminD');
 
-        expect(nutrition.summary?.pinnedNutrients, ['vitaminD']);
-        expect(nutrition.pinError, isNotNull);
-      });
+      repository.writes[0].completeError(Exception('boom'));
+      await sending;
+      await _settle();
+
+      expect(repository.writes, hasLength(1));
+      expect(nutrition.summary?.pinnedNutrients, isEmpty);
+      expect(nutrition.pinError, isNotNull);
+    });
+
+    test('toggled for two clients during a write, each is sent in turn', () async {
+      final repository = _PinWrites();
+      final nutrition = nutritionOf(repository);
+      await nutrition.load('client-1');
+      final sending = nutrition.togglePin('client-1', 'vitaminD');
+      await nutrition.togglePin('client-1', 'iron');
+      await nutrition.load('client-2');
+      await nutrition.togglePin('client-2', 'zinc');
+
+      for (var i = 0; i < 3; i++) {
+        repository.writes[i].complete();
+        await _settle();
+      }
+      await sending;
+
+      expect(repository.sent, [
+        ['vitaminD'],
+        ['vitaminD', 'iron'],
+        ['zinc'],
+      ]);
+      expect(repository.clients, ['client-1', 'client-1', 'client-2']);
     });
   });
 }
