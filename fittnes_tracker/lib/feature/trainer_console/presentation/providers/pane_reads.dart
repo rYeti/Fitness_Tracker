@@ -60,11 +60,6 @@ class PaneReads {
   /// succeeds, and by any load.
   bool get refreshFailed => _refreshFailed;
 
-  /// Whether a [write] is in flight. Read after a write's own `await`, it
-  /// says whether that was the last one: with several in flight, the one
-  /// that settles last is the one left to decide what the pane shows.
-  bool get isWriting => _writes > 0;
-
   /// Starts a read, and makes every read started before it out of date.
   ///
   /// It is a refresh only when [keepShown] asks for one, [shown] says what
@@ -113,8 +108,7 @@ class PaneReads {
 
   /// Lets go of the writes in flight, for a pane that has taken what they
   /// write off screen: another client, or the same one selected afresh.
-  /// From here on they overlap no read, owe none, and don't count in
-  /// [isWriting].
+  /// From here on they overlap no read, and owe none.
   ///
   /// Without it, a write the pane had moved on from still held up the new
   /// client's reads: one that overlapped it was owed until it settled.

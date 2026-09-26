@@ -110,24 +110,6 @@ void main() {
       expect(owed, 1);
     });
 
-    test('says whether a write is still in flight', () async {
-      final reads = PaneReads();
-      final first = Completer<void>();
-      final second = Completer<void>();
-
-      final writing = reads.write(() => first.future);
-      final alsoWriting = reads.write(() => second.future);
-      expect(reads.isWriting, isTrue);
-
-      first.complete();
-      await writing;
-      expect(reads.isWriting, isTrue, reason: 'the second is in flight');
-
-      second.complete();
-      await alsoWriting;
-      expect(reads.isWriting, isFalse);
-    });
-
     test('tells a load a write overlapped it, and one that did not', () async {
       final reads = PaneReads();
 
@@ -187,7 +169,6 @@ void main() {
 
       // Another client: the write in flight is about one no longer shown.
       reads.forgetWrites();
-      expect(reads.isWriting, isFalse);
       final load = reads.start();
       expect(load.overlappedWrite, isFalse);
 
@@ -197,13 +178,19 @@ void main() {
       expect(load.settle(), isTrue);
       expect(load.overlappedWrite, isFalse);
 
-      // And its settling takes nothing off this client's own count.
+      // Nor is it owed once this client's own write settles.
+      await reads.write(() async {});
+      expect(owed, 0);
+
+      // And its settling took nothing off this client's own count: a
+      // refresh during this client's write is still dropped, and owed.
       final next = Completer<void>();
       final nextWriting = reads.write(() => next.future);
-      expect(reads.isWriting, isTrue);
+      final during = reads.start(keepShown: true);
+      expect(during.settle(), isFalse, reason: 'it read during the write');
       next.complete();
       await nextWriting;
-      expect(reads.isWriting, isFalse);
+      expect(owed, 1);
     });
   });
 
