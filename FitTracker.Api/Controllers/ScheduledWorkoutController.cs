@@ -1,4 +1,5 @@
 using FitTracker.Api.DTOs;
+using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,12 +22,11 @@ public class ScheduledWorkoutController : ControllerBase
     }
 
     /// <summary>Returns all scheduled workouts belonging to the authenticated user.</summary>
-    /// <returns>A list of scheduled workout response DTOs, or 404 if the user cannot be identified.</returns>
+    /// <returns>A list of scheduled workout response DTOs, or 401 if the caller can't be identified.</returns>
     [HttpGet]
     public async Task<IActionResult> GetUserScheduledWorkouts()
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.GetUserScheduledWorkoutsAsync(userId);
         return Ok(result);
@@ -34,12 +34,11 @@ public class ScheduledWorkoutController : ControllerBase
 
     /// <summary>Creates a new scheduled workout for the authenticated user.</summary>
     /// <param name="dto">The scheduled workout data to create.</param>
-    /// <returns>The created scheduled workout response DTO, or 404 if the user cannot be identified.</returns>
+    /// <returns>The created scheduled workout response DTO, or 401 if the caller can't be identified.</returns>
     [HttpPost]
     public async Task<IActionResult> CreateScheduledWorkout([FromBody] ScheduledWorkoutRequestDto dto)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.CreateScheduledWorkoutAsync(dto, userId);
         if (result == null) return NotFound("Referenced workout or plan not found");
@@ -53,8 +52,7 @@ public class ScheduledWorkoutController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetScheduledWorkoutById([FromRoute] Guid id)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.GetScheduledWorkoutByIdAsync(id, userId);
         if (result == null) return NotFound("Scheduled workout not found");
@@ -69,8 +67,7 @@ public class ScheduledWorkoutController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateScheduledWorkout([FromRoute] Guid id, [FromBody] ScheduledWorkoutRequestDto dto)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.UpdateScheduledWorkoutAsync(id, userId, dto);
         if (result == null) return NotFound("Scheduled workout not found");
@@ -84,8 +81,7 @@ public class ScheduledWorkoutController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteScheduledWorkout([FromRoute] Guid id)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.DeleteScheduledWorkoutAsync(id, userId);
         if (!result) return NotFound("Scheduled workout not found");
@@ -101,8 +97,7 @@ public class ScheduledWorkoutController : ControllerBase
     [HttpPost("{scheduledWorkoutId}/exercises/batch")]
     public async Task<IActionResult> CreateExercisesBatch([FromRoute] Guid scheduledWorkoutId, [FromBody] List<ScheduledExerciseBatchItemDto> items)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.CreateExercisesBatchAsync(scheduledWorkoutId, userId, items);
         if (result == null) return NotFound("Scheduled workout not found");
@@ -114,12 +109,11 @@ public class ScheduledWorkoutController : ControllerBase
     /// <param name="scheduledWorkoutId">The ID of the scheduled workout (used for routing context).</param>
     /// <param name="workoutExerciseId">The ID of the scheduled workout exercise to add the set to.</param>
     /// <param name="dto">The set data to create.</param>
-    /// <returns>The created workout set response DTO, or 404 if the user cannot be identified.</returns>
+    /// <returns>The created workout set response DTO, or 401 if the caller can't be identified.</returns>
     [HttpPost("{scheduledWorkoutId}/exercises/{workoutExerciseId}/sets")]
     public async Task<IActionResult> AddSet([FromRoute] Guid scheduledWorkoutId, [FromRoute] Guid workoutExerciseId, [FromBody] WorkoutSetRequestDto dto)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.AddSetAsync(workoutExerciseId, userId, dto);
         if (result == null) return NotFound("Scheduled workout exercise not found");
@@ -131,8 +125,7 @@ public class ScheduledWorkoutController : ControllerBase
     [HttpPost("{scheduledWorkoutId}/exercises/{workoutExerciseId}/sets/batch")]
     public async Task<IActionResult> AddSetsBatch([FromRoute] Guid scheduledWorkoutId, [FromRoute] Guid workoutExerciseId, [FromBody] List<WorkoutSetRequestDto> dtos)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.AddSetsBatchAsync(workoutExerciseId, userId, dtos);
         if (result == null) return NotFound("Scheduled workout exercise not found");
@@ -147,8 +140,7 @@ public class ScheduledWorkoutController : ControllerBase
     [HttpPut("exercises/sets/{setId}")]
     public async Task<IActionResult> UpdateSet([FromRoute] Guid setId, [FromBody] WorkoutSetRequestDto dto)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.UpdateSetAsync(setId, userId, dto);
         if (result == null) return NotFound("Set not found");
@@ -162,8 +154,7 @@ public class ScheduledWorkoutController : ControllerBase
     [HttpDelete("exercises/sets/{setId}")]
     public async Task<IActionResult> DeleteSet([FromRoute] Guid setId)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.DeleteSetAsync(setId, userId);
         if (!result) return NotFound("Set not found");
@@ -180,8 +171,7 @@ public class ScheduledWorkoutController : ControllerBase
     [HttpPut("exercises/{scheduledExerciseId}/notes")]
     public async Task<IActionResult> UpdateExerciseNotes([FromRoute] Guid scheduledExerciseId, [FromBody] ScheduledExerciseNotesRequestDto dto)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.UpdateExerciseNotesAsync(scheduledExerciseId, userId, dto.Notes);
         if (!result) return NotFound("Scheduled exercise not found");
@@ -195,8 +185,7 @@ public class ScheduledWorkoutController : ControllerBase
     [HttpPatch("exercises/{scheduledExerciseId}/complete")]
     public async Task<IActionResult> CompleteExercise([FromRoute] Guid scheduledExerciseId)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.CompleteExerciseAsync(scheduledExerciseId, userId);
         if (!result) return NotFound("Scheduled exercise not found");
@@ -210,8 +199,7 @@ public class ScheduledWorkoutController : ControllerBase
     [HttpPatch("{id}/complete")]
     public async Task<IActionResult> CompleteWorkout([FromRoute] Guid id)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _scheduledService.CompleteWorkoutAsync(id, userId);
         if (!result) return NotFound("Scheduled workout not found");

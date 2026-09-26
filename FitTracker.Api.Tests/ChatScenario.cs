@@ -1,5 +1,6 @@
 using FitTracker.Api.Models;
 using FitTracker.Api.Data;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace FitTracker.Api.Tests;
 
@@ -21,6 +22,9 @@ public sealed class ChatScenario : IDisposable
 
     public AppDbContext Db => _fixture.Db;
 
+    /// <summary>Counts the SQL commands <see cref="Db"/> issues.</summary>
+    public QueryCounter Queries => _fixture.Queries;
+
     public User Trainer { get; }
     public User Client { get; }
     public TrainerClient Relationship { get; }
@@ -38,6 +42,9 @@ public sealed class ChatScenario : IDisposable
 
     public User AddUser(string firstName, string lastName) =>
         _fixture.AddUser(firstName, lastName);
+
+    /// <summary>A second context on the same database, with extra interceptors.</summary>
+    public AppDbContext NewContext(params IInterceptor[] interceptors) => _fixture.NewContext(interceptors);
 
     public TrainerClient AddRelationship(
         Guid trainerId,

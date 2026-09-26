@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:ForgeForm/core/app_database.dart' show ChatMessageStatus;
 import 'package:ForgeForm/feature/chat/data/chat_attachment_sender.dart';
 import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
@@ -276,10 +277,24 @@ class ChatProvider extends ChangeNotifier {
   ///
   /// Replacement is what settles a pending bubble to sent when its ack finally
   /// arrives — the same message, a later state, not a second bubble.
+  ///
+  /// A new message the server has goes where its time puts it, which for a
+  /// live one is the end. Not always for one read after a join: it was sent
+  /// while this device was outside the group, and a live message sent after
+  /// the join can have arrived first (docs/sync-architecture.md §50). One
+  /// the server doesn't have yet goes at the end: its time is this device's
+  /// clock, which needn't agree with the server's.
   void _upsert(ThreadMessage message) {
     final index = _thread.indexWhere((m) => m.messageId == message.messageId);
     if (index == -1) {
-      _thread = [..._thread, message];
+      var at = _thread.length;
+      if (message.status == ChatMessageStatus.sent) {
+        while (at > 0 &&
+            _thread[at - 1].timestamp.isAfter(message.timestamp)) {
+          at--;
+        }
+      }
+      _thread = [..._thread]..insert(at, message);
     } else {
       final next = [..._thread];
       next[index] = message;
@@ -317,17 +332,23 @@ class ChatProvider extends ChangeNotifier {
     }
 
     final next = [..._conversations];
+    final counted = current.copyWith(
+      unreadCount:
+          (mine || isOpen) ? current.unreadCount : current.unreadCount + 1,
+    );
+    // Only a message at least as new as the row's last one becomes its
+    // preview. One read after a join was sent before it, and a live message
+    // sent after the join can arrive first; it still counts as unread.
+    final last = current.lastMessageAt;
     // The preview is set through withPreview rather than copyWith, because null
     // has to mean "this one, and it is unreadable" here — copyWith reads a null
     // as "leave it alone", which would leave the *previous* message's text on the
     // row under the new message's timestamp.
-    next[index] = current
-        .copyWith(
-          lastMessageAt: message.sentAt,
-          unreadCount:
-              (mine || isOpen) ? current.unreadCount : current.unreadCount + 1,
-        )
-        .withPreview(message.body);
+    next[index] = last != null && message.sentAt.isBefore(last)
+        ? counted
+        : counted
+              .copyWith(lastMessageAt: message.sentAt)
+              .withPreview(message.body);
 
     // Same ordering the server uses, so a live update and a reload agree.
     next.sort(

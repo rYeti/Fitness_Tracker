@@ -44,6 +44,16 @@ public interface ITrainerClientService
     /// this exact check and used to each carry their own copy of it.</summary>
     Task<(Guid trainerId, Guid clientId, bool ok)> ResolvePairAsync(Guid callerId, Guid otherPartyId);
 
+    /// <summary><see cref="ResolvePairAsync"/> for many other parties at once, in one query.
+    /// Each of <paramref name="otherPartyIds"/> the caller has an Active relationship with, on
+    /// either side, is mapped to its pair; an id with none is absent. Where the caller has an
+    /// Active relationship with the same person on both sides, the one where the caller is the
+    /// trainer is taken, as <see cref="ResolvePairAsync"/> takes it. Chat's hub asks this for
+    /// every conversation a connection joins again after a reconnect, so it is one query
+    /// whatever their number (docs/sync-architecture.md §46).</summary>
+    Task<IReadOnlyDictionary<Guid, (Guid trainerId, Guid clientId)>> ResolvePairsAsync(
+        Guid callerId, IReadOnlyCollection<Guid> otherPartyIds);
+
     /// <summary>Whether this user's premium is licence-derived Pro: either
     /// their own trainer licence, or their trainer's — the same rule
     /// <see cref="GetStatusAsync"/> computes as <c>ProFromLicence</c>, exposed

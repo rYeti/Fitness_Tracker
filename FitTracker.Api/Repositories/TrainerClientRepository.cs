@@ -165,6 +165,19 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         return await _context.TrainerClients.AnyAsync(t => t.TrainerId == trainerId && t.ClientId == clientId && t.Status == TrainerClientStatus.Active);
     }
 
+    /// <inheritdoc/>
+    public async Task<List<(Guid TrainerId, Guid ClientId)>> GetActivePairsAsync(Guid userId, IReadOnlyCollection<Guid> otherPartyIds)
+    {
+        var others = otherPartyIds.ToList();
+        var pairs = await _context.TrainerClients
+            .Where(t => t.Status == TrainerClientStatus.Active && t.ClientId != null &&
+                ((t.TrainerId == userId && others.Contains(t.ClientId.Value)) ||
+                 (t.ClientId == userId && others.Contains(t.TrainerId))))
+            .Select(t => new { t.TrainerId, ClientId = t.ClientId!.Value })
+            .ToListAsync();
+        return [.. pairs.Select(p => (p.TrainerId, p.ClientId))];
+    }
+
     public async Task<TrainerClient?> GetActiveRelationshipAsync(Guid trainerId, Guid clientId)
     {
         return await _context.TrainerClients.FirstOrDefaultAsync(t => t.TrainerId == trainerId && t.ClientId == clientId && t.Status == TrainerClientStatus.Active);

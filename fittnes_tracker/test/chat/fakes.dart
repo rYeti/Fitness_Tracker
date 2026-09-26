@@ -3,6 +3,14 @@ import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:signalr_hub/signalr_client.dart'
+    show
+        AccessTokenFactory,
+        ClosedCallback,
+        HubConnection,
+        MethodInvocationFunc,
+        ReconnectedCallback,
+        ReconnectingCallback;
 
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
@@ -38,6 +46,7 @@ class FakeChatSignalRClient implements ChatSignalRClient {
   final _incoming = StreamController<ChatMessage>.broadcast();
   final _reconnected = StreamController<void>.broadcast();
   final _status = StreamController<ChatConnectionStatus>.broadcast();
+  final _joined = StreamController<List<String>>.broadcast();
 
   /// Every `send` in call order — the assertion target for replay ordering and
   /// for "the retry reused the original messageId".
@@ -104,6 +113,14 @@ class FakeChatSignalRClient implements ChatSignalRClient {
   @override
   Future<void> leaveGroup(String otherPartyId) async => left.add(otherPartyId);
 
+  /// What ChatRepository hands over to run after a reconnect, before the
+  /// groups are joined again: the outbox replay.
+  Future<void> Function()? _beforeRejoining;
+
+  @override
+  void beforeRejoining(Future<void> Function() work) =>
+      _beforeRejoining = work;
+
   @override
   Future<ChatMessage> send({
     required String otherPartyId,
@@ -152,10 +169,22 @@ class FakeChatSignalRClient implements ChatSignalRClient {
   @override
   Stream<ChatConnectionStatus> get connectionStatus => _status.stream;
 
+  @override
+  Stream<List<String>> get conversationsJoined => _joined.stream;
+
   // ── Test controls ─────────────────────────────────────────────────────────
 
-  /// Fires the reconnect signal that drives outbox replay (roadmap §4).
-  void fireReconnected() => _reconnected.add(null);
+  /// Says these conversations' groups were just joined, as the real
+  /// transport does once `JoinConversations` answers. Not fired by
+  /// [joinGroup], so a test that doesn't ask for a catch-up read gets none.
+  void fireJoined(List<String> otherPartyIds) => _joined.add(otherPartyIds);
+
+  /// Fires the reconnect: the signal, and the outbox replay the real
+  /// transport runs before it joins the groups again (roadmap §4).
+  void fireReconnected() {
+    _reconnected.add(null);
+    unawaited(_beforeRejoining?.call());
+  }
 
   void emitStatus(ChatConnectionStatus status) => _status.add(status);
 
@@ -166,6 +195,7 @@ class FakeChatSignalRClient implements ChatSignalRClient {
     await _incoming.close();
     await _reconnected.close();
     await _status.close();
+    await _joined.close();
   }
 
   /// Builds the DTO the hub returns/broadcasts. `senderId` defaults to the
@@ -215,6 +245,18 @@ class FakeChatApi implements ChatApi {
   /// Records `markRead` calls so a test can assert the endpoint was hit once.
   final List<String> markedRead = [];
 
+  /// Every history read, in order, with the page size it asked for.
+  final List<({String otherPartyId, int range})> historyReads = [];
+
+  /// How many times the conversation list was read.
+  int conversationReads = 0;
+
+  /// Fails the next N history reads, then answers.
+  int failHistoryTimes = 0;
+
+  /// Holds history reads, and only them, until it completes.
+  Completer<void>? historyGate;
+
   FakeChatApi({
     this.history = const {},
     this.conversations = const [],
@@ -228,13 +270,24 @@ class FakeChatApi implements ChatApi {
     String otherPartyId, {
     int range = 50,
   }) async {
+    historyReads.add((otherPartyId: otherPartyId, range: range));
     if (gate != null) await gate!.future;
+    if (historyGate != null) await historyGate!.future;
+    if (failHistoryTimes > 0) {
+      failHistoryTimes--;
+      throw Exception('boom');
+    }
     if (throwOnHistory) throw Exception('boom');
-    return history[otherPartyId] ?? const [];
+    // The newest [range], oldest first, as the endpoint answers. The route
+    // takes a GUID, so the id's case doesn't matter to it.
+    final thread =
+        history[otherPartyId] ?? history[otherPartyId.toLowerCase()] ?? const [];
+    return thread.sublist(thread.length > range ? thread.length - range : 0);
   }
 
   @override
   Future<List<Map<String, dynamic>>> fetchConversations() async {
+    conversationReads++;
     if (gate != null) await gate!.future;
     if (failConversationsTimes > 0) {
       failConversationsTimes--;
@@ -701,5 +754,159 @@ class FakeAttachmentStore implements AttachmentStore {
   @override
   Future<void> clearAll() async {
     _bytes.clear();
+  }
+}
+
+/// Stands in for one `HubConnection` under `SignalRHubChatClient`: a test can
+/// say "SignalR reconnected" or "SignalR gave up" in one line, and hold or
+/// fail a hub call.
+///
+/// Below [FakeChatSignalRClient], which replaces the whole transport: this
+/// one keeps the real transport and replaces only the socket, for tests of
+/// what the transport itself does on a connect — which groups it joins, and
+/// when it says so.
+class FakeHubConnection implements HubConnection {
+  FakeHubConnection(this._server, {this.startError});
+
+  final FakeHubServer _server;
+  final Object? startError;
+
+  /// Every hub call, in order, with its arguments: `JoinTrainerGroup`,
+  /// `JoinConversations([client-1, client-2])`.
+  final invoked = <String>[];
+  bool stopped = false;
+
+  final _closed = <ClosedCallback>[];
+  final _reconnecting = <ReconnectingCallback>[];
+  final _reconnected = <ReconnectedCallback>[];
+
+  @override
+  Future<void> start() async {
+    if (startError != null) throw startError!;
+  }
+
+  @override
+  Future<void> stop() async {
+    stopped = true;
+    for (final callback in _closed) {
+      callback();
+    }
+  }
+
+  @override
+  Future<Object?> invoke(String methodName, {List<Object?>? args}) async {
+    // The real connection refuses to send while it reconnects.
+    if (_reconnectingNow) {
+      throw Exception('Cannot send while the connection is reconnecting');
+    }
+    invoked.add(
+      args == null || args.isEmpty ? methodName : '$methodName(${args.join(', ')})',
+    );
+    await _server.hold[methodName]?.future;
+    final failures = _server.failNext[methodName] ?? 0;
+    if (failures > 0) {
+      _server.failNext[methodName] = failures - 1;
+      throw Exception('$methodName failed on the server');
+    }
+    return switch (methodName) {
+      // A refusal is an answer, not a failure: the ids with no Active
+      // relationship, in lower case, the way the server writes a GUID.
+      'JoinConversations' => [
+        for (final id in args!.first! as List)
+          if (_server.refuse.contains('$id'.toLowerCase()))
+            '$id'.toLowerCase(),
+      ],
+      // The stored message, as the hub acks it.
+      'SendMessageV2' => {
+        'id': args![2],
+        'body': args[1],
+        'iv': args[3],
+        'encryptionVersion': args[4],
+        'sentAt': DateTime.now().toUtc().toIso8601String(),
+        'senderId': FakeChatSignalRClient.trainerId,
+        'trainerId': FakeChatSignalRClient.trainerId,
+        'clientId': args[0],
+      },
+      _ => null,
+    };
+  }
+
+  @override
+  void on(String methodName, MethodInvocationFunc newMethod) {}
+
+  @override
+  void onclose(ClosedCallback callback) => _closed.add(callback);
+
+  @override
+  void onreconnecting(ReconnectingCallback callback) =>
+      _reconnecting.add(callback);
+
+  @override
+  void onreconnected(ReconnectedCallback callback) =>
+      _reconnected.add(callback);
+
+  /// SignalR's own reconnect, which gives the connection a new id.
+  void reconnect() {
+    startReconnecting();
+    finishReconnecting();
+  }
+
+  bool _reconnectingNow = false;
+
+  /// The connection dropped and SignalR is trying again: a hub call throws
+  /// until [finishReconnecting].
+  void startReconnecting() {
+    _reconnectingNow = true;
+    for (final callback in _reconnecting) {
+      callback();
+    }
+  }
+
+  void finishReconnecting() {
+    _reconnectingNow = false;
+    for (final callback in _reconnected) {
+      callback(connectionId: 'a-new-id');
+    }
+  }
+
+  /// SignalR's automatic reconnect ran out of attempts and closed.
+  void giveUp() {
+    for (final callback in _closed) {
+      callback(error: Exception('reconnect gave up'));
+    }
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Builds the [FakeHubConnection]s a `SignalRHubChatClient` asks for, and
+/// fails or holds what a test tells it to.
+class FakeHubServer {
+  final hubs = <FakeHubConnection>[];
+
+  /// Fails the next this many starts.
+  int failNextStarts = 0;
+
+  /// Fails the next this many calls of a hub method, on any connection: a
+  /// passing failure, which the hub reports by throwing.
+  final failNext = <String, int>{};
+
+  /// Conversations `JoinConversations` refuses, in lower case: the pair has
+  /// no Active relationship. Answered as data, not thrown.
+  final refuse = <String>{};
+
+  /// Holds every call of a hub method until its completer completes.
+  final hold = <String, Completer<void>>{};
+
+  HubConnection build(String url, AccessTokenFactory accessToken) {
+    final fail = failNextStarts > 0;
+    if (fail) failNextStarts--;
+    final hub = FakeHubConnection(
+      this,
+      startError: fail ? Exception('no route') : null,
+    );
+    hubs.add(hub);
+    return hub;
   }
 }

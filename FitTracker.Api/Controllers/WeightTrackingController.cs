@@ -1,4 +1,5 @@
 using FitTracker.Api.DTOs;
+using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,12 +23,7 @@ public class WeightTrackingController : ControllerBase
     [Authorize]
     public async Task<IActionResult> TrackWeight([FromBody] WeightTrackingRequestDto weightTrackingRequestDto)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _weightTrackingService.LogWeightAsync(weightTrackingRequestDto, userId);
 
@@ -43,12 +39,7 @@ public class WeightTrackingController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetTrackedWeights()
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _weightTrackingService.GetWeightLogs(userId);
 
@@ -64,12 +55,7 @@ public class WeightTrackingController : ControllerBase
     [Authorize]
     public async Task<IActionResult> ChangeTrackingWeight([FromRoute] Guid id)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _weightTrackingService.DeleteWeightAsync(id, userId);
 
@@ -85,12 +71,7 @@ public class WeightTrackingController : ControllerBase
     [Authorize]
     public async Task<IActionResult> UpdateWeight([FromRoute] Guid id, [FromBody] WeightTrackingRequestDto weight)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _weightTrackingService.UpdateWeightAsync(id, userId, weight);
 

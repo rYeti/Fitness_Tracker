@@ -1,5 +1,6 @@
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
+using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,12 +23,11 @@ public class WorkoutPlanController : ControllerBase
     }
 
     /// <summary>Returns all workout plans belonging to the authenticated user.</summary>
-    /// <returns>A list of workout plan response DTOs, or 404 if the user cannot be identified.</returns>
+    /// <returns>A list of workout plan response DTOs, or 401 if the caller can't be identified.</returns>
     [HttpGet]
     public async Task<IActionResult> GetUserPlans()
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _planService.GetUserPlansAsync(userId);
         return Ok(result);
@@ -35,12 +35,11 @@ public class WorkoutPlanController : ControllerBase
 
     /// <summary>Creates a new workout plan for the authenticated user.</summary>
     /// <param name="dto">The plan data to create.</param>
-    /// <returns>The created workout plan response DTO, or 404 if the user cannot be identified.</returns>
+    /// <returns>The created workout plan response DTO, or 401 if the caller can't be identified.</returns>
     [HttpPost]
     public async Task<IActionResult> CreatePlan([FromBody] WorkoutPlanRequestDto dto)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _planService.CreatePlanAsync(dto, userId);
         return Ok(result);
@@ -52,8 +51,7 @@ public class WorkoutPlanController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetPlanById([FromRoute] Guid id)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _planService.GetPlanByIdAsync(id, userId);
         if (result == null) return NotFound("Plan not found");
@@ -68,8 +66,7 @@ public class WorkoutPlanController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdatePlan([FromRoute] Guid id, [FromBody] WorkoutPlanRequestDto dto)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _planService.UpdatePlanAsync(id, userId, dto);
         if (result == null) return NotFound("Plan not found");
@@ -83,8 +80,7 @@ public class WorkoutPlanController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeletePlan([FromRoute] Guid id)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _planService.DeletePlanAsync(id, userId);
         return result switch
@@ -102,12 +98,11 @@ public class WorkoutPlanController : ControllerBase
     /// <summary>Adds a workout to a plan.</summary>
     /// <param name="planId">The ID of the plan.</param>
     /// <param name="workoutId">The ID of the workout to add.</param>
-    /// <returns>200 OK on success, or 404 if the user cannot be identified.</returns>
+    /// <returns>200 OK on success, or 401 if the caller can't be identified.</returns>
     [HttpPost("{planId}/workouts/{workoutId}")]
     public async Task<IActionResult> AddWorkoutToPlan([FromRoute] Guid planId, [FromRoute] Guid workoutId)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var added = await _planService.AddWorkoutToPlanAsync(planId, workoutId, userId);
         if (!added) return NotFound("Plan or workout not found");
@@ -119,8 +114,7 @@ public class WorkoutPlanController : ControllerBase
     [HttpPost("{planId}/workouts/batch")]
     public async Task<IActionResult> AddWorkoutsBatch([FromRoute] Guid planId, [FromBody] List<Guid> workoutIds)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var added = await _planService.AddWorkoutsToPlanBatchAsync(planId, workoutIds, userId);
         if (!added) return NotFound("Plan not found");
@@ -141,8 +135,7 @@ public class WorkoutPlanController : ControllerBase
     [HttpPut("{planId}/workouts")]
     public async Task<IActionResult> ReplaceWorkouts([FromRoute] Guid planId, [FromBody] List<Guid> workoutIds)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _planService.ReplacePlanWorkoutsAsync(planId, workoutIds, userId);
         if (result == null) return NotFound("Plan not found");
@@ -157,8 +150,7 @@ public class WorkoutPlanController : ControllerBase
     [HttpDelete("{planId}/workouts/{workoutId}")]
     public async Task<IActionResult> RemoveWorkoutFromPlan([FromRoute] Guid planId, [FromRoute] Guid workoutId)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-        if (userId == Guid.Empty) return NotFound("User not found");
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _planService.RemoveWorkoutFromPlanAsync(planId, workoutId, userId);
         if (!result) return NotFound("Plan-workout link not found");

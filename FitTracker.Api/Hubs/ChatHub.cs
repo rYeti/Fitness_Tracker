@@ -1,8 +1,10 @@
-using System.Security.Claims;
 using FitTracker.Api.DTOs;
+using FitTracker.Api.Repositories.Interfaces;
+using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace FitTracker.Api.Hubs;
 
@@ -11,13 +13,122 @@ public class ChatHub(
     ITrainerClientService trainerClientService,
     IChatService chatService,
     IChatPushDispatcher pushDispatcher,
-    IChatAttachmentService attachmentService) : Hub
+    IChatAttachmentService attachmentService,
+    ITrainerLicenceRepository licences,
+    IMemoryCache cache,
+    ILogger<ChatHub> logger) : Hub
 {
     private ITrainerClientService TrainerClientService { get; } = trainerClientService;
     private IChatService ChatService { get; } = chatService;
     private IChatPushDispatcher PushDispatcher { get; } = pushDispatcher;
     private IChatAttachmentService AttachmentService { get; } = attachmentService;
+    private ITrainerLicenceRepository Licences { get; } = licences;
+    private IMemoryCache Cache { get; } = cache;
+    private ILogger<ChatHub> Logger { get; } = logger;
     private static string GroupName(Guid trainerId, Guid clientId) => $"chat:{trainerId}:{clientId}";
+
+    /// <summary>The group a trainer's console connections join (<see cref="JoinTrainerGroup"/>),
+    /// which <c>ClientDataChanged</c> is sent to. See docs/sync-architecture.md, part four.</summary>
+    public static string TrainerGroup(Guid trainerId) => $"trainer:{trainerId}";
+
+    /// <summary>
+    /// Puts the calling connection in its user's own group, <see cref="TrainerGroup"/>, where
+    /// the live updates about their clients' data arrive — if its user holds a trainer licence.
+    /// For anyone else it does nothing.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Live updates ride the socket the console already holds for chat, rather than a second
+    /// hub: a second socket would be a second connection holding a Cloud Run instance awake
+    /// for as long as the console is open.
+    /// </para>
+    /// <para>
+    /// The Trainer Console calls this after every connect and every reconnect. A reconnect is
+    /// a new connection, and SignalR forgets a connection's groups with it. Nothing joins at
+    /// connect: that cost a licence query on every connection and every automatic reconnect,
+    /// including every trainee's coach-chat socket, which could never match. It also put a
+    /// trainer's own trainee-app socket in the group, so their phone received every event about
+    /// their clients and ignored it. The console is the only reader of these events, so only
+    /// the console joins.
+    /// </para>
+    /// <para>
+    /// Holding a licence is what makes someone a trainer (docs/trainer-licensing.md), so that
+    /// is the check, not having clients and not any role claim. The group says nothing about
+    /// which clients. That is decided per event, against the client's Active relationships at
+    /// the moment it is sent (<c>LiveUpdateNotifier</c>). The group is an address, not a
+    /// permission, and a connection in it can only be the trainer's own, because the id comes
+    /// from their token. CLAUDE.md records this as the one exception to tying group membership
+    /// to Active relationships.
+    /// </para>
+    /// <para>
+    /// How it ends tells the console what to do next. A normal return means there is nothing
+    /// more to do: the connection joined, or its user holds no licence and has nothing to
+    /// join, or its id can't be read, which asking again won't change. A
+    /// <see cref="HubException"/> means the join failed because the licence read or the group
+    /// add threw, and the console asks again, with backoff. This used to log the failure and
+    /// return normally, which the console read as a join, so a transient database error as it
+    /// connected left it outside the group for the life of the connection: hours, for a
+    /// console left open. The exception says only that the join failed. What went wrong is
+    /// logged here and never sent to the caller. Chat on the same socket doesn't depend on
+    /// this call, whichever way it ends.
+    /// </para>
+    /// <para>
+    /// Chat doesn't wait for this call, but a send can wait behind it: SignalR runs one call
+    /// per connection at a time, so a send made while the licence is being read waits for the
+    /// read. So a licence, once found, is remembered (<see cref="HoldsLicenceAsync"/>), and the
+    /// same trainer's joins after the first on this instance read nothing.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="HubException">The join failed and should be asked for again.</exception>
+    public async Task JoinTrainerGroup()
+    {
+        if (!Context.User.TryGetUserId(out var userId)) return;
+        try
+        {
+            if (!await HoldsLicenceAsync(userId)) return;
+            await Groups.AddToGroupAsync(Context.ConnectionId, TrainerGroup(userId));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not add trainer {UserId}'s connection to their group.", userId);
+            throw new HubException("Could not join live updates. Try again.");
+        }
+    }
+
+    /// <summary>How long this instance remembers that a user holds a trainer licence.</summary>
+    /// <remarks>It isn't a freshness bound: a licence is never taken away. It bounds the memory,
+    /// to the trainers whose consoles joined in the last hour.</remarks>
+    private static readonly TimeSpan LicenceRemembered = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Whether <paramref name="userId"/> holds a trainer licence. A licence found is remembered
+    /// on this instance for <see cref="LicenceRemembered"/>, so a console joining again after a
+    /// reconnect reads nothing.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Remembering a yes is safe because nothing takes a licence away. It is created at
+    /// registration and nowhere else. A lapsed one is kept, read-only
+    /// (docs/trainer-licensing.md), and still joins. The one way a licence goes is with its
+    /// account, and the account's relationships go with it, so a join the cache still lets
+    /// through in the hour after that is to a group nothing is sent to.
+    /// </para>
+    /// <para>
+    /// A no is not remembered. Only the console calls <see cref="JoinTrainerGroup"/>, and its
+    /// gate lets only a trainer in, so a no is rare and remembering it saves next to nothing,
+    /// while it would give every signed-in user who asks a place in this cache. A read that
+    /// throws is not remembered either, and the next join reads again.
+    /// </para>
+    /// </remarks>
+    private async Task<bool> HoldsLicenceAsync(Guid userId)
+    {
+        var key = (nameof(HoldsLicenceAsync), userId);
+        if (Cache.TryGetValue(key, out _)) return true;
+        if (await Licences.GetByTrainerAsync(userId) == null) return false;
+
+        Cache.Set(key, true, LicenceRemembered);
+        return true;
+    }
 
     /// <summary>
     /// Adds the caller's connection to the SignalR group for their chat with
@@ -25,6 +136,12 @@ public class ChatHub(
     /// client side of the pair — <see cref="ITrainerClientService.ResolvePairAsync"/>
     /// figures out which one the caller is.
     /// </summary>
+    /// <remarks>
+    /// Kept as it is for the apps already shipped, which call it by this name and arity. It can
+    /// only refuse by throwing, which a caller can't tell from a failed lookup;
+    /// <see cref="JoinConversations"/> answers a refusal instead, for any number of
+    /// conversations at once.
+    /// </remarks>
     public async Task JoinClientGroup(Guid clientId)
     {
         var userId = GetUserId();
@@ -34,6 +151,92 @@ public class ChatHub(
 
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(trainerId, actualClientId));
     }
+
+    /// <summary>
+    /// The most conversations one <see cref="JoinConversations"/> call may name, after
+    /// duplicates are removed.
+    /// </summary>
+    /// <remarks>
+    /// A trainer's conversations are bounded by their seats: the largest tier has 100
+    /// (<see cref="LicencePlanCatalog"/>), and a licence can be comped above its tier by hand.
+    /// A trainee adds their own trainer, and a client may still hold a conversation whose
+    /// relationship ended, until the first refusal tells it to let go. 500 is five times the
+    /// largest tier. It also fits one SignalR message: an id is 39 bytes of JSON, so 500 are
+    /// about 20 KB, inside the default 32 KB this hub keeps. A message over that limit closes
+    /// the connection instead of failing the call, so the cap has to bite first. Only a broken
+    /// or hostile client reaches it.
+    /// </remarks>
+    public const int MaxConversationsPerJoin = 500;
+
+    /// <summary>
+    /// Adds the calling connection to the group of each conversation in
+    /// <paramref name="otherPartyIds"/> it may join, and names the ones it may not.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A group belongs to a connection id, and every connect is a new one, so a client joins
+    /// every conversation again after each connect and reconnect. It used to call
+    /// <see cref="JoinClientGroup"/> once per conversation, at one or two queries each, one
+    /// after another, and a chat send on the same connection waited behind all of them,
+    /// because SignalR runs one call per connection at a time. This is one call and one query,
+    /// whatever the number (<see cref="ITrainerClientService.ResolvePairsAsync"/>). Each
+    /// conversation's group is the one <see cref="JoinClientGroup"/> joins, and the caller may
+    /// be on either side of the pair.
+    /// </para>
+    /// <para>
+    /// How it ends tells the client what to do next. It returns the ids it refused, because the
+    /// caller has no Active relationship with that user on either side, as lower-case,
+    /// hyphenated GUIDs, each once, in the order asked; an empty array means every one was
+    /// joined. A refusal is an
+    /// answer, not a failure: asking again would get the same one, so the client stops asking.
+    /// <see cref="JoinClientGroup"/> could only refuse by throwing, which the client couldn't tell
+    /// from a database error, so a conversation whose relationship had ended was asked about
+    /// every minute, a query and a server exception each time, for as long as the console stayed
+    /// open. A <see cref="HubException"/> now means only that the lookup or a group add failed,
+    /// and the client asks again for the whole batch. Its message says nothing more; the cause
+    /// is logged here.
+    /// </para>
+    /// <para>
+    /// An empty batch returns at once and asks nothing. A batch of more than
+    /// <see cref="MaxConversationsPerJoin"/> is refused with a <see cref="HubException"/> before
+    /// anything is asked. A caller whose id can't be read has no relationship with anyone, and
+    /// every id is refused.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="HubException">The batch is too large, or the lookup or a group add
+    /// failed and the batch should be asked for again.</exception>
+    public async Task<string[]> JoinConversations(Guid[] otherPartyIds)
+    {
+        if (otherPartyIds is not { Length: > 0 }) return [];
+
+        var asked = otherPartyIds.Distinct().ToArray();
+        if (asked.Length > MaxConversationsPerJoin)
+        {
+            throw new HubException($"Join at most {MaxConversationsPerJoin} conversations at once.");
+        }
+
+        if (!Context.User.TryGetUserId(out var userId)) return [.. asked.Select(WireId)];
+
+        IReadOnlyDictionary<Guid, (Guid trainerId, Guid clientId)> pairs;
+        try
+        {
+            pairs = await TrainerClientService.ResolvePairsAsync(userId, asked);
+            foreach (var (trainerId, clientId) in pairs.Values)
+            {
+                await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(trainerId, clientId));
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not join user {UserId}'s connection to {Count} conversations.", userId, asked.Length);
+            throw new HubException("Could not join conversations. Try again.");
+        }
+
+        return [.. asked.Where(id => !pairs.ContainsKey(id)).Select(WireId)];
+    }
+
+    /// <summary>An id as the console's endpoints and <c>ClientDataChanged</c> write it.</summary>
+    private static string WireId(Guid id) => id.ToString("D");
 
     /// <summary>
     /// Persists a message via <see cref="IChatService"/>, broadcasts it to every
@@ -140,22 +343,11 @@ public class ChatHub(
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(trainerId, actualClientId));
     }
 
-    // Same claim handling as ChatController.GetUserId. Tokens minted by the OAuth
-    // path carry the caller's id as a bare "sub" rather than as NameIdentifier, so
-    // reading only the latter left the hub throwing NullReferenceException on a
-    // token the controller accepted happily — one entry point working and the
-    // other not, for the same signed-in user.
-    private Guid GetUserId()
-    {
-        var claim = Context.User?.FindFirst(ClaimTypes.NameIdentifier)
-                    ?? Context.User?.FindFirst("sub");
-
-        // A HubException reaches the client as a readable message; the parse
-        // failure it replaces surfaced as an opaque "an unexpected error occurred".
-        if (claim == null || !Guid.TryParse(claim.Value, out var userId))
-            throw new HubException("Not authorized for this chat.");
-
-        return userId;
-    }
-
+    // The same reading of the caller as every controller (ClaimsPrincipalExtensions), `sub`
+    // included: reading only NameIdentifier once left the hub throwing on a token the
+    // controllers accepted.
+    private Guid GetUserId() =>
+        // A HubException reaches the client as a readable message; the parse failure it
+        // replaces surfaced as an opaque "an unexpected error occurred".
+        Context.User.TryGetUserId(out var userId) ? userId : throw new HubException("Not authorized for this chat.");
 }

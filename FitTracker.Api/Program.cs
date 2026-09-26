@@ -196,6 +196,8 @@ builder.Services.AddAuthentication(options =>
 
 // Signal R
 builder.Services.AddSignalR();
+// ChatHub remembers which callers hold a trainer licence, per instance.
+builder.Services.AddMemoryCache();
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -247,6 +249,15 @@ builder.Services.AddHostedService<ChatAttachmentReaper>();
 // Singleton: it holds a scope factory and a logger and nothing else. It has to
 // outlive the hub invocation that queues work on it, which is the entire point.
 builder.Services.AddSingleton<IChatPushDispatcher, ChatPushDispatcher>();
+
+// Live updates (docs/sync-architecture.md, part four). The log is per request, and the
+// request's AppDbContext is given it, so every write the request commits is recorded in it;
+// LiveUpdateMiddleware hands what committed to the dispatcher, which — like the chat push
+// above, and a singleton for the same reason — runs the notifier on a scope of its own after
+// the request.
+builder.Services.AddScoped<ChangedDataLog>();
+builder.Services.AddScoped<LiveUpdateNotifier>();
+builder.Services.AddSingleton<ILiveUpdateDispatcher, LiveUpdateDispatcher>();
 
 // Push transport. Configured or not, the API serves every request identically --
 // the same posture as the Stripe and CORS blocks below: log loudly, keep serving.
@@ -430,6 +441,9 @@ app.UseCors("AllowFlutter");
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+// After authentication, so the request's caller is known; around the endpoints, so it runs
+// once the controller is done.
+app.UseMiddleware<LiveUpdateMiddleware>();
 app.MapControllers();
 app.MapHub<ChatHub>("/hubs/chat").RequireAuthorization();
 

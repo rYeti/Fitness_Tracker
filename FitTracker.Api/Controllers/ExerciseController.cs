@@ -1,4 +1,5 @@
 using FitTracker.Api.DTOs;
+using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,17 +23,12 @@ public class ExerciseController : ControllerBase
 
     /// <summary>Creates a new exercise for the authenticated user.</summary>
     /// <param name="exercise">The exercise data to create.</param>
-    /// <returns>The created exercise, or 404 Not Found if the user cannot be identified.</returns>
+    /// <returns>The created exercise, or 401 if the caller can't be identified.</returns>
     [HttpPost("UserExercise")]
     [Authorize]
     public async Task<IActionResult> CreateExercise([FromBody] ExerciseRequestDto exercise)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _exerciseService.CreateExercise(exercise, userId);
 
@@ -46,17 +42,12 @@ public class ExerciseController : ControllerBase
 
     /// <summary>Returns all exercises visible to the authenticated user.</summary>
     /// <param name="exerciseRequestDto">Optional filter criteria.</param>
-    /// <returns>A list of exercises, or 404 Not Found if the user cannot be identified or no exercises exist.</returns>
+    /// <returns>A list of exercises, 401 if the caller can't be identified, or 404 Not Found if no exercises exist.</returns>
     [HttpGet("AllExercises")]
     [Authorize]
     public async Task<IActionResult> GetExercises()
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _exerciseService.GetAllExercisesAsync(userId);
 
@@ -75,12 +66,7 @@ public class ExerciseController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetUserExercisesAsync()
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _exerciseService.GetUserExercisesAsync(userId);
 
@@ -99,12 +85,7 @@ public class ExerciseController : ControllerBase
     [Authorize]
     public async Task<IActionResult> DeleteExercise([FromRoute] Guid id)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _exerciseService.DeleteExercise(id, userId);
 
@@ -124,12 +105,7 @@ public class ExerciseController : ControllerBase
     [Authorize]
     public async Task<IActionResult> UpdateExercises([FromRoute] Guid id, [FromBody] ExerciseRequestDto exercise)
     {
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
         var result = await _exerciseService.UpdateExercise(id, userId, exercise);
 
