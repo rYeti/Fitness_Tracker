@@ -2796,7 +2796,24 @@ Both halves were written at once, against this:
   does nothing. Nothing is joined when a connection opens (§46). It returns
   normally when there is nothing more to do: the connection joined, its user
   holds no licence, or its id can't be read. It throws a `HubException` when
-  the join failed, and the console calls it again, with backoff (§46).
+  the join failed, and the console calls it again, with backoff (§46). A
+  licence, once found, is remembered by the instance, so only a trainer's first
+  join there reads it (§46).
+- **Conversations, on the same connection.** Not part of this event, but joined
+  again at the same moments, and changed by the third review. After every
+  connect and reconnect a client joins its chat conversations with
+  `JoinConversations(Guid[] otherPartyIds)`, which returns `string[]`: the ids
+  it refused, because the caller has no Active relationship with that user on
+  either side, each once, in the order asked, as lower-case hyphenated GUIDs.
+  An empty array means every one was joined, into the same
+  `chat:{trainerId}:{clientId}` group `JoinClientGroup` joins. A refusal is an
+  answer and the client stops asking for that id. The call throws a
+  `HubException` when the lookup or a group add failed, and the client then
+  asks again for the whole batch, and when it is given more than 500 distinct
+  ids (`ChatHub.MaxConversationsPerJoin`), and never otherwise. An empty batch
+  returns `[]` and asks nothing, and a caller whose id can't be read has every
+  id refused.
+  `JoinClientGroup` is unchanged, for the apps already shipped (§46).
 - **What.** One hub event, `ClientDataChanged`, with one argument. On the wire
   (SignalR's JSON protocol, which camel-cases):
 
@@ -2970,6 +2987,141 @@ returned. The general form: a method a client calls in order to be told
 something has to report its failure. Logging and returning is right only where
 nobody is waiting for the answer, and a hub method always has someone waiting.
 
+### A refusal is an answer
+
+Chat has joined a SignalR group per conversation since it was built, one
+`JoinClientGroup(otherPartyId)` per thread, and part four made the client join
+every one of them again after each connect, because a group belongs to a
+connection id and a reconnect is a new one (§50). The third review followed one
+conversation through that loop: one whose relationship had ended while the
+console was open.
+
+`JoinClientGroup` refuses a pair with no Active relationship by throwing
+`HubException("Not authorized for this chat.")`. A database error during the
+same lookup also reaches the client as an exception. The client has no way to
+tell "you may not" from "not right now", so it treats both as a failure and
+tries again on its backoff, which settles at once a minute. The conversation
+was asked about every minute for as long as the console stayed open, and every
+time the server ran the lookup, one or two queries, and threw.
+
+Each side was correct on its own. The server refused what it should refuse,
+and the client retried what looked like a failure. The loop lived between
+them, in an error channel carrying two meanings, so no test on either side
+could see it: no hub test asked what `JoinClientGroup` does with a pair that may
+not join, and a client test could only be written against an exception that
+said nothing about which meaning it had. The general form: when "no" and "not
+now" arrive the same way, a caller that retries "not now" will retry "no"
+forever. A refusal has to be an answer.
+
+`JoinClientGroup` is left exactly as it is. Shipped apps call it, SignalR binds
+a hub method by its name and its number of arguments
+(`docs/chat-attachments.md` §A.4), and those apps already do what they do with
+its exception. The new method sits beside it:
+
+```csharp
+Task<string[]> JoinConversations(Guid[] otherPartyIds)
+```
+
+| `JoinConversations(ids)`… | when | and the client |
+|---|---|---|
+| returns `[]` | every conversation was joined | stops |
+| returns some of the ids | the caller has no Active relationship with those users, on either side; the rest were joined | stops asking for those |
+| returns every id, asking nothing | the caller's id can't be read | stops: asking again would read the same token |
+| returns `[]` at once, asking nothing | the batch was empty | nothing to do |
+| throws `HubException` | the lookup or a group add failed | asks again for the whole batch, with backoff |
+| throws `HubException`, asking nothing | more than 500 distinct ids | only a broken or hostile client gets here |
+
+The rest of the contract is in the details:
+
+- **The same groups.** Each allowed conversation joins
+  `chat:{trainerId}:{clientId}`, the group `JoinClientGroup` joins and
+  `SendMessage` sends to, whichever side of the pair the caller is on. Two
+  people who each train the other have two conversations, and `JoinClientGroup`
+  has always taken the one where the caller is the trainer, because
+  `ResolvePairAsync` asks that side first. The batch takes the same one,
+  whatever order the database returns the two rows in.
+- **One query.** `ITrainerClientService.ResolvePairsAsync` resolves every pair
+  at once, next to `ResolvePairAsync`, through
+  `ITrainerClientRepository.GetActivePairsAsync`: Active rows where the caller
+  is the trainer and the client is one of the ids, or the caller is the client
+  and the trainer is one of the ids. On Postgres that is
+  `"TrainerId" = @caller AND "ClientId" = ANY (@ids)` or the mirror of it, and
+  both halves have an index, `(TrainerId, Status)` and `ClientId`'s. Twenty
+  conversations were twenty calls and up to forty queries, one after another;
+  they are one of each.
+- **The answer's form.** Refused ids are de-duplicated, in the order they were
+  asked, and written the way §45 writes `clientId`, lower-case and hyphenated,
+  so the client can compare them with the ids it holds as strings.
+- **The cap.** 500 distinct ids. A trainer's conversations are bounded by their
+  seats, and the largest tier has 100 (`LicencePlanCatalog`). A licence can be
+  comped above its tier by hand, a trainee adds their own trainer, and a client
+  may hold a conversation whose relationship ended until its first refusal. 500
+  is five times the largest tier. The cap also has to come before a harder
+  limit: SignalR refuses a message over 32 KB by closing the connection, not by
+  failing the call, and an id is 39 bytes of JSON, so 500 of them are about
+  20 KB. `JoinConversations_refuses_a_batch_over_the_cap_before_asking_anything`
+  checks the cap stays at least twice the largest tier, because a legitimate
+  client over it would get an exception, ask again, and never join anything. A
+  tier that outgrows it means raising the cap, and one message holds about 800.
+
+Two other shapes were rejected. A refusal could have kept the exception with a
+message the client recognises, but then the wording of an error becomes a
+protocol that nothing checks on either side, and the next person to reword it
+restores the loop. And the answer could have been a status per id, but there
+are only two outcomes, and one is the absence of the other, so the refused
+ids are the whole answer.
+
+### What a send waits behind
+
+ASP.NET Core SignalR runs one hub call per connection at a time
+(`HubOptions.MaximumParallelInvocationsPerClient`, 1 by default). A call that
+arrives while another is running waits for it. §50 took the joins off the
+client's chat path: the console reports `connected` at the handshake and sends
+without waiting for any join. Review found that the queue had only moved to the
+server. A send the console made a moment after reconnecting still arrived
+behind `JoinTrainerGroup`'s licence query, and behind every `JoinClientGroup`,
+one after another.
+
+Raising the limit would have ended the queue and broken chat. Serial calls are
+what keeps one connection's sends in the order they were made. Two sends
+running at once can be stored in either order, each stamped when the server got
+to it, and in a conversation the order is the meaning
+(`docs/chat-architecture.md` §3). So the limit stays, and what a send can queue
+behind is made cheap instead:
+
+| Before a send, on a new connection | Before | Now |
+|---|---|---|
+| `JoinTrainerGroup` | a licence query, on every connect and reconnect | a licence query the first time a trainer joins on an instance, and nothing after that for an hour |
+| the conversations | one `JoinClientGroup` each, one or two queries each, one after another | one `JoinConversations`, one query |
+
+So after a connect a send waits, at most, for one batched pair lookup and one
+licence read, and the licence read only for a trainer this instance hasn't seen
+within the hour.
+
+The licence is remembered in `IMemoryCache`, per instance, keyed by the user's
+id, and only once it has been found. A yes can be remembered because nothing
+takes a licence away. It is created at registration and nowhere else
+(CLAUDE.md, "Trainer licensing"), and a lapsed one is kept, read-only, and
+still joins (see the next section). The one way a licence goes is with its
+account, and the account's relationships go with it, so a join the cache lets
+through in the hour after that is to a group nothing is sent to. The hour bounds the memory
+to the trainers whose consoles joined recently, not the freshness. A no is not
+remembered. Only the console calls this, and its gate lets only a trainer in,
+so a no is rare and saves next to nothing, while remembering it would give
+every signed-in user who asks a place in the cache. A read that throws is not
+remembered either. The call's contract is unchanged: a normal return means
+done, and a `HubException` means ask again.
+
+Nothing caught the queue, because nothing that runs in a test has one. The
+hub's tests call one method on a hub made for that call, and the serial
+dispatch belongs to SignalR's connection handling, which no unit test runs.
+The cost was latency, not a wrong answer, and at test scale not even that. The
+only way to see it was to read how the framework dispatches a call.
+`A_trainers_second_join_reads_no_licence` now counts the second join's queries,
+and `Only_a_licence_found_is_remembered_and_only_for_its_holder` checks that a
+no is read every time and that one trainer's yes doesn't stand in for anyone
+else.
+
 ### Only an Active relationship, checked when the event is sent
 
 CLAUDE.md's rule for this codebase is to tie SignalR group membership and any
@@ -3056,15 +3208,104 @@ They have all moved over. Each action now begins
 Shipped apps send the first kind and see no change.
 `ATokenCarryingOnlySubReadsTheFeed` and `ATokenWithoutAUserIdIsUnauthorized` pin
 the other two rows on `GET api/Sync/changes`, and both fail against the old
-parse. The five controllers that answered an all-zero id with 404 (Workout,
-WorkoutPlan, ScheduledWorkout, Exercise, WeightTracking) still do. That check is
-about something else, and stays with them.
+parse.
 
 Nothing noticed the contradiction, because every copy worked for every token
 the app sends. A rule that nothing checks only describes the day it was
 written. `Nothing_else_in_the_api_reads_a_callers_claims` reads the API's
-source and fails if any file but `ClaimsPrincipalExtensions` calls `FindFirst`,
-so the next copy fails a test instead of waiting for a review to find it.
+source, so the next copy fails a test instead of waiting for a review to find
+it. What it reads for is two sections down: its first version looked for too
+little.
+
+### An id that names nobody
+
+The first version of this section ended by keeping a check. Five controllers
+(Workout, WorkoutPlan, ScheduledWorkout, Exercise and WeightTracking) followed
+the new first line of every action with a second,
+`if (userId == Guid.Empty) return NotFound("User not found");`, 44 of them in
+all, on the reasoning that an all-zero id was about something else. The third
+review read them beside the thirteen other controllers that read a caller, and
+found it was the same thing. An all-zero caller id is a token that names no user, which is the case
+`TryGetUserId` exists to answer, and the API answered it three ways:
+
+| Where the all-zero id arrived | What it answered |
+|---|---|
+| the five controllers with the check | 404 "User not found", a code that says the thing asked for isn't there |
+| most reads elsewhere | 200 and an empty list: the data of a user who doesn't exist |
+| creates elsewhere | 500, the new row's owner breaking its foreign key to `Users` |
+
+`TryGetUserId` now returns false for it. The 44 checks could no longer be
+reached, and are gone. A check on a route's or a body's id is a different
+thing, and those are untouched. Every controller now answers 401, as it does
+for any other token without a user in it:
+
+| The token carries | Before | Now |
+|---|---|---|
+| an all-zero id | 404 in five controllers, 200 or 500 elsewhere | 401 |
+
+No token issued to a user carries it, because a user's id is minted with
+`Guid.NewGuid` when they register, so nothing a shipped app sends is answered
+differently. That is also why nothing caught the disagreement. No test sent
+the id, because no real token has it, and the checks looked like care. But a
+defensive check copied to 44 call sites is a copy of a rule like any other,
+and these copies disagreed with the thirteen controllers that had none for as
+long as both existed. `An_all_zero_id_names_nobody` pins the extension, reading the
+id from `NameIdentifier` and from `sub`.
+`A_controller_answers_an_all_zero_id_401_without_reading_anything` plays it
+against `WorkoutController`, one of the five, which answers 401 before any
+query. Both fail with the refusal taken out of the extension. No existing test
+pinned the old 404.
+
+### What counts as reading a caller's claims
+
+`Nothing_else_in_the_api_reads_a_callers_claims` first failed only for the
+text `FindFirst`. Review pointed out how much that left open. `User.Claims`,
+`User.Identity.Name`, `HasClaim`, SignalR's `Context.UserIdentifier`, ASP.NET
+Identity's `UserManager.GetUserId(User)` or a bare `"sub"` compared by hand
+would each have been a new copy of the parse, and each passed it. Of the twelve
+reads later inserted into a controller or the hub to check the new version,
+the old one caught two, `FindFirst` and `FindFirstValue`.
+
+The rule is now a table in the test, `ClaimReads`, and the test's
+documentation says what it means. A line of the API's C# reads a caller's
+claims if it:
+
+- calls a principal's or an identity's lookups: `FindFirst`,
+  `FindFirstValue`, `FindAll` or `HasClaim`;
+- touches the `.Claims` of a principal, an identity or a token (the namespace,
+  `System.Security.Claims`, is not a read);
+- reads `Identity.Name`, which the framework fills from a claim;
+- uses SignalR's own reading of the id, `UserIdentifier`, or implements the
+  `IUserIdProvider` behind it;
+- calls or declares a `GetUserId` that is handed something:
+  `UserManager.GetUserId(principal)`, `IUserIdProvider.GetUserId(connection)`,
+  or a helper given a principal to read;
+- names the id's claim type (`ClaimTypes.NameIdentifier`,
+  `JwtRegisteredClaimNames.Sub` or `.NameId`, `"sub"`, `"nameid"`) anywhere but
+  as the type of a `new Claim(…)`.
+
+Only `ClaimsPrincipalExtensions` may. Two boundaries needed deciding. The first
+is issuing against reading. `AuthService` names `JwtRegisteredClaimNames.Sub`
+when it mints a token, and a rule against the name alone would forbid the one
+place a token is made. Making a claim issues it, so the claim type is allowed
+as the type of a `new Claim(…)` and nowhere else. The second is the
+parameterless `GetUserId()` that seven controllers and the hub keep, a
+one-line wrapper over `TryGetUserId`. It has nothing to read but the caller,
+and any way it could read the caller other than through the extension is one
+of the lines above, so it is allowed. A `GetUserId` that is handed something to
+read is not. A line that is only a comment is skipped, so a comment can name
+any of these. The match is on text, not syntax, so `List<T>.FindAll` is
+caught as well, and the answer there is `Where`. A failure names each file,
+line and kind of read.
+
+A scan like this has a blind spot of its own. On a clean tree it passes
+whether it is looking or not, so a pattern that stopped matching would never be
+noticed: it is §49's "nothing could have happened" again. Two theories keep the
+rule itself honest. `The_rule_catches_each_way_of_reading` holds one line per
+kind of read, and each must be caught by exactly one pattern.
+`The_rule_lets_issuing_and_the_one_reading_through` holds lines that must pass:
+minting a claim, the namespace, the extension's own call, the wrappers, and
+comments. Each of the twelve inserted reads fails the scan of the real tree.
 
 ### The push goes only to someone else's change
 
@@ -3459,7 +3700,7 @@ costs very little.
 |---|---|
 | The SignalR events | Nothing per message: the hub is part of the API, not a paid SignalR service. The real cost of SignalR here is an instance kept allocated while a socket is open, and the console already held that socket for chat. The events add a few hundred bytes to it. A second hub would have doubled the sockets, which is why there isn't one. |
 | FCM `sync_requested` | Free: FCM has no per-message charge. It is sent only for a change someone other than the owner made, and collapsed. |
-| The database | Per request that committed a change, after the request: one indexed query for the owners' Active trainers (`TrainerClients.ClientId`), and nothing else when there are none and the caller changed only their own data. Inside the save, before its statements and its stamps: at most one owner read per table (workouts, meals, plans, templates) for the roots the tracker doesn't hold, and one for the sessions it doesn't hold. Usually none (§47). A request that commits nothing, which covers every read, costs nothing but an empty log. Opening a connection costs nothing. Only the console asks to join, at one licence query per connect and reconnect. |
+| The database | Per request that committed a change, after the request: one indexed query for the owners' Active trainers (`TrainerClients.ClientId`), and nothing else when there are none and the caller changed only their own data. Inside the save, before its statements and its stamps: at most one owner read per table (workouts, meals, plans, templates) for the roots the tracker doesn't hold, and one for the sessions it doesn't hold. Usually none (§47). A request that commits nothing, which covers every read, costs nothing but an empty log. Opening a connection costs nothing. Only the console asks to join its trainer group, and only a trainer's first join on an instance reads the licence; later joins read nothing for an hour. Joining a connection's conversations again costs one query per connect, whatever their number, and a conversation it may not join is refused once rather than asked about every minute (§46). |
 | Not added | A Redis backplane (Memorystore is a fixed monthly cost). The focus and reconnect refetches cover what it would. |
 
 The rework as a whole still lowers the server's load. Parts one to three replaced
@@ -3467,9 +3708,10 @@ nine full-list downloads on every sync with one delta.
 
 ### What the tests pin
 
-In `FitTracker.Api.Tests/LiveUpdateTests.cs` (32), `ChatHubTests.cs` (7 more),
-`DeviceTokenTests.cs` (4 more), `ClaimsPrincipalExtensionsTests.cs` (2) and
-`SyncFeedTests.cs` (2 more). Each
+In `FitTracker.Api.Tests/LiveUpdateTests.cs` (32), `ChatHubTests.cs` (19 more),
+`DeviceTokenTests.cs` (4 more), `ClaimsPrincipalExtensionsTests.cs` (4, and two
+theories of 17 and 8 cases), `SyncFeedTests.cs` (2 more) and
+`TrainerClientServiceTests.cs` (a theory of 2 cases more). Each
 test in the first version was written first and run against a
 skeleton: the types and signatures in place, nothing recorded, nothing sent,
 nothing joined. The ones that describe an absence (no event for a client with no
@@ -3506,7 +3748,15 @@ failure back:
 | *A_join_whose_licence_read_fails_asks_to_be_retried*, *A_join_whose_group_add_fails_asks_to_be_retried* | §46: a failed join throws `HubException`, whose message carries no detail | the failure is logged and the call returns normally; the exception's detail is sent to the caller |
 | *A_caller_whose_id_cant_be_read_is_not_asked_to_retry* | §46: a normal return for what asking again can't change | the hub throws for a token it can't read |
 | *The_id_is_read_from_NameIdentifier_then_sub_and_must_be_a_guid* | §46: one reading of the caller | `sub` is read first; a bad `NameIdentifier` falls back to `sub` |
-| *Nothing_else_in_the_api_reads_a_callers_claims* | §46: that reading is the only one | any file but the extension calls `FindFirst` |
+| *Nothing_else_in_the_api_reads_a_callers_claims* | §46: that reading is the only one | any file but the extension reads a claim in one of the ways `ClaimReads` lists: each of twelve such reads inserted into a controller or the hub fails it |
+| *The_rule_catches_each_way_of_reading*, *The_rule_lets_issuing_and_the_one_reading_through* | §46: the scan's rule itself | a pattern stops matching; minting a claim, the namespace or a wrapper over `TryGetUserId` is flagged |
+| *An_all_zero_id_names_nobody*, *A_controller_answers_an_all_zero_id_401_without_reading_anything* | §46: an id that names nobody is 401 everywhere | `TryGetUserId` accepts the all-zero id |
+| *JoinConversations_joins_the_allowed_and_names_the_refused* | §46: a refusal is an answer, in §45's form | a refusal throws, as `JoinClientGroup`'s does; the Active filter is dropped; the ids come back upper-case or without hyphens |
+| *JoinConversations_asks_one_query_however_many_it_is_given* | §46: one query per batch | the pairs are resolved one at a time |
+| *JoinConversations_joins_from_either_side_of_the_pair*, *JoinConversations_joins_the_group_JoinClientGroup_joins*, *ResolvePairsTakesTheSideWhereTheCallerIsTheTrainerWhicheverRowComesFirst* | §46: the groups `JoinClientGroup` joins | either side of the pair is left out of the query; the group name's parties are swapped; the client's side wins, or whichever row comes first |
+| *JoinConversations_whose_lookup_fails_asks_for_the_batch_again*, *JoinConversations_whose_group_add_fails_asks_for_the_batch_again* | §46: only a failure throws, and without its detail | the failure escapes unwrapped; its detail is sent to the caller |
+| *JoinConversations_takes_each_conversation_once*, *JoinConversations_refuses_a_batch_over_the_cap_before_asking_anything*, *JoinConversations_with_nothing_to_join_asks_nothing*, *JoinConversations_refuses_every_id_for_a_caller_whose_id_cant_be_read* | §46: the batch's rules | duplicates are kept; the cap is missing, off by one, or checked after the query; an empty batch queries; an unreadable caller throws |
+| *A_trainers_second_join_reads_no_licence*, *Only_a_licence_found_is_remembered_and_only_for_its_holder* | §46: what a send waits behind | nothing is remembered; a no is remembered; one entry stands for every user |
 | *ATokenCarryingOnlySubReadsTheFeed*, *ATokenWithoutAUserIdIsUnauthorized* | §46: the sync controllers read the caller like every other | the old `Guid.Parse(…NameIdentifier…)`, which throws on both |
 | *A_sync_request_is_data_only_collapsed_and_not_urgent*, *Fcm_is_given_the_collapse_key_for_both_platforms*, *A_chat_push_to_fcm_is_unchanged* | §46: the push, and chat's untouched | it is sent at high priority, or not collapsed; Android isn't given the key; chat gains an APNs block, or loses high priority |
 
@@ -3545,6 +3795,30 @@ another look, nothing had been recorded by then either: the records were written
 after the stamps. The guard is gone, the records are written last on purpose,
 and the comment at that line says why.
 
+The third review's tests were run against the code it was of, where they could
+be. `A_trainers_second_join_reads_no_licence`, `An_all_zero_id_names_nobody` and
+`A_controller_answers_an_all_zero_id_401_without_reading_anything` failed there,
+as they should. `Only_a_licence_found_is_remembered_and_only_for_its_holder`
+passed there by design, since the old hub remembered nothing, and pins the
+cache against its mutations instead. The `JoinConversations` tests and the
+scan's theories had nothing to run against, since neither the method nor the
+rule existed, and like every test in the table each was checked against a
+mutation that puts its failure back. Two mutations survived the first run.
+
+The first kept whichever of a mutual pair's two rows came back first, and
+passed every test that went through the database, because SQLite happens to
+return the trainer's side first. A test that goes through a real query can
+only see the orders that query produces, and Postgres, reading a bitmap of both
+indexes, is free to produce the other.
+`ResolvePairsTakesTheSideWhereTheCallerIsTheTrainerWhicheverRowComesFirst` plays
+the rows in both orders from a repository written for it.
+
+The second removed the hub's early return for an empty batch, and nothing
+failed, because the service returned early for an empty batch too. A guard
+written twice can have either copy deleted without a test noticing. The
+service's copy went, so the one that remains is the one
+`JoinConversations_with_nothing_to_join_asks_nothing` watches.
+
 ### The rules part four leaves behind (server)
 
 - **A write to synced data says whose it changed.** Through the change tracker
@@ -3580,13 +3854,31 @@ and the comment at that line says why.
   and reconnect. A normal return means there is nothing more to do. A join
   that failed throws a `HubException` carrying no detail, and the console asks
   again. A hub method never logs a failure and returns as though it worked,
-  because the caller reads the return as the answer.
+  because the caller reads the return as the answer. A licence, once found, is
+  remembered by the instance for an hour; a no never is.
+- **A refusal is an answer, not an exception.** A hub method that can say no
+  says it in what it returns, and throws only for a failure worth asking again
+  about, because a caller that retries failures will otherwise retry a no for
+  ever. `JoinConversations` returns the conversations it refused.
+  `JoinClientGroup`, which can only throw, stays as it is for the apps already
+  shipped.
+- **Chat's calls stay serial, so what they wait behind stays cheap.** SignalR
+  runs one call per connection at a time, and that is what keeps a
+  connection's sends in the order they were made, so
+  `MaximumParallelInvocationsPerClient` is never raised. A call a client makes
+  on every connect costs one query however much it is asked, and reads what it
+  can remember only once. After a connect a send waits, at most, for one
+  batched pair lookup and one licence read.
 - **The common case costs one query.** The notifier asks for the owners' Active
   trainers first, and returns when there are none and the caller changed only
   their own data. Nothing may be added in front of that return.
-- **A caller's id is read one way**: `ClaimsPrincipal.TryGetUserId`, and a
-  controller that can't read it answers 401. A new controller, filter, hub or
-  middleware doesn't write its own, and a test fails if it does.
+- **A caller's id is read one way**: `ClaimsPrincipal.TryGetUserId`, which also
+  refuses an all-zero id, and a controller that can't read it answers 401 and
+  checks nothing more about it. A new controller, filter, hub or middleware
+  doesn't write its own. `Nothing_else_in_the_api_reads_a_callers_claims` fails
+  for any read `ClaimReads` lists, and a claim type is named only to issue a
+  claim, in `new Claim(…)`. A new way of reading goes into that table, with a
+  line in its theory that it must catch.
 - **The push is for somebody else's change.** It carries only its type, is
   collapsed, and is never sent at high priority, since it never shows a
   notification.
@@ -3740,6 +4032,12 @@ That closes the window the old ordering was protecting, and more tightly. A
 change committed before the join is in the refetch, and one committed after it
 arrives as an event, so nothing can fall between the two.
 
+It took the wait off the client and left it on the server. SignalR runs one
+call per connection at a time, so a send that goes ahead at the handshake
+still arrives behind whatever join was sent first. The server's half of the
+fix is to make those joins cheap rather than to run calls side by side, which
+would cost chat its order (§46, "What a send waits behind").
+
 ### A join that fails is tried again
 
 `JoinTrainerGroup` used to log a failure on the server and return normally,
@@ -3750,6 +4048,14 @@ updates, with chat working and nothing to say so. The server now throws when
 it could not add the connection. It returns normally when it did, or when the
 caller holds no licence, since then there is nothing to add. A throw means try
 again, and a return means done.
+
+The third review found the conversation joins lacked the other half of that
+contract: a way to say no. `JoinClientGroup` refused a conversation whose
+relationship had ended by throwing, which looked to the client like any other
+failure. On the server, `JoinConversations` now answers a refusal with the
+conversation's id and throws only when the lookup or a group add failed, so
+the client can stop asking about a conversation it may no longer join (§45,
+§46).
 
 The client retries on the same backoff as a fresh start (`restartDelayFor`:
 five seconds, doubling, capped at a minute), until the join succeeds or the
