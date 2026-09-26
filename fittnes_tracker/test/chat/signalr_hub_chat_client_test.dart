@@ -43,7 +43,8 @@ void main() {
   late FakeHubServer server;
   late List<ChatConnectionStatus> statuses;
   late int reconnects;
-  late int rejoins;
+  late int joins;
+  late int joinFailures;
 
   SignalRHubChatClient client({
     bool joinTrainerGroup = true,
@@ -57,7 +58,8 @@ void main() {
     );
     built.connectionStatus.listen(statuses.add);
     built.onReconnected.listen((_) => reconnects++);
-    built.trainerGroupRejoined.listen((_) => rejoins++);
+    built.trainerGroupJoined.listen((_) => joins++);
+    built.trainerGroupJoinFailed.listen((_) => joinFailures++);
     addTearDown(built.dispose);
     return built;
   }
@@ -66,7 +68,8 @@ void main() {
     server = FakeHubServer();
     statuses = [];
     reconnects = 0;
-    rejoins = 0;
+    joins = 0;
+    joinFailures = 0;
   });
 
   group('the trainer group', () {
@@ -118,21 +121,24 @@ void main() {
       }
     });
 
-    test('is announced as rejoined after a gap, not on the first connect', () async {
+    test('is announced as joined on every connect, the first included', () async {
       await client().connect();
       await _settle();
-      expect(rejoins, 0, reason: 'the first join: the console reads anyway');
+      // A change committed after the console's first reads and before this
+      // join sent its event to nobody here, so the console reads on it too.
+      expect(joins, 1, reason: 'the first connect');
 
       server.hubs.single.reconnect();
       await _settle();
-      expect(rejoins, 1, reason: 'SignalR\'s own reconnect');
+      expect(joins, 2, reason: 'SignalR\'s own reconnect');
 
       server.hubs.single.giveUp();
       await _settle();
-      expect(rejoins, 2, reason: 'a fresh start after a close');
+      expect(joins, 3, reason: 'a fresh start after a close');
+      expect(joinFailures, 0);
     });
 
-    test('is announced as rejoined only once the join has succeeded', () async {
+    test('is announced as joined only once the join has succeeded', () async {
       await client().connect();
       await _settle();
       final join = Completer<void>();
@@ -142,11 +148,36 @@ void main() {
       await _settle();
       // Anyone reading again because of this must read with the events
       // already flowing, so nobody hears of it while the join is in flight.
-      expect(rejoins, 0);
+      expect(joins, 1);
 
       join.complete();
       await _settle();
-      expect(rejoins, 1);
+      expect(joins, 2);
+    });
+
+    test('whose first join fails after a reconnect says so once, then '
+        'announces the join', () async {
+      await client().connect();
+      await _settle();
+      server.failNext['JoinTrainerGroup'] = 3;
+
+      server.hubs.single.reconnect();
+      await _settle();
+
+      expect(server.hubs.single.invoked, List.filled(5, 'JoinTrainerGroup'));
+      expect(joinFailures, 1, reason: 'the first attempt, not its retries');
+      expect(joins, 2);
+    });
+
+    test('whose first join fails on the first connect does not say so', () async {
+      server.failNext['JoinTrainerGroup'] = 1;
+      await client().connect();
+      await _settle();
+
+      // The console is making its first reads; the join reads again once it
+      // succeeds.
+      expect(joinFailures, 0);
+      expect(joins, 1);
     });
   });
 
@@ -472,8 +503,7 @@ void main() {
 
       expect(server.hubs.single.invoked, List.filled(4, 'JoinTrainerGroup'));
       expect(asked, [0, 1, 2], reason: 'the fresh start\'s backoff');
-      // The first join came late, so whatever was sent meanwhile is read now.
-      expect(rejoins, 1);
+      expect(joins, 1);
     });
 
     test('is tried again, the whole batch, for the conversations', () async {

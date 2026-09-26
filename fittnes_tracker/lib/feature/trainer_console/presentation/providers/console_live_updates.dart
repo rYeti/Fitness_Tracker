@@ -57,27 +57,34 @@ class ClientRefresh extends ConsoleRefresh {
 ///   than [paneMaxWait] after the first event it hasn't read for yet;
 /// - the roster and the Dashboard's figures read again [rosterDelay] after the
 ///   last event for *any* client, and at most [rosterMaxWait] after the first;
-/// - when the tab or window comes back into focus ([focusRegained]) or the
-///   socket is back in the trainer's group after a gap ([rejoined]),
-///   everything shown reads again. Events are sent only to connections on the
-///   instance that made the change, so one can be missed; this is what makes a
-///   missed one cost freshness and not correctness. Either refetches at most
-///   once per [fallbackCooldown], and once more when it ends if either was
-///   asked for meanwhile.
+/// - when the tab or window comes back into focus ([focusRegained]), when
+///   the socket joins the trainer's group — the first time as well as after
+///   a reconnect — and when a reconnected socket's first attempt to join it
+///   fails, everything shown reads again. Events are sent only to
+///   connections on the instance that made the change, so one can be
+///   missed; this is what makes a missed one cost freshness and not
+///   correctness. These refetch at most once per [fallbackCooldown] between
+///   them, and once more when it ends if any was asked for meanwhile.
 ///
 /// It only says *when*. What a refetch keeps on screen meanwhile is each
 /// provider's business, and a pane nobody can see waits until it is shown
 /// ([LiveRefreshPane]).
 class ConsoleLiveUpdates {
-  /// [rejoined] fires each time the console's socket is back in the
-  /// trainer's group after a gap in which events may have gone to nobody —
-  /// `SignalRHubChatClient.trainerGroupRejoined`. It is the join, not the
-  /// connection coming back, that the refetch waits for: a read made before
-  /// the join could miss a change committed between the read and the join,
-  /// which no event would then bring.
+  /// [joined] fires each time the console's socket joins the trainer's group
+  /// — `SignalRHubChatClient.trainerGroupJoined`. It is the join, not the
+  /// connection coming up, that the refetch waits for: a change committed
+  /// before the join sent its event to nobody here, and only a read made
+  /// after the join is sure to see it. That holds for the first join too,
+  /// which lands after the panes' first reads have been asked for.
+  ///
+  /// [joinFailed] fires when a socket that came back fails its first attempt
+  /// at that join — `SignalRHubChatClient.trainerGroupJoinFailed`. The join
+  /// is retried, and [joined] reads again when it succeeds; this read is for
+  /// the meantime, which lasts as long as the server keeps failing it.
   ConsoleLiveUpdates({
     Stream<ClientDataChange> changes = const Stream.empty(),
-    Stream<void> rejoined = const Stream.empty(),
+    Stream<void> joined = const Stream.empty(),
+    Stream<void> joinFailed = const Stream.empty(),
     this.paneDelay = const Duration(seconds: 1),
     this.paneMaxWait = const Duration(seconds: 5),
     this.rosterDelay = const Duration(seconds: 3),
@@ -92,7 +99,8 @@ class ConsoleLiveUpdates {
     );
     _subscriptions = [
       changes.listen(_onChange),
-      rejoined.listen((_) => _refetchEverything()),
+      joined.listen((_) => _refetchEverything()),
+      joinFailed.listen((_) => _refetchEverything()),
     ];
   }
 
@@ -119,7 +127,7 @@ class ConsoleLiveUpdates {
   /// The tab or window came back into focus.
   ///
   /// On web and desktop that is every alt-tab and every click back into the
-  /// window, so it shares the rejoin path's cooldown: a trainer switching
+  /// window, so it shares one cooldown with the joins: a trainer switching
   /// apps many times an hour would otherwise pay for the roster and KPI
   /// aggregates every time.
   void focusRegained() => _refetchEverything();
@@ -135,8 +143,8 @@ class ConsoleLiveUpdates {
 
   /// Everything shown reads again, at most once per [fallbackCooldown] —
   /// and once more when the cooldown ends if it was asked for meanwhile,
-  /// since the last focus or drop inside the cooldown is exactly the one no
-  /// refetch has covered yet.
+  /// since the last focus or join inside the cooldown is exactly the one no
+  /// refetch has covered yet. Deferred, never dropped.
   void _refetchEverything() {
     if (_cooldown != null) {
       _askedInCooldown = true;

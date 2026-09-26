@@ -117,17 +117,19 @@ class SignalRHubChatClient implements ChatSignalRClient {
   /// Registered by [beforeRejoining].
   Future<void> Function()? _beforeRejoining;
 
-  /// Whether a `ClientDataChanged` may have been sent to nobody since the
-  /// trainer group was last joined: the connection dropped, or the join
-  /// failed. The join that ends it is reported on [trainerGroupRejoined].
-  bool _trainerEventsMissed = false;
+  /// Set when a connection that came back after a drop starts its joins,
+  /// and cleared by the first trainer-group join on it that fails, which is
+  /// reported on [trainerGroupJoinFailed]. The attempts after that one are
+  /// retries of the same join, and a join that succeeds is the last attempt.
+  bool _joinFailureToSay = false;
 
   final _incoming = StreamController<ChatMessage>.broadcast();
   final _reconnected = StreamController<void>.broadcast();
   final _status = StreamController<ChatConnectionStatus>.broadcast();
   final _clientDataChanged =
       StreamController<Map<String, dynamic>>.broadcast();
-  final _trainerGroupRejoined = StreamController<void>.broadcast();
+  final _trainerGroupJoined = StreamController<void>.broadcast();
+  final _trainerGroupJoinFailed = StreamController<void>.broadcast();
   final _conversationsJoined = StreamController<List<String>>.broadcast();
 
   SignalRHubChatClient({
@@ -207,7 +209,6 @@ class SignalRHubChatClient implements ChatSignalRClient {
     connection.onreconnecting(({Object? error}) {
       if (!identical(_connection, connection)) return;
       // The connection id goes now, and every group with it.
-      _trainerEventsMissed = true;
       _stopJoins();
       _emitStatus(ChatConnectionStatus.reconnecting);
     });
@@ -231,7 +232,6 @@ class SignalRHubChatClient implements ChatSignalRClient {
     } catch (_) {
       if (generation == _generation) {
         _lostConnection = true;
-        _trainerEventsMissed = true;
         _emitStatus(ChatConnectionStatus.disconnected);
         _scheduleRestart();
       }
@@ -258,7 +258,7 @@ class SignalRHubChatClient implements ChatSignalRClient {
   /// groups this connection should be in are joined after that, and nobody
   /// who only wants to send a message waits on them. Whoever needs a group
   /// joined before it acts listens for that instead: the console reads again
-  /// on [trainerGroupRejoined], not on the status.
+  /// on [trainerGroupJoined], not on the status.
   ///
   /// It used to join first, so every chat call inherited a round trip and
   /// the server's licence query before it could start.
@@ -303,6 +303,7 @@ class SignalRHubChatClient implements ChatSignalRClient {
     }
     if (round != _joinRound) return;
     _joinConnection = connection;
+    _joinFailureToSay = cameBack;
     _joinWanted();
   }
 
@@ -398,28 +399,35 @@ class SignalRHubChatClient implements ChatSignalRClient {
   /// again, and a return means done. Without the retry, one transient
   /// failure left the console out of its group until the socket happened to
   /// reconnect: no live updates, with chat working and nothing to say so.
+  ///
+  /// Every join that succeeds is reported ([trainerGroupJoined]), and on a
+  /// connection that came back, so is the first attempt if it fails
+  /// ([trainerGroupJoinFailed]).
   Future<void> _joinTrainerGroup(HubConnection connection, int round) async {
     try {
       await connection.invoke('JoinTrainerGroup');
     } catch (e, stackTrace) {
       if (round != _joinRound) return;
       _trainerJoining = false;
-      _trainerEventsMissed = true;
       _logger.w(
         'JoinTrainerGroup failed; it is tried again unless the connection '
         'has gone',
         error: e,
         stackTrace: stackTrace,
       );
+      if (_joinFailureToSay) {
+        _joinFailureToSay = false;
+        if (!_trainerGroupJoinFailed.isClosed) {
+          _trainerGroupJoinFailed.add(null);
+        }
+      }
       _retryJoins();
       return;
     }
     if (round != _joinRound) return;
     _trainerJoining = false;
     _trainerJoined = true;
-    if (!_trainerEventsMissed) return;
-    _trainerEventsMissed = false;
-    if (!_trainerGroupRejoined.isClosed) _trainerGroupRejoined.add(null);
+    if (!_trainerGroupJoined.isClosed) _trainerGroupJoined.add(null);
   }
 
   /// Tries the joins that failed again after a backoff, until each has
@@ -460,7 +468,6 @@ class SignalRHubChatClient implements ChatSignalRClient {
     if (!identical(_connection, connection)) return;
     _connection = null;
     _lostConnection = true;
-    _trainerEventsMissed = true;
     _stopJoins();
     _emitStatus(ChatConnectionStatus.disconnected);
     _scheduleRestart();
@@ -593,10 +600,9 @@ class SignalRHubChatClient implements ChatSignalRClient {
   Stream<Map<String, dynamic>> get clientDataChanges =>
       _clientDataChanged.stream;
 
-  /// Fires when the trainer group is joined after a time in which a
-  /// `ClientDataChanged` may have gone to nobody: after SignalR's own
-  /// reconnect, after a fresh start, or when a join that failed succeeds on a
-  /// retry.
+  /// Fires each time the trainer group is joined: on the first connect,
+  /// after SignalR's own reconnect, after a fresh start, and when a join that
+  /// failed succeeds on a retry.
   ///
   /// The console reads everything it shows again on this, and it is emitted
   /// only once the join has succeeded, so nothing can fall between the two:
@@ -604,9 +610,21 @@ class SignalRHubChatClient implements ChatSignalRClient {
   /// after it arrives as an event. Reading again on the status instead read
   /// while the connection might still be outside the group.
   ///
-  /// Not for the first connection's first join, which lands while the
-  /// console makes its first reads anyway (`docs/sync-architecture.md` §55).
-  Stream<void> get trainerGroupRejoined => _trainerGroupRejoined.stream;
+  /// The first connect's join included. It used to be left out, on the
+  /// reasoning that it lands while the console makes its first reads anyway,
+  /// but a change committed after a pane's first read and before the join
+  /// reached neither (`docs/sync-architecture.md` §55).
+  Stream<void> get trainerGroupJoined => _trainerGroupJoined.stream;
+
+  /// Fires when the first attempt to join the trainer group on a connection
+  /// that came back after a drop fails. Once per such connection: the
+  /// attempts after it are retries of the same join.
+  ///
+  /// The console reads everything again on this too. It reads again when the
+  /// join succeeds, but a join the server keeps refusing would otherwise
+  /// leave it showing what it read before the drop for as long as that
+  /// lasted, with nothing to catch it up but a change of focus.
+  Stream<void> get trainerGroupJoinFailed => _trainerGroupJoinFailed.stream;
 
   void _onReceiveMessage(List<Object?>? arguments) {
     final payload = arguments?.isNotEmpty == true ? arguments!.first : null;
@@ -653,7 +671,8 @@ class SignalRHubChatClient implements ChatSignalRClient {
     await _reconnected.close();
     await _status.close();
     await _clientDataChanged.close();
-    await _trainerGroupRejoined.close();
+    await _trainerGroupJoined.close();
+    await _trainerGroupJoinFailed.close();
     await _conversationsJoined.close();
   }
 }
