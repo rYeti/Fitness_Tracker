@@ -4,6 +4,7 @@ using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace FitTracker.Api.Hubs;
 
@@ -14,6 +15,7 @@ public class ChatHub(
     IChatPushDispatcher pushDispatcher,
     IChatAttachmentService attachmentService,
     ITrainerLicenceRepository licences,
+    IMemoryCache cache,
     ILogger<ChatHub> logger) : Hub
 {
     private ITrainerClientService TrainerClientService { get; } = trainerClientService;
@@ -21,6 +23,7 @@ public class ChatHub(
     private IChatPushDispatcher PushDispatcher { get; } = pushDispatcher;
     private IChatAttachmentService AttachmentService { get; } = attachmentService;
     private ITrainerLicenceRepository Licences { get; } = licences;
+    private IMemoryCache Cache { get; } = cache;
     private ILogger<ChatHub> Logger { get; } = logger;
     private static string GroupName(Guid trainerId, Guid clientId) => $"chat:{trainerId}:{clientId}";
 
@@ -69,6 +72,12 @@ public class ChatHub(
     /// logged here and never sent to the caller. Chat on the same socket doesn't depend on
     /// this call, whichever way it ends.
     /// </para>
+    /// <para>
+    /// Chat doesn't wait for this call, but a send can wait behind it: SignalR runs one call
+    /// per connection at a time, so a send made while the licence is being read waits for the
+    /// read. So a licence, once found, is remembered (<see cref="HoldsLicenceAsync"/>), and the
+    /// same trainer's joins after the first on this instance read nothing.
+    /// </para>
     /// </remarks>
     /// <exception cref="HubException">The join failed and should be asked for again.</exception>
     public async Task JoinTrainerGroup()
@@ -76,7 +85,7 @@ public class ChatHub(
         if (!Context.User.TryGetUserId(out var userId)) return;
         try
         {
-            if (await Licences.GetByTrainerAsync(userId) == null) return;
+            if (!await HoldsLicenceAsync(userId)) return;
             await Groups.AddToGroupAsync(Context.ConnectionId, TrainerGroup(userId));
         }
         catch (Exception ex)
@@ -84,6 +93,41 @@ public class ChatHub(
             Logger.LogWarning(ex, "Could not add trainer {UserId}'s connection to their group.", userId);
             throw new HubException("Could not join live updates. Try again.");
         }
+    }
+
+    /// <summary>How long this instance remembers that a user holds a trainer licence.</summary>
+    /// <remarks>It isn't a freshness bound: a licence is never taken away. It bounds the memory,
+    /// to the trainers whose consoles joined in the last hour.</remarks>
+    private static readonly TimeSpan LicenceRemembered = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Whether <paramref name="userId"/> holds a trainer licence. A licence found is remembered
+    /// on this instance for <see cref="LicenceRemembered"/>, so a console joining again after a
+    /// reconnect reads nothing.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Remembering a yes is safe because nothing takes a licence away. It is created at
+    /// registration and nowhere else. A lapsed one is kept, read-only
+    /// (docs/trainer-licensing.md), and still joins. The one way a licence goes is with its
+    /// account, and the account's relationships go with it, so a join the cache still lets
+    /// through in the hour after that is to a group nothing is sent to.
+    /// </para>
+    /// <para>
+    /// A no is not remembered. Only the console calls <see cref="JoinTrainerGroup"/>, and its
+    /// gate lets only a trainer in, so a no is rare and remembering it saves next to nothing,
+    /// while it would give every signed-in user who asks a place in this cache. A read that
+    /// throws is not remembered either, and the next join reads again.
+    /// </para>
+    /// </remarks>
+    private async Task<bool> HoldsLicenceAsync(Guid userId)
+    {
+        var key = (nameof(HoldsLicenceAsync), userId);
+        if (Cache.TryGetValue(key, out _)) return true;
+        if (await Licences.GetByTrainerAsync(userId) == null) return false;
+
+        Cache.Set(key, true, LicenceRemembered);
+        return true;
     }
 
     /// <summary>

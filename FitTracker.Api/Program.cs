@@ -196,6 +196,8 @@ builder.Services.AddAuthentication(options =>
 
 // Signal R
 builder.Services.AddSignalR();
+// ChatHub remembers which callers hold a trainer licence, per instance.
+builder.Services.AddMemoryCache();
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();

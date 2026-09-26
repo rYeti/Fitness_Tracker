@@ -11,6 +11,7 @@ using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -49,7 +50,8 @@ public class ChatHubTests
         out RecordingClients clients,
         out RecordingPushDispatcher pushes,
         ITrainerLicenceRepository? licences = null,
-        ITrainerClientService? relationships = null)
+        ITrainerClientService? relationships = null,
+        IMemoryCache? cache = null)
     {
         var trainerClientRepo = new TrainerClientRepository(ctx.Db);
         var trainerClientService = relationships ?? RelationshipsIn(ctx.Db);
@@ -62,6 +64,7 @@ public class ChatHubTests
             pushes,
             NewAttachmentService(ctx, trainerClientService),
             licences ?? new TrainerLicenceRepository(ctx.Db),
+            cache ?? NewCache(),
             NullLogger<ChatHub>.Instance)
         {
             Context = new FakeHubCallerContext(callerId),
@@ -69,6 +72,10 @@ public class ChatHubTests
             Groups = new RecordingGroups(),
         };
     }
+
+    /// <summary>A cache of its own for each hub, unless a test shares one, as the instance's
+    /// hubs do.</summary>
+    private static MemoryCache NewCache() => new(new MemoryCacheOptions());
 
     private static TrainerClientService RelationshipsIn(AppDbContext db) =>
         new(new TrainerClientRepository(db), new TrainerLicenceRepository(db), new TrainerNutrientPinRepository(db),
@@ -176,6 +183,7 @@ public class ChatHubTests
             new RecordingPushDispatcher(),
             NewAttachmentService(ctx, trainerClientService),
             new TrainerLicenceRepository(ctx.Db),
+            NewCache(),
             NullLogger<ChatHub>.Instance)
         {
             // ChatController already falls back to "sub"; the hub read only
@@ -206,6 +214,7 @@ public class ChatHubTests
             new RecordingPushDispatcher(),
             NewAttachmentService(ctx, trainerClientService),
             new TrainerLicenceRepository(ctx.Db),
+            NewCache(),
             NullLogger<ChatHub>.Instance)
         {
             Context = new FakeHubCallerContext(userId: null),
@@ -237,6 +246,7 @@ public class ChatHubTests
             new RecordingPushDispatcher(),
             NewAttachmentService(ctx, trainerClientService),
             new TrainerLicenceRepository(ctx.Db),
+            NewCache(),
             NullLogger<ChatHub>.Instance)
         {
             Context = new FakeHubCallerContext(callerId),
@@ -479,6 +489,56 @@ public class ChatHubTests
         hub.Groups = new RecordingGroups { Fails = true };
 
         await Assert.ThrowsAsync<HubException>(hub.JoinTrainerGroup);
+    }
+
+    [Fact]
+    public async Task A_trainers_second_join_reads_no_licence()
+    {
+        // A send on the same connection waits behind this call, since SignalR runs one call per
+        // connection at a time, and the console joins after every connect and reconnect. Each
+        // call gets a new hub, so what is remembered lives in the instance's cache.
+        using var ctx = new ChatScenario();
+        ctx.Db.TrainerLicences.Add(new TrainerLicence { TrainerId = ctx.TrainerId });
+        ctx.Db.SaveChanges();
+        using var cache = NewCache();
+        var first = new RecordingGroups();
+        var again = new RecordingGroups();
+        var hub = NewHub(ctx, ctx.TrainerId, out _, out _, cache: cache);
+        hub.Groups = first;
+        await hub.JoinTrainerGroup();
+        hub = NewHub(ctx, ctx.TrainerId, out _, out _, cache: cache);
+        hub.Groups = again;
+        ctx.Queries.Reset();
+
+        await hub.JoinTrainerGroup();
+
+        Assert.Equal(0, ctx.Queries.Count);
+        Assert.Equal([("test-connection", $"trainer:{ctx.TrainerId}")], again.Added);
+    }
+
+    [Fact]
+    public async Task Only_a_licence_found_is_remembered_and_only_for_its_holder()
+    {
+        // A no would give every signed-in user who asks a place in the cache, to save a read the
+        // console's gate already makes rare. And the trainer's yes is theirs alone.
+        using var ctx = new ChatScenario();
+        ctx.Db.TrainerLicences.Add(new TrainerLicence { TrainerId = ctx.TrainerId });
+        ctx.Db.SaveChanges();
+        using var cache = NewCache();
+        await NewHub(ctx, ctx.TrainerId, out _, out _, cache: cache).JoinTrainerGroup();
+
+        foreach (var attempt in new[] { 1, 2 })
+        {
+            var groups = new RecordingGroups();
+            var hub = NewHub(ctx, ctx.ClientId, out _, out _, cache: cache);
+            hub.Groups = groups;
+            ctx.Queries.Reset();
+
+            await hub.JoinTrainerGroup();
+
+            Assert.Empty(groups.Added);
+            Assert.Equal(1, ctx.Queries.Count);
+        }
     }
 
     [Fact]
