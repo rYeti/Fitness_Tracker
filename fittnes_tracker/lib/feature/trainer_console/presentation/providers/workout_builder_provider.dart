@@ -152,8 +152,10 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   ConsoleError? get planError => _planError;
 
   /// Whether the last refresh failed, so the plan and days shown are older
-  /// than they could be.
-  bool get refreshFailed => _reads.refreshFailed && _error == null;
+  /// than they could be. Not while the builder or its days show an error of
+  /// their own, which has its own Retry.
+  bool get refreshFailed =>
+      _reads.refreshFailed && _error == null && _daysError == null;
 
   // ── Days (workouts) under the current plan ──────────────────────────────
 
@@ -229,9 +231,11 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     _planLoaded = false;
     _loadedClientId = clientId;
     _resetDayState();
-    // The last generation's writes may still be in flight, and their
-    // spinners and disabled buttons were about that client, not this one.
-    // [_write] leaves them alone when it settles.
+    // The last generation's writes may still be in flight. What they write
+    // is off screen now, so they hold up none of this generation's reads,
+    // and their spinners and disabled buttons were about that client, not
+    // this one; [_write] leaves those alone when it settles.
+    _reads.forgetWrites();
     _isSaving = false;
     _isDeletingPlan = false;
     _isSavingDay = false;
@@ -295,7 +299,7 @@ class WorkoutBuilderProvider extends ChangeNotifier {
         _repository.getClientWorkouts(clientId),
         _repository.getClientExerciseLibrary(clientId),
       ]);
-      if (!read.settle()) return;
+      if (!read.settle() || _overlappedOwnWrite(read)) return;
       _allWorkouts = results[0] as List<ClientWorkout>;
       _exerciseLibrary = results[1] as List<ClientExerciseOption>;
       // Land on the first existing day rather than an empty editor — "no day
@@ -340,6 +344,24 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   /// an unsent change.
   Future<void> refresh(String clientId) => load(clientId, keepShown: true);
 
+  /// Whether one of the builder's own writes overlapped [read], a load whose
+  /// answer is then not applied: it is read again once the write settles,
+  /// and the loading state it raised stays up until that read lands.
+  ///
+  /// [PaneReads] applies a load across a write, because a load is the
+  /// trainer's navigation and the pane shows a skeleton while it runs. The
+  /// builder's days read, and a refresh that took one over, are not that:
+  /// they read the very days a save or a delete changes, with the editor
+  /// still open. Applied, an answer from before a save put the saved day
+  /// back as it was, and one from before a delete put the deleted day back
+  /// in the list. A refresh the same write overlapped was already read
+  /// again; these now are too.
+  bool _overlappedOwnWrite(PaneRead read) {
+    if (!read.overlappedWrite) return false;
+    _reads.readAgainAfterWrites();
+    return true;
+  }
+
   /// [read] is a refresh, or a load that took over a [loadDays] still in
   /// flight, whose job — the days, and the loading state it raised — it then
   /// finishes.
@@ -358,15 +380,16 @@ class WorkoutBuilderProvider extends ChangeNotifier {
       ]);
     } catch (_) {
       if (!read.settle(failed: true)) return;
-      // A read that took over loadDays fails the way loadDays would have.
-      if (read.isLoad) {
+      // Days that never arrived fail the way loadDays would have: this read
+      // took over their read, or reads again for one a write overlapped.
+      if (_isLoadingDays) {
         _isLoadingDays = false;
         _daysError = ConsoleError.loadClientWorkouts;
       }
       notifyListeners();
       return;
     }
-    if (!read.settle()) return;
+    if (!read.settle() || _overlappedOwnWrite(read)) return;
 
     _takeRefresh(
       plan: (results[0] as ClientWorkoutSummary).currentPlan,

@@ -158,6 +158,53 @@ void main() {
 
       expect(load.settle(), isTrue);
     });
+
+    test('reads again for a load the pane won\'t apply, once writes settle', () async {
+      var owed = 0;
+      final reads = PaneReads(onRefreshOwed: () => owed++);
+      final write = Completer<void>();
+
+      final writing = reads.write(() => write.future);
+      reads.readAgainAfterWrites();
+      expect(owed, 0, reason: 'not while the write is in flight');
+
+      write.complete();
+      await writing;
+      expect(owed, 1);
+
+      reads.readAgainAfterWrites();
+      expect(owed, 2, reason: 'at once, with no write in flight');
+    });
+
+    test('forgets the writes the pane moved on from', () async {
+      var owed = 0;
+      final reads = PaneReads(onRefreshOwed: () => owed++);
+      reads.start().settle();
+      final write = Completer<void>();
+      final writing = reads.write(() => write.future);
+      final refresh = reads.start(keepShown: true);
+      expect(refresh.settle(), isFalse, reason: 'it read during the write');
+
+      // Another client: the write in flight is about one no longer shown.
+      reads.forgetWrites();
+      expect(reads.isWriting, isFalse);
+      final load = reads.start();
+      expect(load.overlappedWrite, isFalse);
+
+      write.complete();
+      await writing;
+      expect(owed, 0, reason: 'what it owed was the last client\'s');
+      expect(load.settle(), isTrue);
+      expect(load.overlappedWrite, isFalse);
+
+      // And its settling takes nothing off this client's own count.
+      final next = Completer<void>();
+      final nextWriting = reads.write(() => next.future);
+      expect(reads.isWriting, isTrue);
+      next.complete();
+      await nextWriting;
+      expect(reads.isWriting, isFalse);
+    });
   });
 
   group('a failed refresh is said, not hidden, by', () {

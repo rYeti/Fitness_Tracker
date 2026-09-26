@@ -296,6 +296,103 @@ void main() {
     });
   });
 
+  group('a days read a write overlapped', () {
+    // The trainer's save lands while the days are being read, and the read
+    // answers with what the server held before it. PaneReads applies a
+    // load across a write; the builder's days read must not.
+    late _HeldRepository repository;
+    late WorkoutBuilderProvider builder;
+
+    setUp(() async {
+      repository = _HeldRepository(
+        workoutSummary: _summaryWith('plan-1'),
+        clientWorkouts: [_day('Push Day')],
+      );
+      builder = WorkoutBuilderProvider(repository: repository);
+      await builder.load('client-1');
+      builder.updateDayName('Push Day (heavy)');
+    });
+
+    test('is read again, not applied', () async {
+      repository.holdWorkouts = true;
+      final days = builder.loadDays('client-1');
+      await _settle();
+      repository.holdWorkouts = false;
+      expect(await builder.saveDraft('client-1'), isTrue);
+
+      repository.release(0);
+      await days;
+      await _settle();
+
+      expect(builder.planWorkouts.single.name, 'Push Day (heavy)');
+      expect(builder.draft?.name, 'Push Day (heavy)');
+      expect(builder.isLoadingDays, isFalse);
+    });
+
+    test('taken over by a refresh never puts the pre-save day back', () async {
+      repository.holdWorkouts = true;
+      final days = builder.loadDays('client-1');
+      await _settle();
+      // The refresh arrives while the days read is out, and takes it over.
+      final refreshing = builder.refresh('client-1');
+      await _settle();
+      repository.holdWorkouts = false;
+      expect(await builder.saveDraft('client-1'), isTrue);
+
+      repository
+        ..release(0)
+        ..release(1);
+      await days;
+      await refreshing;
+      await _settle();
+
+      expect(builder.draft?.name, 'Push Day (heavy)');
+      expect(builder.isDraftDirty, isFalse);
+      expect(builder.planWorkouts.single.name, 'Push Day (heavy)');
+      expect(builder.isLoadingDays, isFalse);
+    });
+
+    test('that fails when read again fails the way the days read would have', () async {
+      repository.holdWorkouts = true;
+      final days = builder.loadDays('client-1');
+      await _settle();
+      repository.holdWorkouts = false;
+      expect(await builder.saveDraft('client-1'), isTrue);
+
+      repository.throwOnClientWorkouts = true;
+      repository.release(0);
+      await days;
+      await _settle();
+
+      // Not a days skeleton that never ends, and one error, not two.
+      expect(builder.isLoadingDays, isFalse);
+      expect(builder.daysError, isNotNull);
+      expect(builder.refreshFailed, isFalse);
+    });
+  });
+
+  test('a client switch doesn\'t make the new client\'s days wait on the last one\'s write', () async {
+    final repository = _HeldRepository(
+      workoutSummary: _summaryWith('plan-1'),
+      clientWorkouts: [_day('Push Day')],
+    );
+    final builder = WorkoutBuilderProvider(repository: repository);
+    await builder.load('client-a');
+    final write = Completer<void>();
+    repository.writeGate = write;
+    builder.updateDayName('Push Day (heavy)');
+    final saving = builder.saveDraft('client-a');
+
+    await builder.load('client-b');
+    await _settle();
+
+    expect(builder.isLoadingDays, isFalse);
+    expect(builder.draft?.name, 'Push Day');
+
+    write.complete();
+    await saving;
+  });
+
   group('a refresh that overtakes a days read', () {
     test('keeps a day with unsaved edits, and shows no skeleton', () async {
       final repository = _HeldRepository(
