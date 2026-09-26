@@ -25,11 +25,6 @@ public class WeightTrackingController : ControllerBase
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
-
         var result = await _weightTrackingService.LogWeightAsync(weightTrackingRequestDto, userId);
 
         if (result == null)
@@ -45,11 +40,6 @@ public class WeightTrackingController : ControllerBase
     public async Task<IActionResult> GetTrackedWeights()
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
 
         var result = await _weightTrackingService.GetWeightLogs(userId);
 
@@ -67,11 +57,6 @@ public class WeightTrackingController : ControllerBase
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
-
         var result = await _weightTrackingService.DeleteWeightAsync(id, userId);
 
         if (result == false)
@@ -87,11 +72,6 @@ public class WeightTrackingController : ControllerBase
     public async Task<IActionResult> UpdateWeight([FromRoute] Guid id, [FromBody] WeightTrackingRequestDto weight)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
 
         var result = await _weightTrackingService.UpdateWeightAsync(id, userId, weight);
 

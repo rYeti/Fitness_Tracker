@@ -1,5 +1,10 @@
 using System.Security.Claims;
+using FitTracker.Api.Controllers;
+using FitTracker.Api.DTOs;
+using FitTracker.Api.Repositories;
 using FitTracker.Api.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Xunit;
 
 namespace FitTracker.Api.Tests;
@@ -35,6 +40,41 @@ public class ClaimsPrincipalExtensionsTests
         Assert.False(Caller((ClaimTypes.NameIdentifier, "robert"), ("sub", id.ToString())).TryGetUserId(out _));
         Assert.False(Caller().TryGetUserId(out _));
         Assert.False(((ClaimsPrincipal?)null).TryGetUserId(out _));
+    }
+
+    [Fact]
+    public void An_all_zero_id_names_nobody()
+    {
+        // No user has it, so a token carrying it was never issued to one. Five controllers
+        // answered it 404 with checks of their own and the rest went ahead as that nobody; it is
+        // refused here once, and every controller answers it 401.
+        var empty = Guid.Empty.ToString();
+
+        Assert.False(Caller((ClaimTypes.NameIdentifier, empty)).TryGetUserId(out _));
+        Assert.False(Caller(("sub", empty)).TryGetUserId(out _));
+        // As with any NameIdentifier that names nobody, sub isn't tried instead.
+        Assert.False(Caller((ClaimTypes.NameIdentifier, empty), ("sub", Guid.NewGuid().ToString())).TryGetUserId(out _));
+    }
+
+    [Fact]
+    public async Task A_controller_answers_an_all_zero_id_401_without_reading_anything()
+    {
+        // WorkoutController was one of the five that answered 404 "User not found". Its check,
+        // and the others', went when the extension started refusing the id.
+        using var fx = new DbFixture();
+        var controller = new WorkoutController(
+            new WorkoutService(new WorkoutRepository(fx.Db), new SyncTombstoneRepository(fx.Db)))
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = Caller((ClaimTypes.NameIdentifier, Guid.Empty.ToString())) },
+            },
+        };
+        fx.Queries.Reset();
+
+        Assert.IsType<UnauthorizedResult>(await controller.GetUserWorkouts());
+        Assert.IsType<UnauthorizedResult>(await controller.CreateWorkout(new WorkoutRequestDto { Name = "Push Day" }));
+        Assert.Equal(0, fx.Queries.Count);
     }
 
     [Fact]

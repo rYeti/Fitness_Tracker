@@ -23,12 +23,11 @@ public class WorkoutController : ControllerBase
     }
 
     /// <summary>Returns all workouts belonging to the authenticated user.</summary>
-    /// <returns>A list of workout response DTOs, or 404 if the user cannot be identified.</returns>
+    /// <returns>A list of workout response DTOs, or 401 if the caller can't be identified.</returns>
     [HttpGet]
     public async Task<IActionResult> GetUserWorkouts()
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.GetUserWorkoutsAsync(userId);
         return Ok(result);
@@ -36,12 +35,11 @@ public class WorkoutController : ControllerBase
 
     /// <summary>Creates a new workout for the authenticated user.</summary>
     /// <param name="dto">The workout data to create.</param>
-    /// <returns>The created workout response DTO, or 404 if the user cannot be identified.</returns>
+    /// <returns>The created workout response DTO, or 401 if the caller can't be identified.</returns>
     [HttpPost]
     public async Task<IActionResult> CreateWorkout([FromBody] WorkoutRequestDto dto)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.CreateWorkoutAsync(dto, userId);
         return Ok(result);
@@ -54,7 +52,6 @@ public class WorkoutController : ControllerBase
     public async Task<IActionResult> GetWorkoutById([FromRoute] Guid id)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.GetWorkoutByIdAsync(id, userId);
         if (result == null) return NotFound("Workout not found");
@@ -70,7 +67,6 @@ public class WorkoutController : ControllerBase
     public async Task<IActionResult> UpdateWorkout([FromRoute] Guid id, [FromBody] WorkoutRequestDto dto)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.UpdateWorkoutAsync(id, userId, dto);
         if (result == null) return NotFound("Workout not found");
@@ -88,7 +84,6 @@ public class WorkoutController : ControllerBase
     public async Task<IActionResult> DeleteWorkout([FromRoute] Guid id)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.DeleteWorkoutAsync(id, userId);
         return result switch
@@ -110,12 +105,11 @@ public class WorkoutController : ControllerBase
     /// <summary>Adds an exercise entry to a workout.</summary>
     /// <param name="workoutId">The ID of the workout to add the exercise to.</param>
     /// <param name="dto">The exercise data to add.</param>
-    /// <returns>The created workout exercise response DTO, or 404 if the user cannot be identified.</returns>
+    /// <returns>The created workout exercise response DTO, or 401 if the caller can't be identified.</returns>
     [HttpPost("{workoutId}/exercises")]
     public async Task<IActionResult> AddExercise([FromRoute] Guid workoutId, [FromBody] WorkoutExerciseRequestDto dto)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.AddExerciseToWorkoutAsync(workoutId, userId, dto);
         if (result == null) return NotFound("Workout not found");
@@ -128,7 +122,6 @@ public class WorkoutController : ControllerBase
     public async Task<IActionResult> AddExercisesBatch([FromRoute] Guid workoutId, [FromBody] List<WorkoutExerciseRequestDto> dtos)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.AddExercisesToWorkoutBatchAsync(workoutId, userId, dtos);
         if (result == null) return NotFound("Workout not found");
@@ -141,7 +134,6 @@ public class WorkoutController : ControllerBase
     public async Task<IActionResult> AddSetTemplatesBatch([FromRoute] Guid workoutExerciseId, [FromBody] List<WorkoutSetTemplateRequestDto> dtos)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.AddSetTemplatesBatchAsync(workoutExerciseId, userId, dtos);
         if (result == null) return NotFound("Workout exercise not found");
@@ -157,7 +149,6 @@ public class WorkoutController : ControllerBase
     public async Task<IActionResult> UpdateExercise([FromRoute] Guid exerciseId, [FromBody] WorkoutExerciseRequestDto dto)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.UpdateWorkoutExerciseAsync(exerciseId, userId, dto);
         if (result == null) return NotFound("Workout exercise not found");
@@ -172,7 +163,6 @@ public class WorkoutController : ControllerBase
     public async Task<IActionResult> DeleteExercise([FromRoute] Guid exerciseId)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.DeleteWorkoutExerciseAsync(exerciseId, userId);
         if (!result) return NotFound("Workout exercise not found");
@@ -183,12 +173,11 @@ public class WorkoutController : ControllerBase
     /// <summary>Adds a set template to a workout exercise.</summary>
     /// <param name="workoutExerciseId">The ID of the workout exercise to add the set template to.</param>
     /// <param name="dto">The set template data to add.</param>
-    /// <returns>The created set template response DTO, or 404 if the user cannot be identified.</returns>
+    /// <returns>The created set template response DTO, or 401 if the caller can't be identified.</returns>
     [HttpPost("exercises/{workoutExerciseId}/sets")]
     public async Task<IActionResult> AddSetTemplate([FromRoute] Guid workoutExerciseId, [FromBody] WorkoutSetTemplateRequestDto dto)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.AddSetTemplateAsync(workoutExerciseId, userId, dto);
         if (result == null) return NotFound("Workout exercise not found");
@@ -204,7 +193,6 @@ public class WorkoutController : ControllerBase
     public async Task<IActionResult> UpdateSetTemplate([FromRoute] Guid setId, [FromBody] WorkoutSetTemplateRequestDto dto)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.UpdateSetTemplateAsync(setId, userId, dto);
         if (result == null) return NotFound("Set template not found");
@@ -219,7 +207,6 @@ public class WorkoutController : ControllerBase
     public async Task<IActionResult> DeleteSetTemplate([FromRoute] Guid setId)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-        if (userId == Guid.Empty) return NotFound("User not found");
 
         var result = await _workoutService.DeleteSetTemplateAsync(setId, userId);
         if (!result) return NotFound("Set template not found");

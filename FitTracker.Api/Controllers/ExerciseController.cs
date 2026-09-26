@@ -23,17 +23,12 @@ public class ExerciseController : ControllerBase
 
     /// <summary>Creates a new exercise for the authenticated user.</summary>
     /// <param name="exercise">The exercise data to create.</param>
-    /// <returns>The created exercise, or 404 Not Found if the user cannot be identified.</returns>
+    /// <returns>The created exercise, or 401 if the caller can't be identified.</returns>
     [HttpPost("UserExercise")]
     [Authorize]
     public async Task<IActionResult> CreateExercise([FromBody] ExerciseRequestDto exercise)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
 
         var result = await _exerciseService.CreateExercise(exercise, userId);
 
@@ -47,17 +42,12 @@ public class ExerciseController : ControllerBase
 
     /// <summary>Returns all exercises visible to the authenticated user.</summary>
     /// <param name="exerciseRequestDto">Optional filter criteria.</param>
-    /// <returns>A list of exercises, or 404 Not Found if the user cannot be identified or no exercises exist.</returns>
+    /// <returns>A list of exercises, 401 if the caller can't be identified, or 404 Not Found if no exercises exist.</returns>
     [HttpGet("AllExercises")]
     [Authorize]
     public async Task<IActionResult> GetExercises()
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
 
         var result = await _exerciseService.GetAllExercisesAsync(userId);
 
@@ -78,11 +68,6 @@ public class ExerciseController : ControllerBase
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
-
         var result = await _exerciseService.GetUserExercisesAsync(userId);
 
         if (result == null)
@@ -101,11 +86,6 @@ public class ExerciseController : ControllerBase
     public async Task<IActionResult> DeleteExercise([FromRoute] Guid id)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
 
         var result = await _exerciseService.DeleteExercise(id, userId);
 
@@ -126,11 +106,6 @@ public class ExerciseController : ControllerBase
     public async Task<IActionResult> UpdateExercises([FromRoute] Guid id, [FromBody] ExerciseRequestDto exercise)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
-
-        if (Guid.Empty == userId)
-        {
-            return NotFound("User not found");
-        }
 
         var result = await _exerciseService.UpdateExercise(id, userId, exercise);
 

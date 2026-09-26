@@ -16,12 +16,20 @@ public static class ClaimsPrincipalExtensions
     /// point working and another not for the same signed-in user, because the parse had been
     /// copied and one copy had drifted. The first claim found is the one parsed. A
     /// <c>NameIdentifier</c> that isn't a GUID is a failure, not a reason to try <c>sub</c>.
+    /// <para>
+    /// The all-zero GUID is a failure too. It names nobody: a user's id is minted with
+    /// <see cref="Guid.NewGuid"/> when they register, so no token issued to a user carries
+    /// it. Five controllers used to check for it themselves and answer 404, and the rest went
+    /// on to read or write the data of a user who doesn't exist. Refused here, it is 401
+    /// everywhere, like any other token without a user in it, and no caller needs a check of
+    /// its own.
+    /// </para>
     /// </remarks>
-    /// <returns>False when <paramref name="user"/> is null, carries neither claim, or its
-    /// claim isn't a GUID.</returns>
+    /// <returns>False when <paramref name="user"/> is null, carries neither claim, its claim
+    /// isn't a GUID, or that GUID is <see cref="Guid.Empty"/>.</returns>
     public static bool TryGetUserId(this ClaimsPrincipal? user, out Guid id)
     {
         var claim = user?.FindFirst(ClaimTypes.NameIdentifier) ?? user?.FindFirst("sub");
-        return Guid.TryParse(claim?.Value, out id);
+        return Guid.TryParse(claim?.Value, out id) && id != Guid.Empty;
     }
 }
