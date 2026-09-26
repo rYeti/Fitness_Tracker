@@ -79,9 +79,16 @@ abstract class ChatSignalRClient {
   /// arrives here *in addition to* send()'s ack return value).
   Stream<ChatMessage> get incomingMessages;
 
-  /// Fires when the underlying connection re-establishes after a drop —
-  /// the trigger for ChatRepository's outbox replay (§4), not a timer.
+  /// Fires when the underlying connection re-establishes after a drop.
   Stream<void> get onReconnected;
+
+  /// The conversations whose group the connection has just joined, on the
+  /// first join or again after a reconnect.
+  ///
+  /// A message sent to a group this connection was not yet in went to
+  /// nobody here, and only a read can bring it: ChatRepository reads each
+  /// of these conversations again.
+  Stream<List<String>> get conversationsJoined;
 
   /// Connection state for the "reconnecting…" banner.
   Stream<ChatConnectionStatus> get connectionStatus;

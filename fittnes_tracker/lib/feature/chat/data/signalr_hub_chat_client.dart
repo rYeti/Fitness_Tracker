@@ -128,6 +128,7 @@ class SignalRHubChatClient implements ChatSignalRClient {
   final _clientDataChanged =
       StreamController<Map<String, dynamic>>.broadcast();
   final _trainerGroupRejoined = StreamController<void>.broadcast();
+  final _conversationsJoined = StreamController<List<String>>.broadcast();
 
   SignalRHubChatClient({
     String? baseUrl,
@@ -370,6 +371,7 @@ class SignalRHubChatClient implements ChatSignalRClient {
       for (final id in answer is List ? answer : const <Object?>[])
         '$id'.toLowerCase(),
     };
+    final joined = <String>[];
     for (final id in ids) {
       if (refused.contains(id.toLowerCase())) {
         _conversations.remove(id);
@@ -379,7 +381,14 @@ class SignalRHubChatClient implements ChatSignalRClient {
         );
       } else if (_conversations.contains(id)) {
         _joined.add(id);
+        joined.add(id);
       }
+    }
+    // Said once the join has answered, so a read made on it can miss
+    // nothing: a message sent before the join is in that read, and one sent
+    // after it arrives live (docs/sync-architecture.md §50).
+    if (joined.isNotEmpty && !_conversationsJoined.isClosed) {
+      _conversationsJoined.add(joined);
     }
   }
 
@@ -567,6 +576,9 @@ class SignalRHubChatClient implements ChatSignalRClient {
   Stream<void> get onReconnected => _reconnected.stream;
 
   @override
+  Stream<List<String>> get conversationsJoined => _conversationsJoined.stream;
+
+  @override
   Stream<ChatConnectionStatus> get connectionStatus => _status.stream;
 
   /// The hub's `ClientDataChanged` events, as sent: `{clientId, areas}`.
@@ -642,5 +654,6 @@ class SignalRHubChatClient implements ChatSignalRClient {
     await _status.close();
     await _clientDataChanged.close();
     await _trainerGroupRejoined.close();
+    await _conversationsJoined.close();
   }
 }

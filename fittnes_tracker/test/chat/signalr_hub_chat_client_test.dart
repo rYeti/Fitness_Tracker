@@ -336,6 +336,89 @@ void main() {
       ], reason: 'failed, tried again, and joined again after the reconnect');
     });
 
+    test('is reported joined, and the refused one is not, after every connect', () async {
+      server.refuse.add('client-2');
+      final chat = client(joinTrainerGroup: false);
+      final reported = <List<String>>[];
+      chat.conversationsJoined.listen(reported.add);
+      await chat.joinGroup('client-1');
+      await chat.joinGroup('client-2');
+      await _settle();
+      expect(reported, [['client-1']]);
+
+      // A join that fails is reported when it succeeds, not before.
+      server.failNext['JoinConversations'] = 1;
+      server.hubs.single.reconnect();
+      await _settle();
+
+      expect(server.hubs.single.invoked, hasLength(3));
+      expect(reported, [['client-1'], ['client-1']]);
+    });
+
+    test('is read again once it is joined again after a reconnect', () async {
+      final db = newTestDatabase();
+      addTearDown(db.close);
+      final sentAt = DateTime.utc(2026, 9, 26, 17);
+      final history = [
+        messageJson(
+          id: 'before',
+          body: 'see you at six',
+          senderId: 'client-1',
+          clientId: 'client-1',
+          sentAt: sentAt,
+        ),
+      ];
+      final row = {
+        'otherPartyId': 'client-1',
+        'otherPartyName': 'Robert Meyer',
+        'lastMessagePreview': null,
+        'lastMessageAt': sentAt.toIso8601String(),
+        'unreadCount': 0,
+      };
+      final api = FakeChatApi(
+        history: {'client-1': history},
+        conversations: [row],
+      );
+      final chat = client(joinTrainerGroup: false);
+      final repository = ChatRepository(
+        db: db,
+        api: api,
+        signalR: chat,
+        crypto: FakeChatCrypto(),
+        attachmentSender: FakeChatAttachmentSender(),
+      );
+      addTearDown(repository.dispose);
+      final seen = <String>[];
+      repository.allIncoming.listen((m) => seen.add(m.id));
+      await repository.getConversations();
+      await repository.watchConversations(['client-1']);
+      await _settle();
+      expect(seen, isEmpty, reason: 'nothing newer than the list');
+
+      // Sent to the group while this connection was reconnecting, so to
+      // nobody here.
+      final hub = server.hubs.single;
+      hub.startReconnecting();
+      final during = messageJson(
+        id: 'during',
+        body: 'running late',
+        senderId: 'client-1',
+        clientId: 'client-1',
+        sentAt: sentAt.add(const Duration(minutes: 5)),
+      );
+      history.add(during);
+      row['lastMessageAt'] = during['sentAt'];
+      final join = Completer<void>();
+      server.hold['JoinConversations'] = join;
+      hub.finishReconnecting();
+      await _settle();
+      expect(seen, isEmpty, reason: 'read after the join, not before');
+
+      join.complete();
+      await _settle();
+      expect(seen, ['during']);
+    });
+
     test('that was left is not joined again', () async {
       final chat = client(joinTrainerGroup: false);
       await chat.joinGroup('client-1');

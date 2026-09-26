@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
+import 'package:ForgeForm/feature/chat/domain/models/chat_message.dart';
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_provider.dart';
 
 import 'fakes.dart';
@@ -348,6 +349,115 @@ void main() {
 
       expect(provider.thread, isEmpty);
       expect(signalR.sent, isEmpty);
+    });
+  });
+
+  // docs/sync-architecture.md §50: what a join's catch-up read finds reaches
+  // the list and the open thread as a live message would, counted once, and
+  // in the order it was sent.
+  group('after a join', () {
+    DateTime minute(int m) => DateTime.utc(2026, 9, 26, 9, m);
+
+    Map<String, dynamic> fromClient(String id, int m) => messageJson(
+      id: id,
+      body: 'message $id',
+      senderId: otherParty,
+      clientId: otherParty,
+      sentAt: minute(m),
+    );
+
+    late List<Map<String, dynamic>> history;
+    late Map<String, dynamic> row;
+
+    FakeChatApi server() {
+      history = [fromClient('m1', 1)];
+      row = {
+        ...conversationJson(otherParty, 'Robert Meyer'),
+        'lastMessagePreview': 'message m1',
+        'lastMessageAt': minute(1).toIso8601String(),
+      };
+      return FakeChatApi(history: {otherParty: history}, conversations: [row]);
+    }
+
+    /// Stored while this device was outside the group.
+    void store(Map<String, dynamic> message) {
+      history.add(message);
+      row['lastMessageAt'] = message['sentAt'];
+    }
+
+    test('counts each missed message as unread once, however often it is read', () async {
+      final provider = build(api: server());
+      await provider.loadConversations();
+
+      store(fromClient('m2', 2));
+      store(fromClient('m3', 3));
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+      expect(provider.conversations.single.unreadCount, 2);
+      expect(provider.conversations.single.lastMessagePreview, 'message m3');
+
+      // Live, then a reconnect whose read brings all three back.
+      store(fromClient('m4', 4));
+      signalR.emitIncoming(ChatMessage.fromJson(fromClient('m4', 4)));
+      await pumpEventQueue();
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+
+      expect(provider.conversations.single.unreadCount, 3);
+      expect(provider.conversations.single.lastMessagePreview, 'message m4');
+    });
+
+    test('a message read in its thread before the join is not counted again', () async {
+      final provider = build(api: server());
+      await provider.loadConversations();
+
+      // Sent during the outage, and read by opening the thread before the
+      // group was joined again.
+      store(fromClient('m2', 2));
+      await provider.openThread(otherParty);
+      await provider.closeThread();
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+
+      expect(provider.conversations.single.unreadCount, 0);
+    });
+
+    test('a list loaded while a catch-up reads counts nothing twice', () async {
+      final api = server();
+      final provider = build(api: api);
+      await provider.loadConversations();
+
+      store(fromClient('m2', 2));
+      final read = Completer<void>();
+      api.historyGate = read;
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+
+      // The Messages screen loads the list again, and the server counts m2.
+      row['unreadCount'] = 1;
+      await provider.loadConversations();
+      read.complete();
+      await pumpEventQueue();
+
+      expect(provider.conversations.single.unreadCount, 1);
+    });
+
+    test('a missed message read after a live one keeps the live one last', () async {
+      final provider = build(api: server());
+      await provider.loadConversations();
+      await provider.openThread(otherParty);
+
+      // m2 went to nobody here; m3 was sent after the join and arrived first.
+      store(fromClient('m2', 2));
+      store(fromClient('m3', 3));
+      signalR.emitIncoming(ChatMessage.fromJson(fromClient('m3', 3)));
+      await pumpEventQueue();
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+
+      expect(provider.thread.map((m) => m.messageId), ['m1', 'm2', 'm3']);
+      expect(provider.conversations.single.lastMessagePreview, 'message m3');
+      expect(provider.conversations.single.lastMessageAt, minute(3));
     });
   });
 

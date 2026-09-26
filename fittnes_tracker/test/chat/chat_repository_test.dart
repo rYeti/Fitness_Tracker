@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
 import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
+import 'package:ForgeForm/feature/chat/domain/models/chat_message.dart';
 import 'package:ForgeForm/feature/chat/domain/models/thread_message.dart';
 
 import 'fakes.dart';
@@ -35,6 +36,7 @@ void main() {
     int maxReplayAttempts = 3,
     FakeChatCrypto? cryptoOverride,
     FakeChatAttachmentSender? attachmentSender,
+    Duration catchUpRetryDelay = const Duration(hours: 1),
   }) {
     return ChatRepository(
       db: db,
@@ -43,6 +45,7 @@ void main() {
       crypto: cryptoOverride ?? crypto,
       attachmentSender: attachmentSender ?? FakeChatAttachmentSender(),
       maxReplayAttempts: maxReplayAttempts,
+      catchUpRetryDelay: (_) => catchUpRetryDelay,
     );
   }
 
@@ -516,6 +519,268 @@ void main() {
       await repository.loadThread(otherParty);
 
       expect(api.markedRead, [otherParty]);
+    });
+  });
+
+  // docs/sync-architecture.md §50: a group reaches only the connections in it
+  // when the message is sent, so whatever was sent before a join can only
+  // arrive by reading. Every join the transport reports is followed by one.
+  group('catching up after a join', () {
+    const another = '33333333-3333-3333-3333-333333333333';
+
+    DateTime minute(int m) => DateTime.utc(2026, 9, 26, 9, m);
+
+    /// A message from [from], [m] minutes past nine, encrypted the way a
+    /// current client writes it.
+    Map<String, dynamic> message(String id, int m, {String from = otherParty}) =>
+        messageJson(
+          id: id,
+          body: FakeChatCrypto.sealed('message $id'),
+          iv: 'iv-$id',
+          encryptionVersion: 1,
+          senderId: from,
+          clientId: from,
+          sentAt: minute(m),
+        );
+
+    Map<String, dynamic> row(String id, int? lastMinute) => {
+      'otherPartyId': id,
+      'otherPartyName': 'Robert Meyer',
+      'lastMessagePreview': null,
+      'lastMessageAt': lastMinute == null
+          ? null
+          : minute(lastMinute).toIso8601String(),
+      'unreadCount': 0,
+    };
+
+    /// A server that stores [history] and lists [ids], and a way to have it
+    /// store a message the device is not there to hear.
+    ({
+      FakeChatApi api,
+      void Function(Map<String, dynamic> message) store,
+    }) server(Map<String, List<Map<String, dynamic>>> history) {
+      final conversations = [
+        for (final MapEntry(key: id, value: thread) in history.entries)
+          row(id, null)..['lastMessageAt'] = thread.isEmpty
+              ? null
+              : thread.last['sentAt'],
+      ];
+      void store(Map<String, dynamic> message) {
+        final id = message['clientId'] as String;
+        history[id]!.add(message);
+        conversations.firstWhere((r) => r['otherPartyId'] == id)['lastMessageAt'] =
+            message['sentAt'];
+      }
+
+      return (
+        api: FakeChatApi(history: history, conversations: conversations),
+        store: store,
+      );
+    }
+
+    test('delivers, decrypted, what was sent while the group was not joined', () async {
+      final s = server({
+        otherParty: [message('m1', 1), message('m2', 2)],
+      });
+      final repository = build(api: s.api);
+      final seen = <String?>[];
+      repository.allIncoming.listen((m) => seen.add(m.body));
+      await repository.getConversations();
+      await repository.watchConversations([otherParty]);
+
+      // The outage: stored, and sent to a group this device was not in.
+      s.store(message('m3', 3));
+      s.store(message('m4', 4));
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+
+      expect(seen, ['message m3', 'message m4']);
+      expect(s.api.historyReads, [(otherPartyId: otherParty, range: 50)]);
+    });
+
+    test('reads only the list when nothing is newer than what is held', () async {
+      final s = server({
+        otherParty: [message('m1', 1), message('m2', 2)],
+        another: [message('a1', 1, from: another)],
+      });
+      final repository = build(api: s.api);
+      final seen = <String>[];
+      repository.allIncoming.listen((m) => seen.add(m.id));
+      await repository.getConversations();
+      await repository.watchConversations([otherParty, another]);
+
+      s.store(message('a2', 2, from: another));
+      signalR.fireJoined([otherParty, another]);
+      await pumpEventQueue();
+
+      // One read of the list says which of them has anything new.
+      expect(s.api.conversationReads, 2, reason: 'the list, then the catch-up');
+      expect(s.api.historyReads, [(otherPartyId: another, range: 50)]);
+      expect(seen, ['a2']);
+    });
+
+    test('delivers a message that arrived live and is read again only once', () async {
+      final s = server({otherParty: [message('m1', 1)]});
+      final repository = build(api: s.api);
+      final seen = <String>[];
+      repository.allIncoming.listen((m) => seen.add(m.id));
+      await repository.getConversations();
+      await repository.watchConversations([otherParty]);
+
+      // Sent just after the join, and so in the group and in the read.
+      s.store(message('m2', 2));
+      signalR.emitIncoming(ChatMessage.fromJson(message('m2', 2)));
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+
+      expect(seen, ['m2']);
+    });
+
+    test('a live message does not hide what was missed before it', () async {
+      final s = server({otherParty: [message('m1', 1)]});
+      final repository = build(api: s.api);
+      final seen = <String>[];
+      repository.allIncoming.listen((m) => seen.add(m.id));
+      await repository.getConversations();
+      await repository.watchConversations([otherParty]);
+
+      // m2 went to nobody here; m3, sent after the join, arrived before the
+      // join's own answer did.
+      s.store(message('m2', 2));
+      s.store(message('m3', 3));
+      signalR.emitIncoming(ChatMessage.fromJson(message('m3', 3)));
+      await pumpEventQueue();
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+
+      expect(seen, ['m3', 'm2']);
+    });
+
+    test('reads further back when a whole page is newer than what is held', () async {
+      final s = server({otherParty: [message('m0', 0)]});
+      final repository = build(api: s.api);
+      final seen = <String>[];
+      repository.allIncoming.listen((m) => seen.add(m.id));
+      await repository.getConversations();
+      await repository.watchConversations([otherParty]);
+
+      for (var i = 1; i <= 60; i++) {
+        s.store(message('m$i', i));
+      }
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+
+      expect(s.api.historyReads.map((r) => r.range), [50, 200]);
+      expect(seen, [for (var i = 1; i <= 60; i++) 'm$i']);
+    });
+
+    test('with nothing held, reads the latest page', () async {
+      final s = server({
+        otherParty: [for (var i = 1; i <= 60; i++) message('m$i', i)],
+      });
+      final repository = build(api: s.api);
+      final seen = <String>[];
+      repository.allIncoming.listen((m) => seen.add(m.id));
+      // The trainee's coach chat: no list, and a join that answered before
+      // the thread's history did.
+      await repository.openThread(otherParty);
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+
+      expect(s.api.historyReads, [(otherPartyId: otherParty, range: 50)]);
+      expect(seen, [for (var i = 11; i <= 60; i++) 'm$i']);
+    });
+
+    test('delivers to the open thread what was sent between its history and its join', () async {
+      final s = server({otherParty: [message('m1', 1), message('m2', 2)]});
+      final repository = build(api: s.api);
+      await repository.openThread(otherParty);
+      final received = <ThreadMessage>[];
+      repository.incomingFor(otherParty).listen(received.add);
+      await repository.loadThread(otherParty);
+
+      s.store(message('m3', 3));
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+
+      expect(received.map((m) => m.messageId), ['m3']);
+      expect(received.single.body, 'message m3');
+    });
+
+    test('finds a conversation whose id is written in another case', () async {
+      const lettered = 'abcdef01-2345-6789-abcd-ef0123456789';
+      final s = server({lettered: [message('m1', 1, from: lettered)]});
+      final repository = build(api: s.api);
+      final seen = <String>[];
+      repository.allIncoming.listen((m) => seen.add(m.id));
+      await repository.getConversations();
+      final upper = lettered.toUpperCase();
+      await repository.watchConversations([upper]);
+
+      s.store(message('m2', 2, from: lettered));
+      signalR.fireJoined([upper]);
+      await pumpEventQueue();
+
+      expect(seen, ['m2']);
+    });
+
+    test('a read that fails is tried again', () async {
+      final s = server({otherParty: [message('m1', 1)]});
+      final repository = build(
+        api: s.api,
+        catchUpRetryDelay: const Duration(milliseconds: 10),
+      );
+      final seen = <String>[];
+      repository.allIncoming.listen((m) => seen.add(m.id));
+      await repository.getConversations();
+      await repository.watchConversations([otherParty]);
+
+      s.store(message('m2', 2));
+      s.api.failConversationsTimes = 1;
+      s.api.failHistoryTimes = 1;
+      signalR.fireJoined([otherParty]);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // The list failed, then the history, then both answered.
+      expect(s.api.conversationReads, 4);
+      expect(s.api.historyReads, hasLength(2));
+      expect(seen, ['m2']);
+    });
+
+    test('a read owed after a failure is taken over by the next join', () async {
+      final s = server({otherParty: [message('m1', 1)]});
+      final repository = build(
+        api: s.api,
+        catchUpRetryDelay: const Duration(milliseconds: 20),
+      );
+      await repository.getConversations();
+      await repository.watchConversations([otherParty]);
+
+      s.api.failConversationsTimes = 1;
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+      signalR.fireJoined([otherParty]);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      expect(s.api.conversationReads, 3, reason: 'the list, a failure, a read');
+    });
+
+    test('reads nothing once disposed', () async {
+      final s = server({otherParty: [message('m1', 1)]});
+      final repository = build(
+        api: s.api,
+        catchUpRetryDelay: const Duration(milliseconds: 10),
+      );
+      await repository.getConversations();
+      await repository.watchConversations([otherParty]);
+
+      s.api.failConversationsTimes = 1;
+      signalR.fireJoined([otherParty]);
+      await pumpEventQueue();
+      await repository.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+
+      expect(s.api.conversationReads, 2, reason: 'the retry was cancelled');
     });
   });
 
