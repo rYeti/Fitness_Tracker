@@ -442,6 +442,27 @@ void main() {
       expect(provider.conversations.single.unreadCount, 1);
     });
 
+    test('a message typed on a device whose clock is behind still goes last', () async {
+      // The client's last message, stamped by a server clock five minutes
+      // ahead of this device's.
+      history = [
+        messageJson(
+          id: 'm1',
+          body: 'message m1',
+          senderId: otherParty,
+          clientId: otherParty,
+          sentAt: DateTime.now().toUtc().add(const Duration(minutes: 5)),
+        ),
+      ];
+      final provider = build(api: FakeChatApi(history: {otherParty: history}));
+      await provider.openThread(otherParty);
+
+      signalR.throwOnSend = StateError('down');
+      await provider.sendMessage(otherParty, 'on my way');
+
+      expect(provider.thread.map((m) => m.body), ['message m1', 'on my way']);
+    });
+
     test('a missed message read after a live one keeps the live one last', () async {
       final provider = build(api: server());
       await provider.loadConversations();

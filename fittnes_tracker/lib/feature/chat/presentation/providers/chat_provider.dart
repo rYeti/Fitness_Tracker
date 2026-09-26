@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:ForgeForm/core/app_database.dart' show ChatMessageStatus;
 import 'package:ForgeForm/feature/chat/data/chat_attachment_sender.dart';
 import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
@@ -277,16 +278,21 @@ class ChatProvider extends ChangeNotifier {
   /// Replacement is what settles a pending bubble to sent when its ack finally
   /// arrives — the same message, a later state, not a second bubble.
   ///
-  /// A new message goes where its time puts it, which for a live one is the
-  /// end. Not always for one read after a join: it was sent while this device
-  /// was outside the group, and a live message sent after the join can have
-  /// arrived first (docs/sync-architecture.md §50).
+  /// A new message the server has goes where its time puts it, which for a
+  /// live one is the end. Not always for one read after a join: it was sent
+  /// while this device was outside the group, and a live message sent after
+  /// the join can have arrived first (docs/sync-architecture.md §50). One
+  /// the server doesn't have yet goes at the end: its time is this device's
+  /// clock, which needn't agree with the server's.
   void _upsert(ThreadMessage message) {
     final index = _thread.indexWhere((m) => m.messageId == message.messageId);
     if (index == -1) {
       var at = _thread.length;
-      while (at > 0 && _thread[at - 1].timestamp.isAfter(message.timestamp)) {
-        at--;
+      if (message.status == ChatMessageStatus.sent) {
+        while (at > 0 &&
+            _thread[at - 1].timestamp.isAfter(message.timestamp)) {
+          at--;
+        }
       }
       _thread = [..._thread]..insert(at, message);
     } else {
