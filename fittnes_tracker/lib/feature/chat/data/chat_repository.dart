@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:uuid/uuid.dart';
 
 import 'package:ForgeForm/core/app_database.dart';
@@ -8,6 +9,7 @@ import 'package:ForgeForm/feature/chat/data/chat_api.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_sender.dart';
 import 'package:ForgeForm/feature/chat/data/chat_key_store.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
+import 'package:ForgeForm/feature/chat/data/signalr_hub_chat_client.dart';
 import 'package:ForgeForm/feature/chat/data/webcrypto_chat_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_body_codec.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_crypto.dart';
@@ -94,10 +96,42 @@ class ChatRepository {
   /// Serialises [_handleIncoming] so decryption cannot reorder a thread.
   Future<void> _incomingChain = Future<void>.value();
 
+  /// Per conversation, keyed in lower case, the newest message this device
+  /// holds by reading: the conversation list's last message, or the newest in
+  /// a thread's history or a catch-up. A catch-up ([_catchUp]) delivers only
+  /// what is newer.
+  ///
+  /// Not moved by a live message, nor by the ack of one this device sent. A
+  /// message sent to the group while this connection was outside it is older
+  /// than any that arrives after the join — the outbox replay goes out before
+  /// the joins, so this device's own replayed messages are among those — and
+  /// the first live one, which can reach the device before the join's own
+  /// answer, would otherwise hide every message missed before it.
+  final Map<String, DateTime> _heldUntil = {};
+
+  /// Every message delivered by [_handleIncoming], live or by a catch-up, so
+  /// a message both bring is delivered once.
+  final Set<String> _delivered = {};
+
+  /// Conversations whose catch-up read failed, read again after
+  /// [_catchUpRetryDelay] until one succeeds or a new join of theirs reads
+  /// them instead.
+  final Set<String> _catchUpOwed = {};
+  Timer? _catchUpRetry;
+  int _catchUpAttempt = 0;
+  final Duration Function(int attempt) _catchUpRetryDelay;
+  bool _disposed = false;
+
   final _threadMessages = StreamController<ThreadMessage>.broadcast();
   final _allIncoming = StreamController<ChatMessage>.broadcast();
   StreamSubscription<ChatMessage>? _incomingSubscription;
   StreamSubscription<void>? _reconnectedSubscription;
+  StreamSubscription<List<String>>? _joinedSubscription;
+
+  /// How many messages a catch-up reads first, and at most: the history
+  /// endpoint's default page, and its cap.
+  static const _catchUpPage = 50;
+  static const _catchUpMost = 200;
 
   /// Builds a repository with the real crypto stack unless one is injected.
   ///
@@ -113,6 +147,7 @@ class ChatRepository {
     ChatKeyStore? keys,
     ChatAttachmentSender? attachmentSender,
     int maxReplayAttempts = 3,
+    @visibleForTesting Duration Function(int attempt)? catchUpRetryDelay,
   }) {
     final keyStore = keys ?? ChatKeyStore();
     return ChatRepository._(
@@ -123,6 +158,10 @@ class ChatRepository {
       crypto: crypto ?? WebCryptoChatCrypto(keys: keyStore),
       attachmentSender: attachmentSender ?? ChatAttachmentSender(),
       maxReplayAttempts: maxReplayAttempts,
+      // The transport's own backoff: five seconds, doubling, capped at a
+      // minute.
+      catchUpRetryDelay:
+          catchUpRetryDelay ?? SignalRHubChatClient.restartDelayFor,
     );
   }
 
@@ -133,16 +172,18 @@ class ChatRepository {
     required ChatCrypto crypto,
     required ChatKeyStore keys,
     required ChatAttachmentSender attachmentSender,
+    required Duration Function(int attempt) catchUpRetryDelay,
     this.maxReplayAttempts = 3,
   }) : _db = db,
        _api = api ?? ChatApi(),
        _signalR = signalR,
        _crypto = crypto,
        _keys = keys,
-       _attachmentSender = attachmentSender {
-    // Replay is driven by the reconnect signal, never a timer: a timer would
-    // either fire uselessly while the connection is still down or sit idle after
-    // it comes back.
+       _attachmentSender = attachmentSender,
+       _catchUpRetryDelay = catchUpRetryDelay {
+    // Replay is driven by the reconnect, never a timer: a timer would either
+    // fire uselessly while the connection is still down or sit idle after it
+    // comes back.
     //
     // Every thread with a pending row, not just the one on screen. The outbox
     // is not scoped to the open conversation -- a trainer who messages several
@@ -151,8 +192,13 @@ class ChatRepository {
     // only other path back to `sendMessage`'s own network attempt is a second
     // reconnect that happens to land while that particular thread is open,
     // which for most threads never happens.
+    //
+    // Handed to the transport rather than run on `onReconnected`, so the
+    // groups are joined again only once it has settled: the server runs one
+    // hub call per connection at a time, and messages the user already wrote
+    // go before the joins (docs/sync-architecture.md §50).
+    _signalR.beforeRejoining(_replayAllPending);
     _reconnectedSubscription = _signalR.onReconnected.listen((_) {
-      unawaited(_replayAllPending());
       // Independent of message replay: an attachment stuck at `uploading`
       // (the app was killed mid-PUT) has nothing to do with the outbox's own
       // ack state, and resuming it doesn't depend on a connection at all —
@@ -170,6 +216,19 @@ class ChatRepository {
     // one before it.
     _incomingSubscription = _signalR.incomingMessages.listen((message) {
       _incomingChain = _incomingChain.then((_) => _handleIncoming(message));
+    });
+
+    // Every join, the first included, is followed by a read: anything sent
+    // to the group before this connection was in it went to nobody here, and
+    // can only arrive by reading (docs/sync-architecture.md §50).
+    _joinedSubscription = _signalR.conversationsJoined.listen((ids) {
+      // A catch-up owed after a failed read is this one's now.
+      _catchUpOwed.removeAll(ids);
+      if (_catchUpOwed.isEmpty) {
+        _catchUpRetry?.cancel();
+        _catchUpRetry = null;
+      }
+      unawaited(_catchUp(ids.toSet()));
     });
   }
 
@@ -285,10 +344,12 @@ class ChatRepository {
   /// merely unnecessary. The filtering that argument wanted to avoid is four
   /// lines in [_handleIncoming].
   ///
-  /// A join that fails is dropped rather than propagated: the cost is a stale
-  /// badge for one conversation until the next load, and failing the whole
-  /// inbox over that would be a far worse trade. The thread's own [openThread]
-  /// joins independently, so opening a conversation still works.
+  /// The transport records each one at once and joins it when it can, trying
+  /// again after a passing failure (`ChatSignalRClient.joinGroup`), so a
+  /// conversation asked for while the connection is down is still joined
+  /// once it is up. A join that throws is dropped rather than propagated:
+  /// the cost is a stale badge for one conversation until the next load, and
+  /// failing the whole inbox over that would be a far worse trade.
   Future<void> watchConversations(Iterable<String> otherPartyIds) async {
     for (final id in otherPartyIds) {
       if (!_watchedThreads.add(id)) continue;
@@ -350,8 +411,10 @@ class ChatRepository {
     // twice, once sent and once as a failure they were invited to retry.
     final byId = <String, ThreadMessage>{};
     for (final json in history) {
+      final stored = ChatMessage.fromJson(json);
+      _hold(otherPartyId, stored.sentAt);
       final message = ThreadMessage.fromChatMessage(
-        await _decrypt(ChatMessage.fromJson(json), otherPartyId),
+        await _decrypt(stored, otherPartyId),
         otherPartyId: otherPartyId,
       );
       byId[message.messageId] = message;
@@ -794,12 +857,17 @@ class ChatRepository {
   ///
   /// Separate from [incomingFor] because the two have opposite requirements. The
   /// thread view wants exactly one thread's messages, deduped against what it is
-  /// already showing. The conversation list wants *all* of them and no dedup at
-  /// all — its job is precisely to tell you about the conversation you are not
-  /// looking at.
+  /// already showing. The conversation list wants *all* of them, deduped
+  /// against nothing on screen — its job is precisely to tell you about the
+  /// conversation you are not looking at. Each message comes once, whether it
+  /// arrived live, by a catch-up read after a join, or by both.
   Stream<ChatMessage> get allIncoming => _allIncoming.stream;
 
   Future<void> _handleIncoming(ChatMessage message) async {
+    // Once, whether it came live, by a catch-up read, or by both: the two
+    // can overlap around a join, and each would otherwise count as unread.
+    if (!_delivered.add(message.id)) return;
+
     // Which thread this belongs to is read before anything is awaited: the
     // active thread can change while a decryption is in flight, and a message
     // must not be appended to a conversation the user has since switched away
@@ -807,10 +875,12 @@ class ChatRepository {
     final thread = _activeThreadId;
 
     final plain = await _decrypt(message, _peerFor(message));
+    if (_disposed) return;
 
-    // Before the active-thread filter, and never deduped: the inbox has to hear
-    // about a message whether or not its thread is open, which is the whole
-    // reason this device now stays in every conversation's group.
+    // Before the active-thread filter, and not deduped against the thread: the
+    // inbox has to hear about a message whether or not its thread is open,
+    // which is the whole reason this device now stays in every conversation's
+    // group.
     _allIncoming.add(plain);
 
     if (thread == null) return;
@@ -854,6 +924,121 @@ class ChatRepository {
     return null;
   }
 
+  // ── Catching up after a join ──────────────────────────────────────────────
+
+  /// Reads what the conversations in [ids] were sent while this connection
+  /// was outside their groups, and delivers it as though it had come live:
+  /// to the open thread, and to the conversation list's last message and
+  /// unread count, through [_handleIncoming].
+  ///
+  /// Run after every join the transport reports, the first included. A
+  /// group reaches only the connections in it at the moment of the send, so
+  /// a message sent during an outage — or between a thread's history load
+  /// and its join, or between the conversation list's load and the joins it
+  /// asks for — went to nobody on this device, and nothing would ever bring
+  /// it but a read.
+  ///
+  /// It reads in two steps, because the API has no "messages since":
+  ///
+  /// 1. **The conversation list, once for them all.** Each row names its
+  ///    conversation's last message, so one request says which of [ids]
+  ///    have anything newer than this device holds ([_heldUntil]). After a
+  ///    reconnect that is usually none of them, and a trainer with thirty
+  ///    clients pays one request rather than thirty.
+  /// 2. **The history of each that has.** The history endpoint answers only
+  ///    "the latest N", up to 200, so it asks for the latest page, and when
+  ///    none of that page is held, for as many as the endpoint gives: a gap
+  ///    longer than 200 messages is read when the thread is next opened.
+  ///    With nothing held, the latest page is all it reads.
+  ///
+  /// A read that fails is owed ([_oweCatchUp]) and tried again after a
+  /// backoff, or by the next join of that conversation, whichever comes
+  /// first.
+  Future<void> _catchUp(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    final Map<String, DateTime?> newest;
+    try {
+      newest = {
+        for (final row in (await _api.fetchConversations()).map(
+          ConversationSummary.fromJson,
+        ))
+          _key(row.clientId): row.lastMessageAt,
+      };
+    } catch (_) {
+      _oweCatchUp(ids);
+      return;
+    }
+
+    for (final id in ids) {
+      if (_disposed) return;
+      final last = newest[_key(id)];
+      final held = _heldUntil[_key(id)];
+      // Nothing there, nothing newer, or no longer a conversation at all.
+      if (last == null || (held != null && !last.isAfter(held))) continue;
+      try {
+        await _readSince(id, held);
+      } catch (_) {
+        _oweCatchUp({id});
+      }
+    }
+    if (_catchUpOwed.isEmpty) _catchUpAttempt = 0;
+  }
+
+  /// Reads [otherPartyId]'s messages after [held], or its latest page when
+  /// [held] is null, and delivers those not already here.
+  Future<void> _readSince(String otherPartyId, DateTime? held) async {
+    var page = await _readLatest(otherPartyId, _catchUpPage);
+    // The oldest message of a full page is newer than anything held: more
+    // may have been missed than one page holds.
+    if (held != null &&
+        page.length >= _catchUpPage &&
+        page.first.sentAt.isAfter(held)) {
+      page = await _readLatest(otherPartyId, _catchUpMost);
+    }
+    if (_disposed || page.isEmpty) return;
+
+    // What is held is asked again now rather than at the start: the list may
+    // have loaded while this read was out, and what it shows already counts
+    // everything up to its last message as read or unread.
+    final since = _heldUntil[_key(otherPartyId)];
+    for (final message in page) {
+      if (since != null && !message.sentAt.isAfter(since)) continue;
+      // Through the same chain as a live message, so the order holds and one
+      // that arrived live meanwhile is delivered once.
+      _incomingChain = _incomingChain.then((_) => _handleIncoming(message));
+    }
+    _hold(otherPartyId, page.last.sentAt);
+  }
+
+  Future<List<ChatMessage>> _readLatest(String otherPartyId, int range) async =>
+      [
+        for (final json in await _api.fetchHistory(otherPartyId, range: range))
+          ChatMessage.fromJson(json),
+      ];
+
+  /// Reads [ids] again after a backoff, with whatever else is owed by then.
+  void _oweCatchUp(Iterable<String> ids) {
+    _catchUpOwed.addAll(ids);
+    if (_disposed || _catchUpRetry != null) return;
+    _catchUpRetry = Timer(_catchUpRetryDelay(_catchUpAttempt++), () {
+      _catchUpRetry = null;
+      final owed = {..._catchUpOwed};
+      _catchUpOwed.clear();
+      unawaited(_catchUp(owed));
+    });
+  }
+
+  /// Records that the device holds [otherPartyId]'s messages up to [sentAt].
+  void _hold(String otherPartyId, DateTime sentAt) {
+    final key = _key(otherPartyId);
+    final held = _heldUntil[key];
+    if (held == null || sentAt.isAfter(held)) _heldUntil[key] = sentAt;
+  }
+
+  /// Ids are the server's GUIDs, which it writes in lower case; one written
+  /// otherwise must still find its conversation.
+  static String _key(String id) => id.toLowerCase();
+
   // ── Conversation list ─────────────────────────────────────────────────────
 
   /// The conversation list, with each row's preview already decrypted.
@@ -868,6 +1053,9 @@ class ChatRepository {
     final summaries = <ConversationSummary>[];
     for (final json in raw) {
       final summary = ConversationSummary.fromJson(json);
+      // What the list shows is held: a catch-up delivers only what is newer.
+      final lastMessageAt = summary.lastMessageAt;
+      if (lastMessageAt != null) _hold(summary.clientId, lastMessageAt);
       summaries.add(
         summary.withPreview(
           await _crypto.decrypt(
@@ -956,8 +1144,12 @@ class ChatRepository {
   }
 
   Future<void> dispose() async {
+    _disposed = true;
+    _catchUpRetry?.cancel();
+    _catchUpRetry = null;
     await _incomingSubscription?.cancel();
     await _reconnectedSubscription?.cancel();
+    await _joinedSubscription?.cancel();
     await _threadMessages.close();
     await _allIncoming.close();
   }

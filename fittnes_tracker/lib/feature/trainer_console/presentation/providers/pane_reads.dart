@@ -43,6 +43,10 @@ class PaneReads {
   int _latest = 0;
   int _writeEpoch = 0;
   int _writes = 0;
+
+  /// Moved on by [forgetWrites]: a write counts only while it is in the
+  /// round it began in.
+  int _writeRound = 0;
   bool _loading = false;
   bool _refreshFailed = false;
   bool _refreshOwed = false;
@@ -55,11 +59,6 @@ class PaneReads {
   /// still up, and older than it could be. Cleared by the next read that
   /// succeeds, and by any load.
   bool get refreshFailed => _refreshFailed;
-
-  /// Whether a [write] is in flight. Read after a write's own `await`, it
-  /// says whether that was the last one: with several in flight, the one
-  /// that settles last is the one left to decide what the pane shows.
-  bool get isWriting => _writes > 0;
 
   /// Starts a read, and makes every read started before it out of date.
   ///
@@ -91,18 +90,42 @@ class PaneReads {
   /// Loads are not overtaken by a write: they are the trainer's own
   /// navigation, and the pane shows a skeleton, not a form, while one runs.
   Future<T> write<T>(Future<T> Function() body) async {
+    final round = _writeRound;
     _writes++;
     _writeEpoch++;
     try {
       return await body();
     } finally {
-      _writes--;
-      if (_writes == 0 && _refreshOwed) {
-        _refreshOwed = false;
-        onRefreshOwed?.call();
+      if (round == _writeRound) {
+        _writes--;
+        if (_writes == 0 && _refreshOwed) {
+          _refreshOwed = false;
+          onRefreshOwed?.call();
+        }
       }
     }
   }
+
+  /// Lets go of the writes in flight, for a pane that has taken what they
+  /// write off screen: another client, or the same one selected afresh.
+  /// From here on they overlap no read, and owe none.
+  ///
+  /// Without it, a write the pane had moved on from still held up the new
+  /// client's reads: one that overlapped it was owed until it settled.
+  void forgetWrites() {
+    _writeRound++;
+    _writes = 0;
+    _refreshOwed = false;
+  }
+
+  /// Reads again through [onRefreshOwed] — now if no write is in flight,
+  /// or once the last one settles.
+  ///
+  /// For a pane with a load that reads what its own writes change, and
+  /// that won't apply one a write overlapped ([PaneRead.overlappedWrite]):
+  /// a refresh like that is owed by [PaneRead.settle] already, and this
+  /// owes one in place of the load.
+  void readAgainAfterWrites() => _owe();
 
   void _owe() {
     if (_writes > 0) {

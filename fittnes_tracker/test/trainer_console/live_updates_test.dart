@@ -29,20 +29,24 @@ import 'licence_fakes.dart';
 /// Each test was run with the one rule it pins taken out, and failed there.
 
 /// Stands in for the hub: a test says "client X's nutrition changed" or "the
-/// socket is back in the trainer's group" with one line.
+/// socket joined the trainer's group" with one line.
 class _Hub {
   final _changes = StreamController<ClientDataChange>.broadcast();
-  final _rejoins = StreamController<void>.broadcast();
+  final _joins = StreamController<void>.broadcast();
+  final _joinFailures = StreamController<void>.broadcast();
 
   late final ConsoleLiveUpdates live = ConsoleLiveUpdates(
     changes: _changes.stream,
-    rejoined: _rejoins.stream,
+    joined: _joins.stream,
+    joinFailed: _joinFailures.stream,
   );
 
   void changed(String clientId, Set<ClientDataArea> areas) =>
       _changes.add(ClientDataChange(clientId: clientId, areas: areas));
 
-  void rejoined() => _rejoins.add(null);
+  void joined() => _joins.add(null);
+
+  void joinFailed() => _joinFailures.add(null);
 
   /// Unmounts the console and stops every timer, so none is left pending
   /// when the test ends. The console doesn't dispose an injected one.
@@ -50,7 +54,8 @@ class _Hub {
     await tester.pumpWidget(const SizedBox());
     live.dispose();
     unawaited(_changes.close());
-    unawaited(_rejoins.close());
+    unawaited(_joins.close());
+    unawaited(_joinFailures.close());
   }
 }
 
@@ -504,13 +509,13 @@ void main() {
       await hub.close(tester);
     });
 
-    testWidgets('shares one cooldown between focus and a rejoin', (
+    testWidgets('shares one cooldown between focus and a join', (
       tester,
     ) async {
       final repository = _repository();
       final hub = await _pump(tester, repository);
 
-      hub.rejoined();
+      hub.joined();
       await tester.pump(const Duration(seconds: 2));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -523,15 +528,39 @@ void main() {
       await hub.close(tester);
     });
 
-    testWidgets('refetches when the socket is back in its group, at most once a cooldown', (
+    testWidgets('defers the join after a failed one to the end of the cooldown', (
       tester,
     ) async {
       final repository = _repository();
       final hub = await _pump(tester, repository);
 
-      // A socket that keeps dropping: five rejoins, two seconds apart.
+      // A reconnect whose join failed, then got through five seconds later.
+      hub.joinFailed();
+      await tester.pump(const Duration(seconds: 5));
+      hub.joined();
+      await tester.pump(const Duration(seconds: 4));
+      expect(repository.calls['nutrition'], 2);
+      expect(repository.calls['roster'], 2);
+
+      // Deferred, not dropped: the join may have closed a gap the first read
+      // could not.
+      await tester.pump(const Duration(seconds: 30));
+      expect(repository.calls['nutrition'], 3);
+      expect(repository.calls['roster'], 3);
+
+      await tester.pump(const Duration(seconds: 30));
+      await hub.close(tester);
+    });
+
+    testWidgets('refetches when the socket joins its group, at most once a cooldown', (
+      tester,
+    ) async {
+      final repository = _repository();
+      final hub = await _pump(tester, repository);
+
+      // A socket that keeps dropping: five joins, two seconds apart.
       for (var i = 0; i < 5; i++) {
-        hub.rejoined();
+        hub.joined();
         await tester.pump(const Duration(seconds: 2));
       }
       expect(repository.calls['nutrition'], 2);
@@ -546,13 +575,15 @@ void main() {
     });
   });
 
-  group('the rejoin', () {
+  group('the trainer group join', () {
     // The real transport over a fake socket, so what is pinned is the order
-    // the console sees: the join, then the refetch.
+    // the console sees: the join, then the refetch. No cooldown here, so each
+    // refetch it asks for can be seen; the cooldown has its own tests above.
     late FakeHubServer server;
     late SignalRHubChatClient signalR;
     late ConsoleLiveUpdates live;
     late List<ConsoleRefresh> refreshes;
+    late int joins;
 
     setUp(() {
       server = FakeHubServer();
@@ -560,15 +591,19 @@ void main() {
         baseUrl: 'https://api.test',
         joinTrainerGroup: true,
         buildConnection: server.build,
-        restartDelay: (_) => const Duration(milliseconds: 30),
+        restartDelay: (_) => const Duration(milliseconds: 50),
       );
       live = ConsoleLiveUpdates(
-        rejoined: signalR.trainerGroupRejoined,
+        joined: signalR.trainerGroupJoined,
+        joinFailed: signalR.trainerGroupJoinFailed,
         paneDelay: Duration.zero,
         rosterDelay: Duration.zero,
+        fallbackCooldown: Duration.zero,
       );
       refreshes = [];
       live.refreshes.listen(refreshes.add);
+      joins = 0;
+      signalR.trainerGroupJoined.listen((_) => joins++);
       addTearDown(() async {
         live.dispose();
         await signalR.dispose();
@@ -577,10 +612,41 @@ void main() {
 
     Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 5));
 
-    test('refetches only once the socket is back in the trainer group', () async {
+    /// Waits a few milliseconds at a time until [done], for up to a second.
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 200 && !done(); i++) {
+        await settle();
+      }
+    }
+
+    int everything() => refreshes
+        .whereType<ClientRefresh>()
+        .where((refresh) => refresh.clientId == null)
+        .length;
+
+    Future<void> connected() async {
+      await signalR.connect();
+      await until(() => everything() == 1);
+      refreshes.clear();
+    }
+
+    test('refetches after the first join, not before it', () async {
+      final join = Completer<void>();
+      server.hold['JoinTrainerGroup'] = join;
       await signalR.connect();
       await settle();
-      expect(refreshes, isEmpty, reason: 'the first connect');
+      // Connected, but not in the group yet: a change committed after the
+      // panes' first reads and before the join sent its event to nobody.
+      expect(refreshes, isEmpty);
+
+      join.complete();
+      await until(() => everything() == 1);
+      expect(everything(), 1);
+      expect(refreshes.whereType<RosterRefresh>(), hasLength(1));
+    });
+
+    test('refetches only once the socket is back in the trainer group', () async {
+      await connected();
 
       final join = Completer<void>();
       server.hold['JoinTrainerGroup'] = join;
@@ -591,24 +657,30 @@ void main() {
       expect(refreshes, isEmpty);
 
       join.complete();
-      await settle();
-      expect(refreshes.whereType<ClientRefresh>().single.clientId, isNull);
+      await until(() => everything() == 1);
+      expect(everything(), 1);
       expect(refreshes.whereType<RosterRefresh>(), hasLength(1));
     });
 
-    test('refetches after a join that failed once is tried again and succeeds', () async {
-      await signalR.connect();
-      await settle();
+    test('refetches when a reconnect\'s join fails, and again when it succeeds', () async {
+      await connected();
 
-      server.failNext['JoinTrainerGroup'] = 1;
+      server.failNext['JoinTrainerGroup'] = 3;
       server.hubs.single.reconnect();
-      await settle();
-      expect(server.hubs.single.invoked, hasLength(2));
-      expect(refreshes, isEmpty, reason: 'the join failed');
+      await until(() => everything() == 1);
+      // The server is still failing the join; what was missed while the
+      // socket was down is read now, not whenever the join gets through.
+      expect(everything(), 1);
+      expect(joins, 1, reason: 'the first connect\'s join only');
 
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-      expect(server.hubs.single.invoked, hasLength(3), reason: 'tried again');
-      expect(refreshes.whereType<ClientRefresh>(), hasLength(1));
+      await until(() => joins == 2);
+      expect(server.hubs.single.invoked, hasLength(5));
+      await until(() => everything() == 2);
+      expect(
+        everything(),
+        2,
+        reason: 'once for the failures, not each, and once for the join',
+      );
     });
   });
 

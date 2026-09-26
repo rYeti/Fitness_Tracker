@@ -196,7 +196,10 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
                     .cast<ClientDataChange>(),
                 // The join, not the status: a refetch on `connected` read
                 // while the connection might still be outside the group.
-                rejoined: signalR.trainerGroupRejoined,
+                // Every join, the first included, and a reconnect's first
+                // join that fails.
+                joined: signalR.trainerGroupJoined,
+                joinFailed: signalR.trainerGroupJoinFailed,
               ));
     // The roster is the shell's, and every pane shows it in its switcher, so
     // it is refreshed here rather than by whichever pane is on screen.

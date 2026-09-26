@@ -128,6 +128,19 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   /// client — by a load, or by a refresh after a load that failed.
   bool _planLoaded = false;
 
+  /// Bumped by every [load] that takes what is shown off screen: another
+  /// client, or the same one selected again. A write belongs to the
+  /// generation it began in ([_write]), and its answer is applied only
+  /// while the builder is still in it.
+  ///
+  /// It replaced a comparison of client ids, which can't tell one load of a
+  /// client from the next. Create a plan for A, switch to B and back to A
+  /// before the create answers, and the ids match again: the answer was
+  /// applied, its days read superseded the second load of A, and that load
+  /// returned without ending its loading state — a skeleton that stayed up
+  /// until the trainer switched client.
+  int _clientGeneration = 0;
+
   bool get isNew => _isNew;
   List<WorkoutPlanTemplateSummary> get templates => _templates;
   WorkoutPlanSummary? get currentPlan => _currentPlan;
@@ -139,8 +152,10 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   ConsoleError? get planError => _planError;
 
   /// Whether the last refresh failed, so the plan and days shown are older
-  /// than they could be.
-  bool get refreshFailed => _reads.refreshFailed && _error == null;
+  /// than they could be. Not while the builder or its days show an error of
+  /// their own, which has its own Retry.
+  bool get refreshFailed =>
+      _reads.refreshFailed && _error == null && _daysError == null;
 
   // ── Days (workouts) under the current plan ──────────────────────────────
 
@@ -206,13 +221,26 @@ class WorkoutBuilderProvider extends ChangeNotifier {
       return _refreshInPlace(clientId, read);
     }
 
+    final generation = ++_clientGeneration;
     _isLoading = true;
     _isLoadingDays = false;
     _error = null;
+    _daysError = null;
+    _planError = null;
     _currentPlan = null;
     _planLoaded = false;
     _loadedClientId = clientId;
     _resetDayState();
+    // The last generation's writes may still be in flight. What they write
+    // is off screen now, so they hold up none of this generation's reads,
+    // and their spinners and disabled buttons were about that client, not
+    // this one; [_write] leaves those alone when it settles.
+    _reads.forgetWrites();
+    _isSaving = false;
+    _isDeletingPlan = false;
+    _isSavingDay = false;
+    _isDeletingDay = false;
+    _isCreatingExercise = false;
     notifyListeners();
 
     try {
@@ -220,7 +248,10 @@ class WorkoutBuilderProvider extends ChangeNotifier {
         _repository.getWorkoutPlanTemplates(),
         _repository.getClientWorkoutSummary(clientId),
       ]);
-      if (!read.settle()) return;
+      if (!read.settle()) {
+        _endOvertakenLoad(generation);
+        return;
+      }
       _templates = results[0] as List<WorkoutPlanTemplateSummary>;
       _currentPlan = (results[1] as ClientWorkoutSummary).currentPlan;
       _planLoaded = true;
@@ -228,7 +259,10 @@ class WorkoutBuilderProvider extends ChangeNotifier {
       // nothing to show them otherwise.
       _isNew = _currentPlan == null;
     } catch (_) {
-      if (!read.settle(failed: true)) return;
+      if (!read.settle(failed: true)) {
+        _endOvertakenLoad(generation);
+        return;
+      }
       _error = ConsoleError.loadWorkoutPlans;
     }
     _isLoading = false;
@@ -237,6 +271,19 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     if (_currentPlan != null) {
       await loadDays(clientId);
     }
+  }
+
+  /// A load whose answer a later read took over still ends its loading
+  /// state, unless that read is itself a load, which raised its own.
+  ///
+  /// A later load bumps the generation and ends the state when it settles.
+  /// Anything else that takes over — a days read, say — never raised it,
+  /// and so never lowers it: returning here without a word left the
+  /// builder's skeleton up until the next client switch.
+  void _endOvertakenLoad(int generation) {
+    if (generation != _clientGeneration || !_isLoading) return;
+    _isLoading = false;
+    notifyListeners();
   }
 
   /// Loads the client's workouts and exercise library — everything the day
@@ -252,7 +299,7 @@ class WorkoutBuilderProvider extends ChangeNotifier {
         _repository.getClientWorkouts(clientId),
         _repository.getClientExerciseLibrary(clientId),
       ]);
-      if (!read.settle()) return;
+      if (!read.settle() || _overlappedOwnWrite(read)) return;
       _allWorkouts = results[0] as List<ClientWorkout>;
       _exerciseLibrary = results[1] as List<ClientExerciseOption>;
       // Land on the first existing day rather than an empty editor — "no day
@@ -297,6 +344,24 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   /// an unsent change.
   Future<void> refresh(String clientId) => load(clientId, keepShown: true);
 
+  /// Whether one of the builder's own writes overlapped [read], a load whose
+  /// answer is then not applied: it is read again once the write settles,
+  /// and the loading state it raised stays up until that read lands.
+  ///
+  /// [PaneReads] applies a load across a write, because a load is the
+  /// trainer's navigation and the pane shows a skeleton while it runs. The
+  /// builder's days read, and a refresh that took one over, are not that:
+  /// they read the very days a save or a delete changes, with the editor
+  /// still open. Applied, an answer from before a save put the saved day
+  /// back as it was, and one from before a delete put the deleted day back
+  /// in the list. A refresh the same write overlapped was already read
+  /// again; these now are too.
+  bool _overlappedOwnWrite(PaneRead read) {
+    if (!read.overlappedWrite) return false;
+    _reads.readAgainAfterWrites();
+    return true;
+  }
+
   /// [read] is a refresh, or a load that took over a [loadDays] still in
   /// flight, whose job — the days, and the loading state it raised — it then
   /// finishes.
@@ -315,15 +380,16 @@ class WorkoutBuilderProvider extends ChangeNotifier {
       ]);
     } catch (_) {
       if (!read.settle(failed: true)) return;
-      // A read that took over loadDays fails the way loadDays would have.
-      if (read.isLoad) {
+      // Days that never arrived fail the way loadDays would have: this read
+      // took over their read, or reads again for one a write overlapped.
+      if (_isLoadingDays) {
         _isLoadingDays = false;
         _daysError = ConsoleError.loadClientWorkouts;
       }
       notifyListeners();
       return;
     }
-    if (!read.settle()) return;
+    if (!read.settle() || _overlappedOwnWrite(read)) return;
 
     _takeRefresh(
       plan: (results[0] as ClientWorkoutSummary).currentPlan,
@@ -758,23 +824,27 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   }
 
   /// Runs one of the trainer's writes to [clientId]'s plan, days or library,
-  /// and puts its outcome on screen only if the builder still shows
-  /// [clientId] when the answer arrives.
+  /// and puts its outcome on screen only if the builder is still in the
+  /// generation it began in ([_clientGeneration]) when the answer arrives.
   ///
   /// [send] makes the request. [applied] takes its answer and [failed] its
-  /// error, and each is called only if the trainer hasn't switched client
-  /// since the write began; otherwise the write returns [dropped] and
-  /// changes nothing. [busy] marks it in flight, whatever the outcome.
+  /// error, and each is called only if the trainer hasn't switched client, or
+  /// selected this one again, since the write began; otherwise the write
+  /// returns [dropped] and changes nothing. [busy] marks it in flight, and is
+  /// cleared when it settles — by the write itself if the builder is still
+  /// in its generation, and otherwise by the [load] that moved it on.
   ///
   /// Every write went through [PaneReads.write] already, so a refresh it
-  /// overlapped is read again once it settles. What none of them checked was
-  /// *whose* builder they were writing into. A delete of client A's plan that
-  /// answered after the trainer had switched to client B cleared B's plan and
-  /// opened the create flow over it, and a plan created there was B's second;
-  /// A's saved day landed in B's list and opened in B's editor; A's new
-  /// exercise joined B's library; A's new plan read A's days as a load over B.
-  /// A failure was no better: an error about A shown on B. The check lives
-  /// here so a write added later can't forget it.
+  /// overlapped is read again once it settles. What none of them checked at
+  /// first was *whose* builder they were writing into. A delete of client A's
+  /// plan that answered after the trainer had switched to client B cleared
+  /// B's plan and opened the create flow over it, and a plan created there
+  /// was B's second; A's saved day landed in B's list and opened in B's
+  /// editor; A's new exercise joined B's library; A's new plan read A's days
+  /// as a load over B. A failure was no better: an error about A shown on B.
+  /// And a write's `finally` cleared its busy flag on whichever client was
+  /// shown by then, which could be one with a write of its own in flight.
+  /// The check lives here so a write added later can't forget it.
   Future<T> _write<R, T>(
     String clientId, {
     required void Function(bool busy) busy,
@@ -782,22 +852,26 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     required T Function(R answer) applied,
     required T Function(Object error) failed,
     required T dropped,
-  }) => _reads.write(() async {
-    busy(true);
-    notifyListeners();
-    try {
-      final R answer;
-      try {
-        answer = await send();
-      } catch (error) {
-        return _loadedClientId == clientId ? failed(error) : dropped;
-      }
-      return _loadedClientId == clientId ? applied(answer) : dropped;
-    } finally {
-      busy(false);
+  }) {
+    final generation = _clientGeneration;
+    bool stillShown() => generation == _clientGeneration;
+    return _reads.write(() async {
+      busy(true);
       notifyListeners();
-    }
-  });
+      try {
+        final R answer;
+        try {
+          answer = await send();
+        } catch (error) {
+          return stillShown() ? failed(error) : dropped;
+        }
+        return stillShown() ? applied(answer) : dropped;
+      } finally {
+        if (stillShown()) busy(false);
+        notifyListeners();
+      }
+    });
+  }
 
   String? _trimmedOrNull(String? value) {
     final trimmed = value?.trim();

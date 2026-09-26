@@ -116,6 +116,10 @@ class _PinWrites extends FakeTrainerConsoleRepository {
 
   final writes = <Completer<void>>[];
 
+  /// What each write sent, and for whom, in the order they went out.
+  final sent = <List<String>>[];
+  final clients = <String>[];
+
   @override
   Future<void> setClientNutrientPins(
     String clientId,
@@ -123,6 +127,8 @@ class _PinWrites extends FakeTrainerConsoleRepository {
   ) {
     final write = Completer<void>();
     writes.add(write);
+    sent.add(nutrientKeys);
+    clients.add(clientId);
     return write.future;
   }
 }
@@ -294,6 +300,103 @@ void main() {
       );
       expect(builder.isDraftDirty, isFalse);
     });
+  });
+
+  group('a days read a write overlapped', () {
+    // The trainer's save lands while the days are being read, and the read
+    // answers with what the server held before it. PaneReads applies a
+    // load across a write; the builder's days read must not.
+    late _HeldRepository repository;
+    late WorkoutBuilderProvider builder;
+
+    setUp(() async {
+      repository = _HeldRepository(
+        workoutSummary: _summaryWith('plan-1'),
+        clientWorkouts: [_day('Push Day')],
+      );
+      builder = WorkoutBuilderProvider(repository: repository);
+      await builder.load('client-1');
+      builder.updateDayName('Push Day (heavy)');
+    });
+
+    test('is read again, not applied', () async {
+      repository.holdWorkouts = true;
+      final days = builder.loadDays('client-1');
+      await _settle();
+      repository.holdWorkouts = false;
+      expect(await builder.saveDraft('client-1'), isTrue);
+
+      repository.release(0);
+      await days;
+      await _settle();
+
+      expect(builder.planWorkouts.single.name, 'Push Day (heavy)');
+      expect(builder.draft?.name, 'Push Day (heavy)');
+      expect(builder.isLoadingDays, isFalse);
+    });
+
+    test('taken over by a refresh never puts the pre-save day back', () async {
+      repository.holdWorkouts = true;
+      final days = builder.loadDays('client-1');
+      await _settle();
+      // The refresh arrives while the days read is out, and takes it over.
+      final refreshing = builder.refresh('client-1');
+      await _settle();
+      repository.holdWorkouts = false;
+      expect(await builder.saveDraft('client-1'), isTrue);
+
+      repository
+        ..release(0)
+        ..release(1);
+      await days;
+      await refreshing;
+      await _settle();
+
+      expect(builder.draft?.name, 'Push Day (heavy)');
+      expect(builder.isDraftDirty, isFalse);
+      expect(builder.planWorkouts.single.name, 'Push Day (heavy)');
+      expect(builder.isLoadingDays, isFalse);
+    });
+
+    test('that fails when read again fails the way the days read would have', () async {
+      repository.holdWorkouts = true;
+      final days = builder.loadDays('client-1');
+      await _settle();
+      repository.holdWorkouts = false;
+      expect(await builder.saveDraft('client-1'), isTrue);
+
+      repository.throwOnClientWorkouts = true;
+      repository.release(0);
+      await days;
+      await _settle();
+
+      // Not a days skeleton that never ends, and one error, not two.
+      expect(builder.isLoadingDays, isFalse);
+      expect(builder.daysError, isNotNull);
+      expect(builder.refreshFailed, isFalse);
+    });
+  });
+
+  test('a client switch doesn\'t make the new client\'s days wait on the last one\'s write', () async {
+    final repository = _HeldRepository(
+      workoutSummary: _summaryWith('plan-1'),
+      clientWorkouts: [_day('Push Day')],
+    );
+    final builder = WorkoutBuilderProvider(repository: repository);
+    await builder.load('client-a');
+    final write = Completer<void>();
+    repository.writeGate = write;
+    builder.updateDayName('Push Day (heavy)');
+    final saving = builder.saveDraft('client-a');
+
+    await builder.load('client-b');
+    await _settle();
+
+    expect(builder.isLoadingDays, isFalse);
+    expect(builder.draft?.name, 'Push Day');
+
+    write.complete();
+    await saving;
   });
 
   group('a refresh that overtakes a days read', () {
@@ -600,6 +703,110 @@ void main() {
         isNot(contains('Landmine Press')),
       );
     });
+
+    // The owner's case. The ids match again by the time the answer arrives,
+    // so a check of the client id applied it: its days read took over the
+    // second load of A, which returned without ending its loading state.
+    test('a plan created for A, answered after switching to B and back to A, '
+        'leaves no skeleton', () async {
+      builder.startNewPlan();
+      final creating = builder.createPlan(
+        clientId: 'client-a',
+        name: 'Upper / Lower',
+      );
+      await switchToClientB();
+
+      // Back to A, whose reads are still on their way when the create answers.
+      final read = Completer<void>();
+      repository.gate = read;
+      final loadingA = builder.load('client-a');
+      await _settle();
+      expect(builder.isLoading, isTrue);
+
+      write.complete();
+      expect(await creating, isFalse, reason: 'made for the A that was left');
+      repository.gate = null;
+      read.complete();
+      await loadingA;
+      await _settle();
+
+      expect(builder.loadedClientId, 'client-a');
+      expect(builder.isLoading, isFalse);
+      expect(builder.draft?.name, 'Push Day');
+    });
+
+    test('a write in flight for A shows no spinner on B', () async {
+      final deleting = builder.deletePlan('client-a');
+      await _settle();
+      expect(builder.isDeletingPlan, isTrue);
+
+      await switchToClientB();
+      expect(builder.isDeletingPlan, isFalse, reason: 'A\'s delete, not B\'s');
+
+      write.complete();
+      await deleting;
+    });
+
+    test('A\'s plan error is not shown on B', () async {
+      final deleting = builder.deletePlan('client-a');
+      write.completeError(Exception('boom'));
+      expect(await deleting, isFalse);
+      expect(builder.planError, isNotNull);
+
+      await switchToClientB();
+
+      expect(builder.planError, isNull);
+    });
+
+    test('a write for A that settles leaves B\'s own write busy', () async {
+      final deletingA = builder.deletePlan('client-a');
+      await switchToClientB();
+      final writeB = Completer<void>();
+      repository.writeGate = writeB;
+      final deletingB = builder.deletePlan('client-b');
+      await _settle();
+      expect(builder.isDeletingPlan, isTrue);
+
+      write.complete();
+      await deletingA;
+      expect(
+        builder.isDeletingPlan,
+        isTrue,
+        reason: 'B\'s delete is still in flight',
+      );
+
+      writeB.complete();
+      expect(await deletingB, isTrue);
+      expect(builder.isDeletingPlan, isFalse);
+    });
+  });
+
+  // The screen shows a skeleton while a load reads, so a trainer can't start
+  // a write then; the provider allows it all the same, and a load has to end
+  // its loading state whatever a write does.
+  test('a load a write\'s days read took over still ends its loading state', () async {
+    final repository = _HeldRepository(
+      workoutSummary: _summaryWith(null),
+      clientWorkouts: [_day('Upper', planId: 'plan-new')],
+    );
+    final builder = WorkoutBuilderProvider(repository: repository);
+    await builder.load('client-1');
+
+    final read = Completer<void>();
+    repository.gate = read;
+    final loading = builder.load('client-1');
+    await _settle();
+    expect(
+      await builder.createPlan(clientId: 'client-1', name: 'Upper / Lower'),
+      isTrue,
+    );
+    repository.gate = null;
+    read.complete();
+    await loading;
+    await _settle();
+
+    expect(builder.isLoading, isFalse);
+    expect(builder.draft?.name, 'Upper');
   });
 
   group('a nutrient pin being saved', () {
@@ -684,79 +891,112 @@ void main() {
       expect(nutrition.summary?.pinnedNutrients, ['vitaminD']);
     });
 
-    group('two toggles in flight, from no pins: vitamin D, then iron,', () {
-      // Each write sends the whole set: the first [vitaminD], the second
-      // [vitaminD, iron]. The server holds whichever succeeded last, or the
-      // empty set it started with if neither did.
+    group('toggled again while a write is in flight, from no pins:', () {
+      // Vitamin D, then iron. Each write sends the whole set, one at a
+      // time, so the answers arrive in the order the writes went out and
+      // the server holds whatever was sent last and succeeded.
       late _PinWrites repository;
       late NutritionProvider nutrition;
-      late Future<void> first;
-      late Future<void> second;
+      late Future<void> sending;
 
       setUp(() async {
         repository = _PinWrites();
         nutrition = nutritionOf(repository);
         await nutrition.load('client-1');
-        first = nutrition.togglePin('client-1', 'vitaminD');
-        second = nutrition.togglePin('client-1', 'iron');
+        sending = nutrition.togglePin('client-1', 'vitaminD');
+        await nutrition.togglePin('client-1', 'iron');
         expect(nutrition.summary?.pinnedNutrients, ['vitaminD', 'iron']);
       });
 
       void fail(int write) => repository.writes[write].completeError(Exception('boom'));
 
-      test('both fail, the later first: nothing stays pinned', () async {
-        fail(1);
-        await second;
-        // The first is still in flight, and its outcome may yet stand.
+      test('only one write is in flight, and the toggle is sent next', () async {
+        expect(repository.writes, hasLength(1), reason: 'one at a time');
+        expect(repository.sent.single, ['vitaminD']);
+
+        repository.writes[0].complete();
+        await _settle();
+        expect(repository.writes, hasLength(2));
+        expect(repository.sent[1], ['vitaminD', 'iron']);
+
+        repository.writes[1].complete();
+        await sending;
         expect(nutrition.summary?.pinnedNutrients, ['vitaminD', 'iron']);
         expect(nutrition.pinError, isNull);
-
-        fail(0);
-        await first;
-        expect(nutrition.summary?.pinnedNutrients, isEmpty);
-        expect(nutrition.pinError, isNotNull);
       });
 
-      test('both fail, the earlier first: nothing stays pinned', () async {
+      test('a failure followed by the queued toggle says nothing, and the toggle saves', () async {
         fail(0);
-        await first;
+        await _settle();
+        // The next write sends the pins again, so this failure is moot.
+        expect(nutrition.pinError, isNull);
         expect(nutrition.summary?.pinnedNutrients, ['vitaminD', 'iron']);
 
-        fail(1);
-        await second;
-        expect(nutrition.summary?.pinnedNutrients, isEmpty);
-        expect(nutrition.pinError, isNotNull);
-      });
-
-      test('the earlier fails and the later succeeds: both stay pinned', () async {
-        fail(0);
-        await first;
         repository.writes[1].complete();
-        await second;
-
+        await sending;
         expect(nutrition.summary?.pinnedNutrients, ['vitaminD', 'iron']);
-        expect(nutrition.pinError, isNull, reason: 'what was asked for saved');
+        expect(nutrition.pinError, isNull);
       });
 
-      test('the earlier succeeds and the later fails: vitamin D stays pinned', () async {
-        repository.writes[0].complete();
-        await first;
+      test('a failure followed by the queued toggle failing too: nothing stays pinned', () async {
+        fail(0);
+        await _settle();
         fail(1);
-        await second;
+        await sending;
+
+        expect(nutrition.summary?.pinnedNutrients, isEmpty);
+        expect(nutrition.pinError, isNotNull);
+      });
+
+      test('the last write failing puts back the set the first one saved', () async {
+        repository.writes[0].complete();
+        await _settle();
+        fail(1);
+        await sending;
 
         expect(nutrition.summary?.pinnedNutrients, ['vitaminD']);
         expect(nutrition.pinError, isNotNull);
       });
+    });
 
-      test('the later fails, then the earlier succeeds: vitamin D stays pinned', () async {
-        fail(1);
-        await second;
-        repository.writes[0].complete();
-        await first;
+    test('toggled back to the set in flight, nothing more is sent, and its failure stands', () async {
+      final repository = _PinWrites();
+      final nutrition = nutritionOf(repository);
+      await nutrition.load('client-1');
+      final sending = nutrition.togglePin('client-1', 'vitaminD');
+      await nutrition.togglePin('client-1', 'vitaminD');
+      await nutrition.togglePin('client-1', 'vitaminD');
 
-        expect(nutrition.summary?.pinnedNutrients, ['vitaminD']);
-        expect(nutrition.pinError, isNotNull);
-      });
+      repository.writes[0].completeError(Exception('boom'));
+      await sending;
+      await _settle();
+
+      expect(repository.writes, hasLength(1));
+      expect(nutrition.summary?.pinnedNutrients, isEmpty);
+      expect(nutrition.pinError, isNotNull);
+    });
+
+    test('toggled for two clients during a write, each is sent in turn', () async {
+      final repository = _PinWrites();
+      final nutrition = nutritionOf(repository);
+      await nutrition.load('client-1');
+      final sending = nutrition.togglePin('client-1', 'vitaminD');
+      await nutrition.togglePin('client-1', 'iron');
+      await nutrition.load('client-2');
+      await nutrition.togglePin('client-2', 'zinc');
+
+      for (var i = 0; i < 3; i++) {
+        repository.writes[i].complete();
+        await _settle();
+      }
+      await sending;
+
+      expect(repository.sent, [
+        ['vitaminD'],
+        ['vitaminD', 'iron'],
+        ['zinc'],
+      ]);
+      expect(repository.clients, ['client-1', 'client-1', 'client-2']);
     });
   });
 }

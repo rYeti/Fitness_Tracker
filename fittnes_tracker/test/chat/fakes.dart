@@ -46,6 +46,7 @@ class FakeChatSignalRClient implements ChatSignalRClient {
   final _incoming = StreamController<ChatMessage>.broadcast();
   final _reconnected = StreamController<void>.broadcast();
   final _status = StreamController<ChatConnectionStatus>.broadcast();
+  final _joined = StreamController<List<String>>.broadcast();
 
   /// Every `send` in call order — the assertion target for replay ordering and
   /// for "the retry reused the original messageId".
@@ -112,6 +113,14 @@ class FakeChatSignalRClient implements ChatSignalRClient {
   @override
   Future<void> leaveGroup(String otherPartyId) async => left.add(otherPartyId);
 
+  /// What ChatRepository hands over to run after a reconnect, before the
+  /// groups are joined again: the outbox replay.
+  Future<void> Function()? _beforeRejoining;
+
+  @override
+  void beforeRejoining(Future<void> Function() work) =>
+      _beforeRejoining = work;
+
   @override
   Future<ChatMessage> send({
     required String otherPartyId,
@@ -160,10 +169,22 @@ class FakeChatSignalRClient implements ChatSignalRClient {
   @override
   Stream<ChatConnectionStatus> get connectionStatus => _status.stream;
 
+  @override
+  Stream<List<String>> get conversationsJoined => _joined.stream;
+
   // ── Test controls ─────────────────────────────────────────────────────────
 
-  /// Fires the reconnect signal that drives outbox replay (roadmap §4).
-  void fireReconnected() => _reconnected.add(null);
+  /// Says these conversations' groups were just joined, as the real
+  /// transport does once `JoinConversations` answers. Not fired by
+  /// [joinGroup], so a test that doesn't ask for a catch-up read gets none.
+  void fireJoined(List<String> otherPartyIds) => _joined.add(otherPartyIds);
+
+  /// Fires the reconnect: the signal, and the outbox replay the real
+  /// transport runs before it joins the groups again (roadmap §4).
+  void fireReconnected() {
+    _reconnected.add(null);
+    unawaited(_beforeRejoining?.call());
+  }
 
   void emitStatus(ChatConnectionStatus status) => _status.add(status);
 
@@ -174,6 +195,7 @@ class FakeChatSignalRClient implements ChatSignalRClient {
     await _incoming.close();
     await _reconnected.close();
     await _status.close();
+    await _joined.close();
   }
 
   /// Builds the DTO the hub returns/broadcasts. `senderId` defaults to the
@@ -223,6 +245,18 @@ class FakeChatApi implements ChatApi {
   /// Records `markRead` calls so a test can assert the endpoint was hit once.
   final List<String> markedRead = [];
 
+  /// Every history read, in order, with the page size it asked for.
+  final List<({String otherPartyId, int range})> historyReads = [];
+
+  /// How many times the conversation list was read.
+  int conversationReads = 0;
+
+  /// Fails the next N history reads, then answers.
+  int failHistoryTimes = 0;
+
+  /// Holds history reads, and only them, until it completes.
+  Completer<void>? historyGate;
+
   FakeChatApi({
     this.history = const {},
     this.conversations = const [],
@@ -236,13 +270,24 @@ class FakeChatApi implements ChatApi {
     String otherPartyId, {
     int range = 50,
   }) async {
+    historyReads.add((otherPartyId: otherPartyId, range: range));
     if (gate != null) await gate!.future;
+    if (historyGate != null) await historyGate!.future;
+    if (failHistoryTimes > 0) {
+      failHistoryTimes--;
+      throw Exception('boom');
+    }
     if (throwOnHistory) throw Exception('boom');
-    return history[otherPartyId] ?? const [];
+    // The newest [range], oldest first, as the endpoint answers. The route
+    // takes a GUID, so the id's case doesn't matter to it.
+    final thread =
+        history[otherPartyId] ?? history[otherPartyId.toLowerCase()] ?? const [];
+    return thread.sublist(thread.length > range ? thread.length - range : 0);
   }
 
   @override
   Future<List<Map<String, dynamic>>> fetchConversations() async {
+    conversationReads++;
     if (gate != null) await gate!.future;
     if (failConversationsTimes > 0) {
       failConversationsTimes--;
@@ -727,7 +772,7 @@ class FakeHubConnection implements HubConnection {
   final Object? startError;
 
   /// Every hub call, in order, with its arguments: `JoinTrainerGroup`,
-  /// `JoinClientGroup(client-1)`.
+  /// `JoinConversations([client-1, client-2])`.
   final invoked = <String>[];
   bool stopped = false;
 
@@ -750,6 +795,10 @@ class FakeHubConnection implements HubConnection {
 
   @override
   Future<Object?> invoke(String methodName, {List<Object?>? args}) async {
+    // The real connection refuses to send while it reconnects.
+    if (_reconnectingNow) {
+      throw Exception('Cannot send while the connection is reconnecting');
+    }
     invoked.add(
       args == null || args.isEmpty ? methodName : '$methodName(${args.join(', ')})',
     );
@@ -759,7 +808,27 @@ class FakeHubConnection implements HubConnection {
       _server.failNext[methodName] = failures - 1;
       throw Exception('$methodName failed on the server');
     }
-    return null;
+    return switch (methodName) {
+      // A refusal is an answer, not a failure: the ids with no Active
+      // relationship, in lower case, the way the server writes a GUID.
+      'JoinConversations' => [
+        for (final id in args!.first! as List)
+          if (_server.refuse.contains('$id'.toLowerCase()))
+            '$id'.toLowerCase(),
+      ],
+      // The stored message, as the hub acks it.
+      'SendMessageV2' => {
+        'id': args![2],
+        'body': args[1],
+        'iv': args[3],
+        'encryptionVersion': args[4],
+        'sentAt': DateTime.now().toUtc().toIso8601String(),
+        'senderId': FakeChatSignalRClient.trainerId,
+        'trainerId': FakeChatSignalRClient.trainerId,
+        'clientId': args[0],
+      },
+      _ => null,
+    };
   }
 
   @override
@@ -778,9 +847,23 @@ class FakeHubConnection implements HubConnection {
 
   /// SignalR's own reconnect, which gives the connection a new id.
   void reconnect() {
+    startReconnecting();
+    finishReconnecting();
+  }
+
+  bool _reconnectingNow = false;
+
+  /// The connection dropped and SignalR is trying again: a hub call throws
+  /// until [finishReconnecting].
+  void startReconnecting() {
+    _reconnectingNow = true;
     for (final callback in _reconnecting) {
       callback();
     }
+  }
+
+  void finishReconnecting() {
+    _reconnectingNow = false;
     for (final callback in _reconnected) {
       callback(connectionId: 'a-new-id');
     }
@@ -805,8 +888,13 @@ class FakeHubServer {
   /// Fails the next this many starts.
   int failNextStarts = 0;
 
-  /// Fails the next this many calls of a hub method, on any connection.
+  /// Fails the next this many calls of a hub method, on any connection: a
+  /// passing failure, which the hub reports by throwing.
   final failNext = <String, int>{};
+
+  /// Conversations `JoinConversations` refuses, in lower case: the pair has
+  /// no Active relationship. Answered as data, not thrown.
+  final refuse = <String>{};
 
   /// Holds every call of a hub method until its completer completes.
   final hold = <String, Completer<void>>{};
