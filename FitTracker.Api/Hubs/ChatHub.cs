@@ -92,6 +92,12 @@ public class ChatHub(
     /// client side of the pair — <see cref="ITrainerClientService.ResolvePairAsync"/>
     /// figures out which one the caller is.
     /// </summary>
+    /// <remarks>
+    /// Kept as it is for the apps already shipped, which call it by this name and arity. It can
+    /// only refuse by throwing, which a caller can't tell from a failed lookup;
+    /// <see cref="JoinConversations"/> answers a refusal instead, for any number of
+    /// conversations at once.
+    /// </remarks>
     public async Task JoinClientGroup(Guid clientId)
     {
         var userId = GetUserId();
@@ -101,6 +107,92 @@ public class ChatHub(
 
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(trainerId, actualClientId));
     }
+
+    /// <summary>
+    /// The most conversations one <see cref="JoinConversations"/> call may name, after
+    /// duplicates are removed.
+    /// </summary>
+    /// <remarks>
+    /// A trainer's conversations are bounded by their seats: the largest tier has 100
+    /// (<see cref="LicencePlanCatalog"/>), and a licence can be comped above its tier by hand.
+    /// A trainee adds their own trainer, and a client may still hold a conversation whose
+    /// relationship ended, until the first refusal tells it to let go. 500 is five times the
+    /// largest tier. It also fits one SignalR message: an id is 39 bytes of JSON, so 500 are
+    /// about 20 KB, inside the default 32 KB this hub keeps. A message over that limit closes
+    /// the connection instead of failing the call, so the cap has to bite first. Only a broken
+    /// or hostile client reaches it.
+    /// </remarks>
+    public const int MaxConversationsPerJoin = 500;
+
+    /// <summary>
+    /// Adds the calling connection to the group of each conversation in
+    /// <paramref name="otherPartyIds"/> it may join, and names the ones it may not.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A group belongs to a connection id, and every connect is a new one, so a client joins
+    /// every conversation again after each connect and reconnect. It used to call
+    /// <see cref="JoinClientGroup"/> once per conversation, at one or two queries each, one
+    /// after another, and a chat send on the same connection waited behind all of them,
+    /// because SignalR runs one call per connection at a time. This is one call and one query,
+    /// whatever the number (<see cref="ITrainerClientService.ResolvePairsAsync"/>). Each
+    /// conversation's group is the one <see cref="JoinClientGroup"/> joins, and the caller may
+    /// be on either side of the pair.
+    /// </para>
+    /// <para>
+    /// How it ends tells the client what to do next. It returns the ids it refused, because the
+    /// caller has no Active relationship with that user on either side, as lower-case,
+    /// hyphenated GUIDs, each once, in the order asked; an empty array means every one was
+    /// joined. A refusal is an
+    /// answer, not a failure: asking again would get the same one, so the client stops asking.
+    /// <see cref="JoinClientGroup"/> could only refuse by throwing, which the client couldn't tell
+    /// from a database error, so a conversation whose relationship had ended was asked about
+    /// every minute, a query and a server exception each time, for as long as the console stayed
+    /// open. A <see cref="HubException"/> now means only that the lookup or a group add failed,
+    /// and the client asks again for the whole batch. Its message says nothing more; the cause
+    /// is logged here.
+    /// </para>
+    /// <para>
+    /// An empty batch returns at once and asks nothing. A batch of more than
+    /// <see cref="MaxConversationsPerJoin"/> is refused with a <see cref="HubException"/> before
+    /// anything is asked. A caller whose id can't be read has no relationship with anyone, and
+    /// every id is refused.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="HubException">The batch is too large, or the lookup or a group add
+    /// failed and the batch should be asked for again.</exception>
+    public async Task<string[]> JoinConversations(Guid[] otherPartyIds)
+    {
+        if (otherPartyIds is not { Length: > 0 }) return [];
+
+        var asked = otherPartyIds.Distinct().ToArray();
+        if (asked.Length > MaxConversationsPerJoin)
+        {
+            throw new HubException($"Join at most {MaxConversationsPerJoin} conversations at once.");
+        }
+
+        if (!Context.User.TryGetUserId(out var userId)) return [.. asked.Select(WireId)];
+
+        IReadOnlyDictionary<Guid, (Guid trainerId, Guid clientId)> pairs;
+        try
+        {
+            pairs = await TrainerClientService.ResolvePairsAsync(userId, asked);
+            foreach (var (trainerId, clientId) in pairs.Values)
+            {
+                await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(trainerId, clientId));
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not join user {UserId}'s connection to {Count} conversations.", userId, asked.Length);
+            throw new HubException("Could not join conversations. Try again.");
+        }
+
+        return [.. asked.Where(id => !pairs.ContainsKey(id)).Select(WireId)];
+    }
+
+    /// <summary>An id as the console's endpoints and <c>ClientDataChanged</c> write it.</summary>
+    private static string WireId(Guid id) => id.ToString("D");
 
     /// <summary>
     /// Persists a message via <see cref="IChatService"/>, broadcasts it to every

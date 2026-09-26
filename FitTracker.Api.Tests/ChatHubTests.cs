@@ -1,4 +1,6 @@
+using System.Data.Common;
 using System.Security.Claims;
+using FitTracker.Api.Data;
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Hubs;
 using FitTracker.Api.Models;
@@ -8,6 +10,7 @@ using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -45,12 +48,11 @@ public class ChatHubTests
         Guid? callerId,
         out RecordingClients clients,
         out RecordingPushDispatcher pushes,
-        ITrainerLicenceRepository? licences = null)
+        ITrainerLicenceRepository? licences = null,
+        ITrainerClientService? relationships = null)
     {
         var trainerClientRepo = new TrainerClientRepository(ctx.Db);
-        var trainerClientService = new TrainerClientService(
-            trainerClientRepo, new TrainerLicenceRepository(ctx.Db), new TrainerNutrientPinRepository(ctx.Db),
-            new UserNutrientPinRepository(ctx.Db), new RevenueCatSubscriptionRepository(ctx.Db));
+        var trainerClientService = relationships ?? RelationshipsIn(ctx.Db);
         clients = new RecordingClients();
         pushes = new RecordingPushDispatcher();
 
@@ -67,6 +69,10 @@ public class ChatHubTests
             Groups = new RecordingGroups(),
         };
     }
+
+    private static TrainerClientService RelationshipsIn(AppDbContext db) =>
+        new(new TrainerClientRepository(db), new TrainerLicenceRepository(db), new TrainerNutrientPinRepository(db),
+            new UserNutrientPinRepository(db), new RevenueCatSubscriptionRepository(db));
 
     private static ChatAttachmentService NewAttachmentService(ChatScenario ctx, ITrainerClientService trainerClientService) =>
         new(
@@ -489,6 +495,199 @@ public class ChatHubTests
         Assert.Empty(groups.Added);
     }
 
+    // ── JoinConversations ─────────────────────────────────────────────────────
+    // What a client calls to join its conversations again after each connect. A refusal is an
+    // answer, so the client stops asking; only a failure is an exception, and means ask again.
+
+    [Fact]
+    public async Task JoinConversations_joins_the_allowed_and_names_the_refused()
+    {
+        using var ctx = new ChatScenario();
+        var second = ctx.AddUser("Petra", "Voss");
+        ctx.AddRelationship(ctx.TrainerId, second.Id);
+        // The relationship the review found retried every minute: it ended while the console
+        // was open.
+        var former = ctx.AddUser("Jonas", "Weber");
+        ctx.AddRelationship(ctx.TrainerId, former.Id, TrainerClientStatus.Revoked);
+        var stranger = ctx.AddUser("Mara", "Vogel");
+        var groups = new RecordingGroups();
+        var hub = NewHub(ctx, ctx.TrainerId, out _);
+        hub.Groups = groups;
+
+        // Returns, rather than throwing, for the ids it refuses.
+        var refused = await hub.JoinConversations([ctx.ClientId, former.Id, second.Id, stranger.Id]);
+
+        // Lower-case and hyphenated, as the console's endpoints write a client's id.
+        Assert.Equal([former.Id.ToString("D"), stranger.Id.ToString("D")], refused);
+        Assert.All(refused, id => Assert.Matches("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", id));
+        Assert.Equal(
+            new[] { $"chat:{ctx.TrainerId}:{ctx.ClientId}", $"chat:{ctx.TrainerId}:{second.Id}" }.Order(),
+            groups.Added.Select(added => added.groupName).Order());
+        Assert.All(groups.Added, added => Assert.Equal("test-connection", added.connectionId));
+    }
+
+    [Fact]
+    public async Task JoinConversations_asks_one_query_however_many_it_is_given()
+    {
+        // It replaces one JoinClientGroup per conversation, up to two queries each, run one after
+        // another while a send on the same connection waited behind them.
+        using var ctx = new ChatScenario();
+        var others = Enumerable.Range(1, 6).Select(i => ctx.AddUser("Client", $"No{i}")).ToList();
+        foreach (var client in others.Take(3)) ctx.AddRelationship(ctx.TrainerId, client.Id);
+        var coach = ctx.AddUser("Lena", "Brandt");
+        ctx.AddRelationship(coach.Id, ctx.TrainerId); // the trainer's own trainer, joined from the client side
+        var groups = new RecordingGroups();
+        var hub = NewHub(ctx, ctx.TrainerId, out _);
+        hub.Groups = groups;
+        ctx.Queries.Reset();
+
+        var refused = await hub.JoinConversations([ctx.ClientId, coach.Id, .. others.Select(o => o.Id)]);
+
+        Assert.Equal(1, ctx.Queries.Count);
+        Assert.Equal(5, groups.Added.Count);
+        Assert.Contains(("test-connection", $"chat:{coach.Id}:{ctx.TrainerId}"), groups.Added);
+        Assert.Equal(3, refused.Length);
+    }
+
+    [Fact]
+    public async Task JoinConversations_joins_from_either_side_of_the_pair()
+    {
+        // Each side names the other and both land in one group, as with JoinClientGroup.
+        using var ctx = new ChatScenario();
+        var trainerGroups = new RecordingGroups();
+        var clientGroups = new RecordingGroups();
+        var trainerHub = NewHub(ctx, ctx.TrainerId, out _);
+        trainerHub.Groups = trainerGroups;
+        var clientHub = NewHub(ctx, ctx.ClientId, out _);
+        clientHub.Groups = clientGroups;
+
+        Assert.Empty(await trainerHub.JoinConversations([ctx.ClientId]));
+        Assert.Empty(await clientHub.JoinConversations([ctx.TrainerId]));
+
+        Assert.Equal($"chat:{ctx.TrainerId}:{ctx.ClientId}", Assert.Single(trainerGroups.Added).groupName);
+        Assert.Equal(trainerGroups.Added, clientGroups.Added);
+    }
+
+    [Fact]
+    public async Task JoinConversations_joins_the_group_JoinClientGroup_joins()
+    {
+        // Two people who each train the other have two conversations. JoinClientGroup has always
+        // taken the one where the caller is the trainer, and a join again after a reconnect has
+        // to land where the first join did.
+        using var ctx = new ChatScenario();
+        ctx.AddRelationship(ctx.ClientId, ctx.TrainerId);
+        var once = new RecordingGroups();
+        var again = new RecordingGroups();
+        var first = NewHub(ctx, ctx.ClientId, out _);
+        first.Groups = once;
+        var rejoin = NewHub(ctx, ctx.ClientId, out _);
+        rejoin.Groups = again;
+
+        await first.JoinClientGroup(ctx.TrainerId);
+        await rejoin.JoinConversations([ctx.TrainerId]);
+
+        Assert.Equal($"chat:{ctx.ClientId}:{ctx.TrainerId}", Assert.Single(once.Added).groupName);
+        Assert.Equal(once.Added, again.Added);
+    }
+
+    [Fact]
+    public async Task JoinConversations_whose_lookup_fails_asks_for_the_batch_again()
+    {
+        // A database error, not a refusal: the client can only tell the two apart by how the
+        // call ends.
+        using var ctx = new ChatScenario();
+        var groups = new RecordingGroups();
+        var hub = NewHub(ctx, ctx.TrainerId, out _, out _, relationships: RelationshipsIn(ctx.NewContext(new FailingReads())));
+        hub.Groups = groups;
+
+        var failed = await Assert.ThrowsAsync<HubException>(() => hub.JoinConversations([ctx.ClientId]));
+
+        Assert.Empty(groups.Added);
+        // What went wrong is logged; the caller is told only that the join failed.
+        Assert.DoesNotContain(FailingReads.Detail, failed.Message);
+    }
+
+    [Fact]
+    public async Task JoinConversations_whose_group_add_fails_asks_for_the_batch_again()
+    {
+        using var ctx = new ChatScenario();
+        var hub = NewHub(ctx, ctx.TrainerId, out _);
+        hub.Groups = new RecordingGroups { Fails = true };
+
+        await Assert.ThrowsAsync<HubException>(() => hub.JoinConversations([ctx.ClientId]));
+    }
+
+    [Fact]
+    public async Task JoinConversations_takes_each_conversation_once()
+    {
+        using var ctx = new ChatScenario();
+        var stranger = ctx.AddUser("Mara", "Vogel");
+        var groups = new RecordingGroups();
+        var hub = NewHub(ctx, ctx.TrainerId, out _);
+        hub.Groups = groups;
+
+        var refused = await hub.JoinConversations([ctx.ClientId, stranger.Id, ctx.ClientId, stranger.Id]);
+
+        Assert.Equal([stranger.Id.ToString("D")], refused);
+        Assert.Single(groups.Added);
+    }
+
+    [Fact]
+    public async Task JoinConversations_refuses_a_batch_over_the_cap_before_asking_anything()
+    {
+        using var ctx = new ChatScenario();
+        var groups = new RecordingGroups();
+        var hub = NewHub(ctx, ctx.TrainerId, out _);
+        hub.Groups = groups;
+        var atCap = Enumerable.Range(0, ChatHub.MaxConversationsPerJoin).Select(_ => Guid.NewGuid()).ToArray();
+
+        // At the cap it answers: none of these is anyone, so each is refused.
+        Assert.Equal(ChatHub.MaxConversationsPerJoin, (await hub.JoinConversations(atCap)).Length);
+        // Duplicates are removed before counting.
+        Assert.Equal(ChatHub.MaxConversationsPerJoin, (await hub.JoinConversations([.. atCap, atCap[0]])).Length);
+
+        ctx.Queries.Reset();
+        await Assert.ThrowsAsync<HubException>(() => hub.JoinConversations([.. atCap, Guid.NewGuid()]));
+        Assert.Equal(0, ctx.Queries.Count);
+        Assert.Empty(groups.Added);
+
+        // A client reaching the cap could never join again, so it keeps its headroom over the
+        // largest tier's seats. If a tier outgrows this, raise the cap: one SignalR message
+        // holds about 800 ids.
+        Assert.True(ChatHub.MaxConversationsPerJoin >= 2 * Enum.GetValues<LicenceTier>().Max(LicencePlanCatalog.SeatsFor));
+    }
+
+    [Fact]
+    public async Task JoinConversations_with_nothing_to_join_asks_nothing()
+    {
+        using var ctx = new ChatScenario();
+        var groups = new RecordingGroups();
+        var hub = NewHub(ctx, ctx.TrainerId, out _);
+        hub.Groups = groups;
+        ctx.Queries.Reset();
+
+        Assert.Empty(await hub.JoinConversations([]));
+
+        Assert.Equal(0, ctx.Queries.Count);
+        Assert.Empty(groups.Added);
+    }
+
+    [Fact]
+    public async Task JoinConversations_refuses_every_id_for_a_caller_whose_id_cant_be_read()
+    {
+        // Nobody has a relationship with them, and asking again would read the same token.
+        using var ctx = new ChatScenario();
+        var groups = new RecordingGroups();
+        var hub = NewHub(ctx, callerId: null, out _);
+        hub.Groups = groups;
+        ctx.Queries.Reset();
+
+        Assert.Equal([ctx.ClientId.ToString("D")], await hub.JoinConversations([ctx.ClientId]));
+
+        Assert.Equal(0, ctx.Queries.Count);
+        Assert.Empty(groups.Added);
+    }
+
     // ── Minimal SignalR harness ───────────────────────────────────────────────
     // Hand-written rather than mocked: the project has no mocking library, and
     // these only need to record what the hub did with them.
@@ -520,6 +719,18 @@ public class ChatHubTests
         public Task<TrainerLicence?> GetBySubscriptionAsync(string stripeSubscriptionId) => Fail<TrainerLicence?>();
         public Task<TrainerLicence?> GetByCustomerAsync(string stripeCustomerId) => Fail<TrainerLicence?>();
         public Task SaveAsync(TrainerLicence licence) => Fail<object?>();
+    }
+
+    /// <summary>A database whose every read fails, as one whose connection dropped would.</summary>
+    private sealed class FailingReads : DbCommandInterceptor
+    {
+        /// <summary>What went wrong, which must stay in the log and never reach the caller.</summary>
+        public const string Detail = "connection to 10.20.0.3:5432 was reset by peer";
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException(Detail);
     }
 
     private sealed class FakeHubCallerContext(Guid? userId, string? claimType = null) : HubCallerContext

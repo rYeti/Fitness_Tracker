@@ -35,5 +35,10 @@ public interface ITrainerClientRepository
     /// <summary>Checks whether an Active relationship exists between this trainer and client.</summary>
     Task<bool> IsActiveTrainerOfAsync(Guid trainerId, Guid clientId);
 
+    /// <summary>The Active relationships between <paramref name="userId"/> and any of
+    /// <paramref name="otherPartyIds"/>, with the user on either side, as (trainer, client)
+    /// pairs, in one query.</summary>
+    Task<List<(Guid TrainerId, Guid ClientId)>> GetActivePairsAsync(Guid userId, IReadOnlyCollection<Guid> otherPartyIds);
+
     Task<TrainerClient?> GetActiveRelationshipAsync(Guid treinerId, Guid clientId);
 }

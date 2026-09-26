@@ -1,5 +1,6 @@
 using FitTracker.Api.Models;
 using FitTracker.Api.Repositories;
+using FitTracker.Api.Repositories.Interfaces;
 using FitTracker.Api.Services;
 using Xunit;
 
@@ -28,6 +29,52 @@ public class TrainerClientServiceTests : IDisposable
     }
 
     public void Dispose() => _fx.Dispose();
+
+    // ── Which conversation is whose ─────────────────────────────────────────
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResolvePairsTakesTheSideWhereTheCallerIsTheTrainerWhicheverRowComesFirst(bool trainerRowFirst)
+    {
+        // Two people who each train the other have two conversations, and ResolvePairAsync has
+        // always taken the one where the caller is the trainer. The batched resolve has to agree
+        // whatever order the database returns the two rows in, and SQLite happens to return the
+        // trainer's side first, so this is played against a repository that returns them in
+        // both orders.
+        var caller = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        (Guid, Guid) asTrainer = (caller, other), asClient = (other, caller);
+        var service = new TrainerClientService(
+            new PairsInOrder(trainerRowFirst ? [asTrainer, asClient] : [asClient, asTrainer]),
+            new TrainerLicenceRepository(_fx.Db),
+            new TrainerNutrientPinRepository(_fx.Db),
+            new UserNutrientPinRepository(_fx.Db),
+            new RevenueCatSubscriptionRepository(_fx.Db));
+
+        var pairs = await service.ResolvePairsAsync(caller, [other]);
+
+        Assert.Equal((caller, other), Assert.Single(pairs).Value);
+    }
+
+    /// <summary>Answers <see cref="ITrainerClientRepository.GetActivePairsAsync"/> with the given
+    /// rows, in the given order.</summary>
+    private sealed class PairsInOrder(List<(Guid TrainerId, Guid ClientId)> rows) : ITrainerClientRepository
+    {
+        public Task<List<(Guid TrainerId, Guid ClientId)>> GetActivePairsAsync(Guid userId, IReadOnlyCollection<Guid> otherPartyIds) =>
+            Task.FromResult(rows);
+
+        public Task<int> CountSeatsUsedAsync(Guid trainerId) => throw new NotSupportedException();
+        public Task<CreateInviteResult> CreateInviteAsync(Guid trainerId) => throw new NotSupportedException();
+        public Task<AcceptInviteResult> AcceptInviteAsync(string inviteCode, Guid clientId) => throw new NotSupportedException();
+        public Task<bool> RevokeInviteAsync(Guid inviteId, Guid trainerId) => throw new NotSupportedException();
+        public Task<List<TrainerClient>> GetPendingInvitesAsync(Guid trainerId) => throw new NotSupportedException();
+        public Task<List<TrainerClient>> GetClientsAsync(Guid trainerId) => throw new NotSupportedException();
+        public Task<TrainerClient?> GetActiveRelationshipForClientAsync(Guid clientId) => throw new NotSupportedException();
+        public Task<bool> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) => throw new NotSupportedException();
+        public Task<bool> IsActiveTrainerOfAsync(Guid trainerId, Guid clientId) => throw new NotSupportedException();
+        public Task<TrainerClient?> GetActiveRelationshipAsync(Guid treinerId, Guid clientId) => throw new NotSupportedException();
+    }
 
     // ── Who is a trainer ────────────────────────────────────────────────────
 

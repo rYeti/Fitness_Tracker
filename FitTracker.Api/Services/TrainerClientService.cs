@@ -147,6 +147,20 @@ public class TrainerClientService(
     }
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyDictionary<Guid, (Guid trainerId, Guid clientId)>> ResolvePairsAsync(
+        Guid callerId, IReadOnlyCollection<Guid> otherPartyIds)
+    {
+        var pairs = new Dictionary<Guid, (Guid trainerId, Guid clientId)>();
+        foreach (var (trainerId, clientId) in await _repo.GetActivePairsAsync(callerId, otherPartyIds))
+        {
+            // The caller as the trainer wins, because ResolvePairAsync asks that side first.
+            if (trainerId == callerId) pairs[clientId] = (trainerId, clientId);
+            else pairs.TryAdd(trainerId, (trainerId, clientId));
+        }
+        return pairs;
+    }
+
+    /// <inheritdoc/>
     public async Task<bool> DerivesProAsync(Guid userId)
     {
         var asClient = await _repo.GetActiveRelationshipForClientAsync(userId);
