@@ -8,7 +8,7 @@ enum ChatConnectionStatus { connected, reconnecting, disconnected }
 
 /// Wire protocol only — no outbox/business logic here, that's
 /// [ChatRepository]'s job (chat-flutter-roadmap.md §3/§4). Matches
-/// `FitTracker.Api/Hubs/ChatHub.cs`'s three RPCs + its group-broadcast
+/// `FitTracker.Api/Hubs/ChatHub.cs`'s chat RPCs + its group-broadcast
 /// `ReceiveMessage` event.
 ///
 /// Kept as an interface for two reasons. The obvious one: the SignalR package
@@ -26,9 +26,26 @@ abstract class ChatSignalRClient {
   /// every thread switch — [leaveGroup] handles that.
   Future<void> disconnect();
 
+  /// Asks to be in [otherPartyId]'s conversation group, from now until
+  /// [leaveGroup].
+  ///
+  /// Recorded at once, whatever state the connection is in, and completes
+  /// then: the transport joins it as soon as the connection is up, and again
+  /// on every later connect, since a group belongs to a connection id. A
+  /// join that fails for a passing reason is tried again; one the server
+  /// refuses — no Active relationship — is dropped and not asked again.
   Future<void> joinGroup(String otherPartyId);
 
   Future<void> leaveGroup(String otherPartyId);
+
+  /// Runs [work] each time the connection comes back after a drop, once it
+  /// is up and before any group is joined on it again. The outbox replay
+  /// goes here.
+  ///
+  /// ASP.NET Core SignalR runs one hub call per connection at a time, in the
+  /// order they arrive, so a send made after the joins waits behind them.
+  /// Messages the user wrote while the connection was down go out first.
+  void beforeRejoining(Future<void> Function() work);
 
   /// Sends one message and awaits its ack (the persisted `ChatMessageDto`
   /// SendMessageAsync returns) or throws/times out on failure — the caller

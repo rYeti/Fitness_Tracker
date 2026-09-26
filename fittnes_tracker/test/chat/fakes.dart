@@ -112,6 +112,14 @@ class FakeChatSignalRClient implements ChatSignalRClient {
   @override
   Future<void> leaveGroup(String otherPartyId) async => left.add(otherPartyId);
 
+  /// What ChatRepository hands over to run after a reconnect, before the
+  /// groups are joined again: the outbox replay.
+  Future<void> Function()? _beforeRejoining;
+
+  @override
+  void beforeRejoining(Future<void> Function() work) =>
+      _beforeRejoining = work;
+
   @override
   Future<ChatMessage> send({
     required String otherPartyId,
@@ -162,8 +170,12 @@ class FakeChatSignalRClient implements ChatSignalRClient {
 
   // ── Test controls ─────────────────────────────────────────────────────────
 
-  /// Fires the reconnect signal that drives outbox replay (roadmap §4).
-  void fireReconnected() => _reconnected.add(null);
+  /// Fires the reconnect: the signal, and the outbox replay the real
+  /// transport runs before it joins the groups again (roadmap §4).
+  void fireReconnected() {
+    _reconnected.add(null);
+    unawaited(_beforeRejoining?.call());
+  }
 
   void emitStatus(ChatConnectionStatus status) => _status.add(status);
 
@@ -727,7 +739,7 @@ class FakeHubConnection implements HubConnection {
   final Object? startError;
 
   /// Every hub call, in order, with its arguments: `JoinTrainerGroup`,
-  /// `JoinClientGroup(client-1)`.
+  /// `JoinConversations([client-1, client-2])`.
   final invoked = <String>[];
   bool stopped = false;
 
@@ -750,6 +762,10 @@ class FakeHubConnection implements HubConnection {
 
   @override
   Future<Object?> invoke(String methodName, {List<Object?>? args}) async {
+    // The real connection refuses to send while it reconnects.
+    if (_reconnectingNow) {
+      throw Exception('Cannot send while the connection is reconnecting');
+    }
     invoked.add(
       args == null || args.isEmpty ? methodName : '$methodName(${args.join(', ')})',
     );
@@ -759,7 +775,27 @@ class FakeHubConnection implements HubConnection {
       _server.failNext[methodName] = failures - 1;
       throw Exception('$methodName failed on the server');
     }
-    return null;
+    return switch (methodName) {
+      // A refusal is an answer, not a failure: the ids with no Active
+      // relationship, in lower case, the way the server writes a GUID.
+      'JoinConversations' => [
+        for (final id in args!.first! as List)
+          if (_server.refuse.contains('$id'.toLowerCase()))
+            '$id'.toLowerCase(),
+      ],
+      // The stored message, as the hub acks it.
+      'SendMessageV2' => {
+        'id': args![2],
+        'body': args[1],
+        'iv': args[3],
+        'encryptionVersion': args[4],
+        'sentAt': DateTime.now().toUtc().toIso8601String(),
+        'senderId': FakeChatSignalRClient.trainerId,
+        'trainerId': FakeChatSignalRClient.trainerId,
+        'clientId': args[0],
+      },
+      _ => null,
+    };
   }
 
   @override
@@ -778,9 +814,23 @@ class FakeHubConnection implements HubConnection {
 
   /// SignalR's own reconnect, which gives the connection a new id.
   void reconnect() {
+    startReconnecting();
+    finishReconnecting();
+  }
+
+  bool _reconnectingNow = false;
+
+  /// The connection dropped and SignalR is trying again: a hub call throws
+  /// until [finishReconnecting].
+  void startReconnecting() {
+    _reconnectingNow = true;
     for (final callback in _reconnecting) {
       callback();
     }
+  }
+
+  void finishReconnecting() {
+    _reconnectingNow = false;
     for (final callback in _reconnected) {
       callback(connectionId: 'a-new-id');
     }
@@ -805,8 +855,13 @@ class FakeHubServer {
   /// Fails the next this many starts.
   int failNextStarts = 0;
 
-  /// Fails the next this many calls of a hub method, on any connection.
+  /// Fails the next this many calls of a hub method, on any connection: a
+  /// passing failure, which the hub reports by throwing.
   final failNext = <String, int>{};
+
+  /// Conversations `JoinConversations` refuses, in lower case: the pair has
+  /// no Active relationship. Answered as data, not thrown.
+  final refuse = <String>{};
 
   /// Holds every call of a hub method until its completer completes.
   final hold = <String, Completer<void>>{};

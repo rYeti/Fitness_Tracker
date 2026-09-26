@@ -140,9 +140,9 @@ class ChatRepository {
        _crypto = crypto,
        _keys = keys,
        _attachmentSender = attachmentSender {
-    // Replay is driven by the reconnect signal, never a timer: a timer would
-    // either fire uselessly while the connection is still down or sit idle after
-    // it comes back.
+    // Replay is driven by the reconnect, never a timer: a timer would either
+    // fire uselessly while the connection is still down or sit idle after it
+    // comes back.
     //
     // Every thread with a pending row, not just the one on screen. The outbox
     // is not scoped to the open conversation -- a trainer who messages several
@@ -151,8 +151,13 @@ class ChatRepository {
     // only other path back to `sendMessage`'s own network attempt is a second
     // reconnect that happens to land while that particular thread is open,
     // which for most threads never happens.
+    //
+    // Handed to the transport rather than run on `onReconnected`, so the
+    // groups are joined again only once it has settled: the server runs one
+    // hub call per connection at a time, and messages the user already wrote
+    // go before the joins (docs/sync-architecture.md §50).
+    _signalR.beforeRejoining(_replayAllPending);
     _reconnectedSubscription = _signalR.onReconnected.listen((_) {
-      unawaited(_replayAllPending());
       // Independent of message replay: an attachment stuck at `uploading`
       // (the app was killed mid-PUT) has nothing to do with the outbox's own
       // ack state, and resuming it doesn't depend on a connection at all —
@@ -285,10 +290,12 @@ class ChatRepository {
   /// merely unnecessary. The filtering that argument wanted to avoid is four
   /// lines in [_handleIncoming].
   ///
-  /// A join that fails is dropped rather than propagated: the cost is a stale
-  /// badge for one conversation until the next load, and failing the whole
-  /// inbox over that would be a far worse trade. The thread's own [openThread]
-  /// joins independently, so opening a conversation still works.
+  /// The transport records each one at once and joins it when it can, trying
+  /// again after a passing failure (`ChatSignalRClient.joinGroup`), so a
+  /// conversation asked for while the connection is down is still joined
+  /// once it is up. A join that throws is dropped rather than propagated:
+  /// the cost is a stale badge for one conversation until the next load, and
+  /// failing the whole inbox over that would be a far worse trade.
   Future<void> watchConversations(Iterable<String> otherPartyIds) async {
     for (final id in otherPartyIds) {
       if (!_watchedThreads.add(id)) continue;

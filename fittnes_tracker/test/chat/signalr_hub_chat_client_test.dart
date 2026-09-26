@@ -2,14 +2,18 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ForgeForm/core/app_database.dart';
+import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
 import 'package:ForgeForm/feature/chat/data/signalr_hub_chat_client.dart';
+import 'package:ForgeForm/feature/chat/domain/chat_crypto.dart';
 
 import 'fakes.dart';
 
 /// The connection's own lifecycle: which groups it joins on every connect,
-/// that chat never waits for them, that a join that fails is tried again,
-/// and starting afresh after SignalR's automatic reconnect gives up. See
+/// in what order, and after what; that chat never waits for them; that a
+/// join that fails is tried again and one that is refused is not; and
+/// starting afresh after SignalR's automatic reconnect gives up. See
 /// `docs/sync-architecture.md`, part four.
 ///
 /// Each test was run with the rule it pins taken out, and failed there.
@@ -18,6 +22,20 @@ import 'fakes.dart';
 Future<void> _settle() async {
   for (var i = 0; i < 10; i++) {
     await Future<void>.delayed(Duration.zero);
+  }
+}
+
+/// Encrypts after a moment rather than at once, as WebCrypto does, and as
+/// anything does that reads the outbox from a background isolate: the
+/// replay's send is then not ready within a turn of the event loop.
+class _SlowCrypto extends FakeChatCrypto {
+  @override
+  Future<EncryptedBody> encrypt({
+    required String otherPartyId,
+    required String plaintext,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    return super.encrypt(otherPartyId: otherPartyId, plaintext: plaintext);
   }
 }
 
@@ -54,14 +72,15 @@ void main() {
   group('the trainer group', () {
     test('is joined once the connection is up', () async {
       await client().connect();
+      await _settle();
 
       expect(server.hubs.single.invoked, ['JoinTrainerGroup']);
-      await _settle();
       expect(statuses, [ChatConnectionStatus.connected]);
     });
 
     test('is joined again after SignalR reconnects', () async {
       await client().connect();
+      await _settle();
       final hub = server.hubs.single;
 
       // A reconnect is a new connection id, which is in no group at all.
@@ -75,6 +94,7 @@ void main() {
 
     test('is joined on the fresh connection after a close', () async {
       await client().connect();
+      await _settle();
 
       server.hubs.single.giveUp();
       await _settle();
@@ -86,7 +106,9 @@ void main() {
     test('is never joined by a connection that is not the console\'s', () async {
       final trainee = client(joinTrainerGroup: false);
       await trainee.connect();
+      await _settle();
       server.hubs.single.reconnect();
+      await _settle();
       server.hubs.single.giveUp();
       await _settle();
 
@@ -112,6 +134,7 @@ void main() {
 
     test('is announced as rejoined only once the join has succeeded', () async {
       await client().connect();
+      await _settle();
       final join = Completer<void>();
       server.hold['JoinTrainerGroup'] = join;
 
@@ -140,15 +163,13 @@ void main() {
       expect(server.hubs.single.invoked, ['JoinTrainerGroup']);
       expect(connected, isTrue, reason: 'connect() waits only for the handshake');
       expect(statuses, [ChatConnectionStatus.connected]);
-      // And so a chat call waiting on the connection goes ahead.
-      await chat.joinGroup('client-1');
-      expect(server.hubs.single.invoked, contains('JoinClientGroup(client-1)'));
 
       join.complete();
     });
 
     test('says it is back after a reconnect without waiting for the join', () async {
       await client().connect();
+      await _settle();
       server.hold['JoinTrainerGroup'] = Completer<void>();
 
       server.hubs.single.reconnect();
@@ -159,10 +180,75 @@ void main() {
     });
   });
 
+  group('the joins', () {
+    // The server runs one hub call per connection at a time, in the order
+    // they arrive: whatever is sent first is answered first.
+    test('go out after a send that was waiting for the connection', () async {
+      final chat = client();
+      await chat.joinGroup('client-1');
+
+      final sending = chat.send(
+        otherPartyId: 'client-1',
+        messageId: 'message-1',
+        body: 'enc:see you at six',
+        iv: 'iv-0',
+        encryptionVersion: 1,
+      );
+      await sending;
+      await _settle();
+
+      expect(server.hubs.single.invoked, [
+        'SendMessageV2(client-1, enc:see you at six, message-1, iv-0, 1, null)',
+        'JoinConversations([client-1])',
+        'JoinTrainerGroup',
+      ]);
+    });
+
+    test('go out after the outbox replay, with every conversation in one call '
+        'and the trainer group last', () async {
+      final db = newTestDatabase();
+      addTearDown(db.close);
+      final chat = client();
+      final repository = ChatRepository(
+        db: db,
+        api: FakeChatApi(),
+        signalR: chat,
+        crypto: _SlowCrypto(),
+        attachmentSender: FakeChatAttachmentSender(),
+      );
+      addTearDown(repository.dispose);
+      await chat.connect();
+      await repository.watchConversations(['client-1', 'client-2']);
+      await _settle();
+
+      // Written while the connection was down.
+      await seedOutboxRow(
+        db,
+        messageId: 'message-1',
+        otherPartyId: 'client-1',
+        body: 'running late',
+        createdAt: DateTime.utc(2026, 9, 26, 17),
+      );
+      final hub = server.hubs.single;
+      hub.startReconnecting();
+      hub.finishReconnecting();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(hub.invoked.skip(2), [
+        startsWith('SendMessageV2(client-1, enc:'),
+        'JoinConversations([client-1, client-2])',
+        'JoinTrainerGroup',
+      ]);
+      final row = await db.chatoutboxDao.findMessage('message-1');
+      expect(row?.chatMessageStatus, ChatMessageStatus.sent.index);
+    });
+  });
+
   group('a conversation group', () {
     test('is joined again after SignalR reconnects', () async {
       final chat = client(joinTrainerGroup: false);
       await chat.joinGroup('client-1');
+      await _settle();
       final hub = server.hubs.single;
 
       hub.reconnect();
@@ -171,8 +257,8 @@ void main() {
       // Without it the new connection id is in no chat group, and every
       // message the client sends from now on reaches nobody here.
       expect(hub.invoked, [
-        'JoinClientGroup(client-1)',
-        'JoinClientGroup(client-1)',
+        'JoinConversations([client-1])',
+        'JoinConversations([client-1])',
       ]);
     });
 
@@ -180,34 +266,110 @@ void main() {
       final chat = client();
       await chat.joinGroup('client-1');
       await chat.joinGroup('client-2');
+      await _settle();
 
       server.hubs.single.giveUp();
       await _settle();
 
       expect(server.hubs, hasLength(2));
-      expect(
-        server.hubs.last.invoked,
-        unorderedEquals([
-          'JoinTrainerGroup',
-          'JoinClientGroup(client-1)',
-          'JoinClientGroup(client-2)',
-        ]),
-      );
+      expect(server.hubs.last.invoked, [
+        'JoinConversations([client-1, client-2])',
+        'JoinTrainerGroup',
+      ]);
     });
 
-    test('that was left, or never joined, is not joined again', () async {
-      server.failNext['JoinClientGroup'] = 1;
+    test('asked for while SignalR is reconnecting is joined when it is back', () async {
       final chat = client(joinTrainerGroup: false);
-      await expectLater(chat.joinGroup('client-1'), throwsException);
+      await chat.connect();
+      await _settle();
+      final hub = server.hubs.single;
+
+      // The Messages screen loads mid-reconnect.
+      hub.startReconnecting();
+      await chat.joinGroup('client-1');
+      await _settle();
+      hub.finishReconnecting();
+      await _settle();
+
+      expect(hub.invoked, ['JoinConversations([client-1])']);
+    });
+
+    test('asked for before the connection is up is joined once it is', () async {
+      final chat = client(joinTrainerGroup: false);
+      await chat.joinGroup('client-1');
+      await _settle();
+
+      expect(server.hubs.single.invoked, ['JoinConversations([client-1])']);
+    });
+
+    test('asked for one after another go out in one call', () async {
+      final chat = client(joinTrainerGroup: false);
+      await chat.connect();
+      await _settle();
+
+      // What watchConversations does with the roster once the list loads.
+      for (final id in ['client-1', 'client-2', 'client-3']) {
+        await chat.joinGroup(id);
+      }
+      await _settle();
+
+      expect(server.hubs.single.invoked, [
+        'JoinConversations([client-1, client-2, client-3])',
+      ]);
+    });
+
+    test('asked for twice at once, with a join that fails, stays joined', () async {
+      final chat = client(joinTrainerGroup: false);
+      await chat.connect();
+      await _settle();
+      server.failNext['JoinConversations'] = 1;
+
+      await Future.wait([chat.joinGroup('client-1'), chat.joinGroup('client-1')]);
+      await _settle();
+      server.hubs.single.reconnect();
+      await _settle();
+
+      expect(server.hubs.single.invoked, [
+        'JoinConversations([client-1])',
+        'JoinConversations([client-1])',
+        'JoinConversations([client-1])',
+      ], reason: 'failed, tried again, and joined again after the reconnect');
+    });
+
+    test('that was left is not joined again', () async {
+      final chat = client(joinTrainerGroup: false);
+      await chat.joinGroup('client-1');
       await chat.joinGroup('client-2');
+      await _settle();
       await chat.leaveGroup('client-2');
 
       server.hubs.single.giveUp();
       await _settle();
 
-      // The caller retries a join that failed itself, and a group left on
-      // purpose stays left.
-      expect(server.hubs.last.invoked, isEmpty);
+      expect(server.hubs.first.invoked, [
+        'JoinConversations([client-1, client-2])',
+        'LeaveClientChat(client-2)',
+      ]);
+      expect(server.hubs.last.invoked, ['JoinConversations([client-1])']);
+    });
+
+    test('the server refuses is dropped, and never asked about again', () async {
+      server.refuse.add('client-1');
+      final chat = client(joinTrainerGroup: false);
+      await chat.joinGroup('CLIENT-1');
+      await chat.joinGroup('client-2');
+      await _settle();
+
+      server.hubs.single.reconnect();
+      await _settle();
+      server.hubs.single.giveUp();
+      await _settle();
+
+      expect(server.hubs.first.invoked, [
+        'JoinConversations([CLIENT-1, client-2])',
+        'JoinConversations([client-2])',
+      ]);
+      expect(server.hubs.last.invoked, ['JoinConversations([client-2])']);
     });
   });
 
@@ -231,15 +393,20 @@ void main() {
       expect(rejoins, 1);
     });
 
-    test('is tried again for a conversation too', () async {
+    test('is tried again, the whole batch, for the conversations', () async {
       final chat = client(joinTrainerGroup: false);
       await chat.joinGroup('client-1');
-      server.failNext['JoinClientGroup'] = 1;
+      await chat.joinGroup('client-2');
+      await _settle();
+      server.failNext['JoinConversations'] = 1;
 
       server.hubs.single.reconnect();
       await _settle();
 
-      expect(server.hubs.single.invoked, List.filled(3, 'JoinClientGroup(client-1)'));
+      expect(
+        server.hubs.single.invoked,
+        List.filled(3, 'JoinConversations([client-1, client-2])'),
+      );
     });
 
     test('is not tried again once its connection has closed', () async {

@@ -66,8 +66,9 @@ class SignalRHubChatClient implements ChatSignalRClient {
   /// purpose is not started again behind the caller's back.
   bool _stopped = false;
 
-  /// The conversation groups asked for through [joinGroup] and not left
-  /// since.
+  /// The conversation groups this client wants to be in: every id asked for
+  /// through [joinGroup], until [leaveGroup] or a refusal takes it out.
+  /// Nothing else does — not a failed join, not the connection being down.
   ///
   /// ChatRepository joins a conversation once and counts on staying in it.
   /// A group belongs to a connection id, though, and a reconnect is a new id
@@ -75,6 +76,12 @@ class SignalRHubChatClient implements ChatSignalRClient {
   /// the trainer group. They used to be joined once, and after SignalR's own
   /// reconnect or a fresh start every client's messages went to an id that
   /// no longer existed: sends recovered, receives never did.
+  ///
+  /// It used to hold only what had been joined, too: an id went in once the
+  /// connection was up and came out again if its join failed. A conversation
+  /// opened while SignalR was reconnecting failed its join and was
+  /// forgotten, and that client's messages stopped arriving, with nothing on
+  /// screen to say so.
   final Set<String> _conversations = {};
 
   /// Which connect the joins in flight belong to. Moved on whenever the
@@ -83,9 +90,32 @@ class SignalRHubChatClient implements ChatSignalRClient {
   /// being for an id that no longer exists.
   int _joinRound = 0;
 
+  /// The connection this round's joins are made on. Null until they start
+  /// — after the connection is up, its listeners have had their turn and
+  /// the outbox has been replayed ([beforeRejoining]) — and again once its
+  /// id has gone.
+  HubConnection? _joinConnection;
+
+  /// The conversations joined on this round's connection id, and those
+  /// whose join is in flight.
+  final Set<String> _joined = {};
+  final Set<String> _joining = {};
+
+  /// The trainer group's join on this round's connection id: done, or in
+  /// flight.
+  bool _trainerJoined = false;
+  bool _trainerJoining = false;
+
   /// The next attempt at the joins that failed, and how many came before it.
   Timer? _joinRetry;
   int _joinAttempt = 0;
+
+  /// Gathers the [joinGroup] calls made together — `watchConversations`
+  /// makes one per conversation — into one `JoinConversations`.
+  Timer? _joinBatch;
+
+  /// Registered by [beforeRejoining].
+  Future<void> Function()? _beforeRejoining;
 
   /// Whether a `ClientDataChanged` may have been sent to nobody since the
   /// trainer group was last joined: the connection dropped, or the join
@@ -233,103 +263,182 @@ class SignalRHubChatClient implements ChatSignalRClient {
   /// the server's licence query before it could start.
   void _up(HubConnection connection, {required bool cameBack}) {
     _emitStatus(ChatConnectionStatus.connected);
-    // The signal ChatRepository replays the outbox on. Emitted after the
-    // status so a listener that reacts to both sees a live connection first.
+    // Emitted after the status so a listener that reacts to both sees a
+    // live connection first.
     if (cameBack && !_reconnected.isClosed) _reconnected.add(null);
 
     _stopJoins();
-    unawaited(
-      _joinGroups(
-        connection,
-        _joinRound,
-        trainer: joinTrainerGroup,
-        conversations: {..._conversations},
-      ),
-    );
+    unawaited(_startJoins(connection, _joinRound, cameBack: cameBack));
   }
 
-  /// Joins [connection] to the trainer group when [trainer] asks, and to each
-  /// of [conversations]; then tries whichever failed again after a backoff,
-  /// until each has succeeded or the connection id it was for has gone.
+  /// Starts this round's joins once everything that should reach the server
+  /// ahead of them has been sent.
   ///
+  /// ASP.NET Core SignalR runs one hub call per connection at a time, in the
+  /// order they arrive, so "chat waits for no join" held on this side only.
+  /// The joins were sent the moment the connection was up, and a message
+  /// sent after them queued behind a `JoinClientGroup` per conversation and
+  /// the trainer group's licence check. Now the joins wait for two things:
+  ///
+  /// - a turn of the event loop, so every call that was waiting for the
+  ///   connection ([_ready]) and every listener of the status and of
+  ///   [onReconnected] has sent what it had to;
+  /// - after a reconnect, the outbox replay ([beforeRejoining]), which reads
+  ///   the outbox before it sends — on a phone from a background isolate,
+  ///   in a browser through a worker — and so would still be behind a turn.
+  Future<void> _startJoins(
+    HubConnection connection,
+    int round, {
+    required bool cameBack,
+  }) async {
+    await Future<void>.delayed(Duration.zero);
+    final replay = _beforeRejoining;
+    if (cameBack && replay != null) {
+      try {
+        await replay();
+      } catch (e, stackTrace) {
+        _logger.w('The outbox replay failed', error: e, stackTrace: stackTrace);
+      }
+    }
+    if (round != _joinRound) return;
+    _joinConnection = connection;
+    _joinWanted();
+  }
+
+  /// Joins whatever this client wants to be in and this round's connection
+  /// id is not in yet, nor joining: every wanted conversation in one
+  /// `JoinConversations`, then the trainer group.
+  ///
+  /// Chat comes first, and the order they are sent is the order the server
+  /// runs them in. One call for every conversation rather than one each:
+  /// the server resolves them in one query, and a send behind them waits
+  /// for two calls, not one per client on the roster.
+  void _joinWanted() {
+    _joinBatch?.cancel();
+    _joinBatch = null;
+    final connection = _joinConnection;
+    if (connection == null) return;
+    final round = _joinRound;
+
+    final conversations = _conversations.difference(_joined).difference(
+      _joining,
+    );
+    if (conversations.isNotEmpty) {
+      _joining.addAll(conversations);
+      unawaited(_joinConversations(connection, round, conversations));
+    }
+    if (joinTrainerGroup && !_trainerJoined && !_trainerJoining) {
+      _trainerJoining = true;
+      unawaited(_joinTrainerGroup(connection, round));
+    }
+  }
+
+  /// `JoinConversations` answers with the ids it refused — no Active
+  /// relationship — and joins the rest. A refusal is an answer: the id is
+  /// no longer wanted, and is never asked about again. A throw is a passing
+  /// failure, and the whole batch is tried again.
+  ///
+  /// The per-conversation join this replaced could not tell the two apart.
+  /// A relationship ended while the console was open was retried every
+  /// minute for as long as the console stayed open.
+  Future<void> _joinConversations(
+    HubConnection connection,
+    int round,
+    Set<String> ids,
+  ) async {
+    final Object? answer;
+    try {
+      answer = await connection.invoke(
+        'JoinConversations',
+        args: [ids.toList()],
+      );
+    } catch (e, stackTrace) {
+      if (round != _joinRound) return;
+      _joining.removeAll(ids);
+      _logger.w(
+        'JoinConversations failed; it is tried again unless the connection '
+        'has gone',
+        error: e,
+        stackTrace: stackTrace,
+      );
+      _retryJoins();
+      return;
+    }
+    if (round != _joinRound) return;
+    _joining.removeAll(ids);
+    final refused = {
+      for (final id in answer is List ? answer : const <Object?>[])
+        '$id'.toLowerCase(),
+    };
+    for (final id in ids) {
+      if (refused.contains(id.toLowerCase())) {
+        _conversations.remove(id);
+        _logger.w(
+          'The server refused to join the conversation with $id; it is not '
+          'asked again',
+        );
+      } else if (_conversations.contains(id)) {
+        _joined.add(id);
+      }
+    }
+  }
+
   /// The server's `JoinTrainerGroup` throws when it could not add the
   /// connection, and returns normally when it did — or when the caller holds
   /// no licence, in which case there is nothing to add. So a throw means try
   /// again, and a return means done. Without the retry, one transient
   /// failure left the console out of its group until the socket happened to
   /// reconnect: no live updates, with chat working and nothing to say so.
-  ///
-  /// A new connect starts its own round, and a round whose connection id has
-  /// gone stops ([_joinRound]).
-  Future<void> _joinGroups(
-    HubConnection connection,
-    int round, {
-    required bool trainer,
-    required Set<String> conversations,
-  }) async {
-    if (round != _joinRound) return;
-    var trainerFailed = false;
-    final failed = <String>{};
-    await Future.wait([
-      if (trainer)
-        _tryInvoke(connection, 'JoinTrainerGroup').then((joined) {
-          if (round != _joinRound) return;
-          if (!joined) {
-            trainerFailed = true;
-            _trainerEventsMissed = true;
-          } else if (_trainerEventsMissed) {
-            _trainerEventsMissed = false;
-            if (!_trainerGroupRejoined.isClosed) {
-              _trainerGroupRejoined.add(null);
-            }
-          }
-        }),
-      for (final id in conversations)
-        if (_conversations.contains(id))
-          _tryInvoke(connection, 'JoinClientGroup', [id]).then((joined) {
-            if (!joined) failed.add(id);
-          }),
-    ]);
-
-    if (round != _joinRound || (!trainerFailed && failed.isEmpty)) return;
-    _joinRetry = Timer(_restartDelay(_joinAttempt++), () {
-      _joinRetry = null;
-      unawaited(
-        _joinGroups(
-          connection,
-          round,
-          trainer: trainerFailed,
-          conversations: failed,
-        ),
-      );
-    });
-  }
-
-  Future<bool> _tryInvoke(
-    HubConnection connection,
-    String method, [
-    List<Object?>? args,
-  ]) async {
+  Future<void> _joinTrainerGroup(HubConnection connection, int round) async {
     try {
-      await connection.invoke(method, args: args);
-      return true;
+      await connection.invoke('JoinTrainerGroup');
     } catch (e, stackTrace) {
+      if (round != _joinRound) return;
+      _trainerJoining = false;
+      _trainerEventsMissed = true;
       _logger.w(
-        '$method failed; it is tried again unless the connection has gone',
+        'JoinTrainerGroup failed; it is tried again unless the connection '
+        'has gone',
         error: e,
         stackTrace: stackTrace,
       );
-      return false;
+      _retryJoins();
+      return;
     }
+    if (round != _joinRound) return;
+    _trainerJoining = false;
+    _trainerJoined = true;
+    if (!_trainerEventsMissed) return;
+    _trainerEventsMissed = false;
+    if (!_trainerGroupRejoined.isClosed) _trainerGroupRejoined.add(null);
+  }
+
+  /// Tries the joins that failed again after a backoff, until each has
+  /// succeeded or the connection id it was for has gone: a new connect
+  /// starts its own round, and ends this one ([_stopJoins]).
+  void _retryJoins() {
+    if (_joinRetry != null) return;
+    _joinRetry = Timer(_restartDelay(_joinAttempt++), () {
+      _joinRetry = null;
+      _joinWanted();
+    });
   }
 
   /// Forgets the joins made for the connection id that just went: none in
-  /// flight is taken as done, and none is tried again.
+  /// flight is taken as done, none is tried again, and every wanted group
+  /// is joined afresh by the next connect.
   void _stopJoins() {
     _joinRound++;
+    _joinConnection = null;
+    _joined.clear();
+    _joining.clear();
+    _trainerJoined = false;
+    _trainerJoining = false;
     _joinRetry?.cancel();
     _joinRetry = null;
     _joinAttempt = 0;
+    _joinBatch?.cancel();
+    _joinBatch = null;
   }
 
   /// SignalR's automatic reconnect gave up, or the connection closed under us.
@@ -379,31 +488,40 @@ class SignalRHubChatClient implements ChatSignalRClient {
     _emitStatus(ChatConnectionStatus.disconnected);
   }
 
-  /// Joins [otherPartyId]'s conversation group, and keeps this client in it
-  /// across reconnects ([_conversations]).
+  /// Records that this client wants [otherPartyId]'s conversation group, and
+  /// keeps it in it across reconnects ([_conversations]).
   ///
-  /// Remembered once the connection is up and before the call, so a
-  /// reconnect while the call is in flight joins the new connection id too,
-  /// while the connect this call waited for doesn't join it a second time.
-  /// Forgotten again if it fails, so the caller's own retry is what joins it,
-  /// as before.
+  /// Recorded at once, whatever the connection is doing. If its joins have
+  /// started, this one goes out with any others asked for in the same turn;
+  /// if not, the connect that is coming joins it with everything else, and
+  /// one that isn't coming is asked for, as a send would.
   @override
   Future<void> joinGroup(String otherPartyId) async {
-    final connection = await _ready();
-    _conversations.add(otherPartyId);
-    try {
-      await connection.invoke('JoinClientGroup', args: [otherPartyId]);
-    } catch (_) {
-      _conversations.remove(otherPartyId);
-      rethrow;
+    if (!_conversations.add(otherPartyId)) return;
+    if (_joinConnection != null) {
+      _joinBatch ??= Timer(Duration.zero, _joinWanted);
+    } else if (_connection == null) {
+      unawaited(connect().catchError((Object _) {}));
     }
   }
 
+  /// Stops wanting [otherPartyId]'s conversation group, and leaves it if
+  /// this connection id is in it, or may be.
   @override
   Future<void> leaveGroup(String otherPartyId) async {
     _conversations.remove(otherPartyId);
-    await (await _ready()).invoke('LeaveClientChat', args: [otherPartyId]);
+    // Both removed: a join still in flight may land before the leave, and
+    // one asked for again must be sent again, after it.
+    final joined = _joined.remove(otherPartyId);
+    final joining = _joining.remove(otherPartyId);
+    final connection = _joinConnection;
+    if (connection == null || !(joined || joining)) return;
+    await connection.invoke('LeaveClientChat', args: [otherPartyId]);
   }
+
+  @override
+  void beforeRejoining(Future<void> Function() work) =>
+      _beforeRejoining = work;
 
   @override
   Future<ChatMessage> send({
