@@ -600,6 +600,110 @@ void main() {
         isNot(contains('Landmine Press')),
       );
     });
+
+    // The owner's case. The ids match again by the time the answer arrives,
+    // so a check of the client id applied it: its days read took over the
+    // second load of A, which returned without ending its loading state.
+    test('a plan created for A, answered after switching to B and back to A, '
+        'leaves no skeleton', () async {
+      builder.startNewPlan();
+      final creating = builder.createPlan(
+        clientId: 'client-a',
+        name: 'Upper / Lower',
+      );
+      await switchToClientB();
+
+      // Back to A, whose reads are still on their way when the create answers.
+      final read = Completer<void>();
+      repository.gate = read;
+      final loadingA = builder.load('client-a');
+      await _settle();
+      expect(builder.isLoading, isTrue);
+
+      write.complete();
+      expect(await creating, isFalse, reason: 'made for the A that was left');
+      repository.gate = null;
+      read.complete();
+      await loadingA;
+      await _settle();
+
+      expect(builder.loadedClientId, 'client-a');
+      expect(builder.isLoading, isFalse);
+      expect(builder.draft?.name, 'Push Day');
+    });
+
+    test('a write in flight for A shows no spinner on B', () async {
+      final deleting = builder.deletePlan('client-a');
+      await _settle();
+      expect(builder.isDeletingPlan, isTrue);
+
+      await switchToClientB();
+      expect(builder.isDeletingPlan, isFalse, reason: 'A\'s delete, not B\'s');
+
+      write.complete();
+      await deleting;
+    });
+
+    test('A\'s plan error is not shown on B', () async {
+      final deleting = builder.deletePlan('client-a');
+      write.completeError(Exception('boom'));
+      expect(await deleting, isFalse);
+      expect(builder.planError, isNotNull);
+
+      await switchToClientB();
+
+      expect(builder.planError, isNull);
+    });
+
+    test('a write for A that settles leaves B\'s own write busy', () async {
+      final deletingA = builder.deletePlan('client-a');
+      await switchToClientB();
+      final writeB = Completer<void>();
+      repository.writeGate = writeB;
+      final deletingB = builder.deletePlan('client-b');
+      await _settle();
+      expect(builder.isDeletingPlan, isTrue);
+
+      write.complete();
+      await deletingA;
+      expect(
+        builder.isDeletingPlan,
+        isTrue,
+        reason: 'B\'s delete is still in flight',
+      );
+
+      writeB.complete();
+      expect(await deletingB, isTrue);
+      expect(builder.isDeletingPlan, isFalse);
+    });
+  });
+
+  // The screen shows a skeleton while a load reads, so a trainer can't start
+  // a write then; the provider allows it all the same, and a load has to end
+  // its loading state whatever a write does.
+  test('a load a write\'s days read took over still ends its loading state', () async {
+    final repository = _HeldRepository(
+      workoutSummary: _summaryWith(null),
+      clientWorkouts: [_day('Upper', planId: 'plan-new')],
+    );
+    final builder = WorkoutBuilderProvider(repository: repository);
+    await builder.load('client-1');
+
+    final read = Completer<void>();
+    repository.gate = read;
+    final loading = builder.load('client-1');
+    await _settle();
+    expect(
+      await builder.createPlan(clientId: 'client-1', name: 'Upper / Lower'),
+      isTrue,
+    );
+    repository.gate = null;
+    read.complete();
+    await loading;
+    await _settle();
+
+    expect(builder.isLoading, isFalse);
+    expect(builder.draft?.name, 'Upper');
   });
 
   group('a nutrient pin being saved', () {
