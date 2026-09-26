@@ -3614,7 +3614,7 @@ what the two clients do when they hear it:
 
 | | Hears | Does |
 |---|---|---|
-| **Trainer Console** | `ClientDataChanged {clientId, areas}` on the `ChatHub` socket it already holds | refetches the panes showing that client's changed areas, about a second after a burst ends; the roster and the Dashboard's figures about three seconds after any client's event; everything shown when the tab regains focus or the socket comes back |
+| **Trainer Console** | `ClientDataChanged {clientId, areas}` on the `ChatHub` socket it already holds | refetches the panes showing that client's changed areas, about a second after a burst ends; the roster and the Dashboard's figures about three seconds after any client's event; everything shown when the tab regains focus or the socket joins the trainer's group |
 | **Trainee app** | a data-only, collapsed FCM message `{type: "sync_requested"}` | in the foreground, pulls now, skipping the two-minute interval but not the lease; in the background, nothing |
 
 Neither message carries data, and neither side trusts that it will hear every
@@ -3708,13 +3708,13 @@ reconnect is a new id, so `joinGroup` now remembers each conversation it is
 asked for (`_conversations`), and every connect joins all of them again,
 together with the trainer group. `ChatRepository` keeps its rule, join once,
 and the transport makes it true. The trainee app's coach chat joins its one
-thread through the same transport, and is fixed by the same change. Two
-details keep the set honest:
+thread through the same transport, and is fixed by the same change.
 
-- a conversation is remembered once the connection is up and before its call
-  is sent, so a reconnect during the call joins it on the new id as well;
-- it is forgotten if the call fails, so the caller's own retry, which already
-  existed, is what joins it, as before.
+The first version of that set held what had been *joined*: a conversation
+went in once the connection was up, and came out again if its join failed, on
+the reasoning that the caller's own retry would join it. The third review
+found that the retry didn't exist, and that the set has to hold what the
+client *wants* instead ("What the client wants joined", below).
 
 ### Chat doesn't wait for the joins
 
@@ -3732,9 +3732,9 @@ So the two needs are now met separately:
   succeeds. Chat goes ahead.
 - The groups are joined after that, and nothing on the chat path awaits them.
 - The one reader that does need the join — the console's refetch — waits for
-  the join itself. `SignalRHubChatClient.trainerGroupRejoined` fires once the
-  trainer group has been joined after a gap, and `ConsoleLiveUpdates`
-  refetches on it rather than on the status.
+  the join itself. `SignalRHubChatClient.trainerGroupJoined` fires each time
+  the trainer group has been joined, and `ConsoleLiveUpdates` refetches on it
+  rather than on the status (§55).
 
 That closes the window the old ordering was protecting, and more tightly. A
 change committed before the join is in the refetch, and one committed after it
@@ -3759,9 +3759,180 @@ A reconnect beginning, a close and a `disconnect()` end the old round
 (`_stopJoins`), so a retry is never sent for an id that no longer exists; the
 new connection's own round joins it instead.
 
-A join that succeeded only on a retry is reported on `trainerGroupRejoined`,
-even on the first connection. It came late, and whatever was sent before it is
-read then.
+A join that succeeded only on a retry is reported like any other, on
+`trainerGroupJoined`, and the console reads everything again then. After a
+reconnect, the first attempt that fails is reported too
+(`trainerGroupJoinFailed`), so a join the server keeps failing doesn't also
+keep the console on what it read before the drop (§55).
+
+### A refused conversation is not asked again
+
+A conversation join can fail for two reasons that need opposite answers. A
+passing failure — a database timeout, an instance restarting — should be
+tried again. A refusal — the pair no longer has an Active relationship,
+because the client left or the trainer removed them — should not, because
+asking again changes nothing. `JoinClientGroup` had one way to say either, a
+thrown `HubException`, and the client took every throw as passing. A
+relationship ended while the console was open was asked about once a minute,
+a query and a server exception each time, for as long as the console stayed
+open. The second review recorded it in §59 as a trade-off worth living with,
+one cheap query a minute for a case the next reload ends; the third review
+disagreed.
+
+The transport now joins through `JoinConversations(ids)`, which answers with
+the ids it refused (the server's half is in §45 and §46). A refused id is
+taken out of the set of conversations the client wants, logged once, and
+never asked about again by that transport. A throw is the passing failure,
+and the whole batch is tried again, on the same backoff as the trainer
+group, until it succeeds or the connection id it was for has gone. Refused
+ids come back in lower case and are compared without case, for the reason
+§51 gives. The server caps a batch at 500 ids, and a roster is capped at 100
+seats, so the client doesn't split one.
+
+`ChatRepository` still counts a refused conversation as watched. One whose
+relationship becomes Active again while the console is open is joined when
+the console next opens, not before.
+
+### What the client wants joined
+
+The set of conversations the transport keeps joined (`_conversations`) held,
+at first, what had been joined. The third review found two ways it lost one.
+
+**A join during a reconnect was forgotten.** SignalR keeps the same
+`HubConnection` while it reconnects, so `joinGroup`'s wait for the
+connection returned at once, and the call itself threw: SignalR refuses to
+send while it reconnects. The id came out of the set again, and
+`ChatRepository.watchConversations`, which catches a failed join so that one
+conversation can't fail the whole inbox, forgot it too. The Messages screen
+loads the conversation list when it is first shown, so a trainer who opened it
+while the connection was coming back had clients whose messages stopped
+arriving for the rest of the session, with nothing on screen to say so. The
+"caller's own retry" the first version counted on was a reload of the
+console.
+
+**Two joins of one conversation could race.** Both added the id, and if
+either failed it removed the id, although the other had succeeded. The next
+reconnect then left that conversation out.
+
+The set now records what the client *wants* joined, and nothing about the
+connection:
+
+| | Adds the id | Removes it |
+|---|---|---|
+| `joinGroup(id)` | at once, whatever the connection is doing | — |
+| `leaveGroup(id)` | — | at once; sends `LeaveClientChat` if this connection id is in the group or joining it |
+| a refusal | — | yes, for good |
+| a passing failure | — | no; the batch is tried again |
+| the connection going | — | no; the next connect joins everything wanted |
+
+What the current connection id has joined, and has in flight, is kept beside
+it (`_joined`, `_joining`) and cleared whenever the id goes. A join asked for
+while this connect's joins are under way goes out together with any others
+asked for in the same turn of the event loop (`_joinBatch`), which is how
+`watchConversations`' one call per conversation becomes one
+`JoinConversations`. One asked for while the connection is down, or coming
+back, is joined by the connect that follows, and when nothing is connecting at
+all it starts a connect, as a send would.
+
+`joinGroup` now completes as soon as the id is recorded, so it no longer tells
+its caller whether the join worked. Nothing needed to know: the callers'
+reaction to a failed join was the bug.
+
+### The joins go out after the sends
+
+§50's first fix took the wait off the chat path on this side of the wire.
+`connected` was reported, and sends went ahead, at the handshake, and the
+joins were sent at that same moment. But ASP.NET Core SignalR runs one hub
+call per connection at a time, in the order the calls arrive, so a message
+sent just after a reconnect still queued behind a `JoinClientGroup` per
+conversation and the trainer group's licence query.
+
+The server's half is to make the joins cheap (§46, "What a send waits
+behind"). The client's half is the order it sends in. A connect's joins now
+start only once:
+
+1. a turn of the event loop has passed, so every call that was waiting for
+   the connection, and every listener of the status and of `onReconnected`,
+   has sent what it had;
+2. after a reconnect, the outbox replay has finished. The replay reads the
+   outbox before it sends — through a worker in a browser, and on a phone
+   from a database a background isolate also writes to — so a turn isn't
+   enough. `ChatRepository` hands the replay to the transport
+   (`beforeRejoining`) rather than running it on `onReconnected`, and the
+   transport awaits it.
+
+Then every wanted conversation goes in one `JoinConversations`, followed by
+`JoinTrainerGroup`: chat first, and one call for a roster of thirty rather
+than thirty. A message the trainer types after that still queues behind the
+two, which is what the server's licence cache is for.
+
+### A join is followed by a read
+
+A group reaches only the connections in it at the moment a message is sent.
+Every rule above is about getting back into the group, and none of them could
+bring back what was sent to it meanwhile. A console that reconnected after a
+minute in a lift had joined every conversation again and showed nothing its
+clients had written during that minute: no unread badge, no preview, nothing
+in the open thread. The trainee's coach chat was the same. Nor is an outage
+the only window. A thread's history is read over REST before its group is
+joined, and the conversation list before the joins it asks for, so a message
+sent in between reached neither.
+
+The rule, for the conversation groups and the trainer group alike: **a group
+join is followed by a read, because anything committed before the join can
+only arrive by reading.** A read made after the join and whatever the group
+delivers after it cover everything between them. A message committed before
+the join is in the read, and one committed after it goes to a connection that
+is in the group.
+
+For chat, the transport reports what each `JoinConversations` joined, once it
+has answered, on `conversationsJoined`, the first connect's joins included,
+and `ChatRepository` catches each of those conversations up (`_catchUp`). The
+API has no "messages since": the history endpoint answers "the latest *N*",
+oldest first, with *N* capped at 200. So the read has two steps:
+
+1. **The conversation list, once for the batch.** Each row names its
+   conversation's last message, so one request says which of the joined
+   conversations has anything newer than the device holds. After a reconnect
+   that is usually none of them, and a trainer with thirty clients pays one
+   request, not thirty.
+2. **The history of each that has.** The latest 50, and when that whole page
+   is newer than what the device holds, the latest 200, as far back as the
+   endpoint goes. A longer gap is read when the thread is next opened, and the
+   list's unread count is the server's again the next time the list loads.
+
+What the device holds (`_heldUntil`) moves only with what it reads: the
+conversation list's last message, a thread's history, a catch-up. Never with a
+live message, nor with the ack of one this device sent. A message missed
+before the join is older than anything that arrives after it, the outbox
+replay included, since the replay goes out before the joins. If the first live
+message moved the mark — and it can reach the device before the join's own
+answer does — every message missed before it would be skipped.
+
+What the read finds takes the path a live message takes, `_handleIncoming`:
+decrypted, counted unread unless its thread is open, and added to the open
+thread. Three things keep that honest.
+
+- **Once each.** A message sent just after the join is both on the group and
+  in the read. Every message delivered is remembered by id (`_delivered`) and
+  delivered once, whichever way it came first.
+- **In the order it was sent.** A missed message can arrive after a newer one
+  that came live, so the thread places a message the server has by its time
+  rather than at the end, and the list's preview only moves forward
+  (`ChatProvider._upsert`, `_applyToConversations`). An older message still
+  counts as unread. A message this device has yet to send stays at the end:
+  its time is the device's clock, and on a device running behind the server
+  it would land above the message it answers.
+- **Not counted twice with the list.** The mark is read again when the answer
+  arrives, not only when the read starts. A list the Messages screen loaded
+  meanwhile already counts those messages, and a thread opened meanwhile has
+  shown them.
+
+A read that fails is owed, and tried again on the transport's backoff or by
+the next join of that conversation, whichever comes first (`_oweCatchUp`).
+
+For the trainer group, the read is the console's refetch of everything shown,
+which now follows every join, the first included (§55).
 
 ---
 
@@ -3912,7 +4083,8 @@ once, and all six providers read through it:
 | A refresh keeps what is shown | `start(keepShown: true, shown: …)` is a refresh only for the client on screen, with no load in flight |
 | A refresh during a load supersedes it | the same check: with a load in flight it becomes a load itself, and the older read is no longer the latest |
 | A refresh can't undo a write | `write(body)`: a refresh that started before a write and answered after it, or started during one, is dropped and read again once no write is in flight (`onRefreshOwed`) |
-| A load a write overlapped knows it | `PaneRead.overlappedWrite` and `isWriting`, for a pane whose loads read what its writes change (the pins, below) |
+| A load a write overlapped knows it | `PaneRead.overlappedWrite`, for a pane whose loads read what its writes change: the pins keep what was written (below), and the builder's days read reads again (`readAgainAfterWrites`, §53) |
+| A write the pane has moved on from holds nothing up | `forgetWrites()`, on a client switch: its writes overlap no later read and owe none (§53) |
 | A failed refresh is said | `settle(failed: true)` on a refresh sets `refreshFailed`; the next read that succeeds clears it, and so does any load, at once |
 
 A provider's read has this shape:
@@ -4010,8 +4182,8 @@ and the read takes them. The PUT then succeeds, but `togglePin` only rewrote
 the summary when a write failed, so nothing put the pin back. It looked lost
 although it had saved, until the next load.
 
-The pins the latest toggle sent now live in a field of their own,
-`_pinsSent`, beside the client they belong to. A load that overlapped a pin
+The pins the trainer last asked for now live in a field of their own,
+`_pinsWanted`, beside the client they belong to. A load that overlapped a pin
 write lays pins over whatever it returns, on any day of that client's, since
 pins are per client and not per day, and whether or not a summary was on screen
 when the read started.
@@ -4056,6 +4228,39 @@ An earlier write that fails while a later one is in flight no longer shows an
 error either. The later one sent the same pins again, and an error about a
 write that has been superseded is noise.
 
+### One pin write at a time
+
+The second fix defined the confirmed set as "the last write that succeeded",
+and the third review found that "last" meant the last to answer. Two writes
+that both succeed can answer in either order. Send `[A]`, then `[A, B]`, and
+let `[A]`'s answer arrive last: `[A]` was confirmed, although the server had
+applied it first and held `[A, B]`. A later failure then put `[A]` back on
+screen. Every row of the table above has a failure in it, and none draws this.
+
+The owner's suggestion was to stop having two in flight, and that is what the
+provider now does (`_sendWantedPins`):
+
+- **One write at a time**, for every client. A toggle made meanwhile updates
+  only what the trainer wants for that client (`_pinsWanted`), and waits
+  (`_pinsUnsent`).
+- **When the write settles**, a wanted set that differs from the one just sent
+  goes next. One toggled back to the set in flight sends nothing more.
+- **The confirmed set** is the last successful answer, and answers now arrive
+  in the order the writes were sent.
+- **A failure stands only for the last write.** One followed by another says
+  nothing, since the next sends the pins again. When the write that failed is
+  the last and nothing more is wanted, the confirmed set goes back on screen
+  with `pinError`.
+
+The table's outcomes stand, except that its first row can no longer happen:
+B's set isn't sent until A's write has answered. What went is the bookkeeping
+that told a later toggle's answer from an earlier one's, since with one write
+in flight there is nothing to tell apart.
+
+The general form: *when every write carries the whole state, "the last one"
+has to mean the last one sent, and only one write in flight at a time makes
+the last answer mean that too.*
+
 ### Pin writes go through `PaneReads` too
 
 The first fix tracked the overlap itself, with a `_pinEpoch` bumped at each
@@ -4066,11 +4271,13 @@ builder's. A refresh one overlapped is dropped and read again once no write is
 in flight, and its second answer carries the pins the server now holds.
 
 A day switch is a load, and a write doesn't overtake a load, so `PaneReads`
-grew two small readings for it rather than a second scheme:
-`PaneRead.overlappedWrite` says whether a write overlapped this read, and
-`isWriting` says whether one is still in flight. A load a pin write
-overlapped shows the latest toggle's set while writes are in flight, and the
-confirmed set once none is.
+grew a small reading for it rather than a second scheme:
+`PaneRead.overlappedWrite` says whether a write overlapped this read. A load
+a pin write overlapped shows the set the trainer last asked for while that
+client's pins are still being sent, and the confirmed set once they aren't. A
+second reading, `isWriting`, told the provider whether its own write was the
+last in flight; it went when pin writes became one at a time, since the
+provider now knows which write is in flight.
 
 Two general forms are worth keeping. *State a read must preserve has to live
 somewhere the read's own preparation doesn't clear.* And *what a failure
@@ -4216,11 +4423,73 @@ the same check closes it.
 
 A check in each method would have covered these five and not the sixth. The
 helper puts the capture and the comparison where a write added later can't
-leave them out. It compares client ids, rather than asking whether any load
-has started since, because a load of the same client — `loadDays` after
-`createPlan` — must not drop a save that belongs to it. For the same reason, a
-write that answers after the trainer went to B and came back to A is applied:
-it is A's, and the builder shows A again.
+leave them out. What it compares changed in the third review (next).
+
+### A client id can't tell one visit from the next
+
+The first version of `_write` compared client ids, and argued that a write
+answering after the trainer went to B and came back to A should be applied:
+it is A's, and the builder shows A again. The owner found where that ends.
+Create a plan for A, switch to B, and switch back to A before the create
+answers. The ids match again, so the answer was applied, and the create's
+`loadDays` for the new plan started while the second `load` of A was still
+reading. `PaneReads` let the newer read supersede the older, as it should,
+and the superseded `load` returned without a word. But that `load` was the
+read that had raised `isLoading`, and nothing else would lower it: the
+builder's skeleton stayed up until the trainer switched client again.
+
+Two rules close it, one for each half.
+
+- **A write belongs to the visit it began in.** Every `load` that takes what
+  is shown off screen — another client, or the same one selected afresh —
+  bumps `_clientGeneration`, and `_write` compares that instead of the client
+  id. A write that answers after A → B → A is dropped: the builder has read A
+  afresh since, and that read is what it shows. `loadDays` doesn't bump it,
+  so a save made on the plan `createPlan` has just made still lands.
+- **Every load that starts also ends.** A `load` a later read superseded still
+  lowers the loading state it raised, unless that later read is a `load`,
+  which raised its own (`_endOvertakenLoad`). The screen offers no write
+  while it shows a skeleton, but the provider allows one, and its loading
+  state no longer depends on what a write does.
+
+The rejected alternative kept the id and added "has the builder loaded since
+this write began?", which is a generation under another name, spread over two
+fields. The lesson is the question each answers. *An id says whether it is
+the same thing, and the question was whether it is the same visit.* A value
+that can come back is not a version.
+
+### A switch clears the last client's spinners
+
+A switch cleared the last client's plan and days, and nothing else. A delete
+of A's plan still in flight kept its spinner and the disabled buttons beside
+it on B's builder, and A's plan error stayed under B's name. And when A's
+write settled, its `finally` cleared its busy flag on whichever client was
+shown by then, which could be B's own delete in flight: B's button came back
+mid-delete.
+
+A switch now clears every busy flag and the plan and days errors, and a write
+whose visit has passed leaves the flags alone when it settles, since the
+switch cleared them and they may be B's by then. It also lets go of A's
+writes in `PaneReads` (`forgetWrites`), so they overlap none of B's reads:
+under the next rule, B's days, read while a write about A was in flight,
+would otherwise wait for that write to settle and be read a second time.
+
+### A days read a save overlapped is read again
+
+`PaneReads` applies a load across a write, because a load is the trainer's
+navigation and the pane shows a skeleton while it runs (§52). The builder's
+`loadDays` is not that. It raises only the day list's loading state and keeps
+the open day, and so does a refresh that took one over ("A read that takes
+over another finishes its job", above). Both read the days a save or a delete
+changes while the editor is still open, so an answer from before a save put
+the saved day back as it was, and one from before a delete put the deleted
+day back in the list.
+
+Both now ask `PaneRead.overlappedWrite`, and a read a write overlapped isn't
+applied. `PaneReads.readAgainAfterWrites()` owes a read in its place, which
+runs once the last write settles, and the days' loading state stays up until
+that read lands. A read again that fails ends it the way the days read would
+have, with the days error rather than the refresh notice.
 
 ---
 
@@ -4273,33 +4542,65 @@ Events are also lost while the socket is down, and a browser tab in the
 background can have its socket closed under it.
 
 So the event is an accelerator, never the mechanism. The console reads again
-without one at the two moments a missed one is most likely to matter:
+without one at the moments a missed one is most likely to matter:
 
 - **when the tab or window regains focus.** `TrainerConsoleHome` listens with
   an `AppLifecycleListener`; on web, Flutter reports a window losing focus as
   `inactive` and regaining it as `resumed`, so `onResume` covers a browser tab
   the trainer comes back to as well as the desktop and mobile apps.
-- **when the socket is back in the trainer's group.**
-  `SignalRHubChatClient.trainerGroupRejoined` fires once the trainer group has
-  been joined after a gap: SignalR's own reconnect, a fresh start after it gave
-  up and closed (below), or a join that failed and then succeeded on a retry
-  (§50). It doesn't fire for the first connection's first join, which lands
-  while the panes make their first reads anyway. It is the join, not the status
-  coming back, because a read made before the join could miss a change
-  committed in between, and no event would bring that change.
+- **when the socket joins the trainer's group.**
+  `SignalRHubChatClient.trainerGroupJoined` fires each time the trainer group
+  has been joined: on the first connect, after SignalR's own reconnect, after a
+  fresh start once it gave up and closed (below), and when a join that failed
+  succeeds on a retry (§50). It is the join, not the status coming back,
+  because a read made before the join could miss a change committed in
+  between, and no event would bring that change.
+- **when a reconnect's first join fails.** `trainerGroupJoinFailed` fires
+  once per connection that came back after a drop, if its first attempt at
+  the join fails. The join is retried, and read again on when it succeeds;
+  this read is for the meantime.
 
-Either refetches everything shown: every pane's areas, whatever client it
+Each refetches everything shown: every pane's areas, whatever client it
 shows, and the roster. That is the trade the design makes on purpose: without
 a backplane an event can be missed, and when one is, the console is stale
 until the trainer next looks away and back — never wrong, and never stuck.
 
-### One cooldown for both
+### The first join too, and a join that keeps failing
 
-The two triggers share one cooldown, `fallbackCooldown`, of 30 seconds. At
-most one refetch of everything runs per cooldown, from either trigger. If
-either is asked for again inside it, one more runs when it ends, because the
-last focus or drop inside the cooldown is exactly the one no refetch has
-covered yet.
+The first version left the first connection's first join out, reasoning that
+it lands while the panes make their first reads anyway. It lands *after*
+those reads were asked for, which is the wrong side of them. A client who
+logged a set between the Nutrition pane's first GET and the socket's first
+join sent their event to nobody, and the console showed the day without it
+until the next event for that client or the next focus. The second review
+listed it in §59 as a gap too small to pay a refetch for. The third asked for
+the rule at the end of §50 instead: every join is followed by a read. It costs one extra
+refetch of what is shown per console open. A pane whose first load is still
+in flight takes it as a load of its own, and one that has answered takes it as
+a refresh (§52).
+
+The opposite case was a join that never succeeded. After a reconnect the
+console read again only once the trainer group was joined, so a join the
+server kept failing — a licence query timing out, a database failing over —
+left it showing what it had read before the drop, with chat working and
+nothing to say anything was stale. Now the first attempt on a connection that
+came back reports its failure, and the console reads then, and again once the
+join gets through. Once, not per attempt: the retries back off to a minute,
+and a read per retry would be a read of everything shown every minute for as
+long as the server kept failing. A failure on the very first connect isn't
+reported, since the panes are making their first reads then anyway, and the
+join that succeeds after it reads again.
+
+### One cooldown for all of them
+
+The triggers share one cooldown, `fallbackCooldown`, of 30 seconds. At most
+one refetch of everything runs per cooldown, from any of them. If one is asked
+for again inside it, one more runs when it ends, because the last focus or
+join inside the cooldown is exactly the one no refetch has covered yet. A
+reconnect whose first join failed and whose retry got through five seconds
+later is that case: the failure reads at once, and the join's read, which may
+see changes the first could not, runs when the cooldown ends. Deferred, never
+dropped.
 
 The first version throttled only the reconnect. It sent focus through the pane
 debounce, which folds a flurry of focus changes into one refetch but does
@@ -4338,9 +4639,10 @@ console was focus.
 
 A fresh start that succeeds is reported as a reconnect. The status goes
 `disconnected` → `connected`, and `onReconnected` fires, which chat replays its
-outbox on. Its groups are then joined again (§50), and once the trainer group
-is, the console refetches. From outside it is indistinguishable from SignalR's
-own reconnect, which is the point.
+outbox on. Its groups are then joined again (§50), each conversation is read
+again, and once the trainer group is joined, the console refetches. From
+outside it is indistinguishable from SignalR's own reconnect, which is the
+point.
 
 The first version of this section went on to say that everything that already
 knew how to recover from SignalR's reconnect now recovered from a fresh start
@@ -4495,15 +4797,57 @@ build or a test that existed:
   one of them is edited. The notice's test now compares what the notice paints
   with what a warn badge paints, rather than checking either against numbers.
 
+The third review found ten more. Most are the same shape as before: a state
+the fakes could not be put in, or a sequence nobody ran.
+
+- **An error with two meanings (§50).** `JoinClientGroup` refused by
+  throwing, and a throw also meant "try again". Every test of the retry used a
+  passing failure, and the fake hub had no way to refuse, so the refusal and
+  the retry were never told apart.
+- **A set that held the wrong thing (§50).** "Joined" and "wanted" are the
+  same set until a join is asked for while the connection is down. The tests
+  joined with the connection up; the fake hub couldn't be caught mid-reconnect,
+  the one state in which SignalR keeps its connection object and throws on
+  every call.
+- **"Waits for nothing" held on one side of the wire (§50).** The tests
+  checked that `connect()` resolved without waiting for a join. The server runs
+  one call per connection at a time, and no client-side test sees a server's
+  queue. The fake hub now records the order calls arrive in, which is the order
+  the server runs them in.
+- **A join is not a read (§50).** Every rejoin test checked that the group was
+  joined again, and none sent a message while it wasn't. The fake transport
+  delivers every message to every listener, so "sent to nobody" was a state no
+  chat test could draw.
+- **The first read, on the wrong side of the first join (§55).** The first
+  join was left out because the panes read anyway, and no test put a change
+  between a pane's first read and that join.
+- **A retry with nothing beside it (§55).** The trainer-group join was tested
+  to succeed eventually. What the console showed while it kept failing was
+  never asked.
+- **An id that comes back (§53).** A → B was tested, and A → B → A, where the
+  id matches again, wasn't. Both type-check.
+- **A read that returned without ending (§53).** Returning early is right for
+  a superseded read's answer, and wrong for the loading state it raised. The
+  tests of supersession only ever superseded a load with a load, which raises
+  its own.
+- **A load applied across a save (§53).** `PaneReads` applies loads across
+  writes by design, and the builder's days read looked like a load to it.
+- **"Last" meant last to answer (§52).** Every pin test that settled two
+  writes had one of them fail. Two successes answering in the wrong order was
+  the case nobody drew, and one write at a time makes it impossible rather
+  than tested.
+
 ---
 
 ## 58. What the tests pin (device and console)
 
-In `test/trainer_console/live_updates_test.dart` (24 tests),
-`test/trainer_console/pane_reads_test.dart` (19),
-`test/trainer_console/refresh_ordering_test.dart` (27),
+In `test/trainer_console/live_updates_test.dart` (26 tests),
+`test/trainer_console/pane_reads_test.dart` (20),
+`test/trainer_console/refresh_ordering_test.dart` (37),
 `test/trainer_console/refresh_failed_notice_test.dart` (7),
-`test/chat/signalr_hub_chat_client_test.dart` (20), two in
+`test/chat/signalr_hub_chat_client_test.dart` (31), the "catching up after a
+join" group of `test/chat/chat_repository_test.dart` (11) and the "after a
+join" group of `test/chat/chat_provider_test.dart` (5), two in
 `test/core/contrast_test.dart`, `test/push/push_messages_test.dart` (6) and
 `test/sync/foreground_pull_test.dart` (3). Each was run with the rule it pins
 taken out, and failed there; the few that held before a fix too say so.
@@ -4521,10 +4865,12 @@ The events, the debounce and the fallback:
 | *a refresh keeps what is shown on screen while it reads* | §52 | `keepShown` ignored |
 | *… that fails keeps what is shown instead of an error* | §52, for a pane and for the roster | the pane's failure setting its error; the roster's |
 | *the fallback refetches when the window comes back into focus* | §55 | the lifecycle listener removed |
-| *… refetches on focus at most once a cooldown* / *… shares one cooldown between focus and a rejoin* | §55 | focus sent straight to the debounce, outside the cooldown |
-| *… when the socket is back in its group, at most once a cooldown* | §55 | the cooldown removed; the trailing refetch removed |
-| *the rejoin refetches only once the socket is back in the trainer group* | §50, §55: the refetch waits for the join | the rejoin announced on the status coming back |
-| *the rejoin refetches after a join that failed once is tried again and succeeds* | §50: the retry | the retry removed |
+| *… refetches on focus at most once a cooldown* / *… shares one cooldown between focus and a join* | §55 | focus sent straight to the debounce, outside the cooldown |
+| *… when the socket joins its group, at most once a cooldown* | §55 | the cooldown removed; the trailing refetch removed |
+| *the trainer group join refetches only once the socket is back in the trainer group* | §50, §55: the refetch waits for the join | the join announced on the status coming back |
+| *… refetches after the first join, not before it* | §55: the first join too | the first connect's join not announced, as it was |
+| *… refetches when a reconnect's join fails, and again when it succeeds* | §55: a join that keeps failing; §50: the retry | the failure not announced; every failed attempt announced; the console not listening for it |
+| *the fallback defers the join after a failed one to the end of the cooldown* | §55: deferred, never dropped | the console not listening for the failure; the run asked for in the cooldown dropped |
 | *the event drops an area this build does not know, and keeps the rest* / *… with no client … is ignored* | §50 | an unknown area throwing |
 
 The connection (`signalr_hub_chat_client_test.dart`, against a fake
@@ -4535,16 +4881,45 @@ a hub call):
 |---|---|---|
 | *the trainer group is joined once the connection is up* / *… on the fresh connection after a close* / *… again after SignalR reconnects* | §50 | the join removed; the join on reconnect removed |
 | *… is never joined by a connection that is not the console's* | §50: only the console opts in | `joinTrainerGroup` ignored |
-| *… is announced as rejoined after a gap, not on the first connect* | §55 | every join announced |
-| *… is announced as rejoined only once the join has succeeded* | §50 | the rejoin announced when the connection came back |
+| *… is announced as joined on every connect, the first included* | §55 | the first connect's join left out, as it was |
+| *… is announced as joined only once the join has succeeded* | §50 | the join announced when the connection came back |
+| *… whose first join fails after a reconnect says so once, then announces the join* / *… whose first join fails on the first connect does not say so* | §55 | the failure not announced; announced for every attempt; announced on the first connect too |
 | *chat does not wait for the trainer group to be joined* / *… says it is back after a reconnect without waiting for the join* | §50: chat waits for nothing | the joins awaited before `connected`, as the first version did |
 | *a conversation group is joined again after SignalR reconnects* / *… on the fresh connection after a close* | §50: every group | the conversations left out of the joins after a connect |
-| *… that was left, or never joined, is not joined again* | §50 | a failed join remembered; a left group remembered |
-| *a join that fails is tried again until it succeeds, and then announced* / *… for a conversation too* | §50: the retry | the retry removed; a failed join not marking events as missed |
+| *… that was left is not joined again* | §50 | a left conversation still wanted; the leave not sent |
+| *a join that fails is tried again until it succeeds, and then announced* / *… the whole batch, for the conversations* | §50: the retry | the retry removed; a failed join forgetting the conversation |
 | *… is not tried again once its connection has closed* / *… after a disconnect* | §50 | the round not ended on a close; on a disconnect |
 | *after automatic reconnect gives up, a fresh connection is started, and counts as a reconnect* | §55 | the restart not scheduled; `_connection` not cleared on close |
 | *a failing fresh start backs off and tries again* / *the backoff starts at five seconds and is capped at a minute* | §55: the backoff | a failed start not scheduling the next; the attempt count not reset once up; the cap raised |
 | *dispose stops the retries* / *a disconnect is not undone behind the caller's back* | §55 | the waiting restart not cancelled; a disconnect that lets go of the connection only after `stop()`, with `_stopped` removed as well (either guard alone holds it) |
+| *the joins go out after a send that was waiting for the connection* | §50: the joins go out after the sends | the joins sent the moment the connection is up; the trainer group sent before the conversations |
+| *… go out after the outbox replay, with every conversation in one call and the trainer group last* | §50 | the joins not waiting for the replay; the trainer group first |
+| *a conversation group asked for while SignalR is reconnecting is joined when it is back* / *… asked for before the connection is up is joined once it is* | §50: what the client wants | a join asked for while the connection isn't up dropped |
+| *… asked for one after another go out in one call* | §50 | a `JoinConversations` per `joinGroup` |
+| *… asked for twice at once, with a join that fails, stays joined* | §50 | a failed join forgetting the conversation |
+| *… the server refuses is dropped, and never asked about again* | §50: a refused conversation | a refusal taken as a join; refused ids compared with case |
+| *… is reported joined, and the refused one is not, after every connect* | §50: a join is followed by a read | the join not reported; a refused id reported as joined |
+| *… is read again once it is joined again after a reconnect* | §50 | no catch-up after a join |
+
+Chat's catch-up after a join (`chat_repository_test.dart`,
+`chat_provider_test.dart`, over the fake transport, whose `fireJoined` says
+what the real one says once `JoinConversations` answers):
+
+| Test | Pins | Taken out, it failed with |
+|---|---|---|
+| *delivers, decrypted, what was sent while the group was not joined* | §50: a join is followed by a read | no catch-up after a join; the list not moving the mark |
+| *reads only the list when nothing is newer than what is held* | §50: one list read for the batch | the history read whatever the list says |
+| *delivers a message that arrived live and is read again only once* | §50: once each | live and read not de-duplicated |
+| *a live message does not hide what was missed before it* | §50: the mark moves only with reading | a live message moving the mark |
+| *reads further back when a whole page is newer than what is held* | §50 | no second, longer read |
+| *with nothing held, reads the latest page* / *delivers to the open thread what was sent between its history and its join* | §50 | no catch-up after a join |
+| *finds a conversation whose id is written in another case* | §50 | ids compared with case |
+| *a read that fails is tried again* / *a read owed after a failure is taken over by the next join* / *reads nothing once disposed* | §50 | no retry; the owed read not taken over by the join; the retry not cancelled by `dispose` |
+| *after a join counts each missed message as unread once, however often it is read* | §50 | live and read not de-duplicated; the list not moving the mark |
+| *… a message read in its thread before the join is not counted again* | §50 | a thread's history not moving the mark |
+| *… a list loaded while a catch-up reads counts nothing twice* | §50: the mark read again at the answer | the mark read only when the read starts |
+| *… a missed message read after a live one keeps the live one last* | §50: in the order it was sent | the thread appending at the end; an older message becoming the preview; a live message moving the mark |
+| *… a message typed on a device whose clock is behind still goes last* | §50 | an unsent message placed by the device's time |
 
 The order of reads, the plan and the pins (`pane_reads_test.dart`,
 `refresh_ordering_test.dart`):
@@ -4552,7 +4927,7 @@ The order of reads, the plan and the pins (`pane_reads_test.dart`,
 | Test | Pins | Taken out, it failed with |
 |---|---|---|
 | *PaneReads applies only the latest read* / *the Workout Builder orders its reads: two refreshes in flight, the later answer stands* | §52 | the latest-read check; on the old builder, the older answer won |
-| *PaneReads says whether a write is still in flight* / *… tells a load a write overlapped it, and one that did not* | §52: the readings the pins use | `isWriting` always false; `overlappedWrite` missing a write started after the read |
+| *PaneReads tells a load a write overlapped it, and one that did not* | §52: the reading the pins use | `overlappedWrite` missing a write started after the read |
 | *… makes a refresh during a load a load of its own* / *a refresh during a read reads again instead of being dropped* | §52 | `!_loading` in `start`; on the old builder, the refresh returned early |
 | *… makes a refresh with nothing of its own on screen a load* | §52 | the `shown` check |
 | *… marks a failed refresh, and clears it on the next success* / *… clears a failed refresh as soon as a load starts* / *… leaves a failed load to the pane's own error* | §52: said, not hidden | each assignment in `start` and `settle` |
@@ -4570,11 +4945,20 @@ The order of reads, the plan and the pins (`pane_reads_test.dart`,
 | *… lands on the first day, as the days read would have* / *… fails the way the days read would have* | §53: it finishes the job | the first day not opened; the days error not set |
 | *a Workout Builder write that answers after a client switch*: *a plan delete leaves the new client's plan alone*, *a saved day stays out of the new client's editor*, *a created plan reads no days over the new client*, *a created exercise stays out of the new client's library* | §53 | the answer applied to whichever client is loaded |
 | *… a plan delete that fails says nothing on the new client* | §53 | the error applied to whichever client is loaded |
+| *… a plan created for A, answered after switching to B and back to A, leaves no skeleton* | §53: the visit, not the id | the client id compared, as it was |
+| *… a write in flight for A shows no spinner on B* / *… A's plan error is not shown on B* | §53: a switch clears them | the busy flags not reset on a switch; the plan error not reset |
+| *… a write for A that settles leaves B's own write busy* | §53 | a write whose visit has passed clearing its busy flag |
+| *a load a write's days read took over still ends its loading state* | §53: every load that starts ends | the superseded load leaving its loading state up |
+| *a days read a write overlapped is read again, not applied* / *… taken over by a refresh never puts the pre-save day back* / *… that fails when read again fails the way the days read would have* | §53 | the days read, or the read that took it over, applied across the write; `readAgainAfterWrites` doing nothing; the days left loading on a failure; the notice shown beside the days error |
+| *a client switch doesn't make the new client's days wait on the last one's write* | §53 | `forgetWrites` not called on a switch |
+| *PaneReads reads again for a load the pane won't apply, once writes settle* / *… forgets the writes the pane moved on from* | §52 | `readAgainAfterWrites` doing nothing; a forgotten write still counted, still counted down when it settles, or still owed a read |
 | *a nutrient pin being saved stays pinned when the day changes and the read answers after the write* / *… and the read answers first* | §52: the pins | the overlay; a success not recorded as confirmed. On the provider before part four's first review, both lost the pin |
 | *… a refresh it overlapped is read again once it settles* | §52: pin writes through `PaneReads.write` | the owed refresh not run. Held before too, when the refresh was applied with the pins laid over it |
-| *… two toggles in flight, from no pins: both fail, the later first* / *… both fail, the earlier first* | §52: what a failed write puts back | the toggle's "before" put back, as the first fix did; the last write in flight not waited for |
-| *… the earlier fails and the later succeeds* | §52 | an earlier write's failure counted |
-| *… the earlier succeeds and the later fails* / *… the later fails, then the earlier succeeds* | §52 | a success not recorded as confirmed. Both held before too |
+| *… toggled again while a write is in flight, from no pins: only one write is in flight, and the toggle is sent next* | §52: one pin write at a time | each toggle writing at once; a toggle made during the write dropped |
+| *… a failure followed by the queued toggle says nothing, and the toggle saves* | §52: a failure stands only for the last write | a superseded write's failure reported |
+| *… a failure followed by the queued toggle failing too: nothing stays pinned* / *… the last write failing puts back the set the first one saved* | §52: what a failed write puts back | nothing put back on the last failure; a success not recorded as confirmed |
+| *… toggled back to the set in flight, nothing more is sent, and its failure stands* | §52 | the same set sent again; nothing put back |
+| *… toggled for two clients during a write, each is sent in turn* | §52 | one wanted set for every client |
 
 The notice (`refresh_failed_notice_test.dart`, the "says so" group in
 `live_updates_test.dart`, `contrast_test.dart`):
@@ -4625,6 +5009,18 @@ The fakes grew these seams:
   server held when the request arrived, but only once released — a pull whose
   answer is still on its way back when the change it should have carried is
   committed.
+- `FakeHubConnection` answers `JoinConversations` with the ids
+  `FakeHubServer.refuse` names, as data, and throws for a passing failure
+  (`failNext`); it acks `SendMessageV2`, records every call in the order it
+  arrives, and can be caught mid-reconnect (`startReconnecting`,
+  `finishReconnecting`), when every call throws, as SignalR's does.
+- `FakeChatSignalRClient.fireJoined` reports a join, and `fireReconnected`
+  runs the replay handed to `beforeRejoining`.
+- `FakeChatApi` answers the latest *N* messages, oldest first, as the history
+  endpoint does, and ignores an id's case, as its route does. It counts its
+  reads, fails history reads on demand (`failHistoryTimes`) and holds them
+  alone (`historyGate`). A test keeps the history and the conversation rows it
+  hands in, and adds to them to store a message the device isn't there to hear.
 
 ---
 
@@ -4637,11 +5033,24 @@ The fakes grew these seams:
   every connect.** A group belongs to a connection id, so the trainer group,
   the console's alone, and every conversation group are joined after the first
   connect, after SignalR's own reconnect and after a fresh start. A group a
-  layer above joined once is the transport's to keep joined.
-- **Chat waits for no join.** `connected` is reported when the handshake
-  succeeds. A reader that needs a group joined waits for the join
-  (`trainerGroupRejoined`), never for the status. A join that throws is tried
-  again with backoff until it succeeds or its connection id has gone.
+  layer above joined once is the transport's to keep joined, and the transport
+  keeps what the client *wants*: an id goes in when it is asked for, whatever
+  the connection is doing, and comes out only on a leave or a refusal.
+- **Chat waits for no join, on either side of the wire.** `connected` is
+  reported when the handshake succeeds. The joins go out after the sends: a
+  turn after the connection is up and, on a reconnect, after the outbox replay,
+  every conversation in one `JoinConversations`, then the trainer group. A
+  reader that needs a group joined waits for the join (`trainerGroupJoined`,
+  `conversationsJoined`), never for the status. A join that throws is tried
+  again with backoff until it succeeds or its connection id has gone; a
+  conversation the server refuses is dropped and never asked about again.
+- **A group join is followed by a read**, because anything committed before
+  the join can only arrive by reading. Every conversation join, the first
+  included, is followed by a catch-up read of that conversation
+  (`ChatRepository._catchUp`), and every trainer-group join by a refetch of
+  everything shown. What the device holds moves only with what it reads,
+  never with a live message, and a message that arrives both ways is
+  delivered once, in the order it was sent.
 - **A connection that closes is started again.** A field caching a live
   connection is cleared by the event that ends it; a fresh start backs off to
   a minute, counts as a reconnect, and is stopped only by the caller.
@@ -4654,9 +5063,13 @@ The fakes grew these seams:
 - **Every console read goes through `PaneReads`, and every write through
   `PaneReads.write`**, the nutrition pins included. No provider keeps a
   counter of its own. A refresh a write overlapped is read again once the
-  write settles, never just dropped.
-- **A write's answer is applied to the client it was made for, or dropped.**
-  The builder's writes go through `_write`, and a new one goes through it too.
+  write settles, never just dropped, and so is a builder read of the days its
+  own writes change.
+- **A write's answer is applied to the visit it was made in, or dropped.**
+  The builder's writes go through `_write`, which compares the load's
+  generation, not the client id, and a new write goes through it too. A switch
+  clears the last client's busy flags and errors, and a load that starts always
+  ends its loading state, whatever a write does.
 - **A read that takes over another finishes its job.** It never clears more
   than the read it superseded had cleared.
 - **A refresh that fails says so.** `refreshFailed`, shown by the one
@@ -4666,17 +5079,18 @@ The fakes grew these seams:
 - **A read that overlaps a write of the same thing keeps what the write set,
   from a field of its own** — never read off what is on screen, which the
   read's own preparation may have cleared. **A failed write restores what the
-  server was known to hold**, once the last write in flight has settled, never
-  the set on screen when it was sent.
+  server was known to hold**, never the set on screen when it was sent.
+  **Writes that each carry the whole state go one at a time**, so the last
+  answer is the answer to the last write sent.
 - **An open draft with unsaved edits is the trainer's.** Only a clean one takes
   the server's copy, and an editor built from a draft once is keyed on its
   revision. A refresh that finds the plan changed lands where `load` would,
   around that draft.
 - **A pane nobody can see doesn't fetch; it catches up when shown.** New panes
   mix in `LiveRefreshPane`, and a pushed route is handed the source.
-- **An event can be missed, so it is never the only trigger.** Focus and
-  reconnect read everything shown again, sharing one cooldown with a trailing
-  run: throttled, never dropped.
+- **An event can be missed, so it is never the only trigger.** Focus, every
+  trainer-group join and a reconnect's failed first join read everything shown
+  again, sharing one cooldown with a trailing run: throttled, never dropped.
 - **Whether a push draws anything is decided by type, on the device, in one
   place per path** (`push_messages.dart`). An unknown type draws nothing and
   does nothing.
@@ -4693,17 +5107,15 @@ The fakes grew these seams:
 - **Refetching only the changed section of a pane.** Every pane reads its one
   endpoint whole; Client Detail reads its three. Finer would need the event to
   say more, which §50 argues against.
-- **A refetch on the very first connect.** A change committed after a pane's
-  first read but before the socket joined the trainer's group is missed until
-  the next event for that client or the next focus. The window is a handshake
-  and one join long, and closing it would add a refetch to every console open.
-  A first join that fails and succeeds on a retry is late, and so it is
-  reported as a rejoin and does refetch.
-- **Telling a refused conversation join from a transient one.** The server
-  refuses `JoinClientGroup` for a pair with no Active relationship, and the
-  client can't tell that from a passing failure, so a relationship ended while
-  the console is open is asked about once a minute until the connection
-  closes. It is one cheap query a minute, for a case the next reload ends.
+- **A "messages since" endpoint.** The catch-up after a join reads the
+  conversation list, then the latest page of each conversation with anything
+  new, 200 messages at most (§50). An endpoint that took a time per
+  conversation would make it one exact request. Nobody has shown a client
+  writing more than 200 messages to one trainer during one outage.
+- **Joining again a conversation refused earlier in the session.** The
+  transport drops a refused conversation, and `ChatRepository` still counts it
+  as watched, so a relationship that becomes Active again while the console is
+  open is joined when the console next opens.
 - **The name typed into the create-plan form, when a plan appears.** The
   form's fields belong to the screen, not the provider, so a refresh can't
   tell a half-typed name from an empty form. A plan made on the phone while
