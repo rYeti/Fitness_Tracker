@@ -346,10 +346,15 @@ class _RosterSection extends StatelessWidget {
       );
     }
 
-    // The table is dense and needs horizontal room; below the desktop
-    // breakpoint it always falls back to cards.
-    return (layout == RosterLayout.table && isDesktop)
-        ? _RosterTable(roster: roster, onClientSelected: onClientSelected)
+    // Below the desktop breakpoint the table drops its Programme column
+    // rather than falling back to cards: the toggle is shown on every width,
+    // so a layout it can't switch to would make it a dead control.
+    return layout == RosterLayout.table
+        ? _RosterTable(
+            roster: roster,
+            compact: !isDesktop,
+            onClientSelected: onClientSelected,
+          )
         : _RosterGrid(
             roster: roster,
             isDesktop: isDesktop,
@@ -643,9 +648,16 @@ class _AdherenceBar extends StatelessWidget {
 
 class _RosterTable extends StatelessWidget {
   final List<TrainerRosterEntry> roster;
+
+  /// Narrow widths: no Programme column; the programme sits under the name.
+  final bool compact;
   final ValueChanged<TrainerRosterEntry>? onClientSelected;
 
-  const _RosterTable({required this.roster, required this.onClientSelected});
+  const _RosterTable({
+    required this.roster,
+    required this.compact,
+    required this.onClientSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -672,10 +684,11 @@ class _RosterTable extends StatelessWidget {
                   flex: 3,
                   child: Text(l10n.rosterColumnClient, style: muted),
                 ),
-                Expanded(
-                  flex: 3,
-                  child: Text(l10n.rosterColumnProgram, style: muted),
-                ),
+                if (!compact)
+                  Expanded(
+                    flex: 3,
+                    child: Text(l10n.rosterColumnProgram, style: muted),
+                  ),
                 Expanded(
                   flex: 2,
                   child: Text(l10n.rosterColumnAdherence28d, style: muted),
@@ -722,32 +735,50 @@ class _RosterTable extends StatelessWidget {
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Text(
-                                  entry.clientName,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Exo 2',
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
-                                    color: colors.onSurface,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      entry.clientName,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: 'Exo 2',
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                        color: colors.onSurface,
+                                      ),
+                                    ),
+                                    if (compact)
+                                      Text(
+                                        entry.programLabel ?? '—',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Exo 2',
+                                          fontSize: 12,
+                                          color: colors.onSurface.withValues(
+                                            alpha: 0.55,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        Expanded(
-                          flex: 3,
-                          child: Text(
-                            entry.programLabel ?? '—',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Exo 2',
-                              fontSize: 12,
-                              color: colors.onSurface.withValues(alpha: 0.75),
+                        if (!compact)
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              entry.programLabel ?? '—',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Exo 2',
+                                fontSize: 12,
+                                color: colors.onSurface.withValues(alpha: 0.75),
+                              ),
                             ),
                           ),
-                        ),
                         Expanded(
                           flex: 2,
                           child: Align(

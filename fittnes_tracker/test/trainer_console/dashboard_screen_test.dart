@@ -248,7 +248,7 @@ void main() {
     expect(find.text('ADHERENCE (28D)'), findsOneWidget);
   });
 
-  testWidgets('narrow viewport keeps cards even in table mode', (tester) async {
+  testWidgets('narrow viewport switches to a compact table', (tester) async {
     await _pump(
       tester,
       FakeTrainerConsoleRepository(rosterWithStats: [fakeRosterEntry()]),
@@ -259,9 +259,16 @@ void main() {
     await tester.tap(find.byIcon(Icons.table_rows_rounded));
     await tester.pumpAndSettle();
 
-    // The dense table needs desktop width; below it the grid stands in.
-    expect(find.text('CLIENT'), findsNothing);
+    // The toggle is shown on a phone, so it has to change something there:
+    // this used to fall back to the cards, and tapping it did nothing.
+    expect(find.text('CLIENT'), findsOneWidget);
+    expect(find.text('PROGRAM'), findsNothing);
     expect(find.text('Robert Meyer'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.grid_view_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CLIENT'), findsNothing);
   });
 }
 

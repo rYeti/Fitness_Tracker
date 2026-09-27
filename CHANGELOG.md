@@ -10,6 +10,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Fixed the Trainer Console Dashboard's grid/table toggle doing nothing on a phone. The toggle was shown at every width, but below the desktop breakpoint the table layout silently fell back to the card grid, so tapping it changed which segment was highlighted and nothing else. Narrow widths now get a compact table: the Programme column is dropped and the programme is shown under the client's name. See `docs/trainer-console-roster-layout.md`.
+
 ## 1.0.2+29
 
 - The API deploy now passes Stripe configuration to Cloud Run (`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` secrets, `STRIPE_PRICE_SOLO`/`_PRO`/`_STUDIO` variables). Before this, production had no Stripe key at all, so every trainer licence stayed on Free. A key added by hand in the Cloud Run console would not have fixed that, because `--set-env-vars` replaces the service's environment on every deploy. `docs/trainer-licensing.md` has a new "Going live" section with the dashboard checklist and the webhook API version (`2026-07-29.dahlia`) the SDK requires.
