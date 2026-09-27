@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+Trainer Console: the grid/list switch on the Dashboard now works on phones. The list view shows each client on one compact row.
+
 ## 1.0.2+29
 
 Trainer Console: the Attendance by week chart now lines up on phones. Week labels no longer wrap onto two lines or push their bar out of line.

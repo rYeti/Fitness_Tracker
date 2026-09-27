@@ -85,8 +85,11 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen>
         ChangeNotifierProvider<TrainerConsoleProvider>.value(value: _provider),
         ChangeNotifierProvider<TrainerLicenceProvider>.value(value: _licence),
       ],
-      child: Consumer3<TrainerConsoleProvider, TrainerLicenceProvider,
-          ActiveClientProvider>(
+      child: Consumer3<
+        TrainerConsoleProvider,
+        TrainerLicenceProvider,
+        ActiveClientProvider
+      >(
         builder: (context, provider, licence, activeClient, _) {
           final isDesktop = Breakpoints.isDesktop(context);
           final padding = isDesktop ? 32.0 : 16.0;
@@ -161,11 +164,12 @@ class _Body extends StatelessWidget {
             if (plan != null)
               SeatChip(
                 licence: plan,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => LicenceScreen(provider: licence),
-                  ),
-                ),
+                onTap:
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => LicenceScreen(provider: licence),
+                      ),
+                    ),
               ),
           ],
         ),
@@ -185,11 +189,12 @@ class _Body extends StatelessWidget {
           const SizedBox(height: 16),
           LicenceBanner(
             licence: plan,
-            onManage: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => LicenceScreen(provider: licence),
-              ),
-            ),
+            onManage:
+                () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => LicenceScreen(provider: licence),
+                  ),
+                ),
           ),
         ],
         const SizedBox(height: 20),
@@ -346,15 +351,20 @@ class _RosterSection extends StatelessWidget {
       );
     }
 
-    // The table is dense and needs horizontal room; below the desktop
-    // breakpoint it always falls back to cards.
-    return (layout == RosterLayout.table && isDesktop)
-        ? _RosterTable(roster: roster, onClientSelected: onClientSelected)
+    // Below the desktop breakpoint the table drops its Programme column
+    // rather than falling back to cards: the toggle is shown on every width,
+    // so a layout it can't switch to would make it a dead control.
+    return layout == RosterLayout.table
+        ? _RosterTable(
+          roster: roster,
+          compact: !isDesktop,
+          onClientSelected: onClientSelected,
+        )
         : _RosterGrid(
-            roster: roster,
-            isDesktop: isDesktop,
-            onClientSelected: onClientSelected,
-          );
+          roster: roster,
+          isDesktop: isDesktop,
+          onClientSelected: onClientSelected,
+        );
   }
 }
 
@@ -379,25 +389,25 @@ class _InviteButton extends StatelessWidget {
       final l when l.isFull => l10n.inviteBlockedFull(l.seatLimit),
       _ => null,
     };
-    final onPressed = licence.canInvite
-        ? () => InviteClientSheet.show(context)
-        : null;
+    final onPressed =
+        licence.canInvite ? () => InviteClientSheet.show(context) : null;
 
     return Tooltip(
       message: reason ?? l10n.inviteAClient,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
-        child: prominent
-            ? FilledButton.icon(
-                onPressed: onPressed,
-                icon: const Icon(Icons.person_add_outlined, size: 18),
-                label: Text(l10n.inviteAClient),
-              )
-            : OutlinedButton.icon(
-                onPressed: onPressed,
-                icon: const Icon(Icons.person_add_outlined, size: 18),
-                label: Text(l10n.invite),
-              ),
+        child:
+            prominent
+                ? FilledButton.icon(
+                  onPressed: onPressed,
+                  icon: const Icon(Icons.person_add_outlined, size: 18),
+                  label: Text(l10n.inviteAClient),
+                )
+                : OutlinedButton.icon(
+                  onPressed: onPressed,
+                  icon: const Icon(Icons.person_add_outlined, size: 18),
+                  label: Text(l10n.invite),
+                ),
       ),
     );
   }
@@ -505,12 +515,14 @@ class _RosterGrid extends StatelessWidget {
             mainAxisExtent: 132,
           ),
           itemCount: roster.length,
-          itemBuilder: (context, index) => _RosterCard(
-            entry: roster[index],
-            onTap: onClientSelected == null
-                ? null
-                : () => onClientSelected!(roster[index]),
-          ),
+          itemBuilder:
+              (context, index) => _RosterCard(
+                entry: roster[index],
+                onTap:
+                    onClientSelected == null
+                        ? null
+                        : () => onClientSelected!(roster[index]),
+              ),
         );
       },
     );
@@ -586,8 +598,8 @@ class _RosterCard extends StatelessWidget {
             entry.lastSessionDate == null
                 ? l10n.noSessionsYet
                 : l10n.lastSessionOn(
-                    DateFormat('d MMM', locale).format(entry.lastSessionDate!),
-                  ),
+                  DateFormat('d MMM', locale).format(entry.lastSessionDate!),
+                ),
             style: TextStyle(
               fontFamily: 'Exo 2',
               fontSize: 11,
@@ -632,9 +644,7 @@ class _AdherenceBar extends StatelessWidget {
         minHeight: 6,
         backgroundColor: colors.onSurface.withValues(alpha: 0.08),
         valueColor: AlwaysStoppedAnimation(
-          percent == null
-              ? Colors.transparent
-              : ForgeColors.forgeOrange,
+          percent == null ? Colors.transparent : ForgeColors.forgeOrange,
         ),
       ),
     );
@@ -643,9 +653,16 @@ class _AdherenceBar extends StatelessWidget {
 
 class _RosterTable extends StatelessWidget {
   final List<TrainerRosterEntry> roster;
+
+  /// Narrow widths: no Programme column; the programme sits under the name.
+  final bool compact;
   final ValueChanged<TrainerRosterEntry>? onClientSelected;
 
-  const _RosterTable({required this.roster, required this.onClientSelected});
+  const _RosterTable({
+    required this.roster,
+    required this.compact,
+    required this.onClientSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -672,10 +689,11 @@ class _RosterTable extends StatelessWidget {
                   flex: 3,
                   child: Text(l10n.rosterColumnClient, style: muted),
                 ),
-                Expanded(
-                  flex: 3,
-                  child: Text(l10n.rosterColumnProgram, style: muted),
-                ),
+                if (!compact)
+                  Expanded(
+                    flex: 3,
+                    child: Text(l10n.rosterColumnProgram, style: muted),
+                  ),
                 Expanded(
                   flex: 2,
                   child: Text(l10n.rosterColumnAdherence28d, style: muted),
@@ -691,16 +709,18 @@ class _RosterTable extends StatelessWidget {
           Expanded(
             child: ListView.separated(
               itemCount: roster.length,
-              separatorBuilder: (_, __) => Divider(
-                height: 1,
-                color: colors.onSurface.withValues(alpha: 0.08),
-              ),
+              separatorBuilder:
+                  (_, __) => Divider(
+                    height: 1,
+                    color: colors.onSurface.withValues(alpha: 0.08),
+                  ),
               itemBuilder: (context, index) {
                 final entry = roster[index];
                 return InkWell(
-                  onTap: onClientSelected == null
-                      ? null
-                      : () => onClientSelected!(entry),
+                  onTap:
+                      onClientSelected == null
+                          ? null
+                          : () => onClientSelected!(entry),
                   child: Container(
                     // 32px is the accepted minimum for dense desktop tables
                     // (CLAUDE.md tap targets).
@@ -722,40 +742,55 @@ class _RosterTable extends StatelessWidget {
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Text(
-                                  entry.clientName,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Exo 2',
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
-                                    color: colors.onSurface,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      entry.clientName,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: 'Exo 2',
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                        color: colors.onSurface,
+                                      ),
+                                    ),
+                                    if (compact)
+                                      Text(
+                                        entry.programLabel ?? '—',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Exo 2',
+                                          fontSize: 12,
+                                          color: colors.onSurface.withValues(
+                                            alpha: 0.55,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        Expanded(
-                          flex: 3,
-                          child: Text(
-                            entry.programLabel ?? '—',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Exo 2',
-                              fontSize: 12,
-                              color: colors.onSurface.withValues(alpha: 0.75),
+                        if (!compact)
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              entry.programLabel ?? '—',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Exo 2',
+                                fontSize: 12,
+                                color: colors.onSurface.withValues(alpha: 0.75),
+                              ),
                             ),
                           ),
-                        ),
                         Expanded(
                           flex: 2,
                           child: Align(
                             alignment: Alignment.centerLeft,
-                            child: adherenceBadge(
-                              entry.adherencePercent,
-                              l10n,
-                            ),
+                            child: adherenceBadge(entry.adherencePercent, l10n),
                           ),
                         ),
                         Expanded(
@@ -764,9 +799,9 @@ class _RosterTable extends StatelessWidget {
                             entry.lastSessionDate == null
                                 ? '—'
                                 : DateFormat(
-                                    'd MMM',
-                                    locale,
-                                  ).format(entry.lastSessionDate!),
+                                  'd MMM',
+                                  locale,
+                                ).format(entry.lastSessionDate!),
                             style: TextStyle(
                               fontFamily: 'Exo 2',
                               fontSize: 12,
