@@ -306,9 +306,8 @@ void _seatTests() {
     expect(button.onPressed, isNotNull);
   });
 
-  testWidgets('disables the invite action at the limit, with a reason', (
-    tester,
-  ) async {
+  testWidgets('disables the invite action at the limit, with a reason',
+      (tester) async {
     await _pump(
       tester,
       FakeTrainerConsoleRepository(),
@@ -322,14 +321,15 @@ void _seatTests() {
     expect(button.onPressed, isNull);
     // Both the header action and the empty-state action carry the reason.
     expect(
-      find.byTooltip('All 10 seats are in use. Withdraw an invite or upgrade.'),
+      find.byTooltip(
+        'All 10 seats are in use. Withdraw an invite or upgrade.',
+      ),
       findsWidgets,
     );
   });
 
-  testWidgets('disables the invite action once the licence has lapsed', (
-    tester,
-  ) async {
+  testWidgets('disables the invite action once the licence has lapsed',
+      (tester) async {
     await _pump(
       tester,
       FakeTrainerConsoleRepository(),
@@ -379,9 +379,6 @@ void _seatTests() {
     await tester.pumpAndSettle();
 
     expect(find.text('No clients yet'), findsOneWidget);
-    expect(
-      find.widgetWithText(FilledButton, 'Invite a client'),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(FilledButton, 'Invite a client'), findsOneWidget);
   });
 }
