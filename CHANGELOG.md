@@ -12,6 +12,7 @@ it is what those users have, and nothing new belongs in it. See
 
 ## Unreleased
 
+- Fixed Client Detail's strength card showing "no strength data" for clients who had trained. It required a session's exercise entry to be marked complete, a flag no shipped client ever sets; every entry stayed uncompleted forever, and the card was empty for every client. It now reads completed sets directly, the same way Session Review does, and compares each exercise's top working set session-over-session instead of set-over-set. See `docs/trainer-session-review.md`.
 - Fixed the Trainer Console Dashboard's grid/table toggle doing nothing on a phone. The toggle was shown at every width, but below the desktop breakpoint the table layout silently fell back to the card grid, so tapping it changed which segment was highlighted and nothing else. Narrow widths now get a compact table: the Programme column is dropped and the programme is shown under the client's name. See `docs/trainer-console-roster-layout.md`.
 
 ## 1.0.2+29
