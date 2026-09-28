@@ -33,10 +33,19 @@ public class TrainerRosterEntryDto
     public DateTime? LastSessionDate { get; set; }
 }
 
-/// <summary>One client's current plan + attendance + strength progression, for Client Detail.</summary>
+/// <summary>One client's plans + attendance + strength progression, for Client Detail and the
+/// Workout Builder.</summary>
 public class ClientWorkoutSummaryDto
 {
+    /// <summary>The client's active plan — the first entry of <see cref="Plans"/> for which
+    /// <c>IsActive</c> is true, or null if the client has no plans or none is active.</summary>
     public WorkoutPlanResponseDto? CurrentPlan { get; set; }
+
+    /// <summary>Every plan the client has, newest <c>CreatedAt</c> first. The Workout Builder
+    /// lets the trainer switch between them; Client Detail still only reads
+    /// <see cref="CurrentPlan"/>.</summary>
+    public List<WorkoutPlanResponseDto> Plans { get; set; } = [];
+
     public List<AttendanceWeekDto> Attendance { get; set; } = [];
     public List<StrengthProgressionDto> StrengthProgression { get; set; } = [];
 }

@@ -38,8 +38,8 @@ class _Entity {
 
   final String table;
 
-  /// The columns the push sends. A change to any other column (a local-only
-  /// flag such as `is_active`) is not a change the server needs to hear about.
+  /// The columns the push sends. A change to any other column (a display-only
+  /// sort key, say) is not a change the server needs to hear about.
   final List<String> pushed;
 
   /// An extra condition on the row, for tables that only partly sync (only
@@ -158,6 +158,7 @@ const _entities = [
     'cycle_pattern_json',
     'is_free_choice',
     'duration_days',
+    'is_active',
   ], deletion: _Deletion('workoutPlan')),
   _Entity('food_item', [
     'name',

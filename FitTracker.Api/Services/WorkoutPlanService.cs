@@ -55,7 +55,7 @@ public class WorkoutPlanService : IWorkoutPlanService
                 Description = dto.Description,
                 StartDate = dto.StartDate,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = true,
+                IsActive = dto.IsActive ?? true,
                 CyclePatternJson = dto.CyclePatternJson,
                 IsFreeChoice = dto.IsFreeChoice,
                 DurationDays = dto.DurationDays,
@@ -70,6 +70,10 @@ public class WorkoutPlanService : IWorkoutPlanService
         var updated = await _planRepository.UpdatePlanAsync(id, userId, dto);
         return updated == null ? null : ToDto(updated);
     }
+
+    /// <inheritdoc/>
+    public Task<bool> SetActivePlanAsync(Guid id, Guid userId) =>
+        _planRepository.SetActivePlanAsync(id, userId);
 
     /// <inheritdoc/>
     public async Task<PlanDeleteResult> DeletePlanAsync(Guid id, Guid userId, bool actingAsTrainer = false)

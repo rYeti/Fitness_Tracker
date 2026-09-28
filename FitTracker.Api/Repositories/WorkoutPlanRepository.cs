@@ -62,8 +62,21 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
     public async Task<WorkoutPlan> CreatePlanAsync(WorkoutPlan plan)
     {
         _context.WorkoutPlans.Add(plan);
+        if (plan.IsActive) await DeactivateOthersAsync(plan.UserId, plan.Id);
         await _context.SaveNewAsync();
         return plan;
+    }
+
+    /// <summary>Clears <c>IsActive</c> on every other plan of <paramref name="userId"/>, tracked
+    /// so the pending <c>SaveChanges</c>/<c>SaveNewAsync</c> call picks the change up and stamps
+    /// it through the ordinary change-tracking interceptor — never a second, separate save, and
+    /// never <c>ExecuteUpdate</c>, which the interceptor can't see.</summary>
+    private async Task DeactivateOthersAsync(Guid userId, Guid keepId)
+    {
+        var others = await _context.WorkoutPlans
+            .Where(p => p.UserId == userId && p.Id != keepId && p.IsActive)
+            .ToListAsync();
+        foreach (var other in others) other.IsActive = false;
     }
 
     /// <inheritdoc/>
@@ -124,9 +137,28 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
         plan.CyclePatternJson = dto.CyclePatternJson;
         plan.IsFreeChoice = dto.IsFreeChoice;
         plan.DurationDays = dto.DurationDays;
+        // Null means "leave it" — an app built before this field existed sends none, and
+        // a request that doesn't mention activation shouldn't silently deactivate a plan.
+        if (dto.IsActive is bool active)
+        {
+            plan.IsActive = active;
+            if (active) await DeactivateOthersAsync(userId, id);
+        }
 
         await _context.SaveChangesAsync();
         return plan;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> SetActivePlanAsync(Guid id, Guid userId)
+    {
+        var plan = await _context.WorkoutPlans.FirstOrDefaultAsync(p => p.Id == id && p.UserId == userId);
+        if (plan == null) return false;
+
+        plan.IsActive = true;
+        await DeactivateOthersAsync(userId, id);
+        await _context.SaveChangesAsync();
+        return true;
     }
 
     /// <inheritdoc/>

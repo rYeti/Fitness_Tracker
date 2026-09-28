@@ -185,7 +185,17 @@ public class TrainerConsoleService(
             });
         }
 
-        var activePlan = currentClientPlan.FirstOrDefault(p => p.IsActive == true);
+        // Newest first, deterministically: `GetUserPlansAsync` has no ordering of its own, and
+        // relying on whatever order the database happened to return picked a different
+        // "current" plan on two otherwise-identical requests. `CurrentPlan` is the first plan
+        // in that order that `IsActive` — normally just the one, since the server enforces at
+        // most one active plan per user, but this reads whichever is newest if a legacy row
+        // still holds more than one.
+        var orderedPlans = currentClientPlan
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenBy(p => p.Id)
+            .ToList();
+        var activePlan = orderedPlans.FirstOrDefault(p => p.IsActive);
 
         // Not x.Exercise.IsCompleted: that flag is set by exactly one endpoint
         // (PATCH .../exercises/{id}/complete), which no shipped client calls, so it
@@ -249,6 +259,7 @@ public class TrainerConsoleService(
         return new ClientWorkoutSummaryDto
         {
             CurrentPlan = activePlan,
+            Plans = orderedPlans,
             Attendance = attendanceWeek,
             StrengthProgression = strengthProgression,
         };
@@ -920,6 +931,16 @@ public class TrainerConsoleService(
         var isTrainer = await _trainerClientService.IsActiveTrainerOfAsync(trainerId, clientId);
         if (!isTrainer) return null;
         return await _workoutPlanService.UpdatePlanAsync(planId, clientId, dto);
+    }
+
+    /// <inheritdoc/>
+    public async Task<TrainerWorkoutStatus> ActivateClientWorkoutPlanAsync(Guid trainerId, Guid clientId, Guid planId)
+    {
+        var isTrainer = await _trainerClientService.IsActiveTrainerOfAsync(trainerId, clientId);
+        if (!isTrainer) return TrainerWorkoutStatus.NotPermitted;
+
+        var activated = await _workoutPlanService.SetActivePlanAsync(planId, clientId);
+        return activated ? TrainerWorkoutStatus.Ok : TrainerWorkoutStatus.NotFound;
     }
 
     /// <inheritdoc/>

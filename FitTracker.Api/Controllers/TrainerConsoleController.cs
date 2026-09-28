@@ -124,6 +124,22 @@ public class TrainerConsoleController(ITrainerConsoleService service) : Controll
         return Ok(result);
     }
 
+    /// <summary>Makes one of the client's workout plans their active one, clearing every other
+    /// plan of theirs.</summary>
+    [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
+    [HttpPost("{clientId}/workout-plans/{planId}/activate")]
+    public async Task<IActionResult> ActivateClientWorkoutPlan(Guid clientId, Guid planId)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var status = await _service.ActivateClientWorkoutPlanAsync(trainerId.Value, clientId, planId);
+        return status switch
+        {
+            TrainerWorkoutStatus.Ok => NoContent(),
+            _ => NotFound(),
+        };
+    }
+
     /// <summary>Deletes one of the client's workout plans. The plan's days and their logged
     /// history stay with the client — only the plan grouping goes away.</summary>
     [ServiceFilter(typeof(RequireEntitledLicenceFilter))]

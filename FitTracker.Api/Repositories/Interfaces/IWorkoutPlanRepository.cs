@@ -48,6 +48,12 @@ public interface IWorkoutPlanRepository
     /// <returns>The updated workout plan, or <c>null</c> if not found.</returns>
     Task<WorkoutPlan?> UpdatePlanAsync(Guid id, Guid userId, WorkoutPlanRequestDto dto);
 
+    /// <summary>Makes the given plan the user's one active plan, clearing every other one of
+    /// theirs in the same save. Used by the Trainer Console's dedicated activate endpoint,
+    /// where the request carries only a plan id, not a whole plan body.</summary>
+    /// <returns><c>false</c> if the plan isn't found/owned.</returns>
+    Task<bool> SetActivePlanAsync(Guid id, Guid userId);
+
     /// <summary>Deletes a workout plan owned by the specified user. Its days are left in
     /// place — see <c>WorkoutPlanRepository.DeletePlanAsync</c>.</summary>
     /// <param name="id">The ID of the plan to delete.</param>

@@ -150,6 +150,12 @@ class TrainerConsoleApi {
     await _client.delete('api/TrainerConsole/$clientId/workout-plans/$planId');
   }
 
+  Future<void> activateClientWorkoutPlan(String clientId, String planId) async {
+    await _client.post(
+      'api/TrainerConsole/$clientId/workout-plans/$planId/activate',
+    );
+  }
+
   /// Returns the number of sessions the schedule call actually created.
   Future<int> scheduleClientPlan(
     String clientId,

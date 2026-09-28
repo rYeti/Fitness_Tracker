@@ -6601,6 +6601,12 @@ abstract class AppLocalizations {
   /// **'Could not delete this plan.'**
   String get errorDeletePlan;
 
+  /// No description provided for @errorActivatePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not set this plan active.'**
+  String get errorActivatePlan;
+
   /// No description provided for @builderDays.
   ///
   /// In en, this message translates to:
@@ -6888,6 +6894,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} deleted'**
   String builderPlanDeletedConfirmation(String name);
+
+  /// No description provided for @builderSwitchPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch plan'**
+  String get builderSwitchPlan;
+
+  /// No description provided for @builderSetPlanActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Set active'**
+  String get builderSetPlanActive;
+
+  /// No description provided for @builderPlanActivatedConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now active'**
+  String builderPlanActivatedConfirmation(String name);
 
   /// No description provided for @builderUnsavedChangesBadge.
   ///

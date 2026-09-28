@@ -138,6 +138,107 @@ public class TrainerWorkoutBuilderTests : IDisposable
         Assert.Null(reloadedSession.WorkoutPlanId);
     }
 
+    // ── Multiple plans ────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task TheSummaryListsEveryPlanNewestFirstAndCurrentIsTheNewestActiveOne()
+    {
+        var older = _fx.AddPlan(_client.Id, "Base Block", isActive: false, createdAt: DateTime.UtcNow.AddDays(-30));
+        var newerInactive = _fx.AddPlan(_client.Id, "Deload Block", isActive: false, createdAt: DateTime.UtcNow.AddDays(-10));
+        var newestActive = _fx.AddPlan(_client.Id, "Peak Block", isActive: true, createdAt: DateTime.UtcNow);
+
+        var summary = await _console.GetClientWorkoutSummaryAsync(_trainer.Id, _client.Id);
+
+        Assert.Equal([newestActive.Id, newerInactive.Id, older.Id], summary!.Plans.Select(p => p.Id));
+        Assert.Equal(newestActive.Id, summary.CurrentPlan!.Id);
+    }
+
+    [Fact]
+    public async Task ActivatingAPlanClearsEveryOtherOneOfTheClients()
+    {
+        var first = _fx.AddPlan(_client.Id, "Base Block", isActive: true);
+        var second = _fx.AddPlan(_client.Id, "Peak Block", isActive: false);
+
+        var status = await _console.ActivateClientWorkoutPlanAsync(_trainer.Id, _client.Id, second.Id);
+
+        Assert.Equal(TrainerWorkoutStatus.Ok, status);
+        var plans = await _fx.Db.WorkoutPlans.AsNoTracking()
+            .Where(p => p.UserId == _client.Id).ToListAsync();
+        Assert.False(plans.Single(p => p.Id == first.Id).IsActive);
+        Assert.True(plans.Single(p => p.Id == second.Id).IsActive);
+    }
+
+    [Fact]
+    public async Task ActivatingAnotherClientsPlanIsNotFound()
+    {
+        var otherClient = _fx.AddUser("Priya", "Nair");
+        _fx.AddRelationship(_trainer.Id, otherClient.Id, TrainerClientStatus.Active);
+        var plan = _fx.AddPlan(otherClient.Id, "Someone Else's Plan", isActive: false);
+
+        Assert.Equal(TrainerWorkoutStatus.NotFound,
+            await _console.ActivateClientWorkoutPlanAsync(_trainer.Id, _client.Id, plan.Id));
+    }
+
+    [Fact]
+    public async Task NonTrainerCannotActivateAPlan()
+    {
+        var plan = _fx.AddPlan(_client.Id, "Base Block", isActive: false);
+        var stranger = _fx.AddUser("Nobody", "Special");
+
+        Assert.Equal(TrainerWorkoutStatus.NotPermitted,
+            await _console.ActivateClientWorkoutPlanAsync(stranger.Id, _client.Id, plan.Id));
+        Assert.False((await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == plan.Id)).IsActive);
+    }
+
+    [Fact]
+    public async Task CreatingAPlanFromTheConsoleDeactivatesTheClientsOthers()
+    {
+        var existing = _fx.AddPlan(_client.Id, "Base Block", isActive: true);
+
+        var created = await _console.CreateClientWorkoutPlanAsync(_trainer.Id, _client.Id, new WorkoutPlanRequestDto
+        {
+            Name = "Peak Block",
+            StartDate = DateTime.UtcNow.Date,
+            IsFreeChoice = true,
+        });
+
+        Assert.True(created!.IsActive);
+        Assert.False((await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == existing.Id)).IsActive);
+    }
+
+    [Fact]
+    public async Task UpdatingAPlanWithNullIsActiveLeavesItAlone()
+    {
+        var plan = _fx.AddPlan(_client.Id, "Base Block", isActive: true);
+
+        var updated = await _console.UpdateClientWorkoutPlanAsync(_trainer.Id, _client.Id, plan.Id, new WorkoutPlanRequestDto
+        {
+            Name = "Base Block (renamed)",
+            StartDate = plan.StartDate,
+            IsFreeChoice = true,
+        });
+
+        Assert.True(updated!.IsActive);
+    }
+
+    [Fact]
+    public async Task UpdatingAPlanToInactiveOnlyChangesThatPlan()
+    {
+        var first = _fx.AddPlan(_client.Id, "Base Block", isActive: true);
+        var second = _fx.AddPlan(_client.Id, "Peak Block", isActive: true);
+
+        await _console.UpdateClientWorkoutPlanAsync(_trainer.Id, _client.Id, first.Id, new WorkoutPlanRequestDto
+        {
+            Name = first.Name,
+            StartDate = first.StartDate,
+            IsFreeChoice = true,
+            IsActive = false,
+        });
+
+        Assert.False((await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == first.Id)).IsActive);
+        Assert.True((await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == second.Id)).IsActive);
+    }
+
     // ── A client can't delete what their trainer assigned ───────────────────
 
     [Fact]

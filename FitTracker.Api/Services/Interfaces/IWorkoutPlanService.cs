@@ -38,6 +38,11 @@ public interface IWorkoutPlanService
     /// <returns>The updated plan DTO, or <c>null</c> if not found.</returns>
     Task<WorkoutPlanResponseDto?> UpdatePlanAsync(Guid id, Guid userId, WorkoutPlanRequestDto dto);
 
+    /// <summary>Makes the given plan the user's one active plan, clearing every other one of
+    /// theirs. See <see cref="Repositories.Interfaces.IWorkoutPlanRepository.SetActivePlanAsync"/>.</summary>
+    /// <returns><c>false</c> if the plan isn't found/owned.</returns>
+    Task<bool> SetActivePlanAsync(Guid id, Guid userId);
+
     /// <summary>Deletes a workout plan owned by the specified user. Its days are left in
     /// place — only the plan grouping goes away.</summary>
     /// <param name="id">The ID of the plan to delete.</param>

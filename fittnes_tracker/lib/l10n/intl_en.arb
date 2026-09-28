@@ -2630,6 +2630,8 @@
   "@errorScheduleWorkoutPlan": {},
   "errorDeletePlan": "Could not delete this plan.",
   "@errorDeletePlan": {},
+  "errorActivatePlan": "Could not set this plan active.",
+  "@errorActivatePlan": {},
   "builderDays": "Days",
   "@builderDays": {},
   "builderNewDay": "New day",
@@ -2756,6 +2758,18 @@
   },
   "builderPlanDeletedConfirmation": "{name} deleted",
   "@builderPlanDeletedConfirmation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "builderSwitchPlan": "Switch plan",
+  "@builderSwitchPlan": {},
+  "builderSetPlanActive": "Set active",
+  "@builderSetPlanActive": {},
+  "builderPlanActivatedConfirmation": "{name} is now active",
+  "@builderPlanActivatedConfirmation": {
     "placeholders": {
       "name": {
         "type": "String"
