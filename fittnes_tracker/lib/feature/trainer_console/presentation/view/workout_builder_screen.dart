@@ -559,9 +559,10 @@ class _PlanWithDaysView extends StatelessWidget {
       ),
     );
 
-    // The pill is truthful now that the server enforces at most one active
-    // plan: a plan that isn't it offers to make it so, rather than showing
-    // nothing where the active plan would show a pill.
+    // Only the client's one active plan wears the pill; every other plan
+    // offers to become it. That includes a plan flagged active alongside
+    // another from before the server enforced one — see
+    // [WorkoutBuilderProvider.activePlanId].
     final activateButton = Semantics(
       button: true,
       label: l10n.builderSetPlanActive,
@@ -590,7 +591,9 @@ class _PlanWithDaysView extends StatelessWidget {
               child: Text(l10n.builderSetPlanActive),
             ),
     );
-    final planStatus = plan.isActive ? activePill : activateButton;
+    final planStatus = plan.id == builder.activePlanId
+        ? activePill
+        : activateButton;
 
     final startedOn = l10n.planStartedOn(
       DateFormat(
@@ -836,7 +839,7 @@ class _PlanNameButton extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (p.isActive)
+                    if (p.id == builder.activePlanId)
                       Padding(
                         padding: const EdgeInsets.only(left: 8),
                         child: Text(

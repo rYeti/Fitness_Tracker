@@ -812,3 +812,80 @@ and `docs/trainer-console-duplicate-rows.md` keep landing on the same
 shape of bug for the same reason — a database has no way to express "this
 column's meaning depends on which caller you ask," so it doesn't try, and
 the disagreement waits for whoever reads it next to notice.
+
+## 9.6 An invariant enforced on write is not yet true of the data
+
+A trainer with a client old enough to predate §9 saw both of that client's
+plans marked "Aktiv" — and no way to change either, because the one control
+that fixes this ("Set active") only ever appeared on a plan that wasn't
+already showing the pill.
+
+`WorkoutPlanRepository.DeactivateOthersAsync` (§9.2) keeps `IsActive`
+single-valued from the moment it starts running — but only for a row a
+write touches. It runs inside `CreatePlanAsync`, `UpdatePlanAsync`, and
+`SetActivePlanAsync`. A plan nobody has created, updated, or activated
+since that code shipped has never been touched by it, and every plan on
+the server predates it by definition — the migration that added the
+column set every existing row to `true` and stopped there, because there
+was no way to know, retroactively, which one a given client was actually
+training. So "at most one active plan per client" is a fact about writes
+from now on, not a fact about the sixteen months of plans already on the
+server. A client who happened to have two or more of those untouched rows
+still does, and will keep having them until a write finally reaches one.
+
+The Workout Builder's screen code read `plan.isActive` as if the server's
+invariant already held for every plan, everywhere, because nothing in the
+type of `WorkoutPlanSummary.isActive` — a plain `bool` — says otherwise.
+`planStatus = plan.isActive ? activePill : activateButton` is correct for
+exactly the clients where the invariant has already been established by a
+write, and silently wrong for every other one: two plans both read `true`,
+so both show the pill, and the button that would let the trainer settle
+which one is active — the only write that *would* establish the invariant
+for that client — never renders, because rendering it was conditioned on
+the very state it exists to fix.
+
+Neither `dotnet build` nor `flutter analyze` had anything to say, for the
+reason this document keeps returning to: a `bool` that's `true` on two
+rows is not a type error, and a test written against a fixture with one
+active plan — the only shape anyone had reason to construct before a real
+trainer hit this — never exercises the branch where the flag lies about
+being single-valued.
+
+### The fix: derive "the active plan" from the list, not from any one row
+
+`WorkoutBuilderProvider` gained `activePlanId`: the id of the one plan in
+`plans` with `isActive == true`, or `null` if none does *or if more than
+one does*. The screen's pill/button decision, and the "Aktiv" marker in
+the plan-switcher menu, both now compare a plan's id against
+`activePlanId` instead of reading that plan's own `isActive` in isolation.
+The effect: a client stuck with two active rows sees neither marked
+active, and "Set active" on either one calls the same
+`SetActivePlanAsync` endpoint that already, correctly, clears every other
+plan of theirs in the same save (§9.2) — one tap is enough to leave that
+client with exactly one active plan from then on, self-healing the exact
+data §9's migration deliberately didn't try to guess at.
+
+A server-side migration that picked one row per client — newest
+`CreatedAt`, say — and deactivated the rest was the obvious alternative,
+and was rejected for the same reason the §9.3 device backfill only
+*re-queues* rows instead of overwriting them: the server has no way to
+know which plan a client is actually training, and a device that already
+holds a different opinion locally would either fight the migration's
+guess on the next sync or, worse, have its own correct answer overwritten
+by it. Leaving the ambiguity visible and handing the trainer one button
+that resolves it is slower than a one-shot fix but never wrong.
+
+### The general lesson
+
+`DeactivateOthersAsync` establishes "at most one active plan" as an
+invariant of *future* writes. It is tempting to then write every reader as
+though the invariant were an invariant of the *data* — true everywhere,
+because the code that would violate it no longer exists. Those are
+different claims, and only a backfill (real or, as here, one driven by the
+trainer's own next click) closes the gap between them. Any write path
+added after this one that starts enforcing a new single-valued rule — a
+default payment method, a primary address, a currently-selected anything —
+inherits the same gap on day one: every row created before the rule
+shipped is grandfathered into whatever shape it already had, and a reader
+that assumes the rule already holds needs to say what it does when it
+doesn't, not just what it does when it's true.
