@@ -474,6 +474,50 @@ void main() {
       expect(find.textContaining('is now active'), findsOneWidget);
     });
 
+    testWidgets(
+      'two plans both flagged active offer "Set active" and it settles them',
+      (tester) async {
+        // A client whose plans predate the server enforcing one active plan:
+        // both still carry IsActive = true. Marking both "Active" left the
+        // trainer no way to choose between them.
+        final summary = _summaryWithTwoPlans();
+        final repository = FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: ClientWorkoutSummary(
+            currentPlan: summary.currentPlan,
+            plans: [
+              for (final p in summary.plans) p.copyWith(isActive: true),
+            ],
+            attendance: const [],
+            strengthProgression: const [],
+          ),
+          clientWorkouts: [_pushDay(), _baseDay()],
+        );
+        await _pump(tester, repository);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Active'), findsNothing);
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Set active'));
+        await tester.pumpAndSettle();
+
+        expect(repository.activatedPlanIds, ['plan-1']);
+        expect(find.text('Active'), findsOneWidget);
+        expect(find.widgetWithText(OutlinedButton, 'Set active'), findsNothing);
+
+        // The other plan is no longer active either — it offers the action.
+        await tester.tap(find.byType(PopupMenuButton<String>));
+        await tester.pumpAndSettle();
+        expect(find.text('Active'), findsNWidgets(2)); // pill + menu marker
+        await tester.tap(find.text('Off-Season Base'));
+        await tester.pumpAndSettle();
+        expect(find.text('Active'), findsNothing);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Set active'),
+          findsOneWidget,
+        );
+      },
+    );
+
     testWidgets('deleting one of two plans lands on the other', (
       tester,
     ) async {

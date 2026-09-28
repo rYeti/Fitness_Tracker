@@ -169,6 +169,24 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     return null;
   }
 
+  /// The plan the client is training — the one of [plans] flagged active —
+  /// or null when none is, or when more than one is. The server allows at
+  /// most one active plan, but only since it started enforcing that on
+  /// writes: a plan created before then kept `IsActive = true` for good, so
+  /// a client can still hold several. Read this, never [WorkoutPlanSummary.
+  /// isActive] alone, to decide what the screen calls active — two plans
+  /// both saying "Active" leave the trainer nothing to press, and pressing
+  /// "Set active" on either is exactly what settles it.
+  String? get activePlanId {
+    String? found;
+    for (final plan in _plans) {
+      if (!plan.isActive) continue;
+      if (found != null) return null;
+      found = plan.id;
+    }
+    return found;
+  }
+
   bool get isLoading => _isLoading;
   bool get isSaving => _isSaving;
   ConsoleError? get error => _error;
