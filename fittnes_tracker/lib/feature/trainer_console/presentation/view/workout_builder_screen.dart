@@ -790,84 +790,93 @@ class _PlanNameButton extends StatelessWidget {
 
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label: l10n.builderSwitchPlan,
-      child: PopupMenuButton<String>(
-        tooltip: l10n.builderSwitchPlan,
-        onSelected: (planId) => _selectPlan(context, planId),
-        itemBuilder: (context) => [
-          for (final p in builder.plans)
-            PopupMenuItem<String>(
-              value: p.id,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          p.name,
+    // The caller puts this in an `Expanded`, whose tight width would stretch
+    // the button to the status pill. `showMenu` anchors to the button's box
+    // and opens from whichever edge is nearer the screen's, so a stretched
+    // button opened its menu under the pill, far from the name. `Align`
+    // loosens the width back to the name plus its chevron.
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Semantics(
+        button: true,
+        label: l10n.builderSwitchPlan,
+        child: PopupMenuButton<String>(
+          tooltip: l10n.builderSwitchPlan,
+          position: PopupMenuPosition.under,
+          onSelected: (planId) => _selectPlan(context, planId),
+          itemBuilder: (context) => [
+            for (final p in builder.plans)
+              PopupMenuItem<String>(
+                value: p.id,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            p.name,
+                            style: const TextStyle(
+                              fontFamily: 'Exo 2',
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            l10n.planStartedOn(
+                              DateFormat(
+                                'd MMM yyyy',
+                                Localizations.localeOf(context).toString(),
+                              ).format(p.startDate),
+                            ),
+                            style: TextStyle(
+                              fontFamily: 'Exo 2',
+                              fontSize: 11,
+                              color: colors.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (p.id == builder.activePlanId)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          l10n.planActive,
                           style: const TextStyle(
                             fontFamily: 'Exo 2',
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        Text(
-                          l10n.planStartedOn(
-                            DateFormat(
-                              'd MMM yyyy',
-                              Localizations.localeOf(context).toString(),
-                            ).format(p.startDate),
-                          ),
-                          style: TextStyle(
-                            fontFamily: 'Exo 2',
                             fontSize: 11,
-                            color: colors.onSurface.withValues(alpha: 0.6),
+                            fontWeight: FontWeight.w700,
+                            color: ForgeColors.statusOk,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  if (p.id == builder.activePlanId)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: Text(
-                        l10n.planActive,
-                        style: const TextStyle(
-                          fontFamily: 'Exo 2',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: ForgeColors.statusOk,
+                      ),
+                    if (p.id == plan.id)
+                      const Padding(
+                        padding: EdgeInsets.only(left: 8),
+                        child: Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: ForgeColors.forgeOrange,
                         ),
                       ),
-                    ),
-                  if (p.id == plan.id)
-                    const Padding(
-                      padding: EdgeInsets.only(left: 8),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: ForgeColors.forgeOrange,
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-        ],
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(child: name),
-            const SizedBox(width: 2),
-            Icon(
-              Icons.expand_more_rounded,
-              size: 20,
-              color: colors.onSurface.withValues(alpha: 0.6),
-            ),
           ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: name),
+              const SizedBox(width: 2),
+              Icon(
+                Icons.expand_more_rounded,
+                size: 20,
+                color: colors.onSurface.withValues(alpha: 0.6),
+              ),
+            ],
+          ),
         ),
       ),
     );

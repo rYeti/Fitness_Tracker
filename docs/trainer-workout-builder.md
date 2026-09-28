@@ -751,6 +751,52 @@ fallback lives, so the provider and every existing single-plan test
 fixture keep meaning what they always meant without each of dozens of call
 sites re-deriving the same fallback slightly differently.
 
+### 9.4.1 A menu that opened under the wrong thing
+
+The first build of the plan switcher opened its list at the far end of the
+card, under the "Aktiv" pill and the delete button, not under the plan
+name. Nothing was wrong with the menu. The problem was the box it was
+anchored to.
+
+`_PlanNameButton` sits inside an `Expanded` in the card's title row,
+between nothing on the left and the status pill on the right. `Expanded`
+gives its child a *tight* width, so the `PopupMenuButton` was not the width
+of "UK OK ▾". It was the whole row up to the pill, about 1,150 px on a
+desktop window. Its `Row(mainAxisSize: MainAxisSize.min)` shrank what it
+*drew*, but not the button's own box, and the whole invisible stretch was
+clickable too.
+
+`showMenu` positions the menu from that box. Flutter's popup layout grows
+the menu from whichever edge of the button is nearer the matching edge of
+the screen. A button starting 295 px from the left and ending 150 px from
+the right is "nearer the right", so the menu lined up with the button's
+right edge, and that edge was just left of the pill.
+
+The fix is one `Align(alignment: AlignmentDirectional.centerStart)` between
+the `Expanded` and the button. `Align` passes its child *loose*
+constraints, so the button becomes the width of the name plus its chevron,
+and a long name still ellipsises, because the `Flexible` inside it still
+has the `Expanded`'s width as its limit. `position: PopupMenuPosition.under`
+then drops the list below the name instead of over it, the way a dropdown
+reads. The same widget serves the phone card, so both layouts get the fix.
+
+Neither the analyzer nor the existing tests could see this. Every test
+found the button by type and tapped its centre, and the centre of a
+1,150 px button is still on the button. The menu opened, its items were
+found and the switch worked. Only its *position* was wrong, and no test
+measured a position. The regression test added with this fix
+(*the picker opens under the plan name, not the status pill*) checks what a
+trainer actually sees: the button is narrow, and the first plan in the list
+starts below the button and within a few pixels of its left edge. Without
+the `Align`, it fails with a button width of 1,150.5.
+
+The lesson is about anchors. Any widget that places something relative to
+itself (`PopupMenuButton`, `MenuAnchor`, `Tooltip`, a `CompositedTransform`
+overlay) is placed relative to its layout box, not to what it paints. Put
+one in an `Expanded`, a stretched `Column`, or a `SizedBox.expand` and the
+box is no longer the thing the user sees. Loosen the constraints right
+above an anchor, or make sure the stretched box really is the target.
+
 ### 9.5 The general lesson
 
 The feature gap (one plan shown, ever) and the correctness bug underneath
