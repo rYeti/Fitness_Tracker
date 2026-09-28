@@ -187,17 +187,27 @@ public class TrainerConsoleService(
 
         var activePlan = currentClientPlan.FirstOrDefault(p => p.IsActive == true);
 
+        // Not x.Exercise.IsCompleted: that flag is set by exactly one endpoint
+        // (PATCH .../exercises/{id}/complete), which no shipped client calls, so it
+        // is false on every entry ever created and would empty this card outright.
+        // What actually says the client did the work is the same thing Session
+        // Review reads — a set's own IsCompleted — with a warm-up excluded because
+        // it was never meant as the client's working weight.
+        //
         // Two-argument SelectMany overloads carry the outer item along as you
-        // flatten, instead of losing it — first flatten carries ScheduledDate
-        // into each exercise, second flatten carries the (exercise, date) pair
-        // into each set.
+        // flatten, instead of losing it — first flatten carries the session into
+        // each exercise, second flatten carries the (exercise, session) pair into
+        // each set.
         var exerciseSetPairs = scheduled
             .SelectMany(w => w.Exercises, (w, e) => new { Workout = w, Exercise = e })
-            .Where(x => x.Exercise.IsCompleted)
             .SelectMany(
                 x => x.Exercise.Sets,
-                (x, set) => (ExerciseId: x.Exercise.WorkoutExerciseId, Set: set, date: x.Workout.ScheduledDate))
-            .Where(p => p.Set.IsCompleted)
+                (x, set) => (
+                    ExerciseId: x.Exercise.WorkoutExerciseId,
+                    SessionId: x.Workout.Id,
+                    date: x.Workout.ScheduledDate,
+                    Set: set))
+            .Where(p => p.Set.IsCompleted && p.Set.SetType != WorkoutSet.WarmUpSetType && p.Set.Weight is double)
             .ToList();
 
         var groupedByExercise = exerciseSetPairs.GroupBy(p => p.ExerciseId).ToList();
@@ -211,15 +221,27 @@ public class TrainerConsoleService(
         var strengthProgression = new List<StrengthProgressionDto>();
         foreach (var exercise in groupedByExercise)
         {
-            var byDate = exercise.OrderByDescending(e => e.date).Select(e => e.Set.Weight).ToList();
-            var lastWeight = byDate.FirstOrDefault();
-            var preWeight = byDate.Skip(1).FirstOrDefault();
+            // The heaviest working set of each session the client trained it, most
+            // recent first. Comparing across sessions is what "progress" means;
+            // comparing set 3 against set 2 of the same session — what the old code
+            // did whenever two sets shared a date — compares a session against
+            // itself and calls the difference progress.
+            var topWeightBySession = exercise
+                .GroupBy(p => p.SessionId)
+                .Select(g => (Date: g.First().date, TopWeight: g.Max(p => p.Set.Weight!.Value)))
+                .OrderByDescending(s => s.Date)
+                .ToList();
+
+            var lastWeight = topWeightBySession[0].TopWeight;
+            var deltaFromPrevious = topWeightBySession.Count > 1
+                ? lastWeight - topWeightBySession[1].TopWeight
+                : 0;
 
             strengthProgression.Add(new StrengthProgressionDto
             {
                 ExerciseId = exercise.Key,
-                CurrentWeight = lastWeight ?? 0,
-                DeltaFromPrevious = (lastWeight - preWeight) ?? 0,
+                CurrentWeight = lastWeight,
+                DeltaFromPrevious = deltaFromPrevious,
                 ExerciseName = exerciseNamesById.GetValueOrDefault(exercise.Key, ""),
             });
         }

@@ -216,7 +216,62 @@ when only one of its readers knows.
 
 ---
 
-## 5. What to take from this
+## 5. A flag nothing ever sets
+
+Client Detail's strength card — a different screen, reading the same tables —
+showed "no strength data" for clients who trained every week. Not "showed too
+much," this time: showed nothing at all, for anyone.
+
+The query required `ScheduledWorkoutExercise.IsCompleted`:
+
+```csharp
+.SelectMany(w => w.Exercises, (w, e) => new { Workout = w, Exercise = e })
+.Where(x => x.Exercise.IsCompleted)
+.SelectMany(x => x.Exercise.Sets, ...)
+.Where(p => p.Set.IsCompleted)
+```
+
+That flag exists, has a column, has an endpoint
+(`PATCH api/ScheduledWorkout/exercises/{id}/complete`,
+`ScheduledWorkoutRepository.CompleteExerciseAsync`) — and no shipped client
+ever calls it. The device sends completion for a session (`isCompleted` on the
+`ScheduledWorkout` itself) and for each logged set (`WorkoutSet.isCompleted`),
+because those are the two things its own screens ask the trainee to mark. It
+never asks "is this exercise, as a unit, done," so it never had a reason to
+write that field, and `sync_triggers.dart` doesn't even track it — a session
+exercise entry pushes only its `notes`. Every entry the app has ever created,
+on every account, was created with `IsCompleted = false` and stayed there. The
+filter above wasn't excluding stale rows the way the other three defects did;
+it was excluding *every* row, unconditionally, and had been since the screen
+shipped.
+
+This is the same family of mistake as the rest of this document — trusting a
+field for what it's supposed to mean instead of what the write path actually
+does to it — but it inverts the usual failure mode. Sections 2 through 4 are
+about a column that *is* written, just not for the reason a later reader
+assumed. This one is about a column that looks load-bearing — it's on the
+right table, named the right thing, wired to a real endpoint — and simply has
+no writer. Nothing about reading the schema tells you that; you have to trace
+who calls the PATCH, the same way you'd trace who calls any other write path,
+and come up empty.
+
+It went unnoticed for the same reason as the rest: no test exercised strength
+progression at all, and the one seeding helper that came close
+(`TrainerSessionReviewTests.LogSets`) set `entry.IsCompleted = true` by hand
+before asserting — the one step the real app never performs. A test fixture
+that writes rows more completely than the client it's standing in for will
+validate against data that can't occur, and pass while the feature is dead in
+production. The fix (`TrainerConsoleService.GetClientWorkoutSummaryAsync`)
+reads what Session Review already reads correctly: a set's own `IsCompleted`,
+with warm-ups excluded the same way. It also stopped comparing sets against
+each other in date order — two sets logged in the same session sort
+arbitrarily against one another and the old code called the difference
+"progress" — and compares each exercise's top working set one session against
+the previous one instead.
+
+---
+
+## 6. What to take from this
 
 - **Ask what a row is a claim about.** Every table here stores facts about a
   moment. Whether that is also a fact about now is a separate question, and one
@@ -232,3 +287,9 @@ when only one of its readers knows.
   templates are self-evidently duplicates and can be cleaned up on read; a stale
   exercise that is still legitimately in the workout is not distinguishable from
   a real one, and no amount of filtering will make it so.
+- **A field having a column and an endpoint doesn't mean anything writes it.**
+  Before trusting a flag, trace who calls the write path that sets it — the
+  same trace you'd do for any other column — rather than reading its name and
+  assuming. And when a test seeds data, it has to write rows the way the real
+  client writes them; a helper that sets one more field than the app ever does
+  will validate a query the production data can never satisfy.
