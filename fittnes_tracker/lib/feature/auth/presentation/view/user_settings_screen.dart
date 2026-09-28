@@ -1,3 +1,4 @@
+import 'package:ForgeForm/feature/auth/data/Models/auth_failure.dart';
 import 'package:ForgeForm/feature/auth/presentation/sign_out.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
@@ -138,6 +139,19 @@ class _UserSettingsScreenState extends ConsumerState<UserSettingsScreen> {
       setState(() => _showPasswordSection = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.saveChanges)),
+      );
+    } else {
+      // Silent before: a wrong current password looked like nothing happening.
+      // The server now also refuses after five wrong ones, and that has to say so.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error.localizedMessage(
+              l10n,
+              retryAfter: ref.read(authProvider).retryAfter,
+            ),
+          ),
+        ),
       );
     }
   }

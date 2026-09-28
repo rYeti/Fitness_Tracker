@@ -1629,6 +1629,8 @@
   "authFailureUnknownAccountType": "Dieser Kontotyp ist unbekannt. Wähle eine der Optionen und versuche es erneut.",
   "authFailureNetwork": "ForgeForm ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
   "authFailureUnknown": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+  "authFailureRateLimited": "Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.",
+  "authFailureRateLimitedWait": "Zu viele Versuche. Versuche es in {minutes, plural, =1{1 Minute} other{{minutes} Minuten}} erneut.",
   "resetFailureLinkNoLongerValid": "Dieser Link ist abgelaufen oder wurde bereits verwendet.",
   "inviteFailureSeatLimitReachedDetailed": "Dein Tarif umfasst {seatLimit} Kunden und alle {seatsUsed} sind belegt. Upgrade oder gib einen Platz frei.",
   "errorLoadRoster": "Deine Kunden konnten nicht geladen werden.",

@@ -22,6 +22,36 @@ namespace FitTracker.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FitTracker.Api.Models.AuthThrottleEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("At");
+
+                    b.HasIndex("Kind", "Key", "At");
+
+                    b.ToTable("AuthThrottleEvents");
+                });
+
             modelBuilder.Entity("FitTracker.Api.Models.ChatAttachment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -55,6 +85,8 @@ namespace FitTracker.Api.Migrations
                     b.HasIndex("TrainerClientId");
 
                     b.HasIndex("CommittedAt", "CreatedAt");
+
+                    b.HasIndex("UploaderId", "CreatedAt");
 
                     b.ToTable("ChatAttachments");
                 });

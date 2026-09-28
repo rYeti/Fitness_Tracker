@@ -25,6 +25,14 @@ public class ChatAttachmentService(
     // kind (image, audio, document, voice note) shares the smaller one.
     private long MaxImageBytes => _configuration.GetValue("Attachments:MaxImageBytes", 8L * 1024 * 1024);
     private long MaxVideoBytes => _configuration.GetValue("Attachments:MaxVideoBytes", 16L * 1024 * 1024);
+    // What one user may mint in a rolling day. A presigned URL costs nothing to mint and a
+    // signed-in caller could otherwise mint without end, so the R2 bill had no ceiling. Held
+    // in the database, so it is the same ceiling however many instances run. See
+    // docs/rate-limiting.md.
+    private int DailyUploadCount => _configuration.GetValue("Attachments:DailyUploadCount", 200);
+    private long DailyUploadBytes => _configuration.GetValue("Attachments:DailyUploadBytes", 1024L * 1024 * 1024);
+    private static readonly TimeSpan QuotaWindow = TimeSpan.FromHours(24);
+
     private int UploadUrlSeconds => _configuration.GetValue("Attachments:UploadUrlSeconds", 600);
     private int DownloadUrlSeconds => _configuration.GetValue("Attachments:DownloadUrlSeconds", 900);
 
@@ -69,6 +77,16 @@ public class ChatAttachmentService(
         // the two calls. Throwing here made that a 500.
         var relationship = await _trainerClientService.GetActiveRelationshipAsync(trainerId, clientId);
         if (relationship == null) return new MintUploadResult(MintUploadOutcome.NotAuthorized, null);
+
+        // The caller's own id and byte length are not in `usage` (it excludes this id), so a
+        // retry of an already-minted attachment is counted as itself, not as another upload.
+        var now = DateTime.UtcNow;
+        var usage = await _repo.UsageSinceAsync(callerId, now - QuotaWindow, attachmentId);
+        if (usage.Count >= DailyUploadCount || usage.DeclaredBytes + byteLength > DailyUploadBytes)
+        {
+            var retryAfter = usage.Oldest is { } oldest ? oldest + QuotaWindow - now : QuotaWindow;
+            return new MintUploadResult(MintUploadOutcome.QuotaExceeded, null, retryAfter);
+        }
 
         var objectKey = $"chat/{relationship.Id:N}/{attachmentId:N}";
 

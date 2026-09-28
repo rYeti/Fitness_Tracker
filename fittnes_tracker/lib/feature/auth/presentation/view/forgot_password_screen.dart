@@ -1,3 +1,4 @@
+import 'package:ForgeForm/feature/auth/data/Models/auth_failure.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
     show onboardingFieldDecoration;
@@ -29,15 +30,23 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final email = _emailController.text.trim();
     if (email.isEmpty) return;
     setState(() => _isLoading = true);
-    final success = await ref.read(authProvider.notifier).forgotPassword(email);
+    final failure = await ref.read(authProvider.notifier).forgotPassword(email);
     if (!mounted) return;
-    if (success) {
+    if (failure == null) {
       setState(() { _isLoading = false; _sent = true; });
     } else {
       setState(() => _isLoading = false);
+      final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)!.resetEmailFailed),
+          content: Text(
+            failure.failure == AuthFailure.rateLimited
+                ? failure.failure.localizedMessage(
+                  l10n,
+                  retryAfter: failure.retryAfter,
+                )
+                : l10n.resetEmailFailed,
+          ),
         ),
       );
     }

@@ -88,6 +88,9 @@ public class AppDbContext : DbContext
     /// <summary>Refresh tokens table.</summary>
     public DbSet<RefreshToken> RefreshTokens { get; set; }
 
+    /// <summary>Attempts counted by the per-account limits; see <c>AccountThrottle</c>.</summary>
+    public DbSet<AuthThrottleEvent> AuthThrottleEvents { get; set; }
+
     public DbSet<ChatMessage> ChatMessages { get; set; }
 
     public DbSet<ChatAttachment> ChatAttachments { get; set; }
@@ -369,6 +372,20 @@ public class AppDbContext : DbContext
             // The reaper's own query shape: uncommitted rows past their grace
             // period. See docs/chat-attachments.md §A.5.
             entity.HasIndex(a => new { a.CommittedAt, a.CreatedAt });
+            // The daily upload quota: one uploader's rows since a time. See
+            // ChatAttachmentService.MintUploadAsync.
+            entity.HasIndex(a => new { a.UploaderId, a.CreatedAt });
+        });
+
+        modelBuilder.Entity<AuthThrottleEvent>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Kind).IsRequired().HasMaxLength(32);
+            entity.Property(e => e.Key).IsRequired().HasMaxLength(64);
+            // Every check: one limit's rows for one key since a time.
+            entity.HasIndex(e => new { e.Kind, e.Key, e.At });
+            // The sweeper: everything older than the longest window.
+            entity.HasIndex(e => e.At);
         });
 
         modelBuilder.Entity<UserChatKey>(entity =>

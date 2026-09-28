@@ -27,6 +27,87 @@ void main() {
     type: DioExceptionType.badResponse,
   );
 
+  group('retryAfterOf', () {
+    DioException limited({Map<String, dynamic>? headers, Object? body, int status = 429}) =>
+        DioException(
+          requestOptions: RequestOptions(path: '/'),
+          response: Response(
+            requestOptions: RequestOptions(path: '/'),
+            statusCode: status,
+            data: body,
+            headers: Headers.fromMap({
+              for (final e in (headers ?? {}).entries) e.key: [e.value as String],
+            }),
+          ),
+          type: DioExceptionType.badResponse,
+        );
+
+    test('reads the Retry-After header', () {
+      expect(
+        retryAfterOf(limited(headers: {'retry-after': '90'})),
+        const Duration(seconds: 90),
+      );
+    });
+
+    test('falls back to retryAfterSeconds in the body', () {
+      expect(
+        retryAfterOf(limited(body: {'error': 'rate_limited', 'retryAfterSeconds': 30})),
+        const Duration(seconds: 30),
+      );
+    });
+
+    test('prefers the header when both are there', () {
+      expect(
+        retryAfterOf(limited(
+          headers: {'retry-after': '10'},
+          body: {'retryAfterSeconds': 99},
+        )),
+        const Duration(seconds: 10),
+      );
+    });
+
+    test('is null when the server said nothing usable, or it was not a 429', () {
+      expect(retryAfterOf(limited()), isNull);
+      expect(retryAfterOf(limited(headers: {'retry-after': 'Wed, 21 Oct 2026 07:28:00 GMT'})), isNull);
+      expect(retryAfterOf(limited(headers: {'retry-after': '0'})), isNull);
+      // A header on some other status is not a rate limit.
+      expect(retryAfterOf(limited(status: 503, headers: {'retry-after': '30'})), isNull);
+      expect(retryAfterOf(Exception('not dio')), isNull);
+    });
+
+    test('rounds up to whole minutes and never says 0', () {
+      expect(retryAfterMinutes(const Duration(seconds: 1)), 1);
+      expect(retryAfterMinutes(const Duration(seconds: 60)), 1);
+      expect(retryAfterMinutes(const Duration(seconds: 61)), 2);
+      expect(retryAfterMinutes(const Duration(minutes: 15)), 15);
+    });
+
+    test('the message names the wait when it is known, in both languages', () {
+      const wait = Duration(minutes: 5);
+      expect(
+        AuthFailure.rateLimited.localizedMessage(en, retryAfter: wait),
+        en.authFailureRateLimitedWait(5),
+      );
+      expect(
+        AuthFailure.rateLimited.localizedMessage(en, retryAfter: wait),
+        contains('5 minutes'),
+      );
+      expect(
+        AuthFailure.rateLimited.localizedMessage(de, retryAfter: wait),
+        contains('5 Minuten'),
+      );
+      expect(
+        AuthFailure.rateLimited.localizedMessage(en, retryAfter: const Duration(seconds: 20)),
+        contains('1 minute'),
+      );
+    });
+
+    test('the message says "a moment" when the wait is not known', () {
+      expect(AuthFailure.rateLimited.localizedMessage(en), en.authFailureRateLimited);
+      expect(AuthFailure.rateLimited.localizedMessage(de), de.authFailureRateLimited);
+    });
+  });
+
   group('InviteException', () {
     test('ignores the server sentence in favour of the localized one', () {
       // The regression. A server message is always sent, so preferring it meant
@@ -128,6 +209,27 @@ void main() {
         type: DioExceptionType.connectionError,
       );
       expect(classifyAuthError(e, registering: false), AuthFailure.network);
+    });
+
+    test('reads 429 as rate limited, on login and on register alike', () {
+      // It fell through to `unknown` — "Something went wrong" — for a user who
+      // was in fact being told to wait.
+      final e = refusal(429, {'error': 'rate_limited', 'retryAfterSeconds': 42});
+      expect(classifyAuthError(e, registering: false), AuthFailure.rateLimited);
+      expect(classifyAuthError(e, registering: true), AuthFailure.rateLimited);
+    });
+
+    test('reads 429 even with a bare or empty body, as a proxy might send', () {
+      final bare = DioException(
+        requestOptions: RequestOptions(path: '/'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/'),
+          statusCode: 429,
+          data: 'Too Many Requests',
+        ),
+        type: DioExceptionType.badResponse,
+      );
+      expect(classifyAuthError(bare, registering: false), AuthFailure.rateLimited);
     });
 
     test('never leaks a raw exception string', () {

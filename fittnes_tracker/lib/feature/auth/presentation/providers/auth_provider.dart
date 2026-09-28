@@ -20,10 +20,14 @@ class AuthState {
   /// [AuthFailure].
   final AuthFailure? error;
 
+  /// With [AuthFailure.rateLimited]: how long the server said to wait.
+  final Duration? retryAfter;
+
   const AuthState({
     this.isLoading = false,
     this.user = null,
     this.error = null,
+    this.retryAfter,
   });
 
   bool get isAuthenticated => user != null;
@@ -92,7 +96,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
       state = AuthState(user: user);
     } catch (e) {
-      state = AuthState(error: classifyAuthError(e, registering: false));
+      state = AuthState(
+        error: classifyAuthError(e, registering: false),
+        retryAfter: retryAfterOf(e),
+      );
     }
   }
 
@@ -124,7 +131,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
       state = AuthState(user: user);
     } catch (e) {
-      state = AuthState(error: classifyAuthError(e, registering: true));
+      state = AuthState(
+        error: classifyAuthError(e, registering: true),
+        retryAfter: retryAfterOf(e),
+      );
     }
   }
 
@@ -155,6 +165,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = AuthState(
         user: state.user,
         error: classifyAuthError(e, registering: false),
+        retryAfter: retryAfterOf(e),
       );
     }
   }
@@ -177,16 +188,26 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = AuthState(
         user: state.user,
         error: classifyAuthError(e, registering: false),
+        retryAfter: retryAfterOf(e),
       );
     }
   }
 
-  Future<bool> forgotPassword(String email) async {
+  /// Null on success, or why no email was requested. Rate-limited is told
+  /// apart from the rest because "failed to send, try again" is the wrong
+  /// advice for a caller who has asked too often: trying again is what makes it
+  /// last.
+  Future<({AuthFailure failure, Duration? retryAfter})?> forgotPassword(
+    String email,
+  ) async {
     try {
       await _authRepository.forgotPassword(email);
-      return true;
-    } catch (_) {
-      return false;
+      return null;
+    } catch (e) {
+      return (
+        failure: classifyAuthError(e, registering: false),
+        retryAfter: retryAfterOf(e),
+      );
     }
   }
 
@@ -205,9 +226,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
       // link, and saying "your link expired" would send the user to ask for a
       // new one that fails the same way.
       final status = e is DioException ? e.response?.statusCode : null;
-      return status == 400
-          ? ResetPasswordFailure.linkNoLongerValid
-          : ResetPasswordFailure.unknown;
+      return switch (status) {
+        400 => ResetPasswordFailure.linkNoLongerValid,
+        429 => ResetPasswordFailure.rateLimited,
+        _ => ResetPasswordFailure.unknown,
+      };
     }
   }
 

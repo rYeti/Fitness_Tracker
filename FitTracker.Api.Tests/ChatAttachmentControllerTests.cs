@@ -288,4 +288,101 @@ public class ChatAttachmentControllerTests
         Assert.Contains(attachment.ObjectKey, store.DeletedKeys);
         Assert.Empty(ctx.Db.ChatAttachments.Where(a => a.Id == attachment.Id));
     }
+
+    // ── The daily upload quota ──────────────────────────────────────────────
+    //
+    // A presigned URL costs nothing to mint, so without a quota a signed-in caller could mint
+    // without end and the R2 bill had no ceiling. docs/rate-limiting.md.
+
+    private static IConfiguration Quota(int? count = null, long? bytes = null)
+    {
+        var values = new Dictionary<string, string?>();
+        if (count != null) values["Attachments:DailyUploadCount"] = count.ToString();
+        if (bytes != null) values["Attachments:DailyUploadBytes"] = bytes.ToString();
+        return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+    }
+
+    private static Task<IActionResult> Mint(ChatAttachmentController controller, Guid other, Guid? id = null, long bytes = 1024) =>
+        controller.MintUpload(other, new MintUploadRequestDto(id ?? Guid.NewGuid(), bytes, Media.Picture));
+
+    [Fact]
+    public async Task The_count_cap_answers_429_with_a_retry_after_and_stops_minting()
+    {
+        using var ctx = new ChatScenario();
+        var (controller, _) = NewController(ctx, ctx.TrainerId, Quota(count: 2));
+
+        OkValue<MintUploadResponseDto>(await Mint(controller, ctx.ClientId));
+        OkValue<MintUploadResponseDto>(await Mint(controller, ctx.ClientId));
+        var refused = Assert.IsType<ObjectResult>(await Mint(controller, ctx.ClientId));
+
+        Assert.Equal(429, refused.StatusCode);
+        Assert.Contains("attachment_quota_exceeded", System.Text.Json.JsonSerializer.Serialize(refused.Value));
+        Assert.True(int.Parse(controller.Response.Headers.RetryAfter.ToString()) >= 1);
+        Assert.Equal(2, ctx.Db.ChatAttachments.Count());
+    }
+
+    [Fact]
+    public async Task The_byte_cap_counts_what_was_declared()
+    {
+        using var ctx = new ChatScenario();
+        var (controller, _) = NewController(ctx, ctx.TrainerId, Quota(bytes: 3000));
+
+        OkValue<MintUploadResponseDto>(await Mint(controller, ctx.ClientId, bytes: 2000));
+        var refused = Assert.IsType<ObjectResult>(await Mint(controller, ctx.ClientId, bytes: 1500));
+        Assert.Equal(429, refused.StatusCode);
+
+        // What still fits is still allowed: the cap is on the sum, not on having uploaded.
+        OkValue<MintUploadResponseDto>(await Mint(controller, ctx.ClientId, bytes: 1000));
+    }
+
+    [Fact]
+    public async Task A_retry_of_an_already_minted_attachment_is_not_a_second_upload()
+    {
+        // The client can't tell "mint failed" from "mint succeeded, response lost", so it
+        // always retries with the same id. That must keep working at the cap.
+        using var ctx = new ChatScenario();
+        var (controller, _) = NewController(ctx, ctx.TrainerId, Quota(count: 1));
+        var id = Guid.NewGuid();
+
+        OkValue<MintUploadResponseDto>(await Mint(controller, ctx.ClientId, id));
+        OkValue<MintUploadResponseDto>(await Mint(controller, ctx.ClientId, id));
+
+        Assert.Equal(1, ctx.Db.ChatAttachments.Count());
+    }
+
+    [Fact]
+    public async Task One_users_uploads_never_count_against_another()
+    {
+        using var ctx = new ChatScenario();
+        var (trainer, _) = NewController(ctx, ctx.TrainerId, Quota(count: 1));
+        var (client, _) = NewController(ctx, ctx.ClientId, Quota(count: 1));
+
+        OkValue<MintUploadResponseDto>(await Mint(trainer, ctx.ClientId));
+        Assert.Equal(429, Assert.IsType<ObjectResult>(await Mint(trainer, ctx.ClientId)).StatusCode);
+
+        OkValue<MintUploadResponseDto>(await Mint(client, ctx.TrainerId));
+    }
+
+    [Fact]
+    public async Task Uploads_older_than_a_day_no_longer_count()
+    {
+        using var ctx = new ChatScenario();
+        ctx.AddAttachment(ctx.Relationship.Id, ctx.TrainerId, createdAt: DateTime.UtcNow.AddHours(-25));
+        var (controller, _) = NewController(ctx, ctx.TrainerId, Quota(count: 1));
+
+        OkValue<MintUploadResponseDto>(await Mint(controller, ctx.ClientId));
+    }
+
+    [Fact]
+    public async Task The_retry_after_is_when_the_oldest_counted_upload_leaves_the_window()
+    {
+        using var ctx = new ChatScenario();
+        ctx.AddAttachment(ctx.Relationship.Id, ctx.TrainerId, createdAt: DateTime.UtcNow.AddHours(-23));
+        var (controller, _) = NewController(ctx, ctx.TrainerId, Quota(count: 1));
+
+        Assert.Equal(429, Assert.IsType<ObjectResult>(await Mint(controller, ctx.ClientId)).StatusCode);
+
+        var seconds = int.Parse(controller.Response.Headers.RetryAfter.ToString());
+        Assert.InRange(seconds, 3600 - 60, 3600 + 60);
+    }
 }

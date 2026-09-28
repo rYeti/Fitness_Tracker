@@ -1,4 +1,5 @@
 using FitTracker.Api.DTOs;
+using FitTracker.Api.RateLimiting;
 using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -43,6 +44,8 @@ public class ChatAttachmentController(IChatAttachmentService attachmentService, 
             MintUploadOutcome.NotAuthorized => Forbid(),
             MintUploadOutcome.TooLarge => BadRequest(new { error = "attachment_too_large" }),
             MintUploadOutcome.IdBelongsElsewhere => Conflict(new { error = "attachment_id_in_use" }),
+            MintUploadOutcome.QuotaExceeded => RateLimits.TooManyRequests(
+                this, result.RetryAfter ?? TimeSpan.FromHours(1), "attachment_quota_exceeded"),
             // 503 rather than 500: nothing is broken, the feature is simply not
             // configured on this deployment, and the client's own capabilities
             // check should already have stopped it asking. See

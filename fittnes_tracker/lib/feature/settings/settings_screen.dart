@@ -20,6 +20,7 @@ import 'package:ForgeForm/core/providers/enums.dart';
 import 'package:ForgeForm/core/providers/theme_provider.dart';
 import 'package:ForgeForm/core/providers/locale_provider.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
+import 'package:ForgeForm/feature/auth/data/Models/auth_failure.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/user_settings_screen.dart';
 import 'package:ForgeForm/feature/food_tracking/presentation/view/food_tracking_screen.dart';
@@ -1169,11 +1170,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   (_) => false,
                                 );
                               }
-                            } catch (_) {
+                            } catch (e) {
                               if (context.mounted) {
+                                // Five wrong passwords lock this out for a while, and
+                                // "check your password" is then the wrong advice.
+                                final failure = classifyAuthError(
+                                  e,
+                                  registering: false,
+                                );
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(l10n.deleteAccountError),
+                                    content: Text(
+                                      failure == AuthFailure.rateLimited
+                                          ? failure.localizedMessage(
+                                            l10n,
+                                            retryAfter: retryAfterOf(e),
+                                          )
+                                          : l10n.deleteAccountError,
+                                    ),
                                   ),
                                 );
                               }

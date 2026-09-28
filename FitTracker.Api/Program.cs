@@ -1,5 +1,4 @@
 ﻿using System.Text;
-using System.Threading.RateLimiting;
 using FirebaseAdmin;
 using FitTracker.Api.Data;
 using FitTracker.Api.Repositories;
@@ -12,6 +11,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using FitTracker.Api.Hubs;
+using FitTracker.Api.RateLimiting;
+using Microsoft.AspNetCore.SignalR;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -104,61 +105,14 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Throttles brute-force-able endpoints (login/register/password-reset/invite-join)
-// by client IP. Fixed-window is sufficient here — these are abuse guards, not
-// precision traffic shaping.
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+// Request-level limits: per address for the endpoints an anonymous caller can hammer, per user
+// as a ceiling on everything else. See RateLimiting/RateLimits.cs and docs/rate-limiting.md.
+builder.Services.AddForgeRateLimiting();
 
-    options.AddPolicy("auth", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
-
-    options.AddPolicy("invite", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 10,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
-
-    // The Stripe webhook is anonymous, so it needs a ceiling — but a generous
-    // one, partitioned globally rather than by IP. Stripe retries in bursts
-    // from its own address range, and throttling a legitimate retry means a
-    // trainer's subscription change silently doesn't land.
-    options.AddPolicy("webhook", _ =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: "stripe-webhook",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 300,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
-
-    // Same generous, anonymous-webhook shape as "webhook" above, but its own
-    // policy rather than shared: that one's partition key is hardcoded to
-    // "stripe-webhook", and reusing it would silently pool RevenueCat's
-    // traffic into Stripe's bucket.
-    options.AddPolicy("revenuecat-webhook", _ =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: "revenuecat-webhook",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 300,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
-});
+// The limits keyed on an account, counted in the database so they hold across instances.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<AccountThrottle>();
+builder.Services.AddHostedService<AuthThrottleSweeper>();
 
 builder.Services.AddAuthentication(options =>
 {
@@ -195,7 +149,9 @@ builder.Services.AddAuthentication(options =>
 });
 
 // Signal R
-builder.Services.AddSignalR();
+// The send limit is a hub filter: the rate limiter never sees invocations inside a connection.
+builder.Services.AddSingleton(_ => new ChatSendRateLimitFilter());
+builder.Services.AddSignalR(options => options.AddFilter<ChatSendRateLimitFilter>());
 // ChatHub remembers which callers hold a trainer licence, per instance.
 builder.Services.AddMemoryCache();
 
@@ -332,6 +288,14 @@ switch (attachmentsProvider)
 }
 
 
+// Behind Cloud Run every socket peer is Google's front end, so without this every limit keyed
+// on an address is one bucket for the whole app. See ClientAddress.
+var behindCloudRun = ClientAddress.IsBehindCloudRun(builder.Configuration);
+if (behindCloudRun)
+{
+    builder.Services.AddClientAddressFromForwardedHeaders();
+}
+
 // ── Build ────────────────────────────────────────────────────
 var app = builder.Build();
 
@@ -428,7 +392,25 @@ switch (attachmentsProvider)
         break;
 }
 
+if (behindCloudRun)
+{
+    app.Logger.LogInformation(
+        "Rate limiting: running on Cloud Run — the client address is the last X-Forwarded-For entry.");
+}
+else
+{
+    app.Logger.LogWarning(
+        "Rate limiting: not on Cloud Run (K_SERVICE unset) — X-Forwarded-For is ignored and the " +
+        "client address is the socket peer. Behind a proxy that would make every caller one bucket.");
+}
+
 // ── Middleware pipeline ──────────────────────────────────────
+// First, so everything after it — HTTPS redirection, the limiter — sees the caller's address.
+if (behindCloudRun)
+{
+    app.UseForwardedHeaders();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -439,8 +421,10 @@ app.UseHttpsRedirection();
 app.UseRouting();
 app.UseCors("AllowFlutter");
 app.UseAuthentication();
-app.UseAuthorization();
+// After authentication, so "per user" knows the user; before authorization, so a flood of
+// requests with no or bad tokens is limited by address instead of being answered 401 for free.
 app.UseRateLimiter();
+app.UseAuthorization();
 // After authentication, so the request's caller is known; around the endpoints, so it runs
 // once the controller is done.
 app.UseMiddleware<LiveUpdateMiddleware>();

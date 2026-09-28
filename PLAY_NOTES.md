@@ -28,6 +28,8 @@ Trainer Console: the grid/list switch on the Dashboard now works on phones. The 
 
 Which workout plan is set as active now syncs across your devices, instead of staying local to the one you set it on.
 
+Too many sign-in or password attempts now tells you how long to wait, instead of a generic error.
+
 ## 1.0.2+29
 
 Trainer Console: the Attendance by week chart now lines up on phones. Week labels no longer wrap onto two lines or push their bar out of line.

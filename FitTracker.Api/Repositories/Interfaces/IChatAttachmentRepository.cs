@@ -20,6 +20,13 @@ public interface IChatAttachmentRepository
     Task<ChatAttachment?> FindAsync(Guid id);
 
     /// <summary>
+    /// What <paramref name="uploaderId"/> has minted since <paramref name="since"/>, not counting
+    /// <paramref name="excludingId"/>. Excluding the id being minted is what makes a retry of
+    /// an already-minted attachment count as itself rather than as a second upload.
+    /// </summary>
+    Task<AttachmentUsage> UsageSinceAsync(Guid uploaderId, DateTime since, Guid excludingId);
+
+    /// <summary>
     /// Stamps every id in <paramref name="attachmentIds"/> that belongs to
     /// <paramref name="trainerClientId"/>, was uploaded by
     /// <paramref name="uploaderId"/>, and is not already committed, as
@@ -44,3 +51,6 @@ public interface IChatAttachmentRepository
     /// <c>TrainerClient</c> cascade delete.</summary>
     Task<IReadOnlyList<string>> FindKnownObjectKeysAsync(IReadOnlyList<string> objectKeys);
 }
+
+/// <param name="Oldest">When the earliest counted upload was minted; null when there are none.</param>
+public record AttachmentUsage(int Count, long DeclaredBytes, DateTime? Oldest);

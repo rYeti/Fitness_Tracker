@@ -3087,6 +3087,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authFailureUnknown => 'Something went wrong. Please try again.';
 
   @override
+  String get authFailureRateLimited =>
+      'Too many attempts. Please wait a moment and try again.';
+
+  @override
+  String authFailureRateLimitedWait(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'Too many attempts. Try again in $_temp0.';
+  }
+
+  @override
   String get resetFailureLinkNoLongerValid =>
       'This link has expired or has already been used.';
 

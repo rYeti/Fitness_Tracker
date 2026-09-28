@@ -1,5 +1,6 @@
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
+using FitTracker.Api.RateLimiting;
 using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -15,23 +16,32 @@ public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly IConfiguration _configuration;
+    private readonly AccountThrottle _throttle;
 
-    public AuthController(IAuthService authService, IConfiguration configuration)
+    public AuthController(IAuthService authService, IConfiguration configuration, AccountThrottle throttle)
     {
         _authService = authService;
         _configuration = configuration;
+        _throttle = throttle;
     }
 
     /// <summary>Authenticates a user and returns a JWT token.</summary>
     /// <param name="request">The login credentials.</param>
     /// <returns>An <see cref="AuthResponseDto"/> on success, or 401 Unauthorized if credentials are invalid.</returns>
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
     {
+        // The per-address limit above can't see a caller spread across many addresses; this
+        // one is on the account being guessed at. Checked before the password is, so a
+        // blocked attempt costs no BCrypt and can't be told apart from a wrong one by timing.
+        var blocked = await _throttle.LoginBlockedForAsync(request.Username);
+        if (blocked != null) return RateLimits.TooManyRequests(this, blocked.Value);
+
         var result = await _authService.LoginAsync(request.Username, request.Password);
         if (result == null)
         {
+            await _throttle.RecordLoginFailureAsync(request.Username);
             return Unauthorized("Invalid username or password.");
         }
 
@@ -42,7 +52,7 @@ public class AuthController : ControllerBase
     /// <summary>Registers a new user account.</summary>
     /// <param name="request">The registration details.</param>
     /// <returns>An <see cref="AuthResponseDto"/> on success, or 400 Bad Request if registration fails.</returns>
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto request)
     {
@@ -93,14 +103,24 @@ public class AuthController : ControllerBase
     /// <param name="request">The current and new passwords.</param>
     /// <returns>204 No Content on success, or 400 Bad Request if the current password is incorrect.</returns>
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPut("change-password")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto request)
     {
         if (!User.TryGetUserId(out var userId))
             return Unauthorized();
 
+        // Someone holding a stolen access token can otherwise guess the password as fast as
+        // they like. Shared with DeleteAccount: both are the same guess.
+        var blocked = await _throttle.PasswordCheckBlockedForAsync(userId);
+        if (blocked != null) return RateLimits.TooManyRequests(this, blocked.Value);
+
         var success = await _authService.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
-        if (!success) return BadRequest("Current password is incorrect.");
+        if (!success)
+        {
+            await _throttle.RecordPasswordCheckFailureAsync(userId);
+            return BadRequest("Current password is incorrect.");
+        }
 
         return NoContent();
     }
@@ -109,23 +129,36 @@ public class AuthController : ControllerBase
     /// <param name="request">The user's current password for confirmation.</param>
     /// <returns>204 No Content on success, or 400 Bad Request if the password is incorrect.</returns>
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpDelete("account")]
     public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountRequestDto request)
     {
         if (!User.TryGetUserId(out var userId))
             return Unauthorized();
 
+        var blocked = await _throttle.PasswordCheckBlockedForAsync(userId);
+        if (blocked != null) return RateLimits.TooManyRequests(this, blocked.Value);
+
         var success = await _authService.DeleteAccountAsync(userId, request.Password);
-        if (!success) return BadRequest("Password is incorrect.");
+        if (!success)
+        {
+            await _throttle.RecordPasswordCheckFailureAsync(userId);
+            return BadRequest("Password is incorrect.");
+        }
 
         return NoContent();
     }
 
     /// <summary>Requests a password reset email for the given address.</summary>
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request)
     {
+        // Many addresses could otherwise flood one person's inbox. Counted whether or not the
+        // address has an account, so the 429 doesn't reveal which do.
+        var blocked = await _throttle.TryRecordPasswordResetAsync(request.Email);
+        if (blocked != null) return RateLimits.TooManyRequests(this, blocked.Value);
+
         var baseUrl = $"{Request.Scheme}://{Request.Host}";
         var resetBaseUrl = $"{baseUrl}/api/Auth/reset-password-redirect";
         await _authService.ForgotPasswordAsync(request.Email, resetBaseUrl);
@@ -145,7 +178,7 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>Resets the user's password using a valid reset token.</summary>
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDto request)
     {
@@ -157,6 +190,7 @@ public class AuthController : ControllerBase
     /// <summary>Exchanges a valid refresh token for a new access token + refresh token pair.</summary>
     /// <param name="request">The refresh token to redeem.</param>
     /// <returns>An <see cref="AuthResponseDto"/> on success, or 401 Unauthorized if the refresh token is invalid, expired, or revoked.</returns>
+    [EnableRateLimiting(RateLimitPolicies.Refresh)]
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh([FromBody] RefreshRequestDto request)
     {
@@ -168,6 +202,7 @@ public class AuthController : ControllerBase
     /// <summary>Revokes a refresh token so it can no longer be used to obtain new access tokens.</summary>
     /// <param name="request">The refresh token to revoke.</param>
     /// <returns>204 No Content — always succeeds even if the token was already invalid/revoked.</returns>
+    [EnableRateLimiting(RateLimitPolicies.Refresh)]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout([FromBody] RefreshRequestDto request)
     {

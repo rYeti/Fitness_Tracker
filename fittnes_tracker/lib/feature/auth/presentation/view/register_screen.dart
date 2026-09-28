@@ -122,7 +122,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     ref.listen<AuthState>(authProvider, (_, next) async {
       if (next.error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(next.error!.localizedMessage(l10n))),
+          SnackBar(
+            content: Text(
+              next.error!.localizedMessage(l10n, retryAfter: next.retryAfter),
+            ),
+          ),
         );
       }
       if (next.isAuthenticated) {

@@ -3113,6 +3113,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Etwas ist schiefgelaufen. Bitte versuche es erneut.';
 
   @override
+  String get authFailureRateLimited =>
+      'Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.';
+
+  @override
+  String authFailureRateLimitedWait(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes Minuten',
+      one: '1 Minute',
+    );
+    return 'Zu viele Versuche. Versuche es in $_temp0 erneut.';
+  }
+
+  @override
   String get resetFailureLinkNoLongerValid =>
       'Dieser Link ist abgelaufen oder wurde bereits verwendet.';
 

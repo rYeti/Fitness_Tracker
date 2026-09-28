@@ -406,6 +406,13 @@ class SyncService {
           await _apiClient.delete(path);
         } on DioException catch (e) {
           final code = e.response?.statusCode;
+          if (code == 429) {
+            // Rate limited: every remaining DELETE would be refused the same way, and
+            // firing them anyway only keeps the limit shut. Every row not yet answered
+            // stays queued, and the next run pushes it.
+            _logger.w('DELETE $path rate limited; keeping the rest for the next run');
+            break;
+          }
           if (code == 409 || code == 403) {
             _logger.w(
               'DELETE $path refused by the server ($code); dropping, and the '

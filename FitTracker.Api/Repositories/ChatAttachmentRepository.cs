@@ -37,6 +37,21 @@ public class ChatAttachmentRepository(AppDbContext context) : IChatAttachmentRep
         _context.ChatAttachments.Include(a => a.TrainerClient).FirstOrDefaultAsync(a => a.Id == id);
 
     /// <inheritdoc/>
+    public async Task<AttachmentUsage> UsageSinceAsync(Guid uploaderId, DateTime since, Guid excludingId)
+    {
+        // Aggregated here rather than in SQL: the rows are bounded by the quota itself, and
+        // Min over a DateTime isn't translated the same way on every provider the tests use.
+        var rows = await _context.ChatAttachments
+            .Where(a => a.UploaderId == uploaderId && a.CreatedAt > since && a.Id != excludingId)
+            .Select(a => new { a.CreatedAt, a.DeclaredByteLength })
+            .ToListAsync();
+        return new AttachmentUsage(
+            rows.Count,
+            rows.Sum(r => r.DeclaredByteLength),
+            rows.Count == 0 ? null : rows.Min(r => r.CreatedAt));
+    }
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<Guid>> CommitAsync(Guid trainerClientId, Guid uploaderId, Guid messageId, IReadOnlyList<Guid> attachmentIds)
     {
         if (attachmentIds.Count == 0) return [];

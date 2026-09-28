@@ -1,6 +1,7 @@
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using FitTracker.Api.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Stripe;
 
@@ -16,7 +17,7 @@ namespace FitTracker.Api.Controllers;
 [ApiController]
 [Route("api/stripe")]
 [AllowAnonymous]
-[EnableRateLimiting("webhook")]
+[EnableRateLimiting(RateLimitPolicies.StripeWebhook)]
 public class StripeWebhookController(
     ITrainerLicenceService service,
     ILogger<StripeWebhookController> logger) : ControllerBase

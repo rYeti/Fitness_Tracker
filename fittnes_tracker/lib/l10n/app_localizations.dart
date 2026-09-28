@@ -5581,6 +5581,18 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Please try again.'**
   String get authFailureUnknown;
 
+  /// No description provided for @authFailureRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a moment and try again.'**
+  String get authFailureRateLimited;
+
+  /// No description provided for @authFailureRateLimitedWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {minutes, plural, =1{1 minute} other{{minutes} minutes}}.'**
+  String authFailureRateLimitedWait(int minutes);
+
   /// No description provided for @resetFailureLinkNoLongerValid.
   ///
   /// In en, this message translates to:
