@@ -395,6 +395,31 @@ void main() {
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     });
 
+    testWidgets('the picker opens under the plan name, not the status pill', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: _summaryWithTwoPlans(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The button sits in an `Expanded`; stretched to the pill, it made
+      // `showMenu` open from its right edge, far from the name.
+      final button = tester.getRect(find.byType(PopupMenuButton<String>));
+      expect(button.width, lessThan(400));
+
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+
+      final item = tester.getRect(find.text('Off-Season Base'));
+      expect(item.top, greaterThanOrEqualTo(button.bottom));
+      expect((item.left - button.left).abs(), lessThan(32));
+    });
+
     testWidgets('switching plans shows the other plan\'s days', (tester) async {
       await _pump(
         tester,
