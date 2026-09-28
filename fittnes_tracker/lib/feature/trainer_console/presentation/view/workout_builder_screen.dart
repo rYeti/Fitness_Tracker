@@ -559,6 +559,39 @@ class _PlanWithDaysView extends StatelessWidget {
       ),
     );
 
+    // The pill is truthful now that the server enforces at most one active
+    // plan: a plan that isn't it offers to make it so, rather than showing
+    // nothing where the active plan would show a pill.
+    final activateButton = Semantics(
+      button: true,
+      label: l10n.builderSetPlanActive,
+      child: builder.isActivatingPlan
+          ? const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          : OutlinedButton(
+              onPressed: () =>
+                  _activatePlan(context, builder, clientId, plan.name),
+              style: OutlinedButton.styleFrom(
+                minimumSize: Size(0, isDesktop ? 32 : 44),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                visualDensity: VisualDensity.compact,
+                textStyle: const TextStyle(
+                  fontFamily: 'Exo 2',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: Text(l10n.builderSetPlanActive),
+            ),
+    );
+    final planStatus = plan.isActive ? activePill : activateButton;
+
     final startedOn = l10n.planStartedOn(
       DateFormat(
         'd MMM yyyy',
@@ -600,8 +633,9 @@ class _PlanWithDaysView extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        plan.name,
+                      child: _PlanNameButton(
+                        builder: builder,
+                        plan: plan,
                         style: TextStyle(
                           fontFamily: 'Montserrat',
                           fontWeight: FontWeight.w800,
@@ -610,7 +644,7 @@ class _PlanWithDaysView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (plan.isActive) activePill,
+                    planStatus,
                     deletePlanButton,
                   ],
                 ),
@@ -648,10 +682,10 @@ class _PlanWithDaysView extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        plan.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: _PlanNameButton(
+                        builder: builder,
+                        plan: plan,
+                        maxLinesOne: true,
                         style: TextStyle(
                           fontFamily: 'Montserrat',
                           fontWeight: FontWeight.w800,
@@ -660,7 +694,7 @@ class _PlanWithDaysView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (plan.isActive) activePill,
+                    planStatus,
                     deletePlanButton,
                   ],
                 ),
@@ -716,6 +750,127 @@ class _PlanWithDaysView extends StatelessWidget {
   }
 }
 
+/// The plan card's title. A client with only one plan renders it as plain
+/// text, exactly as before — switching plans doesn't exist for them, so
+/// there's nothing to offer. A client with more than one turns it into a
+/// picker: the same text plus an expand icon, opening a menu of every plan
+/// with its start date, an "Aktiv" marker and a check on whichever is open.
+class _PlanNameButton extends StatelessWidget {
+  final WorkoutBuilderProvider builder;
+  final WorkoutPlanSummary plan;
+  final TextStyle style;
+  final bool maxLinesOne;
+
+  const _PlanNameButton({
+    required this.builder,
+    required this.plan,
+    required this.style,
+    this.maxLinesOne = false,
+  });
+
+  Future<void> _selectPlan(BuildContext context, String planId) async {
+    if (planId == plan.id) return;
+    if (!await _confirmDiscardIfDirty(context, builder)) return;
+    if (!context.mounted) return;
+    builder.selectPlan(planId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = Text(
+      plan.name,
+      maxLines: maxLinesOne ? 1 : null,
+      overflow: maxLinesOne ? TextOverflow.ellipsis : null,
+      style: style,
+    );
+    if (builder.plans.length < 2) return name;
+
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: l10n.builderSwitchPlan,
+      child: PopupMenuButton<String>(
+        tooltip: l10n.builderSwitchPlan,
+        onSelected: (planId) => _selectPlan(context, planId),
+        itemBuilder: (context) => [
+          for (final p in builder.plans)
+            PopupMenuItem<String>(
+              value: p.id,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          p.name,
+                          style: const TextStyle(
+                            fontFamily: 'Exo 2',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
+                        Text(
+                          l10n.planStartedOn(
+                            DateFormat(
+                              'd MMM yyyy',
+                              Localizations.localeOf(context).toString(),
+                            ).format(p.startDate),
+                          ),
+                          style: TextStyle(
+                            fontFamily: 'Exo 2',
+                            fontSize: 11,
+                            color: colors.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (p.isActive)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        l10n.planActive,
+                        style: const TextStyle(
+                          fontFamily: 'Exo 2',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: ForgeColors.statusOk,
+                        ),
+                      ),
+                    ),
+                  if (p.id == plan.id)
+                    const Padding(
+                      padding: EdgeInsets.only(left: 8),
+                      child: Icon(
+                        Icons.check_rounded,
+                        size: 16,
+                        color: ForgeColors.forgeOrange,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: name),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.expand_more_rounded,
+              size: 20,
+              color: colors.onSurface.withValues(alpha: 0.6),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Confirms and deletes the current plan. The plan's days — and any logged
 /// history under them — stay with the client; only the copy on the dialog
 /// says so, since nothing server-side needs to change to keep that promise.
@@ -751,6 +906,25 @@ Future<void> _confirmAndDeletePlan(
   if (deleted) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l10n.builderPlanDeletedConfirmation(planName))),
+    );
+  }
+}
+
+/// Makes [builder]'s open plan the client's active one and confirms with a
+/// snackbar. No confirmation dialog — unlike delete, activating is
+/// reversible with one more tap on whichever plan was active before.
+Future<void> _activatePlan(
+  BuildContext context,
+  WorkoutBuilderProvider builder,
+  String clientId,
+  String planName,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  final activated = await builder.activatePlan(clientId);
+  if (!context.mounted) return;
+  if (activated) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.builderPlanActivatedConfirmation(planName))),
     );
   }
 }

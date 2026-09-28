@@ -45,6 +45,42 @@ ClientWorkoutSummary _summaryWithPlan() => ClientWorkoutSummary(
   strengthProgression: const [],
 );
 
+ClientWorkoutSummary _summaryWithTwoPlans() => ClientWorkoutSummary(
+  currentPlan: WorkoutPlanSummary(
+    id: 'plan-1',
+    name: 'Push / Pull / Legs',
+    description: 'Four-day hypertrophy block',
+    isActive: true,
+    startDate: DateTime(2026, 7, 1),
+  ),
+  plans: [
+    WorkoutPlanSummary(
+      id: 'plan-1',
+      name: 'Push / Pull / Legs',
+      description: 'Four-day hypertrophy block',
+      isActive: true,
+      startDate: DateTime(2026, 7, 1),
+    ),
+    WorkoutPlanSummary(
+      id: 'plan-2',
+      name: 'Off-Season Base',
+      isActive: false,
+      startDate: DateTime(2026, 1, 1),
+    ),
+  ],
+  attendance: const [],
+  strengthProgression: const [],
+);
+
+ClientWorkout _baseDay() => ClientWorkout(
+  id: 'workout-2',
+  name: 'Base Day',
+  difficulty: 1,
+  estimatedDurationMinutes: 45,
+  planIds: const ['plan-2'],
+  exercises: const [],
+);
+
 ClientWorkout _pushDay() => ClientWorkout(
   id: 'workout-1',
   name: 'Push Day',
@@ -320,6 +356,146 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Discard changes?'), findsOneWidget);
+  });
+
+  group('multiple plans', () {
+    testWidgets('a single plan shows plain text, not a picker', (tester) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: _summaryWithPlan(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Push / Pull / Legs'), findsOneWidget);
+      expect(find.byType(PopupMenuButton<String>), findsNothing);
+    });
+
+    testWidgets('the picker lists every plan, with a check on the open one', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: _summaryWithTwoPlans(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+
+      // The open plan's name shows twice — once as the header behind the
+      // menu, once as its own menu item — the other plan only in the menu.
+      expect(find.text('Push / Pull / Legs'), findsWidgets);
+      expect(find.text('Off-Season Base'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    });
+
+    testWidgets('switching plans shows the other plan\'s days', (tester) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: _summaryWithTwoPlans(),
+          clientWorkouts: [_pushDay(), _baseDay()],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Push Day'), findsWidgets);
+      expect(find.text('Base Day'), findsNothing);
+
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Off-Season Base'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Base Day'), findsWidgets);
+      expect(find.text('Push Day'), findsNothing);
+    });
+
+    testWidgets('switching plans with an unsaved edit asks first', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: _summaryWithTwoPlans(),
+          clientWorkouts: [_pushDay(), _baseDay()],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Day name'),
+        'Push Day (renamed)',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Off-Season Base'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Discard changes?'), findsOneWidget);
+      // Declining the dialog stays on the plan that was open.
+      expect(find.text('Push Day'), findsWidgets);
+    });
+
+    testWidgets('setting the open plan active calls the repository', (
+      tester,
+    ) async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        workoutSummary: _summaryWithTwoPlans(),
+        clientWorkouts: [_pushDay(), _baseDay()],
+      );
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+
+      // Switch to the inactive plan first — the active one already shows the
+      // pill and has nothing to activate.
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Off-Season Base'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Active'), findsNothing);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Set active'));
+      await tester.pumpAndSettle();
+
+      expect(repository.activatedPlanIds, ['plan-2']);
+      expect(find.text('Active'), findsOneWidget);
+      expect(find.textContaining('is now active'), findsOneWidget);
+    });
+
+    testWidgets('deleting one of two plans lands on the other', (
+      tester,
+    ) async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        workoutSummary: _summaryWithTwoPlans(),
+        clientWorkouts: [_pushDay(), _baseDay()],
+      );
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Delete plan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete plan'));
+      await tester.pumpAndSettle();
+
+      expect(repository.deletedPlanIds, ['plan-1']);
+      // The other plan's own day, not the create flow.
+      expect(find.text('Off-Season Base'), findsOneWidget);
+      expect(find.text('Base Day'), findsWidgets);
+      expect(find.widgetWithText(TextFormField, 'Plan name'), findsNothing);
+    });
   });
 
   group('phone width (390x844)', () {

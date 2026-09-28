@@ -93,12 +93,18 @@ class WorkoutDraft {
 
 /// Drives the Workout Builder's create/edit state machine.
 ///
-/// Two layers of state: the plan-level create/assign flow that already
-/// existed (`isNew`/`currentPlan`/`createPlan`, unchanged), and — once a plan
-/// exists — the list of the plan's days and an editable draft of whichever
-/// one is selected. A day's exercises and sets live only in [draft] until
-/// [saveDraft] is called; nothing is sent to the server mid-edit, so
-/// switching away or discarding costs nothing.
+/// Two layers of state: the plan-level create/assign flow (`isNew`/
+/// `createPlan`), and — once a plan exists — the list of the plan's days and
+/// an editable draft of whichever one is selected. A day's exercises and
+/// sets live only in [draft] until [saveDraft] is called; nothing is sent to
+/// the server mid-edit, so switching away or discarding costs nothing.
+///
+/// A client can have more than one plan. [plans] holds all of them and
+/// [currentPlan] is whichever one is open — the client's active plan (or the
+/// first, if none is) until the trainer picks another with [selectPlan].
+/// [planWorkouts] and every plan-scoped write ([saveDraft], [deleteCurrentDay],
+/// …) act on [currentPlan], never on the client's active plan specifically —
+/// those are the same thing only until the trainer switches.
 class WorkoutBuilderProvider extends ChangeNotifier {
   final TrainerConsoleRepository _repository;
 
@@ -116,12 +122,21 @@ class WorkoutBuilderProvider extends ChangeNotifier {
 
   bool _isNew = false;
   List<WorkoutPlanTemplateSummary> _templates = [];
-  WorkoutPlanSummary? _currentPlan;
+
+  /// Every plan the client has, newest first — as the summary returned it.
+  List<WorkoutPlanSummary> _plans = [];
+
+  /// The plan open in the builder. Starts as the client's active plan (or
+  /// the first, if none is), and otherwise only ever changes at the
+  /// trainer's own request ([selectPlan]) or when it's the one that just
+  /// changed under them ([createPlan], [deletePlan], [activatePlan]).
+  String? _selectedPlanId;
   bool _isLoading = false;
   bool _isSaving = false;
   ConsoleError? _error;
   String? _loadedClientId;
   bool _isDeletingPlan = false;
+  bool _isActivatingPlan = false;
   ConsoleError? _planError;
 
   /// Whether the plan and the templates have come back for the loaded
@@ -143,12 +158,23 @@ class WorkoutBuilderProvider extends ChangeNotifier {
 
   bool get isNew => _isNew;
   List<WorkoutPlanTemplateSummary> get templates => _templates;
-  WorkoutPlanSummary? get currentPlan => _currentPlan;
+  List<WorkoutPlanSummary> get plans => _plans;
+
+  WorkoutPlanSummary? get currentPlan {
+    final id = _selectedPlanId;
+    if (id == null) return null;
+    for (final plan in _plans) {
+      if (plan.id == id) return plan;
+    }
+    return null;
+  }
+
   bool get isLoading => _isLoading;
   bool get isSaving => _isSaving;
   ConsoleError? get error => _error;
   String? get loadedClientId => _loadedClientId;
   bool get isDeletingPlan => _isDeletingPlan;
+  bool get isActivatingPlan => _isActivatingPlan;
   ConsoleError? get planError => _planError;
 
   /// Whether the last refresh failed, so the plan and days shown are older
@@ -174,7 +200,7 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   /// The current plan's days, in no particular server-guaranteed order —
   /// newest-created last, which is how the screen lists them.
   List<ClientWorkout> get planWorkouts {
-    final planId = _currentPlan?.id;
+    final planId = currentPlan?.id;
     if (planId == null) return const [];
     return _allWorkouts.where((w) => w.planIds.contains(planId)).toList();
   }
@@ -227,7 +253,8 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     _error = null;
     _daysError = null;
     _planError = null;
-    _currentPlan = null;
+    _plans = [];
+    _selectedPlanId = null;
     _planLoaded = false;
     _loadedClientId = clientId;
     _resetDayState();
@@ -253,11 +280,14 @@ class WorkoutBuilderProvider extends ChangeNotifier {
         return;
       }
       _templates = results[0] as List<WorkoutPlanTemplateSummary>;
-      _currentPlan = (results[1] as ClientWorkoutSummary).currentPlan;
+      final summary = results[1] as ClientWorkoutSummary;
+      _plans = summary.effectivePlans;
+      _selectedPlanId =
+          summary.currentPlan?.id ?? (_plans.isEmpty ? null : _plans.first.id);
       _planLoaded = true;
       // A client with no plan lands straight in the create flow — there's
       // nothing to show them otherwise.
-      _isNew = _currentPlan == null;
+      _isNew = _plans.isEmpty;
     } catch (_) {
       if (!read.settle(failed: true)) {
         _endOvertakenLoad(generation);
@@ -268,7 +298,7 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     _isLoading = false;
     notifyListeners();
 
-    if (_currentPlan != null) {
+    if (_plans.isNotEmpty) {
       await loadDays(clientId);
     }
   }
@@ -391,8 +421,10 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     }
     if (!read.settle() || _overlappedOwnWrite(read)) return;
 
+    final summary = results[0] as ClientWorkoutSummary;
     _takeRefresh(
-      plan: (results[0] as ClientWorkoutSummary).currentPlan,
+      plans: summary.effectivePlans,
+      currentPlan: summary.currentPlan,
       workouts: results[1] as List<ClientWorkout>,
       library: results[2] as List<ClientExerciseOption>,
       templates: withTemplates
@@ -403,31 +435,35 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   }
 
   void _takeRefresh({
-    required WorkoutPlanSummary? plan,
+    required List<WorkoutPlanSummary> plans,
+    required WorkoutPlanSummary? currentPlan,
     required List<ClientWorkout> workouts,
     required List<ClientExerciseOption> library,
     required List<WorkoutPlanTemplateSummary>? templates,
   }) {
     final dirty = isDraftDirty;
-    final previous = _currentPlan;
+    final previousSelectedId = _selectedPlanId;
+    final previousPlan = this.currentPlan;
+    final selectedStillExists = plans.any((p) => p.id == previousSelectedId);
     // Days that never loaded — their read failed, or this one took it over
     // while it was still in flight — land where loadDays would have put them.
     final daysUnread = _daysError != null || _isLoadingDays;
     _isLoadingDays = false;
-    // The plan was deleted elsewhere. Unsaved edits hold the pane where it is
-    // until the trainer saves or discards them, rather than taking the plan
-    // they belong to out from under them.
-    if (plan == null && previous != null && dirty) return;
+    // The plan open in the builder was deleted elsewhere. Unsaved edits hold
+    // the pane where it is until the trainer saves or discards them, rather
+    // than taking the plan they belong to out from under them.
+    if (!selectedStillExists && previousPlan != null && dirty) return;
 
     if (templates != null) _templates = templates;
     // A refresh is also how a builder whose first load failed recovers.
     if (!_planLoaded) _error = null;
     _planLoaded = true;
-    _currentPlan = plan;
+    _plans = plans;
 
-    if (plan == null) {
-      // No plan, or none any more: where load() lands a client with none.
+    if (plans.isEmpty) {
+      // No plans, or none any more: where load() lands a client with none.
       _isNew = true;
+      _selectedPlanId = null;
       _resetDayState();
       return;
     }
@@ -435,13 +471,21 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     // A plan that has appeared ends the create flow load() put a client with
     // no plan in. One the trainer opened themselves, over a plan, is theirs,
     // like a draft, and stays open.
-    final trainerStartedCreate = _isNew && previous != null;
+    final trainerStartedCreate = _isNew && previousPlan != null;
     if (!trainerStartedCreate) _isNew = false;
+
+    // Keep the trainer's own selection if it still exists; otherwise land
+    // where load() would — the active plan, or the first.
+    final landedOnDifferentPlan = !selectedStillExists;
+    _selectedPlanId = selectedStillExists
+        ? previousSelectedId
+        : (currentPlan?.id ?? plans.first.id);
+
     _allWorkouts = workouts;
     _exerciseLibrary = library;
     _daysError = null;
     if (dirty) return;
-    _openServerDay(landOnFirstDay: plan.id != previous?.id || daysUnread);
+    _openServerDay(landOnFirstDay: landedOnDifferentPlan || daysUnread);
   }
 
   /// Gives a clean open day the server's copy, or — when it isn't in the
@@ -487,6 +531,29 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     _draft = null;
     _savedSnapshot = null;
     _dayError = null;
+  }
+
+  // ── Selecting a plan ─────────────────────────────────────────────────────
+
+  /// Switches the builder to one of [plans] and opens its first day, or
+  /// shows "no days yet" if it has none. Callers must confirm with the
+  /// trainer first when [isDraftDirty] is true — this always discards
+  /// whatever draft exists, the same as [selectDay].
+  void selectPlan(String planId) {
+    if (planId == _selectedPlanId) return;
+    if (!_plans.any((p) => p.id == planId)) return;
+    _selectedPlanId = planId;
+    _planError = null;
+    _dayError = null;
+    final days = planWorkouts;
+    if (days.isEmpty) {
+      _selectedWorkoutId = null;
+      _draft = null;
+      _savedSnapshot = null;
+    } else {
+      _open(days.first);
+    }
+    notifyListeners();
   }
 
   // ── Selecting / starting a day ───────────────────────────────────────────
@@ -606,7 +673,7 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   /// otherwise rewriting the existing day. Returns true on success.
   Future<bool> saveDraft(String clientId) async {
     final draft = _draft;
-    final planId = _currentPlan?.id;
+    final planId = currentPlan?.id;
     if (draft == null) return false;
     if (draft.name.trim().isEmpty) {
       _dayError = ConsoleError.workoutNameRequired;
@@ -752,8 +819,8 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   }
 
   void cancelNewPlan() {
-    // Nothing to go back to if they have no plan.
-    if (!_isNew || _currentPlan == null) return;
+    // Nothing to go back to if they have no plan at all.
+    if (!_isNew || _plans.isEmpty) return;
     _isNew = false;
     notifyListeners();
   }
@@ -781,8 +848,24 @@ class WorkoutBuilderProvider extends ChangeNotifier {
         description: description?.trim(),
       ),
       applied: (plan) {
-        _currentPlan = plan;
+        // Mirrors the server: a new plan is active by default, and the
+        // server clears every other plan of the client's in the same save.
+        _plans = [
+          plan,
+          for (final p in _plans) p.copyWith(isActive: false),
+        ];
+        _selectedPlanId = plan.id;
         _isNew = false;
+        // A clean draft belonged to whatever plan was open before — it isn't
+        // this one's day, so it's closed and `loadDays` below lands on the
+        // new plan's first day (there is none yet, but the empty state is
+        // correct either way). A dirty draft is the trainer's unsaved edit
+        // and is left exactly as it is.
+        if (!isDraftDirty) {
+          _selectedWorkoutId = null;
+          _draft = null;
+          _savedSnapshot = null;
+        }
         return true;
       },
       failed: (_) {
@@ -797,11 +880,37 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     return created;
   }
 
-  /// Deletes the current plan. The plan's days stay with the client — only the
-  /// grouping goes away, so this lands the screen back where a client with no
-  /// plan starts: the create flow.
+  /// Makes the builder's currently open plan the client's active one,
+  /// clearing every other plan of theirs — the server enforces at most one
+  /// active plan per client.
+  Future<bool> activatePlan(String clientId) async {
+    final plan = currentPlan;
+    if (plan == null) return false;
+
+    _planError = null;
+    return _write(
+      clientId,
+      busy: (busy) => _isActivatingPlan = busy,
+      send: () => _repository.activateClientWorkoutPlan(clientId, plan.id),
+      applied: (_) {
+        _plans = [
+          for (final p in _plans) p.copyWith(isActive: p.id == plan.id),
+        ];
+        return true;
+      },
+      failed: (_) {
+        _planError = ConsoleError.activatePlan;
+        return false;
+      },
+      dropped: false,
+    );
+  }
+
+  /// Deletes the open plan. The plan's days stay with the client — only the
+  /// grouping goes away. Lands on another of the client's plans if one
+  /// remains, or the create flow if that was their last.
   Future<bool> deletePlan(String clientId) async {
-    final plan = _currentPlan;
+    final plan = currentPlan;
     if (plan == null) return false;
 
     _planError = null;
@@ -810,9 +919,24 @@ class WorkoutBuilderProvider extends ChangeNotifier {
       busy: (busy) => _isDeletingPlan = busy,
       send: () => _repository.deleteClientWorkoutPlan(clientId, plan.id),
       applied: (_) {
-        _currentPlan = null;
-        _isNew = true;
-        _resetDayState();
+        _plans = [for (final p in _plans) if (p.id != plan.id) p];
+        if (_plans.isEmpty) {
+          _selectedPlanId = null;
+          _isNew = true;
+          _resetDayState();
+          return true;
+        }
+        final stillActive = _plans.where((p) => p.isActive);
+        _selectedPlanId =
+            (stillActive.isEmpty ? _plans.first : stillActive.first).id;
+        // Only the day-editor selection resets — `_allWorkouts` and the
+        // exercise library still hold everything, including the other
+        // plan's days, so there's no need to refetch either.
+        _selectedWorkoutId = null;
+        _draft = null;
+        _savedSnapshot = null;
+        _dayError = null;
+        if (planWorkouts.isNotEmpty) _open(planWorkouts.first);
         return true;
       },
       failed: (_) {

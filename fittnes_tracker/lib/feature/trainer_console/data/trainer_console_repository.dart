@@ -205,6 +205,12 @@ class TrainerConsoleRepository {
     await _api.deleteClientWorkoutPlan(clientId, planId);
   }
 
+  /// Makes [planId] [clientId]'s active plan, clearing every other one of
+  /// theirs — the server enforces at most one active plan per client.
+  Future<void> activateClientWorkoutPlan(String clientId, String planId) async {
+    await _api.activateClientWorkoutPlan(clientId, planId);
+  }
+
   WorkoutSaveException _asWorkoutSaveException(DioException e) {
     return switch (e.response?.statusCode) {
       409 => const WorkoutSaveException(WorkoutSaveFailure.hasLoggedHistory),

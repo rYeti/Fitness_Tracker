@@ -609,3 +609,160 @@ silence, and the next full pull is the server correcting for a bug the app
 introduced. None of the three needed new infrastructure to fix; each one
 needed the same question asked of an existing mechanism: *who else, running
 when, is going to look at this row and disagree about what happened to it?*
+
+## 9. More than one plan, and an "active" flag only the device knew
+
+A trainer reported that a client with two plans could only ever see one of
+them in the Workout Builder, and could only ever edit that one. The read
+behind the screen made that sound like it should be impossible to get
+wrong — `TrainerConsoleService.GetClientWorkoutSummaryAsync` already loaded
+every plan the client had, to compute attendance and strength progression
+from their scheduled sessions. It just never sent more than one of them
+back. `CurrentPlan = currentClientPlan.FirstOrDefault(p => p.IsActive ==
+true)` picked one row out of a list already in memory and discarded the
+rest, and `GetUserPlansAsync` had no `OrderBy`, so which plan survived that
+`FirstOrDefault` wasn't even guaranteed to be the same one twice. The
+Flutter side matched it exactly: `ClientWorkoutSummary.currentPlan` was a
+single nullable field, and `WorkoutBuilderProvider._currentPlan` held it
+the same way. Nothing anywhere on either side of the API had a place to put
+a second plan, so a second plan simply had nowhere to go.
+
+### 9.1 A flag that meant two different things depending which side of the API you asked
+
+Widening the read to a list surfaced a second bug underneath the first one,
+and this one wasn't a missing feature — it was a flag that had quietly
+stopped meaning what its name said. `WorkoutPlan.IsActive` is set `true` on
+every create (`WorkoutPlanService.CreatePlanAsync`) and — this is the
+bug — never set `false` by anything on the server. Comments already in this
+codebase, in `TrainerConsoleService.cs` and `ScheduledWorkoutRepository.cs`,
+describe "moving a client onto a new plan clears `IsActive` on the old
+one" as though it happens. It doesn't, and never did: the trainee app's
+own "set active plan" screens (`workouts_list_view.dart`,
+`edit_view.dart`, `WorkoutDao.saveCompleteWorkout`) flip the flag only in
+the local Drift database, and `plan_sync.dart`'s push body left it out on
+purpose, with a comment calling it "this device's own choice and never
+sent." So a client can hold several plans on the server, every one of them
+permanently `IsActive = true`, while their phone quietly tracks which one
+is *actually* active entirely on its own, never telling the server, and
+the server never asking.
+
+Neither `dotnet build` nor `flutter test` had anything to say about this,
+for the reason this document keeps returning to: `IsActive` is a `bool`,
+not a `bool` that's typed as "meaningless outside this device." A green
+suite proves the flag round-trips correctly through whichever single
+meaning the test gave it; it can't notice that the client and the trainer
+console were reading the same column as two different facts — "does this
+device currently show this as active" on one side, "is this the row the
+`FirstOrDefault` should keep" on the other — because nothing forced them to
+agree, and until a trainer had two plans to look at, nothing exposed that
+they didn't.
+
+This mattered for more than the pill on the card. `InCurrentProgramme`
+(`ScheduledWorkoutRepository.cs`) and its in-memory twin
+`FilterToCurrentProgramme` both branch on `sw.WorkoutPlan!.IsActive` to
+decide whether an old plan's untouched, unlogged sessions should count
+against a client's adherence. With every plan eternally active, that
+branch never excluded anything — a client who'd switched plans months ago
+was still being scored against the empty slots the abandoned plan left
+behind. `docs/trainer-console-loading.md` already names this predicate as
+the one place that decision is supposed to live; it just never noticed the
+input feeding it had gone stale.
+
+### 9.2 Why the fix puts the invariant on the server, not in the read
+
+The tempting small fix is to leave `IsActive` device-local and just make
+the trainer console's read deterministic — order by `CreatedAt` and always
+show the newest. That fixes which plan a trainer sees first. It does
+nothing for `InCurrentProgramme`, which has no concept of "newest" and
+genuinely needs to know which plan the client is training, and it does
+nothing for the trainer's own "set active" action the feature needed
+anyway: a trainer assigning a new block to a client should be able to make
+it the one being trained, the same way the client can for themselves.
+
+So the fix makes `IsActive` mean the same thing on both sides: at most one
+active plan per user, enforced where it changes. `WorkoutPlanRepository`
+gained `DeactivateOthersAsync`, called from inside the same
+`SaveChanges`/`SaveNewAsync` as every write that sets a plan active —
+`CreatePlanAsync`, `UpdatePlanAsync` (when the request says so), and the
+new `SetActivePlanAsync` the console's activate endpoint calls. All of it
+goes through the ordinary EF change tracker — loading the other rows
+tracked and flipping a field on them — rather than an `ExecuteUpdate`,
+for the reason CLAUDE.md already states for the sync change tracker: a
+bulk update the `SaveChanges` interceptor never sees is a root that never
+gets `TouchAsync`'d, and a plan that silently stopped being active without
+its `UpdatedAt` moving is a plan the sync changes feed would never tell a
+device about.
+
+`WorkoutPlanRequestDto.IsActive` is a `bool?`, not a `bool`, and null means
+"leave it alone" — the same rule `docs/logged-set-sync.md` already states
+for a request field an older client doesn't know to send: an app built
+before this change PUTs a plan with no opinion on activation, and that
+must not silently deactivate it.
+
+### 9.3 The device: a column that starts meaning something to the server
+
+Once the server enforces the invariant, the device's own copy needs to
+travel both ways, which meant undoing the "never sent" decision in three
+places: `sync_triggers.dart` adds `is_active` to `workout_plan_table`'s
+pushed columns, so editing it now dirties the row the way every other
+prescribed field does; `plan_sync.dart`'s `_planBody` sends it on create
+and update; and the pull writes it back for a *clean* plan, the same
+"server wins over a row with no unsent edit" rule every other pushed
+column already follows — a plan with a local, unsent activation change
+stays exactly as `_holdBack` already left it, dirty rows untouched.
+
+That still leaves every plan a pre-this-change server has ever created
+sitting at `IsActive = true` forever, and every device that has an opinion
+about which one is *actually* active holding a local `false` on some of
+them that it never told the server about. Schema 44's migration
+(`if (from < 44)`) re-queues exactly the rows where the two sides now
+provably disagree: `sync_status = 1 AND is_active = 0` — a plan this
+device already shows as inactive, still marked `synced`, meaning it was
+last agreed with a server that, at the time, thought every plan was
+active. Re-flagging it `pendingUpdate` lets the ordinary push correct the
+server's copy on the next sync run, the same shape as the schema-40 RPE
+backfill this one is modelled on. A plan the device already shows active
+needs nothing — the server's default already agrees with it. This is a
+one-shot nudge, not a distributed transaction: if two of a client's
+devices disagree about which plan is active, both push their own opinion
+and the server keeps whichever write lands last, exactly as it already
+does for every other field this database calls last-writer-wins.
+
+### 9.4 The Workout Builder: from one plan to a plan among several
+
+`WorkoutBuilderProvider` traded a single `WorkoutPlanSummary? _currentPlan`
+for a `List<WorkoutPlanSummary> _plans` plus a `String? _selectedPlanId`,
+with `currentPlan` staying as a getter so almost nothing downstream — the
+screen, `planWorkouts`, `saveDraft` — had to change at all. The interesting
+part is what `_takeRefresh` had to keep doing once "the plan" stopped being
+a single value: a refresh that lands while the trainer has switched to a
+plan other than the client's active one must not silently switch them
+back. `selectPlan` and every plan-scoped write (`createPlan`, `deletePlan`,
+`activatePlan`) update `_selectedPlanId` directly; `_takeRefresh` only ever
+moves it on the trainer's behalf when the plan they had open is the one
+that's gone.
+
+One more place needed the same "old API, new field" caution as the server
+DTO: `ClientWorkoutSummary.plans` can arrive empty from a hand-built test
+fixture, or in principle from a server that hasn't deployed this change,
+even when `currentPlan` is set. `effectivePlans` — `plans`, falling back
+to `[currentPlan]` when that list is empty — is the one place that
+fallback lives, so the provider and every existing single-plan test
+fixture keep meaning what they always meant without each of dozens of call
+sites re-deriving the same fallback slightly differently.
+
+### 9.5 The general lesson
+
+The feature gap (one plan shown, ever) and the correctness bug underneath
+it (a flag silently local on one side of an API and load-bearing on the
+other) look like different kinds of mistake, but they share a root: a
+value that is completely valid wherever it's read — `true` is a perfectly
+good `bool` — and wrong only in light of a promise nothing in the schema
+or the type system records. `IsActive` looked like ordinary boolean state
+for exactly as long as nobody built the two features that needed it to be
+single-valued and shared: a trainer choosing among several plans, and an
+adherence query trusting it to say which plan is dead. Both this document
+and `docs/trainer-console-duplicate-rows.md` keep landing on the same
+shape of bug for the same reason — a database has no way to express "this
+column's meaning depends on which caller you ask," so it doesn't try, and
+the disagreement waits for whoever reads it next to notice.

@@ -3721,6 +3721,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorDeletePlan => 'Could not delete this plan.';
 
   @override
+  String get errorActivatePlan => 'Could not set this plan active.';
+
+  @override
   String get builderDays => 'Days';
 
   @override
@@ -3877,6 +3880,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String builderPlanDeletedConfirmation(String name) {
     return '$name deleted';
+  }
+
+  @override
+  String get builderSwitchPlan => 'Switch plan';
+
+  @override
+  String get builderSetPlanActive => 'Set active';
+
+  @override
+  String builderPlanActivatedConfirmation(String name) {
+    return '$name is now active';
   }
 
   @override

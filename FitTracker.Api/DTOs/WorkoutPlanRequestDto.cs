@@ -34,4 +34,11 @@ public class WorkoutPlanRequestDto
     /// <summary>The number of days this plan is scheduled for. Null for free-choice plans.</summary>
     [Range(1, 3650)]
     public int? DurationDays { get; set; }
+
+    /// <summary>Whether this plan should become the user's active one. Null means "leave it as
+    /// it is" — an app built before this field existed sends none, and a request that doesn't
+    /// mention activation shouldn't silently deactivate a plan. Setting <c>true</c> clears every
+    /// other plan of the same user's <c>IsActive</c> in the same save; there is never more than
+    /// one active plan.</summary>
+    public bool? IsActive { get; set; }
 }

@@ -70,6 +70,9 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   /// Records every deleteClientWorkoutPlan call's plan id.
   final List<String> deletedPlanIds = [];
 
+  /// Records every activateClientWorkoutPlan call's plan id.
+  final List<String> activatedPlanIds = [];
+
   /// Holds every Workout Builder write — a plan or day created, saved or
   /// deleted, an exercise created — until it completes. Completing it with an
   /// error fails the writes it held.
@@ -315,6 +318,12 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   Future<void> deleteClientWorkoutPlan(String clientId, String planId) async {
     if (writeGate != null) await writeGate!.future;
     deletedPlanIds.add(planId);
+  }
+
+  @override
+  Future<void> activateClientWorkoutPlan(String clientId, String planId) async {
+    if (writeGate != null) await writeGate!.future;
+    activatedPlanIds.add(planId);
   }
 
   @override

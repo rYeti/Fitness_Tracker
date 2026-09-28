@@ -159,23 +159,49 @@ class WorkoutPlanSummary {
       startDate: DateTime.parse(json['startDate'] as String),
     );
   }
+
+  WorkoutPlanSummary copyWith({bool? isActive}) => WorkoutPlanSummary(
+    id: id,
+    name: name,
+    description: description,
+    isActive: isActive ?? this.isActive,
+    startDate: startDate,
+  );
 }
 
 class ClientWorkoutSummary {
   final WorkoutPlanSummary? currentPlan;
+
+  /// Every plan the client has, newest first, as the summary carried it. May
+  /// be empty even when [currentPlan] isn't — an older API response before
+  /// this field existed, or a hand-built test fixture that only set up the
+  /// one plan it cares about. Read [effectivePlans], not this, unless you
+  /// specifically want to know whether the server actually sent the list.
+  final List<WorkoutPlanSummary> plans;
   final List<AttendanceWeek> attendance;
   final List<StrengthProgression> strengthProgression;
 
   const ClientWorkoutSummary({
     this.currentPlan,
+    this.plans = const [],
     required this.attendance,
     required this.strengthProgression,
   });
 
+  /// [plans], falling back to just [currentPlan] when the list is empty —
+  /// the one case that matters for a client who actually has just one plan,
+  /// and the only thing the Workout Builder should ever read.
+  List<WorkoutPlanSummary> get effectivePlans =>
+      plans.isNotEmpty ? plans : [if (currentPlan != null) currentPlan!];
+
   factory ClientWorkoutSummary.fromJson(Map<String, dynamic> json) {
     final plan = json['currentPlan'] as Map<String, dynamic>?;
+    final rawPlans = json['plans'] as List?;
     return ClientWorkoutSummary(
       currentPlan: plan == null ? null : WorkoutPlanSummary.fromJson(plan),
+      plans: (rawPlans ?? const [])
+          .map((p) => WorkoutPlanSummary.fromJson(p as Map<String, dynamic>))
+          .toList(),
       attendance: ((json['attendance'] as List?) ?? const [])
           .map((a) => AttendanceWeek.fromJson(a as Map<String, dynamic>))
           .toList(),

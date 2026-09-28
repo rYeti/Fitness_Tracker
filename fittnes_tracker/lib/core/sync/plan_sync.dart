@@ -62,6 +62,7 @@ extension PlanSync on SyncService {
     'cyclePatternJson': p.cyclePatternJson,
     'isFreeChoice': p.isFreeChoice,
     'durationDays': await _getPlanDurationDays(p.id),
+    'isActive': p.isActive,
   };
 
   Future<void> _syncUpdatePlan(WorkoutPlanTableData p) async {
@@ -177,8 +178,10 @@ extension PlanSync on SyncService {
         return;
       }
       // A clean plan takes the server's copy of what the push sends — a
-      // rename or a new cycle made on another device, or by a trainer. Not
-      // `isActive`, which is this device's own choice and never sent.
+      // rename or a new cycle made on another device, or by a trainer, and
+      // now `isActive` too: the server enforces at most one active plan per
+      // user, so this is the same "server wins over a clean row" rule as
+      // every other pushed column, not a local-only choice any more.
       await (_db.update(_db.workoutPlanTable)
         ..where((t) => t.id.equals(existingPlan.id))).write(
         WorkoutPlanTableCompanion(
@@ -187,6 +190,7 @@ extension PlanSync on SyncService {
           startDate: Value(DateTime.parse(p['startDate'] as String)),
           cyclePatternJson: Value(p['cyclePatternJson'] as String),
           isFreeChoice: Value(p['isFreeChoice'] as bool),
+          isActive: Value(p['isActive'] as bool),
         ),
       );
       await _db.customStatement(

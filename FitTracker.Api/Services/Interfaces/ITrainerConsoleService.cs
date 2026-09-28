@@ -39,6 +39,16 @@ public interface ITrainerConsoleService
 
     Task<WorkoutPlanResponseDto?> UpdateClientWorkoutPlanAsync(Guid trainerId, Guid clientId, Guid planId, WorkoutPlanRequestDto dto);
 
+    /// <summary>Makes one of the client's workout plans their active one, clearing every other
+    /// plan of theirs. A dedicated endpoint rather than routing through
+    /// <see cref="UpdateClientWorkoutPlanAsync"/>: the console's plan picker only ever knows a
+    /// plan's id, not the cycle/free-choice/duration fields a full update body would need.</summary>
+    /// <returns><see cref="TrainerWorkoutStatus.Ok"/> on success,
+    /// <see cref="TrainerWorkoutStatus.NotPermitted"/> if the caller isn't an active trainer
+    /// of the client, or <see cref="TrainerWorkoutStatus.NotFound"/> if the plan isn't the
+    /// client's.</returns>
+    Task<TrainerWorkoutStatus> ActivateClientWorkoutPlanAsync(Guid trainerId, Guid clientId, Guid planId);
+
     /// <summary>Removes one of the client's workout plans. The plan's days (and any logged
     /// history under them) are left in place — only the plan grouping goes away; see
     /// <c>WorkoutPlanRepository.DeletePlanAsync</c>.</summary>

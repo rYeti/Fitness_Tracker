@@ -253,8 +253,17 @@ class AppDatabase extends _$AppDatabase {
   /// as it did for 37 — and none is needed: an upgraded install has no cursor
   /// yet, so its first pull asks for everything, with every deletion the
   /// server has recorded. See `docs/sync-architecture.md` part three.
+  ///
+  /// 44 changes no table's shape: `is_active` on a workout plan starts being
+  /// pushed and pulled instead of staying device-only, and the server now
+  /// enforces at most one active plan per user. Every plan the server holds
+  /// was `IsActive = true` forever, since nothing ever cleared it there, so a
+  /// plan this device shows as inactive is the one case where the two sides
+  /// actually disagree; `if (from < 44)` re-queues exactly those. A plan
+  /// already active locally needs nothing: the server already agrees. See
+  /// `docs/trainer-workout-builder.md` §9.
   @override
-  int get schemaVersion => 43;
+  int get schemaVersion => 44;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -603,6 +612,19 @@ class AppDatabase extends _$AppDatabase {
             'WHERE server_id IS NULL$onlyWhere',
           );
         }
+      }
+
+      if (from < 44) {
+        // `is_active` starts being pushed here. Until now the server made
+        // every plan it ever created `IsActive = true` and never cleared it,
+        // so a plan this device shows as inactive is the one case where the
+        // two sides actually disagree — that plan needs pushing so the
+        // server's copy stops claiming otherwise. A plan already active
+        // locally already matches what the server holds, so it's left alone.
+        await customStatement(
+          'UPDATE workout_plan_table SET sync_status = 2 '
+          'WHERE sync_status = 1 AND is_active = 0',
+        );
       }
     },
   );
