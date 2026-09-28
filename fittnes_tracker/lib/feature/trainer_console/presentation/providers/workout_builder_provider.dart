@@ -449,10 +449,12 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     // while it was still in flight — land where loadDays would have put them.
     final daysUnread = _daysError != null || _isLoadingDays;
     _isLoadingDays = false;
-    // The plan open in the builder was deleted elsewhere. Unsaved edits hold
-    // the pane where it is until the trainer saves or discards them, rather
-    // than taking the plan they belong to out from under them.
-    if (!selectedStillExists && previousPlan != null && dirty) return;
+    // The client's last plan was deleted elsewhere. Unsaved edits hold the
+    // pane where it is until the trainer saves or discards them, rather than
+    // dropping into the create flow, which would discard the draft. While
+    // another plan remains, the builder moves to it below and the draft is
+    // left open by the `dirty` return further down.
+    if (plans.isEmpty && previousPlan != null && dirty) return;
 
     if (templates != null) _templates = templates;
     // A refresh is also how a builder whose first load failed recovers.
