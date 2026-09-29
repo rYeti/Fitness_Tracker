@@ -24,6 +24,8 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
+The Premium screen's plan names (Annual, Monthly) now follow the app language instead of always showing in English.
+
 Trainer Console: the grid/list switch on the Dashboard now works on phones. The list view shows each client on one compact row.
 
 Which workout plan is set as active now syncs across your devices, instead of staying local to the one you set it on.

@@ -4111,6 +4111,48 @@ abstract class AppLocalizations {
   /// **'years'**
   String get paywallPeriodYears;
 
+  /// No description provided for @paywallPlanAnnual.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual'**
+  String get paywallPlanAnnual;
+
+  /// No description provided for @paywallPlanSixMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'6 Months'**
+  String get paywallPlanSixMonth;
+
+  /// No description provided for @paywallPlanThreeMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'3 Months'**
+  String get paywallPlanThreeMonth;
+
+  /// No description provided for @paywallPlanTwoMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'2 Months'**
+  String get paywallPlanTwoMonth;
+
+  /// No description provided for @paywallPlanMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get paywallPlanMonthly;
+
+  /// No description provided for @paywallPlanWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get paywallPlanWeekly;
+
+  /// No description provided for @paywallPlanLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime'**
+  String get paywallPlanLifetime;
+
   /// No description provided for @paywallFeatureProgress.
   ///
   /// In en, this message translates to:

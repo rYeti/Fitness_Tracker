@@ -2239,6 +2239,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallPeriodYears => 'years';
 
   @override
+  String get paywallPlanAnnual => 'Annual';
+
+  @override
+  String get paywallPlanSixMonth => '6 Months';
+
+  @override
+  String get paywallPlanThreeMonth => '3 Months';
+
+  @override
+  String get paywallPlanTwoMonth => '2 Months';
+
+  @override
+  String get paywallPlanMonthly => 'Monthly';
+
+  @override
+  String get paywallPlanWeekly => 'Weekly';
+
+  @override
+  String get paywallPlanLifetime => 'Lifetime';
+
+  @override
   String get paywallFeatureProgress => 'All-time history & custom date ranges';
 
   @override
