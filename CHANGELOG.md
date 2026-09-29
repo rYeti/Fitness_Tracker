@@ -10,7 +10,7 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+30
 
 - Fixed the Premium screen's plan names ("Annual", "Monthly") staying English in a German app; they now follow the app language, including in the "after the trial" line. The names were string literals in a `switch`, invisible to the compiler and the tests. If the free trial still isn't shown, the store did not return one: see "If the trial still doesn't show" in `docs/paywall-free-trial.md`, which now also covers Play's per-Google-account eligibility and the base-plan match.
 - Fixed the Trainer Console Workout Builder only ever showing one of a client's workout plans, with no way to see or edit the others. The client's active plan is also now a fact the server actually enforces (at most one per client) and syncs to the device, instead of a flag that stayed local forever while every plan on the server read as active. A plan switcher appears in the builder once a client has more than one plan, with a "Set active" action for whichever one isn't. The switcher's list opens directly under the plan name. See `docs/trainer-workout-builder.md` §9 and §9.4.1.
