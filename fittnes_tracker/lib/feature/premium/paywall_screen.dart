@@ -339,7 +339,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
         const SizedBox(height: 12),
         if (trial != null) ...[
           Text(
-            l10n.paywallTrialThen(selected!.storeProduct.priceString, _planLabel(selected)),
+            l10n.paywallTrialThen(
+              selected!.storeProduct.priceString,
+              paywallPlanLabel(l10n, selected),
+            ),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall,
           ),
@@ -427,7 +430,7 @@ class _PackageCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _planLabel(package),
+                    paywallPlanLabel(l10n, package),
                     style: const TextStyle(
                       fontFamily: 'Montserrat',
                       fontWeight: FontWeight.w600,
@@ -464,22 +467,27 @@ class _PackageCard extends StatelessWidget {
   }
 }
 
-String _planLabel(Package package) {
+/// The plan's name as shown on its card, in the app's language.
+///
+/// Custom and unknown package types have no name of ours, so they show the
+/// store's own title.
+@visibleForTesting
+String paywallPlanLabel(AppLocalizations l10n, Package package) {
   switch (package.packageType) {
     case PackageType.annual:
-      return 'Annual';
+      return l10n.paywallPlanAnnual;
     case PackageType.sixMonth:
-      return '6 Months';
+      return l10n.paywallPlanSixMonth;
     case PackageType.threeMonth:
-      return '3 Months';
+      return l10n.paywallPlanThreeMonth;
     case PackageType.twoMonth:
-      return '2 Months';
+      return l10n.paywallPlanTwoMonth;
     case PackageType.monthly:
-      return 'Monthly';
+      return l10n.paywallPlanMonthly;
     case PackageType.weekly:
-      return 'Weekly';
+      return l10n.paywallPlanWeekly;
     case PackageType.lifetime:
-      return 'Lifetime';
+      return l10n.paywallPlanLifetime;
     case PackageType.custom:
     case PackageType.unknown:
       return package.storeProduct.title;

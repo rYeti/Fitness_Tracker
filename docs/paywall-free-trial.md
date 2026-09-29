@@ -113,11 +113,47 @@ shows none, the store returned none, and the cause is outside the app:
   must also be eligible. An account that has already subscribed to that
   product won't be offered a "new customer acquisition" trial again, so test
   with a fresh licence-tester account.
+- **Play, the account:** eligibility follows the Google account signed into
+  the Play Store on the device. A new ForgeForm account on a phone whose Google
+  account already bought or trialled this app gets no offer. Use a Google
+  account that never did (added as licence tester).
+- **Play, the base plan:** the free-trial offer has to be on the base plan
+  that RevenueCat's product for that package points to. An offer on another
+  base plan of the same subscription is invisible to it.
 - **App Store:** an introductory offer of type *free* has to be configured on
   the subscription, and the Sandbox tester must not have used one in that
   subscription group.
 - **RevenueCat:** the package has to be in the *current* offering. This screen
   never reads any other offering.
+
+## Plan names that stayed English in a German app
+
+Reported with a screenshot of the screen above: the two plan cards read
+"Annual" and "Monthly" while the button, feature list and fine print were German.
+
+`_planLabel` was a `switch` over `PackageType` returning string literals. It
+was written when the screen was, before anything on it was localised, and when
+the rest of the screen moved to `AppLocalizations` nobody touched it. The
+compiler has nothing to say because `'Annual'` is as valid a `String` as
+`l10n.paywallPlanAnnual`. The tests have nothing to say because the paywall's
+only test pins `paywallIntroDuration`, which takes an `AppLocalizations`. The
+same literal also went into "After the trial: €34.99 (Annual)", so the trial
+line would have been half English too. It is now `paywallPlanLabel(l10n,
+package)` with `paywallPlan*` keys in both ARB files, and
+`test/premium/paywall_plan_label_test.dart` renders it in German. A `custom`
+or `unknown` package shows the store's own title, which the store localises
+by the user's Play/App Store language rather than the app's.
+
+The general shape: a function that returns user-visible text and takes no
+`AppLocalizations` (or `BuildContext`) is untranslated copy. Grep a screen for
+string literals in `return` and `Text(` when it is localised.
+
+Two further ways the trial line can be missing that the section below now lists:
+the trial is decided by the **Google account in the Play Store**, not by the
+ForgeForm account, so signing up a fresh ForgeForm account on a phone whose
+Google account has ever subscribed to (or trialled) this app never yields a
+trial; and the offer must sit on the *same base plan* RevenueCat's product
+maps to (`subscriptionId:basePlanId`).
 
 ## The lesson
 
