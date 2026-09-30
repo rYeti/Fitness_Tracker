@@ -12,12 +12,21 @@ import 'package:dio/dio.dart';
 /// [ApiClient] is constructed ad hoc throughout the app with no access to
 /// either object graph, so this avoids introducing a new circular
 /// dependency just to reach auth state.
+/// How an attempt to renew the access token ended.
+///
+/// A `bool` could not say the one thing callers need: whether trying again
+/// later can ever work. [failed] can (a timeout, a dropped connection, a 5xx
+/// during a deploy); [sessionEnded] cannot — the refresh token is missing,
+/// expired or revoked, the stored session has been cleared, and the user has
+/// been sent to sign in. See docs/auth-session-expiry.md.
+enum RefreshOutcome { refreshed, failed, sessionEnded }
+
 class TokenRefreshService {
   TokenRefreshService._();
 
   static final TokenRefreshService instance = TokenRefreshService._();
 
-  Future<bool>? _refreshing;
+  Future<RefreshOutcome>? _refreshing;
 
   final StreamController<void> _authExpiredController =
       StreamController<void>.broadcast();
@@ -31,15 +40,25 @@ class TokenRefreshService {
   /// Concurrent callers share the same in-flight attempt instead of each
   /// triggering their own refresh call (which would otherwise race and
   /// invalidate each other's rotated token).
-  Future<bool> refreshIfNeeded(String baseUrl) {
+  Future<RefreshOutcome> refreshIfNeeded(String baseUrl) {
     return _refreshing ??= _doRefresh(
       baseUrl,
     ).whenComplete(() => _refreshing = null);
   }
 
-  Future<bool> _doRefresh(String baseUrl) async {
+  Future<RefreshOutcome> _doRefresh(String baseUrl) async {
     final refreshToken = await SecureTokenStorage.getRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) return false;
+    if (refreshToken == null || refreshToken.isEmpty) {
+      // Nothing to renew with, so this session can never renew. If an access
+      // token is still stored the app believes it is signed in and would get a
+      // 401 on every request for good: end the session properly. If none is
+      // stored it was already ended and announced — don't announce it again.
+      if (await SecureTokenStorage.getToken() != null) {
+        await SecureTokenStorage.clear();
+        _authExpiredController.add(null);
+      }
+      return RefreshOutcome.sessionEnded;
+    }
 
     try {
       final repo = AuthRepository(ApiClient(baseUrl: baseUrl));
@@ -49,7 +68,7 @@ class TokenRefreshService {
         refreshToken: user.refreshToken,
         userJson: jsonEncode(user.toJson()),
       );
-      return true;
+      return RefreshOutcome.refreshed;
     } on DioException catch (e) {
       // The server only returns 401 when it has actually determined the
       // refresh token is invalid/expired/revoked (AuthController.Refresh) —
@@ -60,8 +79,9 @@ class TokenRefreshService {
       if (e.response?.statusCode == 401) {
         await SecureTokenStorage.clear();
         _authExpiredController.add(null);
+        return RefreshOutcome.sessionEnded;
       }
-      return false;
+      return RefreshOutcome.failed;
     }
   }
 }

@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+If your sign-in expires, the app now takes you back to the login screen and stops trying to sync, instead of quietly failing in the background.
+
 ## 1.0.2+30
 
 The Premium screen's plan names (Annual, Monthly) now follow the app language instead of always showing in English.

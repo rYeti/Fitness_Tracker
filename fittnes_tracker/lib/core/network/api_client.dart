@@ -20,6 +20,23 @@ class ApiClient {
   /// instead — the foreground app will refresh normally on its own.
   final bool allowTokenRefresh;
 
+  /// Set once this client has learned its access token is dead for good.
+  ///
+  /// Every push catches a failure per row, so without this a session that has
+  /// ended costs one request per pending row — 250 scheduled workouts were 250
+  /// POSTs, each a 401. While it is set, requests to anything but `api/auth/`
+  /// are answered locally with a 401 and never leave the device, so the rows
+  /// stay dirty and the run ends quickly without touching the network. See
+  /// docs/auth-session-expiry.md.
+  ///
+  /// Per instance on purpose: every sync run builds its own client, so a dead
+  /// session costs one request per run, and a fresh sign-in needs no reset.
+  bool _sessionEnded = false;
+
+  /// The token the request that ended the session carried. A different stored
+  /// token means somebody signed in again, which reopens a long-lived client.
+  String? _endedToken;
+
   ApiClient({
     required String baseUrl,
     Map<String, String>? headers,
@@ -39,8 +56,23 @@ class ApiClient {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           final token = await SecureTokenStorage.getToken();
+          if (_sessionEnded && !options.path.contains('api/auth/')) {
+            if (token == null || token == _endedToken) {
+              return handler.reject(
+                DioException(
+                  requestOptions: options,
+                  response: Response(requestOptions: options, statusCode: 401),
+                  type: DioExceptionType.badResponse,
+                ),
+                false,
+              );
+            }
+            _sessionEnded = false;
+            _endedToken = null;
+          }
           if (token != null) {
             options.headers['Authorization'] = 'Bearer $token';
+            options.extra['sentToken'] = token;
           }
           if (options.data != null && kDebugMode) {
             _logger.d('${options.method} ${options.path}');
@@ -54,30 +86,51 @@ class ApiClient {
 
           final isAuthEndpoint = error.requestOptions.path.contains('api/auth/');
           final alreadyRetried = error.requestOptions.extra['retried'] == true;
-          if (error.response?.statusCode == 401 &&
-              !isAuthEndpoint &&
-              !alreadyRetried &&
-              allowTokenRefresh) {
-            final refreshed = await TokenRefreshService.instance.refreshIfNeeded(
-              _dio.options.baseUrl,
-            );
-            if (refreshed) {
-              final newToken = await SecureTokenStorage.getToken();
-              final opts = error.requestOptions;
-              opts.headers['Authorization'] = 'Bearer $newToken';
-              opts.extra['retried'] = true;
-              try {
-                final response = await _dio.fetch(opts);
-                return handler.resolve(response);
-              } catch (_) {
-                return handler.next(error);
+          final sentToken = error.requestOptions.extra['sentToken'] as String?;
+          if (error.response?.statusCode == 401 && !isAuthEndpoint) {
+            if (allowTokenRefresh && !alreadyRetried) {
+              final outcome = await TokenRefreshService.instance
+                  .refreshIfNeeded(_dio.options.baseUrl);
+              if (outcome == RefreshOutcome.refreshed) {
+                final newToken = await SecureTokenStorage.getToken();
+                final opts = error.requestOptions;
+                opts.headers['Authorization'] = 'Bearer $newToken';
+                opts.extra['retried'] = true;
+                try {
+                  final response = await _dio.fetch(opts);
+                  return handler.resolve(response);
+                } catch (_) {
+                  return handler.next(error);
+                }
               }
+              if (outcome == RefreshOutcome.sessionEnded) {
+                _endSession(sentToken);
+              }
+            } else if (!allowTokenRefresh && _isTokenRejection(error.response)) {
+              // The background isolate cannot renew, so the only signal it
+              // gets is the server's own verdict on the token.
+              _endSession(sentToken);
             }
           }
           handler.next(error);
         },
       ),
     );
+  }
+
+  void _endSession(String? sentToken) {
+    _sessionEnded = true;
+    _endedToken = sentToken;
+  }
+
+  /// Whether a 401 came from the auth middleware refusing the token, rather
+  /// than from a controller refusing the request. JwtBearer's challenge names
+  /// the scheme (`WWW-Authenticate: Bearer error="invalid_token"`); a
+  /// controller's bare `Unauthorized()` — chat does this for "not your
+  /// conversation", on a perfectly good token — carries no such header.
+  static bool _isTokenRejection(Response? response) {
+    final challenge = response?.headers.value('www-authenticate');
+    return challenge != null && challenge.toLowerCase().startsWith('bearer');
   }
 
   Future<Response> get(
