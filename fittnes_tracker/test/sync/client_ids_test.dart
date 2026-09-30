@@ -1119,6 +1119,10 @@ void main() {
         () async {
       final frontSquat = await exercise('Front Squat');
       final bench = await exercise('bench press');
+      // A workout waiting on a built-in not linked yet is what makes the pull
+      // ask for the catalogue; a pull with no cursor no longer does by itself
+      // (docs/mobile-data-usage.md).
+      await entry(await syncedWorkout('server-w1', name: 'Push'), bench);
       api.getResponses['api/Exercise/AllExercises'] = [
         {'id': 'server-squat', 'name': 'Squat', 'isCustom': false},
         {'id': 'server-bench', 'name': 'Bench Press', 'isCustom': false},

@@ -238,15 +238,14 @@ void main() {
 
       await sync.pullAll();
 
-      expect(api.gets.toSet(), {
-        // The built-in catalogue isn't account data, so it isn't in the feed.
-        'api/Exercise/AllExercises',
-        'api/Sync/changes',
-      });
+      // Not even the built-in catalogue: it isn't account data, it is
+      // several hundred exercises in two languages, and nothing in this
+      // answer names an exercise this device doesn't know. A pull with no
+      // cursor used to fetch it regardless.
+      expect(api.gets, ['api/Sync/changes']);
       expect(await db.select(db.weightRecord).get(), hasLength(1));
 
-      // After the first, a pull asks only for what changed — the catalogue
-      // too is fetched only when something needs it.
+      // After the first, a pull asks only for what changed.
       api.gets.clear();
       nextAnswer('2026-02-02T10:00:00.000Z', (c) {
         c['weights'] = [serverWeight('server-wt2', 79)];
@@ -303,6 +302,111 @@ void main() {
   });
 
   group('the built-in catalogue', () {
+    Future<int> unlinkedSquatInAWorkout() async {
+      final squat = await db
+          .into(db.exerciseTable)
+          .insert(
+            ExerciseTableCompanion.insert(
+              name: 'Squat',
+              type: 0,
+              targetMuscleGroups: '0',
+              serverId: const Value(null),
+            ),
+          );
+      final w = await db
+          .into(db.workoutTable)
+          .insert(WorkoutTableCompanion.insert(name: 'Legs', difficulty: 0));
+      await db
+          .into(db.workoutExerciseTable)
+          .insert(
+            WorkoutExerciseTableCompanion.insert(
+              workoutId: w,
+              exerciseId: squat,
+              orderPosition: 0,
+            ),
+          );
+      return squat;
+    }
+
+    Future<void> catalogueLastFetched(Duration ago) => db
+        .into(db.syncMeta)
+        .insertOnConflictUpdate(
+          SyncMetaCompanion(
+            id: const Value(1),
+            catalogueFetchedAt: Value(DateTime.now().subtract(ago)),
+          ),
+        );
+
+    test('is not fetched again and again for a built-in the server never '
+        'matches: at most once a day', () async {
+      // A seeded built-in whose name the server's catalogue doesn't have
+      // stays unlinked for good, so "a workout waits on an unlinked built-in"
+      // stays true — and used to cost 770 KB on every pull.
+      nextAnswer('2026-02-01T10:00:00.000Z');
+      await sync.pullAll();
+      await unlinkedSquatInAWorkout();
+      api.getResponses['api/Exercise/AllExercises'] = [
+        {'id': 'server-other', 'name': 'Something else', 'isCustom': false},
+      ];
+
+      api.gets.clear();
+      nextAnswer('2026-02-02T10:00:00.000Z');
+      await sync.pullAll();
+      expect(api.gets, contains('api/Exercise/AllExercises'));
+
+      api.gets.clear();
+      nextAnswer('2026-02-03T10:00:00.000Z');
+      await sync.pullAll();
+      expect(api.gets, ['api/Sync/changes'], reason: 'asked a moment ago');
+
+      await catalogueLastFetched(const Duration(hours: 25));
+      api.gets.clear();
+      nextAnswer('2026-02-04T10:00:00.000Z');
+      await sync.pullAll();
+      expect(api.gets, contains('api/Exercise/AllExercises'));
+    });
+
+    test('is fetched at once when an answer names an exercise this device '
+        'does not know, whatever the day\'s limit says', () async {
+      await unlinkedSquatInAWorkout();
+      nextAnswer('2026-02-01T10:00:00.000Z');
+      await sync.pullAll();
+      await catalogueLastFetched(const Duration(minutes: 1));
+
+      api.gets.clear();
+      api.getResponses['api/Exercise/AllExercises'] = [
+        {'id': 'server-squat', 'name': 'Squat', 'isCustom': false},
+        {'id': 'server-row', 'name': 'Row', 'isCustom': false},
+      ];
+      nextAnswer('2026-02-02T10:00:00.000Z', (c) {
+        c['workouts'] = [
+          serverWorkout(
+            id: 'server-w1',
+            name: 'Back',
+            exercises: [
+              serverWorkoutExercise(
+                id: 'server-we1',
+                exerciseId: 'server-row',
+                orderPosition: 0,
+              ),
+            ],
+          ),
+        ];
+      });
+      await sync.pullAll();
+
+      expect(api.gets, contains('api/Exercise/AllExercises'));
+    });
+
+    test('signing out resets the limit with the rest of what the sync remembers',
+        () async {
+      await catalogueLastFetched(const Duration(minutes: 1));
+
+      await db.clearAllUserData();
+
+      expect(await db.select(db.syncMeta).get(), isEmpty);
+    });
+
     test('is fetched when a workout here waits on a built-in not linked yet, '
         'even when no answer names it', () async {
       nextAnswer('2026-02-01T10:00:00.000Z');
@@ -344,45 +448,278 @@ void main() {
   });
 
   group('a row this device holds an unsent change to', () {
-    test(
-      'is left for the push, and the cursor stays until it is clean',
-      () async {
-        final weight = await syncedWeight('server-wt1', 80);
+    /// What the pull has left to ask the server about, as (type, id).
+    Future<List<(String, String)>> refetchQueue() async => [
+      for (final r
+          in await (db.select(db.syncRefetch)..orderBy([
+            (t) => OrderingTerm(expression: t.entityType),
+            (t) => OrderingTerm(expression: t.serverId),
+          ])).get())
+        (r.entityType, r.serverId),
+    ];
+
+    /// A meal the server has, which this device has put a food into and not
+    /// sent. Returns the local meal id.
+    Future<int> mealWithAnUnsentFood() async {
+      final food = await syncedFood('server-f1');
+      final meal = await syncedMeal('server-m1', food);
+      nextAnswer('2026-02-01T10:00:00.000Z');
+      await sync.pullAll();
+      await db.mealDao.addFoodToMeal(food, meal, 'server-e-here');
+      expect(
+        await statusOf(db.mealTable, meal),
+        SyncStatus.pendingUpdate.index,
+        reason: 'the test is about a meal with an unsent change',
+      );
+      return meal;
+    }
+
+    /// The meal as another device left it: a food of its own in it.
+    Map<String, dynamic> mealAsElsewhereLeftIt({bool withOurs = false}) =>
+        serverMeal(
+          id: 'server-m1',
+          foodItemId: 'server-f1',
+          foodEntries: [
+            if (withOurs)
+              serverFoodEntry(id: 'server-e-here', foodItemId: 'server-f1'),
+            serverFoodEntry(id: 'server-e-there', foodItemId: 'server-f1'),
+          ],
+        );
+
+    test('is left for the push, and the pull still moves its cursor on — '
+        'the row is remembered and asked for on its own once it is clean', () async {
+      final meal = await mealWithAnUnsentFood();
+
+      // Another device put a food of its own into the same meal.
+      nextAnswer('2026-02-02T10:00:00.000Z', (c) {
+        c['meals'] = [mealAsElsewhereLeftIt()];
+      });
+      await sync.pullAll();
+
+      expect(
+        await storedCursor(),
+        '2026-02-02T10:00:00.000Z',
+        reason:
+            'holding the cursor makes the next pull ask for the same changes '
+            'again — and, with no cursor yet, for the whole account, on every '
+            'app open for as long as the row stays unsent',
+      );
+      expect(await refetchQueue(), [('meal', 'server-m1')]);
+      final entries = await db.mealDao.getAllFoodEntriesForMeal(meal);
+      expect(entries.map((e) => e.serverId), ['server-e-here'], reason: 'kept');
+
+      // The push sends this device's food. It changes nothing the server
+      // lacks besides that, so the other device's food — which only a read
+      // can bring — is not in the next answer.
+      await sync.syncAll();
+      expect(await statusOf(db.mealTable, meal), SyncStatus.synced.index);
+      api.gets.clear();
+      api.getResponses['api/Meal/server-m1'] = mealAsElsewhereLeftIt(
+        withOurs: true,
+      );
+      nextAnswer('2026-02-03T10:00:00.000Z');
+      await sync.pullAll();
+
+      expect(api.gets, contains('api/Meal/server-m1'));
+      expect(api.changesSince.last, '2026-02-02T10:00:00.000Z');
+      expect(
+        (await db.mealDao.getAllFoodEntriesForMeal(meal))
+            .map((e) => e.serverId)
+            .toSet(),
+        {'server-e-here', 'server-e-there'},
+      );
+      expect(await refetchQueue(), isEmpty);
+      expect(await storedCursor(), '2026-02-03T10:00:00.000Z');
+    });
+
+    test('a pull with no cursor yet stores one all the same, so the next pull '
+        'asks only for what changed — and not for the catalogue again', () async {
+      // The shape of the bug this exists for: a phone with a meal it can
+      // never send. Every pull held the meal back, so none stored a cursor,
+      // so every pull asked for the whole account and the whole built-in
+      // catalogue, on every app open.
+      final food = await syncedFood('server-f1');
+      final meal = await syncedMeal('server-m1', food);
+      await db.mealDao.addFoodToMeal(food, meal, 'server-e-here');
+      nextAnswer('2026-02-01T10:00:00.000Z', (c) {
+        c['meals'] = [mealAsElsewhereLeftIt()];
+      });
+
+      await sync.pullAll();
+      await sync.pullAll();
+
+      expect(api.changesSince, [null, '2026-02-01T10:00:00.000Z']);
+      expect(await storedCursor(), '2026-02-01T10:00:00.000Z');
+    });
+
+    test('is not asked for while it is still unsent', () async {
+      await mealWithAnUnsentFood();
+      nextAnswer('2026-02-02T10:00:00.000Z', (c) {
+        c['meals'] = [mealAsElsewhereLeftIt()];
+      });
+      await sync.pullAll();
+
+      api.gets.clear();
+      nextAnswer('2026-02-03T10:00:00.000Z');
+      await sync.pullAll();
+
+      expect(api.gets, ['api/Sync/changes']);
+      expect(await refetchQueue(), [('meal', 'server-m1')]);
+    });
+
+    test('a weight is not remembered: its push sends the whole row, so the '
+        'server ends up holding what this device does', () async {
+      final weight = await syncedWeight('server-wt1', 80);
+      nextAnswer('2026-02-01T10:00:00.000Z');
+      await sync.pullAll();
+
+      await WeightRepository(db).updateWeightRecord(
+        id: weight,
+        date: DateTime(2026, 1, 5),
+        weight: 81,
+      );
+      nextAnswer('2026-02-02T10:00:00.000Z', (c) {
+        c['weights'] = [serverWeight('server-wt1', 79)];
+      });
+      await sync.pullAll();
+
+      final held =
+          await (db.select(db.weightRecord)
+            ..where((t) => t.id.equals(weight))).getSingle();
+      expect(held.weight, 81);
+      expect(held.syncStatus, SyncStatus.pendingUpdate.index);
+      expect(await storedCursor(), '2026-02-02T10:00:00.000Z');
+      expect(await refetchQueue(), isEmpty);
+    });
+
+    test('a workout is remembered under its own id', () async {
+      await db.untracked(
+        () => db
+            .into(db.workoutTable)
+            .insert(
+              WorkoutTableCompanion.insert(
+                name: 'Push',
+                difficulty: 0,
+                serverId: const Value('server-w1'),
+                syncStatus: Value(SyncStatus.pendingUpdate.index),
+              ),
+            ),
+      );
+      nextAnswer('2026-02-01T10:00:00.000Z', (c) {
+        c['workouts'] = [serverWorkout(id: 'server-w1', name: 'Push day')];
+      });
+
+      await sync.pullAll();
+
+      expect(await refetchQueue(), [('workout', 'server-w1')]);
+      expect(await storedCursor(), '2026-02-01T10:00:00.000Z');
+    });
+
+    test('an entry of a workout is remembered under the workout, not the '
+        'entry: the server reads a workout whole', () async {
+      final ids = await workoutWithUnsentSet();
+      await db.untracked(
+        () => (db.update(db.workoutExerciseTable)
+          ..where((t) => t.serverId.equals('server-we1'))).write(
+          WorkoutExerciseTableCompanion(
+            syncStatus: Value(SyncStatus.pendingUpdate.index),
+          ),
+        ),
+      );
+      nextAnswer('2026-02-01T10:00:00.000Z', (c) {
+        c['workouts'] = [
+          serverWorkout(
+            id: 'server-w1',
+            name: 'Push',
+            exercises: [
+              serverWorkoutExercise(
+                id: 'server-we1',
+                exerciseId: 'server-e1',
+                orderPosition: 0,
+              ),
+            ],
+          ),
+        ];
+      });
+
+      await sync.pullAll();
+
+      expect(await refetchQueue(), [('workout', 'server-w1')]);
+      expect(ids.workout, isPositive);
+    });
+
+    for (final (type, path) in [
+      ('meal', 'api/Meal/x1'),
+      ('workout', 'api/Workout/x1'),
+      ('workoutPlan', 'api/WorkoutPlan/x1'),
+      ('scheduledWorkout', 'api/ScheduledWorkout/x1'),
+      ('mealTemplate', 'api/MealTemplate/x1'),
+    ]) {
+      test('a remembered $type is read at $path, and forgotten once the '
+          'server says it is gone', () async {
+        await db
+            .into(db.syncRefetch)
+            .insert(SyncRefetchCompanion.insert(entityType: type, serverId: 'x1'));
+        api.getStatuses[path] = 404;
         nextAnswer('2026-02-01T10:00:00.000Z');
+
         await sync.pullAll();
 
-        // Edited here, not pushed yet; meanwhile another device's edit is in
-        // the next answer.
-        await WeightRepository(db).updateWeightRecord(
-          id: weight,
-          date: DateTime(2026, 1, 5),
-          weight: 81,
-        );
-        nextAnswer('2026-02-02T10:00:00.000Z', (c) {
-          c['weights'] = [serverWeight('server-wt1', 79)];
-        });
-        await sync.pullAll();
+        expect(api.gets, contains(path));
+        expect(await refetchQueue(), isEmpty, reason: 'a tombstone covers it');
+      });
+    }
 
-        final held =
-            await (db.select(db.weightRecord)
-              ..where((t) => t.id.equals(weight))).getSingle();
-        expect(held.weight, 81);
-        expect(held.syncStatus, SyncStatus.pendingUpdate.index);
-        expect(
-          await storedCursor(),
-          '2026-02-01T10:00:00.000Z',
-          reason: 'a push that changes nothing on the server leaves no echo',
-        );
+    test('a remembered workout is applied when the server answers', () async {
+      await db
+          .into(db.syncRefetch)
+          .insert(
+            SyncRefetchCompanion.insert(
+              entityType: 'workout',
+              serverId: 'server-w9',
+            ),
+          );
+      api.getResponses['api/Workout/server-w9'] = serverWorkout(
+        id: 'server-w9',
+        name: 'Pull day',
+      );
+      nextAnswer('2026-02-01T10:00:00.000Z');
 
-        // Once the push has sent it, the same changes are asked for again, and
-        // this time they apply.
-        await sync.syncAll();
-        await sync.pullAll();
+      await sync.pullAll();
 
-        expect(api.changesSince.last, '2026-02-01T10:00:00.000Z');
-        expect(await storedCursor(), '2026-02-02T10:00:00.000Z');
-      },
-    );
+      expect((await db.select(db.workoutTable).get()).map((w) => w.name), [
+        'Pull day',
+      ]);
+      expect(await refetchQueue(), isEmpty);
+    });
+
+    test('a read that fails keeps the row for next time and does not hold '
+        'the pull back', () async {
+      await db
+          .into(db.syncRefetch)
+          .insert(
+            SyncRefetchCompanion.insert(entityType: 'meal', serverId: 'x1'),
+          );
+      api.getStatuses['api/Meal/x1'] = 500;
+      nextAnswer('2026-02-01T10:00:00.000Z');
+
+      await sync.pullAll();
+
+      expect(await refetchQueue(), [('meal', 'x1')]);
+      expect(await storedCursor(), '2026-02-01T10:00:00.000Z');
+    });
+
+    test('signing out forgets what was remembered', () async {
+      await db
+          .into(db.syncRefetch)
+          .insert(
+            SyncRefetchCompanion.insert(entityType: 'meal', serverId: 'x1'),
+          );
+
+      await db.clearAllUserData();
+
+      expect(await refetchQueue(), isEmpty);
+    });
   });
 
   // ── Deletions ─────────────────────────────────────────────────────────────

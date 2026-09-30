@@ -95,6 +95,36 @@ class SyncMeta extends Table {
   /// exactly as the server sent it; the next pull sends it back as `since`.
   TextColumn get changesCursor => text().nullable()();
 
+  /// When the built-in exercise catalogue was last fetched. The pull fetches
+  /// it only when something needs it, and a built-in the server's catalogue
+  /// never matches stays "needed" for good — this is what keeps that to once
+  /// a day instead of once a pull (`docs/mobile-data-usage.md`).
+  DateTimeColumn get catalogueFetchedAt => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Roots the pull skipped because this device held an unsent change to them,
+/// and which it must read on their own once that change has been sent.
+///
+/// A root whose children are pushed one by one — a meal's foods, a workout's
+/// entries, a session's sets — ends up, after the push, holding what another
+/// device added as well as what this one did; the server stamps only what the
+/// push changed, so the other device's part is in no later changes answer.
+/// The pull used to keep its cursor where it was until nothing was held back,
+/// which with no cursor yet meant asking for the whole account on every app
+/// open for as long as one row stayed unsent. It now moves the cursor on and
+/// keeps the held roots here instead: a few bytes, read one at a time.
+///
+/// Not pushed, so no sync triggers; emptied with the rest at sign-out.
+class SyncRefetch extends Table {
+  /// The changes feed's name for the kind of root: `meal`, `workout`,
+  /// `workoutPlan`, `scheduledWorkout` or `mealTemplate`.
+  TextColumn get entityType => text()();
+
+  TextColumn get serverId => text()();
+
+  @override
+  Set<Column> get primaryKey => {entityType, serverId};
 }

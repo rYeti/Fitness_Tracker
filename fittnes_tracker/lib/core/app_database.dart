@@ -69,6 +69,7 @@ part 'app_database.g.dart';
     SyncApplyGuardTable,
     SyncLeaseTable,
     SyncMeta,
+    SyncRefetch,
   ],
   daos: [
     FoodItemDao,
@@ -167,6 +168,8 @@ class AppDatabase extends _$AppDatabase {
       // tell the next account's first pull that it already held everything
       // up to this account's position, and that pull would fetch nothing.
       await delete(syncMeta).go();
+      // Roots the pull still meant to read, from this account's data.
+      await delete(syncRefetch).go();
       // Keep built-in exercises; remove only user-created ones
       await (delete(exerciseTable)..where((e) => e.isCustom.equals(true))).go();
     });
@@ -262,8 +265,15 @@ class AppDatabase extends _$AppDatabase {
   /// actually disagree; `if (from < 44)` re-queues exactly those. A plan
   /// already active locally needs nothing: the server already agrees. See
   /// `docs/trainer-workout-builder.md` §9.
+  ///
+  /// 45 adds what the pull needs to stop downloading the whole account when a
+  /// row is held back: `sync_refetch`, the roots it skipped and must read on
+  /// their own once they are clean, and `sync_meta.catalogue_fetched_at`,
+  /// which keeps the built-in catalogue to once a day for a built-in the
+  /// server never matches. `createAll()` makes the table; `if (from < 45)`
+  /// adds the column. See `docs/mobile-data-usage.md`.
   @override
-  int get schemaVersion => 44;
+  int get schemaVersion => 45;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -625,6 +635,16 @@ class AppDatabase extends _$AppDatabase {
           'UPDATE workout_plan_table SET sync_status = 2 '
           'WHERE sync_status = 1 AND is_active = 0',
         );
+      }
+
+      if (from < 45) {
+        // `sync_refetch` is new and made by `createAll()` above; only the
+        // column needs adding to a table that existed.
+        try {
+          await customStatement(
+            'ALTER TABLE sync_meta ADD COLUMN catalogue_fetched_at INTEGER',
+          );
+        } catch (_) {}
       }
     },
   );

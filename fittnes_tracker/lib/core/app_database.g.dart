@@ -10874,8 +10874,19 @@ class $SyncMetaTable extends SyncMeta
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _catalogueFetchedAtMeta =
+      const VerificationMeta('catalogueFetchedAt');
   @override
-  List<GeneratedColumn> get $columns => [id, changesCursor];
+  late final GeneratedColumn<DateTime> catalogueFetchedAt =
+      GeneratedColumn<DateTime>(
+        'catalogue_fetched_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [id, changesCursor, catalogueFetchedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -10900,6 +10911,15 @@ class $SyncMetaTable extends SyncMeta
         ),
       );
     }
+    if (data.containsKey('catalogue_fetched_at')) {
+      context.handle(
+        _catalogueFetchedAtMeta,
+        catalogueFetchedAt.isAcceptableOrUnknown(
+          data['catalogue_fetched_at']!,
+          _catalogueFetchedAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -10918,6 +10938,10 @@ class $SyncMetaTable extends SyncMeta
         DriftSqlType.string,
         data['${effectivePrefix}changes_cursor'],
       ),
+      catalogueFetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}catalogue_fetched_at'],
+      ),
     );
   }
 
@@ -10933,13 +10957,26 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
   /// The `cursor` of the last changes-feed answer this device applied whole,
   /// exactly as the server sent it; the next pull sends it back as `since`.
   final String? changesCursor;
-  const SyncMetaData({required this.id, this.changesCursor});
+
+  /// When the built-in exercise catalogue was last fetched. The pull fetches
+  /// it only when something needs it, and a built-in the server's catalogue
+  /// never matches stays "needed" for good — this is what keeps that to once
+  /// a day instead of once a pull (`docs/mobile-data-usage.md`).
+  final DateTime? catalogueFetchedAt;
+  const SyncMetaData({
+    required this.id,
+    this.changesCursor,
+    this.catalogueFetchedAt,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || changesCursor != null) {
       map['changes_cursor'] = Variable<String>(changesCursor);
+    }
+    if (!nullToAbsent || catalogueFetchedAt != null) {
+      map['catalogue_fetched_at'] = Variable<DateTime>(catalogueFetchedAt);
     }
     return map;
   }
@@ -10951,6 +10988,10 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
           changesCursor == null && nullToAbsent
               ? const Value.absent()
               : Value(changesCursor),
+      catalogueFetchedAt:
+          catalogueFetchedAt == null && nullToAbsent
+              ? const Value.absent()
+              : Value(catalogueFetchedAt),
     );
   }
 
@@ -10962,6 +11003,9 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     return SyncMetaData(
       id: serializer.fromJson<int>(json['id']),
       changesCursor: serializer.fromJson<String?>(json['changesCursor']),
+      catalogueFetchedAt: serializer.fromJson<DateTime?>(
+        json['catalogueFetchedAt'],
+      ),
     );
   }
   @override
@@ -10970,16 +11014,22 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'changesCursor': serializer.toJson<String?>(changesCursor),
+      'catalogueFetchedAt': serializer.toJson<DateTime?>(catalogueFetchedAt),
     };
   }
 
   SyncMetaData copyWith({
     int? id,
     Value<String?> changesCursor = const Value.absent(),
+    Value<DateTime?> catalogueFetchedAt = const Value.absent(),
   }) => SyncMetaData(
     id: id ?? this.id,
     changesCursor:
         changesCursor.present ? changesCursor.value : this.changesCursor,
+    catalogueFetchedAt:
+        catalogueFetchedAt.present
+            ? catalogueFetchedAt.value
+            : this.catalogueFetchedAt,
   );
   SyncMetaData copyWithCompanion(SyncMetaCompanion data) {
     return SyncMetaData(
@@ -10988,6 +11038,10 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
           data.changesCursor.present
               ? data.changesCursor.value
               : this.changesCursor,
+      catalogueFetchedAt:
+          data.catalogueFetchedAt.present
+              ? data.catalogueFetchedAt.value
+              : this.catalogueFetchedAt,
     );
   }
 
@@ -10995,46 +11049,59 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
   String toString() {
     return (StringBuffer('SyncMetaData(')
           ..write('id: $id, ')
-          ..write('changesCursor: $changesCursor')
+          ..write('changesCursor: $changesCursor, ')
+          ..write('catalogueFetchedAt: $catalogueFetchedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, changesCursor);
+  int get hashCode => Object.hash(id, changesCursor, catalogueFetchedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SyncMetaData &&
           other.id == this.id &&
-          other.changesCursor == this.changesCursor);
+          other.changesCursor == this.changesCursor &&
+          other.catalogueFetchedAt == this.catalogueFetchedAt);
 }
 
 class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
   final Value<int> id;
   final Value<String?> changesCursor;
+  final Value<DateTime?> catalogueFetchedAt;
   const SyncMetaCompanion({
     this.id = const Value.absent(),
     this.changesCursor = const Value.absent(),
+    this.catalogueFetchedAt = const Value.absent(),
   });
   SyncMetaCompanion.insert({
     this.id = const Value.absent(),
     this.changesCursor = const Value.absent(),
+    this.catalogueFetchedAt = const Value.absent(),
   });
   static Insertable<SyncMetaData> custom({
     Expression<int>? id,
     Expression<String>? changesCursor,
+    Expression<DateTime>? catalogueFetchedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (changesCursor != null) 'changes_cursor': changesCursor,
+      if (catalogueFetchedAt != null)
+        'catalogue_fetched_at': catalogueFetchedAt,
     });
   }
 
-  SyncMetaCompanion copyWith({Value<int>? id, Value<String?>? changesCursor}) {
+  SyncMetaCompanion copyWith({
+    Value<int>? id,
+    Value<String?>? changesCursor,
+    Value<DateTime?>? catalogueFetchedAt,
+  }) {
     return SyncMetaCompanion(
       id: id ?? this.id,
       changesCursor: changesCursor ?? this.changesCursor,
+      catalogueFetchedAt: catalogueFetchedAt ?? this.catalogueFetchedAt,
     );
   }
 
@@ -11047,6 +11114,11 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     if (changesCursor.present) {
       map['changes_cursor'] = Variable<String>(changesCursor.value);
     }
+    if (catalogueFetchedAt.present) {
+      map['catalogue_fetched_at'] = Variable<DateTime>(
+        catalogueFetchedAt.value,
+      );
+    }
     return map;
   }
 
@@ -11054,7 +11126,231 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
   String toString() {
     return (StringBuffer('SyncMetaCompanion(')
           ..write('id: $id, ')
-          ..write('changesCursor: $changesCursor')
+          ..write('changesCursor: $changesCursor, ')
+          ..write('catalogueFetchedAt: $catalogueFetchedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncRefetchTable extends SyncRefetch
+    with TableInfo<$SyncRefetchTable, SyncRefetchData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncRefetchTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [entityType, serverId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_refetch';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncRefetchData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entityType, serverId};
+  @override
+  SyncRefetchData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncRefetchData(
+      entityType:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}entity_type'],
+          )!,
+      serverId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}server_id'],
+          )!,
+    );
+  }
+
+  @override
+  $SyncRefetchTable createAlias(String alias) {
+    return $SyncRefetchTable(attachedDatabase, alias);
+  }
+}
+
+class SyncRefetchData extends DataClass implements Insertable<SyncRefetchData> {
+  /// The changes feed's name for the kind of root: `meal`, `workout`,
+  /// `workoutPlan`, `scheduledWorkout` or `mealTemplate`.
+  final String entityType;
+  final String serverId;
+  const SyncRefetchData({required this.entityType, required this.serverId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entity_type'] = Variable<String>(entityType);
+    map['server_id'] = Variable<String>(serverId);
+    return map;
+  }
+
+  SyncRefetchCompanion toCompanion(bool nullToAbsent) {
+    return SyncRefetchCompanion(
+      entityType: Value(entityType),
+      serverId: Value(serverId),
+    );
+  }
+
+  factory SyncRefetchData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncRefetchData(
+      entityType: serializer.fromJson<String>(json['entityType']),
+      serverId: serializer.fromJson<String>(json['serverId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entityType': serializer.toJson<String>(entityType),
+      'serverId': serializer.toJson<String>(serverId),
+    };
+  }
+
+  SyncRefetchData copyWith({String? entityType, String? serverId}) =>
+      SyncRefetchData(
+        entityType: entityType ?? this.entityType,
+        serverId: serverId ?? this.serverId,
+      );
+  SyncRefetchData copyWithCompanion(SyncRefetchCompanion data) {
+    return SyncRefetchData(
+      entityType:
+          data.entityType.present ? data.entityType.value : this.entityType,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncRefetchData(')
+          ..write('entityType: $entityType, ')
+          ..write('serverId: $serverId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(entityType, serverId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncRefetchData &&
+          other.entityType == this.entityType &&
+          other.serverId == this.serverId);
+}
+
+class SyncRefetchCompanion extends UpdateCompanion<SyncRefetchData> {
+  final Value<String> entityType;
+  final Value<String> serverId;
+  final Value<int> rowid;
+  const SyncRefetchCompanion({
+    this.entityType = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncRefetchCompanion.insert({
+    required String entityType,
+    required String serverId,
+    this.rowid = const Value.absent(),
+  }) : entityType = Value(entityType),
+       serverId = Value(serverId);
+  static Insertable<SyncRefetchData> custom({
+    Expression<String>? entityType,
+    Expression<String>? serverId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entityType != null) 'entity_type': entityType,
+      if (serverId != null) 'server_id': serverId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncRefetchCompanion copyWith({
+    Value<String>? entityType,
+    Value<String>? serverId,
+    Value<int>? rowid,
+  }) {
+    return SyncRefetchCompanion(
+      entityType: entityType ?? this.entityType,
+      serverId: serverId ?? this.serverId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncRefetchCompanion(')
+          ..write('entityType: $entityType, ')
+          ..write('serverId: $serverId, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -11100,6 +11396,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $SyncApplyGuardTableTable(this);
   late final $SyncLeaseTableTable syncLeaseTable = $SyncLeaseTableTable(this);
   late final $SyncMetaTable syncMeta = $SyncMetaTable(this);
+  late final $SyncRefetchTable syncRefetch = $SyncRefetchTable(this);
   late final FoodItemDao foodItemDao = FoodItemDao(this as AppDatabase);
   late final UserSettingsDao userSettingsDao = UserSettingsDao(
     this as AppDatabase,
@@ -11150,6 +11447,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncApplyGuardTable,
     syncLeaseTable,
     syncMeta,
+    syncRefetch,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -19706,9 +20004,17 @@ typedef $$SyncLeaseTableTableProcessedTableManager =
       PrefetchHooks Function()
     >;
 typedef $$SyncMetaTableCreateCompanionBuilder =
-    SyncMetaCompanion Function({Value<int> id, Value<String?> changesCursor});
+    SyncMetaCompanion Function({
+      Value<int> id,
+      Value<String?> changesCursor,
+      Value<DateTime?> catalogueFetchedAt,
+    });
 typedef $$SyncMetaTableUpdateCompanionBuilder =
-    SyncMetaCompanion Function({Value<int> id, Value<String?> changesCursor});
+    SyncMetaCompanion Function({
+      Value<int> id,
+      Value<String?> changesCursor,
+      Value<DateTime?> catalogueFetchedAt,
+    });
 
 class $$SyncMetaTableFilterComposer
     extends Composer<_$AppDatabase, $SyncMetaTable> {
@@ -19726,6 +20032,11 @@ class $$SyncMetaTableFilterComposer
 
   ColumnFilters<String> get changesCursor => $composableBuilder(
     column: $table.changesCursor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get catalogueFetchedAt => $composableBuilder(
+    column: $table.catalogueFetchedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -19748,6 +20059,11 @@ class $$SyncMetaTableOrderingComposer
     column: $table.changesCursor,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get catalogueFetchedAt => $composableBuilder(
+    column: $table.catalogueFetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SyncMetaTableAnnotationComposer
@@ -19764,6 +20080,11 @@ class $$SyncMetaTableAnnotationComposer
 
   GeneratedColumn<String> get changesCursor => $composableBuilder(
     column: $table.changesCursor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get catalogueFetchedAt => $composableBuilder(
+    column: $table.catalogueFetchedAt,
     builder: (column) => column,
   );
 }
@@ -19801,14 +20122,21 @@ class $$SyncMetaTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String?> changesCursor = const Value.absent(),
-              }) => SyncMetaCompanion(id: id, changesCursor: changesCursor),
+                Value<DateTime?> catalogueFetchedAt = const Value.absent(),
+              }) => SyncMetaCompanion(
+                id: id,
+                changesCursor: changesCursor,
+                catalogueFetchedAt: catalogueFetchedAt,
+              ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 Value<String?> changesCursor = const Value.absent(),
+                Value<DateTime?> catalogueFetchedAt = const Value.absent(),
               }) => SyncMetaCompanion.insert(
                 id: id,
                 changesCursor: changesCursor,
+                catalogueFetchedAt: catalogueFetchedAt,
               ),
           withReferenceMapper:
               (p0) =>
@@ -19840,6 +20168,159 @@ typedef $$SyncMetaTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $SyncMetaTable, SyncMetaData>,
       ),
       SyncMetaData,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncRefetchTableCreateCompanionBuilder =
+    SyncRefetchCompanion Function({
+      required String entityType,
+      required String serverId,
+      Value<int> rowid,
+    });
+typedef $$SyncRefetchTableUpdateCompanionBuilder =
+    SyncRefetchCompanion Function({
+      Value<String> entityType,
+      Value<String> serverId,
+      Value<int> rowid,
+    });
+
+class $$SyncRefetchTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncRefetchTable> {
+  $$SyncRefetchTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncRefetchTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncRefetchTable> {
+  $$SyncRefetchTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncRefetchTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncRefetchTable> {
+  $$SyncRefetchTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+}
+
+class $$SyncRefetchTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncRefetchTable,
+          SyncRefetchData,
+          $$SyncRefetchTableFilterComposer,
+          $$SyncRefetchTableOrderingComposer,
+          $$SyncRefetchTableAnnotationComposer,
+          $$SyncRefetchTableCreateCompanionBuilder,
+          $$SyncRefetchTableUpdateCompanionBuilder,
+          (
+            SyncRefetchData,
+            BaseReferences<_$AppDatabase, $SyncRefetchTable, SyncRefetchData>,
+          ),
+          SyncRefetchData,
+          PrefetchHooks Function()
+        > {
+  $$SyncRefetchTableTableManager(_$AppDatabase db, $SyncRefetchTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$SyncRefetchTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$SyncRefetchTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () =>
+                  $$SyncRefetchTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> entityType = const Value.absent(),
+                Value<String> serverId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncRefetchCompanion(
+                entityType: entityType,
+                serverId: serverId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String entityType,
+                required String serverId,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncRefetchCompanion.insert(
+                entityType: entityType,
+                serverId: serverId,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncRefetchTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncRefetchTable,
+      SyncRefetchData,
+      $$SyncRefetchTableFilterComposer,
+      $$SyncRefetchTableOrderingComposer,
+      $$SyncRefetchTableAnnotationComposer,
+      $$SyncRefetchTableCreateCompanionBuilder,
+      $$SyncRefetchTableUpdateCompanionBuilder,
+      (
+        SyncRefetchData,
+        BaseReferences<_$AppDatabase, $SyncRefetchTable, SyncRefetchData>,
+      ),
+      SyncRefetchData,
       PrefetchHooks Function()
     >;
 
@@ -19898,4 +20379,6 @@ class $AppDatabaseManager {
       $$SyncLeaseTableTableTableManager(_db, _db.syncLeaseTable);
   $$SyncMetaTableTableManager get syncMeta =>
       $$SyncMetaTableTableManager(_db, _db.syncMeta);
+  $$SyncRefetchTableTableManager get syncRefetch =>
+      $$SyncRefetchTableTableManager(_db, _db.syncRefetch);
 }
