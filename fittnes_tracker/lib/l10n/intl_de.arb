@@ -105,6 +105,7 @@
   "portionSize": "Portionsgröße",
   "quantityInGrams": "Menge in Gramm",
   "foodAmountMinError": "Die Menge muss mindestens 1 g betragen",
+  "foodEntryTooLarge": "Zu viel für einen Eintrag – bitte auf zwei aufteilen",
   "addToTodayLog": "Zum heutigen Protokoll hinzufügen",
   "mealCategory": "Kategorie",
   "addToLog": "Zum Protokoll hinzufügen",

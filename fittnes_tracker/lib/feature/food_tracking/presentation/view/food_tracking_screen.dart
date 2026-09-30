@@ -22,6 +22,7 @@ import 'food_add_screen.dart';
 import 'food_detail_view.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
+import '../widgets/portion_sheet.dart';
 
 // Create a global key to access the FoodTrackingScreen state
 final globalFoodTrackingKey = GlobalKey<_FoodTrackingScreenState>();
@@ -129,52 +130,10 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
 
   Future<void> _editPortion(String category, FoodItemData food) async {
     final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController(text: food.gramm.toString());
-    final newGramm = await showModalBottomSheet<int>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          left: 16, right: 16, top: 20,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.editPortion,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: l10n.portionGrams,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: Text(l10n.cancel)),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: () {
-                    final v = int.tryParse(controller.text.trim());
-                    if (v != null && v > 0) Navigator.pop(ctx, v);
-                  },
-                  child: Text(l10n.updatePortion),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+    final newGramm = await showPortionSheet(
+      context,
+      food: food,
+      title: l10n.editPortion,
     );
     if (newGramm == null || newGramm == food.gramm) return;
     final base = food.gramm > 0 ? food.gramm : 100;

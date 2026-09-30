@@ -15,6 +15,7 @@ import 'edit_meal_template_screen.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
+import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 
 class MealTemplatesScreen extends StatefulWidget {
   const MealTemplatesScreen({Key? key}) : super(key: key);
@@ -433,6 +434,24 @@ class _PortionBottomSheetState extends State<_PortionBottomSheet> {
     final scaledC   = (t.totalCarbs    * _ratio).round();
     final scaledF   = (t.totalFat      * _ratio).round();
 
+    // Refused out loud rather than saved and then sent to the server as
+    // something else (docs/mobile-data-usage.md).
+    final portion = _hasBatchWeight ? _portionGrams : null;
+    final String? error;
+    if (portion != null && portion.round() < FoodItemLimits.minGramm) {
+      error = loc.foodAmountMinError;
+    } else if (!FoodItemLimits.fitsOneEntry(
+      gramm: portion?.round(),
+      calories: scaledCal,
+      protein: scaledP,
+      carbs: scaledC,
+      fat: scaledF,
+    )) {
+      error = loc.foodEntryTooLarge;
+    } else {
+      error = null;
+    }
+
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -494,11 +513,14 @@ class _PortionBottomSheetState extends State<_PortionBottomSheet> {
                   labelText: loc.templatePortionLabel,
                   border: const OutlineInputBorder(),
                   suffixText: 'g',
+                  errorText: error,
                 ),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 onChanged: (v) {
                   setState(() {
-                    _portionGrams = double.tryParse(v);
+                    // `double.tryParse("175,5")` is null, which logged the
+                    // whole batch instead of the portion typed.
+                    _portionGrams = FoodItemLimits.parseAmount(v);
                   });
                 },
               ),
@@ -522,6 +544,13 @@ class _PortionBottomSheetState extends State<_PortionBottomSheet> {
                 ],
               ),
             ),
+            if (!_hasBatchWeight && error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                error,
+                style: TextStyle(color: colorScheme.error, fontSize: 12),
+              ),
+            ],
             const SizedBox(height: 16),
 
             // category dropdown
@@ -541,7 +570,7 @@ class _PortionBottomSheetState extends State<_PortionBottomSheet> {
 
             // log button
             FilledButton(
-              onPressed: _log,
+              onPressed: error == null ? _log : null,
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 backgroundColor: colorScheme.primary,

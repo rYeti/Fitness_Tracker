@@ -206,6 +206,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foodAmountMinError => 'Amount must be at least 1 g';
 
   @override
+  String get foodEntryTooLarge => 'Too much for one entry — log it as two';
+
+  @override
   String get addToTodayLog => 'Add to today\'s log';
 
   @override

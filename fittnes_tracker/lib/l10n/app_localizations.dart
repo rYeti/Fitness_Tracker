@@ -464,6 +464,12 @@ abstract class AppLocalizations {
   /// **'Amount must be at least 1 g'**
   String get foodAmountMinError;
 
+  /// No description provided for @foodEntryTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Too much for one entry — log it as two'**
+  String get foodEntryTooLarge;
+
   /// No description provided for @addToTodayLog.
   ///
   /// In en, this message translates to:

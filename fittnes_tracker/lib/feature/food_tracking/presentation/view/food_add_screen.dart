@@ -17,6 +17,7 @@ import '../../data/repositories/nutrition_repository.dart';
 import '../../domain/food_search_ranking.dart';
 import 'barcode_scanner_view.dart';
 import 'food_detail_view.dart';
+import '../widgets/portion_sheet.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
 
@@ -360,73 +361,12 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
 
   Future<void> _quickAddFromRecent(FoodItemData item) async {
     final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController(
-      text: item.gramm > 0 ? item.gramm.toString() : '100',
-    );
-    final colorScheme = Theme.of(context).colorScheme;
-
-    final newGramm = await showModalBottomSheet<int>(
-      context: context,
-      isScrollControlled: true,
-      builder:
-          (ctx) => Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom,
-              left: 16,
-              right: 16,
-              top: 20,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${item.calories} kcal · P: ${item.protein}g · C: ${item.carbs}g · F: ${item.fat}g',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colorScheme.onSurface.withValues(alpha: 0.55),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: l10n.portionGrams,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: Text(l10n.cancel),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: () {
-                        final v = int.tryParse(controller.text.trim());
-                        if (v != null && v > 0) Navigator.pop(ctx, v);
-                      },
-                      child: Text(l10n.updatePortion),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
+    final newGramm = await showPortionSheet(
+      context,
+      food: item,
+      title: item.name,
+      subtitle:
+          '${item.calories} kcal · P: ${item.protein}g · C: ${item.carbs}g · F: ${item.fat}g',
     );
 
     if (newGramm == null || !mounted) return;

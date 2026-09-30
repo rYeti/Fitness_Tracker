@@ -63,6 +63,19 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
   /// `grams.round()` — so 0.4 g is as refused as 0.
   bool get _amountIsValid => _actualGrams.round() >= FoodItemLimits.minGramm;
 
+  /// Whether one diary entry can hold this much. Saving more anyway would
+  /// have the server keep a different number from the diary, with nothing on
+  /// screen to say so.
+  bool get _entryFits => FoodItemLimits.fitsOneEntry(
+    gramm: _actualGrams.round(),
+    calories: _calculatedCalories.round(),
+    protein: _calculatedProtein.round(),
+    carbs: _calculatedCarbs.round(),
+    fat: _calculatedFat.round(),
+  );
+
+  bool get _canAdd => _amountIsValid && _entryFits;
+
   // Calculated nutrition values
   double _calculatedCalories = 0;
   double _calculatedProtein = 0;
@@ -446,14 +459,18 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                       labelText: inputLabel,
                       border: const OutlineInputBorder(),
                       errorText:
-                          _amountIsValid
-                              ? null
-                              : AppLocalizations.of(context)!.foodAmountMinError,
+                          !_amountIsValid
+                              ? AppLocalizations.of(context)!.foodAmountMinError
+                              : !_entryFits
+                              ? AppLocalizations.of(context)!.foodEntryTooLarge
+                              : null,
                     ),
                     onChanged: (value) {
-                      final cleaned = value.replaceAll(RegExp(r'[^0-9.]'), '');
+                      // A decimal comma is a decimal point: stripping it, as
+                      // this used to, read "1,5" as 15. Nothing readable is
+                      // no amount, which the field then says.
                       setState(() {
-                        _portionInput = double.tryParse(cleaned) ?? 1.0;
+                        _portionInput = FoodItemLimits.parseAmount(value) ?? 0;
                       });
                       _calculateNutrition();
                     },
@@ -585,7 +602,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
       ),
-      onPressed: !_amountIsValid ? null : () {
+      onPressed: !_canAdd ? null : () {
         final grams = _actualGrams;
         final base =
             widget.foodItem.gramm > 0 ? widget.foodItem.gramm.toDouble() : 100.0;
@@ -618,7 +635,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
         padding: const EdgeInsets.symmetric(vertical: 16),
         backgroundColor: ForgeColors.statusOkFor(Theme.of(context).brightness),
       ),
-      onPressed: !_amountIsValid ? null : () async {
+      onPressed: !_canAdd ? null : () async {
         final grams = _actualGrams;
         final base =
             widget.foodItem.gramm > 0 ? widget.foodItem.gramm.toDouble() : 100.0;

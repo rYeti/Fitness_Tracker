@@ -211,4 +211,36 @@ void main() {
       await disposeTree(tester);
     },
   );
+
+  testWidgets(
+    "the tile's quick-add refuses more than one entry can hold",
+    (tester) async {
+      // 10 kg of this pizza is 21,314 kcal; one entry holds 20,000. It used
+      // to be saved as typed and sent to the server as something else. See
+      // docs/mobile-data-usage.md.
+      await seedFood();
+      await pumpFoodAdd(tester);
+
+      await tester
+          .tap(find.byTooltip('Quick add Pizza Die Backfrische Mozzarella'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1)); // sheet transition
+
+      await tester.enterText(
+        find.ancestor(
+          of: find.text('Portion (g)'),
+          matching: find.byType(TextField),
+        ),
+        '10000',
+      );
+      await settle(tester);
+      await tester.tap(find.text('Update'));
+      await settle(tester);
+
+      expect(find.text('Too much for one entry — log it as two'), findsOneWidget);
+      expect(await db.foodItemDao.getAllFoodItems(), hasLength(1));
+
+      await disposeTree(tester);
+    },
+  );
 }

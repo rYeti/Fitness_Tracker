@@ -206,6 +206,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get foodAmountMinError => 'Die Menge muss mindestens 1 g betragen';
 
   @override
+  String get foodEntryTooLarge =>
+      'Zu viel für einen Eintrag – bitte auf zwei aufteilen';
+
+  @override
   String get addToTodayLog => 'Zum heutigen Protokoll hinzufügen';
 
   @override

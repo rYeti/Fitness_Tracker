@@ -180,5 +180,85 @@ void main() {
       );
       expect(button.onPressed, isNotNull);
     });
+
+    // 6000 g of oats is 22,740 kcal — more than the 20,000 one entry may
+    // hold. Saving it anyway used to mean the server kept a different number
+    // from the diary, with nothing on screen to say so.
+    testWidgets('an entry too large for one row is refused ($action)', (
+      tester,
+    ) async {
+      await pump(tester, isTemplate: isTemplate);
+
+      await tester.enterText(find.byType(TextField).first, '6000');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Too much for one entry — log it as two'),
+        findsOneWidget,
+      );
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, action),
+      );
+      expect(button.onPressed, isNull);
+    });
   }
+
+  // German keyboards type a decimal comma. The field used to strip every
+  // character but digits and the point, so "1,5" became "15" — ten times the
+  // amount, logged without a word.
+  testWidgets('a decimal comma is read as one, not dropped', (tester) async {
+    FoodItemModel? returned;
+    giveRoom(tester);
+    await tester.pumpWidget(
+      Provider<AppDatabase>.value(
+        value: db,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    returned = await Navigator.push<FoodItemModel>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => FoodDetailsScreen(
+                          foodItem: FoodItemModel(
+                            id: 1,
+                            name: 'Chia seeds',
+                            calories: 486,
+                            protein: 17,
+                            carbs: 42,
+                            fat: 31,
+                            gramm: 100,
+                          ),
+                          category: 'Breakfast',
+                          isTemplate: true,
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, '12,5');
+    await tester.pumpAndSettle();
+    final action = find.widgetWithText(FilledButton, 'Add to Template');
+    await tester.ensureVisible(action);
+    await tester.pumpAndSettle();
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+
+    expect(returned, isNotNull);
+    expect(returned!.gramm, 13, reason: '12.5 g, not 125 g');
+  });
 }
