@@ -16,6 +16,9 @@ it is what those users have, and nothing new belongs in it. See
 - Fixed amounts typed with a decimal comma: the food detail screen read "1,5" as 15 and logged ten times the amount; the template portion field logged the whole batch; the custom-food form crashed on save.
 - An amount too large for one diary entry (over 20,000 kcal, 5,000 g of a macro or 100,000 g) is now refused with a message, instead of being saved as typed and sent to the server as something else. The diary's edit-portion and the recent list's quick-add now share one sheet, which does this for both.
 - Foods scanned or found without a name are named after their brand, then "Unknown".
+- A row the pull holds back (this device has an unsent change to it) no longer stops the pull storing its cursor. The root is remembered in `sync_refetch` and read on its own (`GET api/<type>/{id}`) once the change is sent. Before, a phone with no cursor yet and one row that could never be sent asked for the whole account on every app open. See `docs/mobile-data-usage.md` §5 and the note on `docs/sync-architecture.md` §37.
+- The built-in exercise catalogue (about 770 KB) is no longer fetched by every pull without a cursor. A workout waiting on a built-in not linked yet asks for it at most once a day, so a seeded built-in the server never matches no longer costs a download per pull. Drift schema 45 adds `sync_refetch` and `sync_meta.catalogue_fetched_at`.
+- The Trainer Console's Workout Builder reads a client's exercise library (about 750 KB) once per client instead of on every refresh, which ran on every live event, focus and reconnect.
 
 ## 1.0.2+30
 

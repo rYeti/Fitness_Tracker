@@ -5,11 +5,10 @@ the app was open. This document explains where that came from, what has been
 fixed, and the rules the fixes leave behind. It is written to be read on its
 own. Line references are to the commit that introduced this document.
 
-It covers the first half of the work: the food item the server refused,
-which is what started the chain. The second half, which covers what a
-held-back row does to the pull's cursor, the exercise catalogue fetched on
-every pull, and the uncompressed API responses, is listed in §6 as not yet
-landed. It will get its own sections here when it lands.
+There are two halves. §2–§4 cover the food item the server refused, which
+started the chain. §5–§7 cover what the pull did with the row that food held
+back, the exercise catalogue it fetched on every pull, and the Trainer
+Console's copy of the same catalogue. §8 lists what has not landed.
 
 ---
 
@@ -199,7 +198,107 @@ save; they never quietly change it:
 `fittnes_tracker/lib/core/nutrition/food_item_limits.dart` names it. A change to
 one is a change to both.
 
-## 5. The rules this leaves behind
+## 5. A row held back no longer holds the cursor
+
+Fixing the food ends this phone's loop, but not the mechanism. Any row that
+can never be sent, for whatever reason comes next, would put a phone with no
+cursor straight back into downloading everything on every app open. So the
+pull changed too.
+
+§37's rule stands: a server version the pull skipped because this device held
+an unsent change must still arrive some day, because the push that sends this
+device's copy may change nothing on the server and so leave nothing in the
+feed. What changed is how that is kept. The pull now **stores its cursor
+whenever every step applied**, and remembers what it held back instead:
+
+- `_holdBack` records the **root** in `_heldRoots`. For a hold-back deep inside
+  a workout (an entry, its set templates) or a session (a note, a log),
+  `_applyEach` knows which root it is applying (`_applyingRoot`). The server
+  reads a workout or a session whole, so the root is what gets read again.
+- Only roots whose server copy a push can leave holding **more than this
+  device knows** are remembered: a meal, a workout, a plan, a session and a
+  meal template. Each has children another device can add, which this
+  device's push neither sends nor removes. A weight, a food item or a custom
+  exercise is pushed whole, so once it is sent the server holds exactly this
+  device's copy and there is nothing to read back.
+- The roots go into `sync_refetch` **in the same transaction as the cursor**,
+  so neither is ever stored without the other.
+- Every pull, once the changes answer is in, `_readHeldRoots` reads each
+  remembered root that is now clean on its own: `GET api/Meal/{id}`, `api/Workout/{id}` and so on.
+  Every one of those endpoints maps through the same `ToDto` as the list the
+  feed uses, so the answer is applied like any other (`_applyReread`, after
+  the answer's own aggregates). A root still unsent is skipped and costs
+  nothing. A 404 forgets it, because its tombstone is in the feed. Any other
+  failure keeps it for the next pull without failing this one.
+
+A row that can never be sent now costs one row in a local table, and no
+requests at all.
+
+| Rejected | Why |
+|---|---|
+| Keep holding the cursor | This is what cost 2.4 MB per app open. |
+| Store the cursor but cap it at the held row's own timestamp | The feed's DTOs carry no `UpdatedAt`. Even if they did, an old row would still re-send everything changed since then, on every pull. |
+| Send the held ids with the changes request | A new parameter threaded through nine list services, for what five existing endpoints already answer. |
+
+### Why nothing caught it
+
+The tests for §37 asserted what they were written for: the held server
+version is applied once the row is clean. That is still true, and it was true
+all along. What no test had was a row that never becomes clean, and no test
+counted what the pull downloaded along the way. "Costs bandwidth, never
+correctness" is a sound trade only while the bandwidth has an end.
+
+## 6. The catalogue only when something needs it
+
+`GET api/Exercise/AllExercises` is every built-in exercise in two languages:
+about 770 KB uncompressed. It is only needed to link the device's seeded
+built-ins to the server's ids (`_syncSystemExerciseIds`). The pull fetched it:
+
+1. whenever it had no cursor;
+2. when an answer's workout named an exercise the device didn't know;
+3. when a workout on the device used a built-in not linked yet.
+
+(1) is gone. It was a shortcut for "a first pull probably needs it", and (2)
+already covers any first pull that actually does. (3) is asked **at most once
+a day** (`sync_meta.catalogue_fetched_at`, written on every fetch). A seeded
+built-in whose name the server's catalogue lacks can never be linked, so
+"waits on an unlinked built-in" stays true for good, and it would otherwise
+cost 770 KB on every pull. (2) still fetches at once, because it names an
+exercise the device has never seen.
+
+`catalogue_fetched_at` lives in `sync_meta` with the cursor. Sign-out empties
+both, and the next account starts from nothing.
+
+A column on a table that already exists is where drift upgrades go wrong.
+`createAll()` issues `CREATE TABLE IF NOT EXISTS`, which leaves an existing
+`sync_meta` exactly as it was. Only the `ALTER` in `if (from < 45)` adds the
+column. Every test that opens an in-memory database takes `onCreate`, which
+has the column from the start, so a missing `ALTER` passes the whole suite.
+`sync_refetch_migration_test.dart` upgrades a real 44 file, and was run
+without the `ALTER` to see it fail.
+
+## 7. The Trainer Console reads the library once per client
+
+The Workout Builder's exercise library is the same catalogue, plus the
+client's and the trainer's own exercises: about 750 KB. `_refreshInPlace`
+read it again on every refresh, and a refresh runs on every live event, on
+focus and on reconnect: 108 reads, 80 MB, in September. Nothing a refresh
+answers changes the library. The catalogue doesn't move while a client is
+open, and the trainer's own additions are put into it as they are made
+(`createExercise`). It is now read by `loadDays`, once per client, and by a
+refresh only when that read failed and left it empty.
+
+## 8. Not yet landed
+
+- **The API compresses nothing.** Every size above is uncompressed JSON; Brotli
+  or gzip would cut each to roughly a fifth.
+- **A validation failure is not logged.** The 400 in §1 was found from status
+  codes alone.
+
+Both are server changes, and this environment could not build or test the
+API: its network policy refused the .NET SDK download.
+
+## 9. The rules this leaves behind
 
 - **Enforce a server's rule at the boundary it guards.** For a request, that is
   where the request body is built. Not the screens, which each have to
@@ -211,22 +310,9 @@ one is a change to both.
 - **Refuse, don't clamp.** A clamp that the user doesn't see turns an error
   they could fix into a disagreement nobody can find.
 - **A migration cannot lean on triggers.** Drift runs `onUpgrade` before
-  `beforeOpen`, which is where the sync triggers are installed. A migration
-  that needs a row marked dirty sets `sync_status` itself.
-- **"Costs bandwidth, never correctness" needs a bound.** Any rule whose cost is
-  "ask again" has to say what happens when the thing it waits for never
-  arrives.
-
-## 6. Not yet landed
-
-These are planned and not in this commit:
-
-- **A held-back row no longer holds the cursor.** The pull stores its cursor
-  and remembers the held root, and reads that root on its own once it is
-  clean. A row that can never be sent then costs a few bytes, not the account.
-- **The catalogue only when needed.** No more fetch on every pull without a
-  cursor, and at most one a day for a built-in the server never matches.
-- **The Trainer Console reads a client's exercise library once,** not on every
-  refresh.
-- **The API compresses its responses** and logs why a request failed
-  validation.
+  `beforeOpen`, which is where the sync triggers are installed.
+- **A retry needs a bound.** "Costs bandwidth, never correctness" is only true
+  while the thing it waits for eventually arrives. Remember what must be read
+  again, and read only that.
+- **A test of an upgrade opens an old file.** An in-memory database takes
+  `onCreate`, and cannot see a migration that was never written.
