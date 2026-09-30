@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+Food logging: an amount typed with a decimal comma (1,5) is now read correctly instead of as ten times as much, and an entry too large to save is refused with a message. Foods scanned without a name are named after their brand. Foods that could never sync now sync, which also stops the app downloading all your data again every time you open it.
+
 ## 1.0.2+30
 
 The Premium screen's plan names (Annual, Monthly) now follow the app language instead of always showing in English.

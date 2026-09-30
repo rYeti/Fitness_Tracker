@@ -10,6 +10,13 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Fixed a phone downloading its whole account, and the 770 KB exercise catalogue, on every app open: one food the API refused with a 400 (a scanned product with an empty name, or an amount that rounded to 0 g) held its meal back from syncing, and the pull never stores its cursor while a row is held back. The API's food ranges are now kept where the request body is built (`NutritionSync._foodItemBody`), so a food can no longer be sent in a shape the API refuses; a stuck one is sent valid on the next push. A food saved at 0 g is sent as 100 g, which is how every screen reads it. See `docs/mobile-data-usage.md`.
+- Fixed amounts typed with a decimal comma: the food detail screen read "1,5" as 15 and logged ten times the amount; the template portion field logged the whole batch; the custom-food form crashed on save.
+- An amount too large for one diary entry (over 20,000 kcal, 5,000 g of a macro or 100,000 g) is now refused with a message, instead of being saved as typed and sent to the server as something else. The diary's edit-portion and the recent list's quick-add now share one sheet, which does this for both.
+- Foods scanned or found without a name are named after their brand, then "Unknown".
+
 ## 1.0.2+30
 
 - Fixed the Premium screen's plan names ("Annual", "Monthly") staying English in a German app; they now follow the app language, including in the "after the trial" line. The names were string literals in a `switch`, invisible to the compiler and the tests. If the free trial still isn't shown, the store did not return one: see "If the trial still doesn't show" in `docs/paywall-free-trial.md`, which now also covers Play's per-Google-account eligibility and the base-plan match.

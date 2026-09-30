@@ -1,0 +1,232 @@
+# Mobile data: why one food cost 70 MB a day
+
+The app used 214 MB of mobile data in September on one phone, all of it while
+the app was open. This document explains where that came from, what has been
+fixed, and the rules the fixes leave behind. It is written to be read on its
+own. Line references are to the commit that introduced this document.
+
+It covers the first half of the work: the food item the server refused,
+which is what started the chain. The second half, which covers what a
+held-back row does to the pull's cursor, the exercise catalogue fetched on
+every pull, and the uncompressed API responses, is listed in §6 as not yet
+landed. It will get its own sections here when it lands.
+
+---
+
+## 1. What the phone and the server said
+
+Android's per-app data screen showed **214 MB in foreground, 0 B in
+background** for 1–30 September. Background data was switched off, so the
+daily WorkManager sync could not have used any of it. All of it came from pulls
+run while the app was open: on launch, on every resume more than two minutes
+after the last pull, and on every `sync_requested` push.
+
+Cloud Run keeps a request log with the size of every response, so the question
+"what did the API send to phones" has an exact answer. Summed per endpoint for
+`userAgent:"Dart"` (every mobile install, not just this phone), September:
+
+| Endpoint | Calls | Avg | Total |
+|---|---:|---:|---:|
+| `GET api/Exercise/AllExercises` | 2,886 | 706 KB | 1,990 MB |
+| `GET api/ScheduledWorkout` | 1,819 | 564 KB | 1,002 MB |
+| `api/FoodItem` | 3,947 | 99 KB | 381 MB |
+| `GET api/Meal/all` | 1,298 | 169 KB | 214 MB |
+| `GET api/Sync/changes` | 152 | 1,139 KB | 169 MB |
+
+Most of that is the old full pull, which downloaded every list and the whole
+built-in catalogue. Release 1.0.2+29 replaced it with the changes feed. After
+that release, the log for the last day of the month showed one account doing
+this every two to eight minutes while its app was in use:
+
+```
+14:37:06  changes(NO CURSOR)   1646 KB
+14:37:07  AllExercises          769 KB
+14:39:24  changes(NO CURSOR)   1647 KB
+14:39:24  AllExercises          769 KB
+…
+```
+
+Every pull asked for **everything**. The answer grew by a kilobyte an hour
+because it really was the whole account. Each pull also fetched the whole
+catalogue, because a pull without a cursor always did. That is 2.4 MB per app
+open. At about thirty opens a day, it adds up to the phone's number.
+
+A third query showed why the cursor was never stored: `POST api/FoodItem`
+answered **400**, 83 times that day, and every day since 2 September.
+
+## 2. The chain: one food, the whole account, every app open
+
+The steps below are each correct on their own. Together they make the loop.
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | `FoodItemRequestDto` | A food outside the API's ranges (see §3) is refused with 400. |
+| 2 | `syncFoodItems` | The refusal is logged and the food stays `pending`. Every push sends it again. |
+| 3 | `_mealBody`, `_upsertMealFoods` | A meal waits until its foods are on the server, so the meal holding that food stays dirty for good. |
+| 4 | `_applyServerMeal` | A pull skips the server's copy of a dirty meal (`_holdBack`). |
+| 5 | `_pullAll` | The cursor is stored only when nothing was held back (`docs/sync-architecture.md` §37). |
+| 6 | `_pullAll` | With no cursor, the next pull asks for everything, and "everything" includes that meal, so steps 4 and 5 happen again. It also fetches the catalogue, because `since == null` forces it. |
+
+Step 5 is deliberate. §37 explains why a held-back row must hold the cursor:
+the push that eventually sends the row may change nothing on the server, and
+then another device's edit to the same meal would never be read. The doc
+accepts the cost in so many words: "an answer that grows costs bandwidth… a
+cursor that moves past a row it skipped costs the row". What it did not
+foresee is a row that can **never** be sent, on a device that has **no cursor
+yet**. Then the answer does not merely grow. It is the whole account, on every
+app open, for as long as the app is installed.
+
+### Why nothing caught it
+
+- **The compiler.** `product['product_name'] ?? 'Unknown'` compiles, and so
+  does `gramm: grams.round()` when `grams` is 0.4. An empty string is not null,
+  and 0 is an `int`.
+- **The tests.** `FakeApiClient` accepts every POST, because no fake in the
+  suite knows the server's validation. The §37 tests assert correctness: the
+  held row's server version is applied once the row is clean. That was true.
+  No test measured how much was downloaded to get there, and no test had a row
+  that could never become clean.
+- **The server.** A validation failure is answered by ASP.NET's automatic 400,
+  which logs nothing at the default level. The only trace was a status code in
+  the request log, and nobody reads those until a phone bill does.
+
+## 3. How a food the server refuses was made
+
+`FoodItemRequestDto` accepts a name that is not blank, of at most 200 UTF-16
+units; up to 20,000 kcal; up to 5,000 g each of protein, carbs and fat; 1 to
+100,000 g; and a micronutrient blob of at most 10,000 characters. The app
+enforced none of this, and several screens broke it without anyone typing
+anything odd:
+
+- **An unnamed product.** Open Food Facts answers `"product_name": ""` for
+  products nobody named. The barcode lookup and the search result both used
+  `product['product_name'] ?? product['brands'] ?? 'Unknown'`, which falls
+  through on null and not on an empty string. The food was saved with no name,
+  and the diary shows it as a blank line, which is easy to miss when looking
+  for it.
+- **An amount that rounds to 0 g.** The detail screen saves `grams.round()`, so
+  typing 0.4 saved 0.
+- **No upper bound anywhere.** The two portion sheets accepted any whole
+  number above zero; 3 kg of oil is 27,000 kcal.
+- **A decimal comma.** The detail screen's amount field stripped every
+  character but digits and the point, so a German "1,5" was read as **15**.
+  Ten times the amount was logged, silently. The template portion field used
+  `double.tryParse("175,5")`, which is null, and so logged the whole batch. The
+  custom-food form validated "1,5" as a number and then saved it with
+  `double.parse`, which throws on the comma.
+
+The name and the zero were the ones the server refused. The comma never
+produced a 400; it only produced wrong numbers, which is worse.
+
+## 4. Where the rule lives: the request body
+
+The first attempt put the API's ranges in two places:
+
+1. **At the database.** `FoodItemDao.insertFoodItem` and `updateFoodItem`
+   clamped every value.
+2. **In a schema-45 migration.** It repaired the rows already stored.
+
+A review found three bugs in that, and each is a lesson.
+
+**Zero was not an invalid value; it was a sentinel.** Every screen that reads a
+food computes its base as `gramm > 0 ? gramm : 100`. A food saved at 0 g means
+"these values are per 100 g". Raising 0 to 1, which is what "at least 1" says
+at face value, changed what every stored number meant:
+
+| A 250 kcal food saved at 0 g | Read as | 150 g logged from it |
+|---|---|---|
+| Before | 250 kcal per 100 g | 375 kcal |
+| After raising 0 to 1 | 250 kcal per 1 g | 37,500 kcal |
+
+The migration then marked the row `pendingUpdate`, so the push sent the wrong
+value to the trainer too. Any normaliser has to know how every reader
+interprets the value it normalises. Here that meant a grep for `gramm > 0`
+before writing `gramm < 1 ? 1`. `FoodItemLimits.gramm` now maps anything under
+1 g to **100**, which is what the device already believed.
+
+**The database is not the boundary.** `_pullFoodItems` stores new server foods
+through `insertFoodItem` and marks them `synced`. With a clamp in the DAO, the
+device silently changed a server row as it stored it and then recorded that
+the two agreed. Nothing would ever send the difference. The DAO sits between
+every screen and every sync path, so it cannot tell "the user is saving this"
+from "the server sent this". A rule placed there fires for both.
+
+**The migration relied on triggers that were not installed yet.** It marked
+repaired rows dirty by letting the food-item update trigger fire. The triggers
+are installed in `beforeOpen`, which runs **after** `onUpgrade`. On a phone at
+schema 44 the previous build's triggers were still in the file. On a phone
+upgrading from before 41 there were none, so the repaired rows stayed `synced`,
+and the next pull put the server's copy straight back. The migration's SQL
+also judged names differently from the API: SQLite's `trim` knows fewer
+whitespace characters than .NET does, and `length()` counts characters where
+`MaxLength` counts UTF-16 units.
+
+So the ranges now live in **`NutritionSync._foodItemBody`**
+(`fittnes_tracker/lib/core/sync/nutrition_sync.dart`). That is the one place a
+food becomes a request body, for a create and for an update alike. However a
+row came to be on the device (a screen, an older build, a pull of something
+the server once accepted), it is sent inside the ranges. The row itself is left
+as the user saved it, and a warning is logged when anything had to change. A
+food stuck `pending` is sent valid on the next push, which unblocks its meal,
+and that unblocks the cursor. No migration is needed, so none of its three
+problems can happen.
+
+The screens still check, but only to refuse out loud what the user is about to
+save; they never quietly change it:
+
+- The detail screen refuses under 1 g and more than one entry can hold
+  (`FoodItemLimits.fitsOneEntry`), inline, with Add disabled.
+- The same goes for the template portion sheet and for `PortionSheet`
+  (`fittnes_tracker/lib/feature/food_tracking/presentation/widgets/portion_sheet.dart`).
+  That widget is the one sheet that the diary's edit-portion and the recent
+  list's quick-add were previously two copies of.
+- Amounts are read with `FoodItemLimits.parseAmount`, which takes a comma as a
+  decimal point and refuses anything that is not a finite, non-negative number.
+- Names from Open Food Facts go through `displayFoodName`, which falls back to
+  the brand and then to "Unknown".
+- `FoodItemLimits.name` cuts at 200 UTF-16 units, the unit .NET counts, and
+  never ends on half a surrogate pair. Dart's `trim` already removes everything
+  .NET's `[Required]` counts as whitespace.
+
+| Rejected | Why |
+|---|---|
+| Clamp in the DAO | Also clamps rows the server sent, then marks them synced; the two copies disagree with nothing left to send. |
+| Repair stored rows in a migration | Relies on triggers not yet installed on old upgrades; SQL judges text differently from .NET; and it is unnecessary once the body is the guard. |
+| Clamp silently at the screen | Trades a visible error for an invisible disagreement: the diary says 3,000 g, the calories say something else. |
+| Quarantine a 400 on the device (a new sync status) | Every reader indexes or maps `SyncStatus`; a new member is the change `docs/sync-architecture.md` warns about most. A retry costs under a kilobyte. The loop's cost was the cursor, not the retry. |
+
+`FitTracker.Api/DTOs/FoodItemRequestDto.cs` is the authority, and
+`fittnes_tracker/lib/core/nutrition/food_item_limits.dart` names it. A change to
+one is a change to both.
+
+## 5. The rules this leaves behind
+
+- **Enforce a server's rule at the boundary it guards.** For a request, that is
+  where the request body is built. Not the screens, which each have to
+  remember it; and not the database, which cannot tell a user's write from the
+  server's. Mirror the authority, and name it next to the mirror.
+- **A sentinel is part of a value's meaning.** Before normalising a value,
+  find every reader of it. `0 g` meant "per 100 g" in eight places and nowhere
+  in its type.
+- **Refuse, don't clamp.** A clamp that the user doesn't see turns an error
+  they could fix into a disagreement nobody can find.
+- **A migration cannot lean on triggers.** Drift runs `onUpgrade` before
+  `beforeOpen`, which is where the sync triggers are installed. A migration
+  that needs a row marked dirty sets `sync_status` itself.
+- **"Costs bandwidth, never correctness" needs a bound.** Any rule whose cost is
+  "ask again" has to say what happens when the thing it waits for never
+  arrives.
+
+## 6. Not yet landed
+
+These are planned and not in this commit:
+
+- **A held-back row no longer holds the cursor.** The pull stores its cursor
+  and remembers the held root, and reads that root on its own once it is
+  clean. A row that can never be sent then costs a few bytes, not the account.
+- **The catalogue only when needed.** No more fetch on every pull without a
+  cursor, and at most one a day for a built-in the server never matches.
+- **The Trainer Console reads a client's exercise library once,** not on every
+  refresh.
+- **The API compresses its responses** and logs why a request failed
+  validation.
