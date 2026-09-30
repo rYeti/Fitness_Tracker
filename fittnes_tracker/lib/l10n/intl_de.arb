@@ -104,6 +104,7 @@
   "nutritionInformation": "Nährwertinformationen",
   "portionSize": "Portionsgröße",
   "quantityInGrams": "Menge in Gramm",
+  "foodAmountMinError": "Die Menge muss mindestens 1 g betragen",
   "addToTodayLog": "Zum heutigen Protokoll hinzufügen",
   "mealCategory": "Kategorie",
   "addToLog": "Zum Protokoll hinzufügen",

@@ -105,6 +105,7 @@
   "nutritionInformation": "Nutrition Information",
   "portionSize": "Portion size",
   "quantityInGrams": "Quantity in grams",
+  "foodAmountMinError": "Amount must be at least 1 g",
   "addToTodayLog": "Add to today's log",
   "mealCategory": "Category",
   "addToLog": "Add to log",

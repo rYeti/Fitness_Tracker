@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
+import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import '../../data/models/food_item_model.dart';
 import '../../data/models/portion_option.dart';
 import '../../data/repositories/nutrition_repository.dart';
@@ -528,7 +529,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
       openFoodFactsId: (isLocal || productData['_source'] == 'verified')
           ? null
           : (productData['code'] ?? productData['id'])?.toString(),
-      name: productData['product_name'] ?? productData['brands'] ?? 'Unknown',
+      name: displayFoodName(productData),
       calories:
           isLocal
               ? (productData['_calories_raw'] as int? ??
@@ -802,7 +803,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                     AppLocalizations.of(dialogContext)!.foodName,
                     validator:
                         (v) =>
-                            (v == null || v.isEmpty)
+                            (v == null || v.trim().isEmpty)
                                 ? AppLocalizations.of(
                                   dialogContext,
                                 )!.pleaseEnterAName
@@ -818,7 +819,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                           dialogContext,
                         )!.pleaseEnterCalories;
                       }
-                      if (double.tryParse(v.replaceAll(',', '.')) == null) {
+                      if (FoodItemLimits.parseAmount(v) == null) {
                         return AppLocalizations.of(
                           dialogContext,
                         )!.pleaseEnterValidNumber;
@@ -832,10 +833,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                     type: const TextInputType.numberWithOptions(decimal: true),
                     validator:
                         (v) =>
-                            (v == null ||
-                                    v.isEmpty ||
-                                    double.tryParse(v.replaceAll(',', '.')) ==
-                                        null)
+                            FoodItemLimits.parseAmount(v) == null
                                 ? AppLocalizations.of(
                                   dialogContext,
                                 )!.pleaseEnterValidNumber
@@ -847,10 +845,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                     type: const TextInputType.numberWithOptions(decimal: true),
                     validator:
                         (v) =>
-                            (v == null ||
-                                    v.isEmpty ||
-                                    double.tryParse(v.replaceAll(',', '.')) ==
-                                        null)
+                            FoodItemLimits.parseAmount(v) == null
                                 ? AppLocalizations.of(
                                   dialogContext,
                                 )!.pleaseEnterValidNumber
@@ -862,10 +857,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                     type: const TextInputType.numberWithOptions(decimal: true),
                     validator:
                         (v) =>
-                            (v == null ||
-                                    v.isEmpty ||
-                                    double.tryParse(v.replaceAll(',', '.')) ==
-                                        null)
+                            FoodItemLimits.parseAmount(v) == null
                                 ? AppLocalizations.of(
                                   dialogContext,
                                 )!.pleaseEnterValidNumber
@@ -891,10 +883,19 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                   final id = await db.foodItemDao.insertFoodItem(
                     FoodItemCompanion.insert(
                       name: nameController.text.trim(),
-                      calories: double.parse(caloriesController.text).round(),
-                      protein: double.parse(proteinController.text).round(),
-                      carbs: double.parse(carbsController.text).round(),
-                      fat: double.parse(fatController.text).round(),
+                      calories:
+                          FoodItemLimits.parseAmount(
+                            caloriesController.text,
+                          )!.round(),
+                      protein:
+                          FoodItemLimits.parseAmount(
+                            proteinController.text,
+                          )!.round(),
+                      carbs:
+                          FoodItemLimits.parseAmount(
+                            carbsController.text,
+                          )!.round(),
+                      fat: FoodItemLimits.parseAmount(fatController.text)!.round(),
                     ),
                   );
                   insertedId = id;

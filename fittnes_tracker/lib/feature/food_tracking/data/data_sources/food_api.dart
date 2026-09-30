@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
+import '../../domain/food_search_ranking.dart';
 import '../models/food_item_model.dart';
 import '../models/portion_option.dart';
 
@@ -10,17 +11,23 @@ class BarcodeResult {
 }
 
 class FoodApi {
-  final Dio _dio = Dio(
-    BaseOptions(
-      receiveTimeout: const Duration(seconds: 20),
-      headers: {
-        // OpenFoodFacts rejects requests without an identifying User-Agent (403).
-        // Do NOT use ApiClient here — its auth interceptor would attach a Bearer
-        // token which also causes OpenFoodFacts to return 403.
-        'User-Agent': 'ForgeForm - Android - 1.0 - yetitime69@gmail.com',
-      },
-    ),
-  );
+  /// [dio] is for tests; the app lets it build its own.
+  FoodApi({Dio? dio})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              receiveTimeout: const Duration(seconds: 20),
+              headers: {
+                // OpenFoodFacts rejects requests without an identifying User-Agent (403).
+                // Do NOT use ApiClient here — its auth interceptor would attach a Bearer
+                // token which also causes OpenFoodFacts to return 403.
+                'User-Agent': 'ForgeForm - Android - 1.0 - yetitime69@gmail.com',
+              },
+            ),
+          );
+
+  final Dio _dio;
 
   Future<BarcodeResult> fetchFoodByBarcode(String barcode) async {
     const maxAttempts = 3;
@@ -52,7 +59,7 @@ class FoodApi {
         final food = FoodItemModel(
           id: parseInt(product['id']),
           openFoodFactsId: barcode,
-          name: product['product_name'] ?? product['brands'] ?? 'Unknown',
+          name: displayFoodName(product),
           calories: parseInt(nutriments['energy-kcal']),
           protein: parseInt(nutriments['proteins_100g']),
           carbs: parseInt(nutriments['carbohydrates_100g']),

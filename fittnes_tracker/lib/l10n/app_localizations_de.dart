@@ -203,6 +203,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quantityInGrams => 'Menge in Gramm';
 
   @override
+  String get foodAmountMinError => 'Die Menge muss mindestens 1 g betragen';
+
+  @override
   String get addToTodayLog => 'Zum heutigen Protokoll hinzufügen';
 
   @override

@@ -146,4 +146,39 @@ void main() {
     expect(returned!.calories, 190);
     expect(returned!.protein, 7);
   });
+
+  // An amount that rounds to 0 g saved a food the API refuses on every push,
+  // which held the whole sync back (docs/mobile-data-usage.md). Typing "0" is
+  // not an error the compiler can see, so the screen has to say so.
+  for (final isTemplate in [false, true]) {
+    final action = isTemplate ? 'Add to Template' : 'Add to log';
+
+    testWidgets('an amount under 1 g is refused ($action)', (tester) async {
+      await pump(tester, isTemplate: isTemplate);
+
+      await tester.enterText(find.byType(TextField).first, '0');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Amount must be at least 1 g'), findsOneWidget);
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, action),
+      );
+      expect(button.onPressed, isNull);
+    });
+
+    testWidgets('1 g is the smallest amount that can be added ($action)', (
+      tester,
+    ) async {
+      await pump(tester, isTemplate: isTemplate);
+
+      await tester.enterText(find.byType(TextField).first, '1');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Amount must be at least 1 g'), findsNothing);
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, action),
+      );
+      expect(button.onPressed, isNotNull);
+    });
+  }
 }

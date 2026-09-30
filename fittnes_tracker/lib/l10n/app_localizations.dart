@@ -458,6 +458,12 @@ abstract class AppLocalizations {
   /// **'Quantity in grams'**
   String get quantityInGrams;
 
+  /// No description provided for @foodAmountMinError.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount must be at least 1 g'**
+  String get foodAmountMinError;
+
   /// No description provided for @addToTodayLog.
   ///
   /// In en, this message translates to:
