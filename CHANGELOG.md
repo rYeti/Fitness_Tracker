@@ -10,6 +10,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Fixed a phone whose sign-in had expired hammering the API and never returning to the login screen. One phone sent 250 `POST api/ScheduledWorkout` requests, every one a 401. Sync now stops at the first request that proves the session is dead (a per-instance latch in `ApiClient`, keyed on the token so a fresh sign-in reopens it) instead of trying every pending row; the daily background task no longer starts with an access token that has already expired, which it cannot renew; a stored access token with no refresh token now ends the session instead of failing every request forever (`TokenRefreshService.refreshIfNeeded` returns a `RefreshOutcome`, not a `bool`); and the router no longer trusts a signed-in flag captured at launch. A bare 401 without the JWT `WWW-Authenticate` challenge (chat's "not your conversation") is deliberately not treated as a dead session. See `docs/auth-session-expiry.md`.
+
 ## 1.0.2+30
 
 - Fixed the Premium screen's plan names ("Annual", "Monthly") staying English in a German app; they now follow the app language, including in the "after the trial" line. The names were string literals in a `switch`, invisible to the compiler and the tests. If the free trial still isn't shown, the store did not return one: see "If the trial still doesn't show" in `docs/paywall-free-trial.md`, which now also covers Play's per-Google-account eligibility and the base-plan match.

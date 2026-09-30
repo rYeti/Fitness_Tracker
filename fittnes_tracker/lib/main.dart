@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:media_kit/media_kit.dart';
@@ -12,6 +14,7 @@ import 'package:ForgeForm/core/sync/sync_scheduler.dart';
 import 'package:ForgeForm/core/network/token_refresh_service.dart';
 import 'package:ForgeForm/core/seed_exercises.dart';
 import 'package:ForgeForm/core/seed_verified_foods.dart';
+import 'package:ForgeForm/feature/auth/data/Models/auth_response_model.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
@@ -80,6 +83,14 @@ void _backgroundSyncDispatcher() {
     final token = await SecureTokenStorage.getToken();
     if (token == null) return true; // not logged in, nothing to sync
 
+    // This isolate cannot renew an access token (see allowTokenRefresh below),
+    // and they last an hour while this runs once a day. A token already past
+    // its expiry can only produce a 401 per pending row, every day, until the
+    // app is next opened — so don't start. The client's own latch is the
+    // backstop if the device clock is wrong. An unreadable cached user just
+    // falls through to it.
+    if (await _accessTokenHasExpired()) return true;
+
     final prefs = await SharedPreferences.getInstance();
     final serverUrl = prefs.getString(serverUrlPrefsKey) ?? serverUrlDefault;
 
@@ -128,6 +139,24 @@ void _backgroundSyncDispatcher() {
 
     return true;
   });
+}
+
+/// Whether the cached session says the access token has run out.
+///
+/// Reads the same `expiration` [AuthNotifier.restoreSession] does. Anything
+/// unreadable counts as "not expired": the caller then tries, and the
+/// [ApiClient] stops at the first 401.
+Future<bool> _accessTokenHasExpired() async {
+  try {
+    final userJson = await SecureTokenStorage.getUser();
+    if (userJson == null) return false;
+    final user = AuthResponseModel.fromJson(
+      Map<String, dynamic>.from(jsonDecode(userJson) as Map),
+    );
+    return !user.expiration.isAfter(DateTime.now());
+  } catch (_) {
+    return false;
+  }
 }
 
 void main() async {
@@ -294,13 +323,7 @@ void main() async {
             value: accessProvider,
           ),
         ],
-        child: MyApp(
-          // Use the post-restoreSession() state, not the raw pre-check
-          // snapshot — restoreSession() may have cleared an expired token
-          // (or refreshed it), so this must reflect the outcome, not the
-          // token's mere presence before that ran.
-          hasToken: restoredAuth.user != null,
-        ),
+        child: const MyApp(),
       ),
     ),
   );
@@ -333,9 +356,7 @@ Future<void> _registerBackgroundSync() async {
 }
 
 class MyApp extends StatefulWidget {
-  final bool hasToken;
-
-  const MyApp({super.key, required this.hasToken});
+  const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -482,12 +503,12 @@ void _openChatFor(ChatNotificationTarget target) {
 }
 
 class _MyAppState extends State<MyApp> {
-  // The callback reads the auth provider on every redirect rather than
-  // capturing widget.hasToken, which is only true of the moment the app
-  // started.
+  // The callback reads the auth provider on every redirect. It used to also
+  // accept a `hasToken` captured at launch, which stayed true after the
+  // session ended: every later navigation — a chat-push tap, a deep link —
+  // landed in the app with no session behind it.
   late final GoRouter _router = AppRouter.build(
-    isSignedIn:
-        () => rootContainer.read(authProvider).user != null || widget.hasToken,
+    isSignedIn: () => rootContainer.read(authProvider).user != null,
   );
 
   StreamSubscription<Uri>? _linkSub;
