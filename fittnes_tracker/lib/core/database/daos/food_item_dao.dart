@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart';
 import '../../app_database.dart';
-import '../../nutrition/food_item_limits.dart';
 
 part 'food_item_dao.g.dart';
 
@@ -35,42 +34,8 @@ class FoodItemDao extends DatabaseAccessor<AppDatabase>
     )).write(const FoodItemCompanion(hiddenFromRecent: Value(true)));
   }
 
-  /// Saves [item], with every value the API would refuse brought inside its
-  /// range first ([FoodItemLimits]).
-  ///
-  /// A food the server refuses is refused on every push for ever, holds its
-  /// meal back with it, and keeps the pull from ever storing its cursor — the
-  /// phone then downloads its whole account on every app open
-  /// (`docs/mobile-data-usage.md`). Nine screens save foods; this is the one
-  /// place that can keep all of them inside the ranges.
   Future<int> insertFoodItem(Insertable<FoodItemData> item) =>
-      into(foodItem).insert(_withinLimits(item));
-
-  Insertable<FoodItemData> _withinLimits(Insertable<FoodItemData> item) {
-    final companion = switch (item) {
-      FoodItemCompanion c => c,
-      FoodItemData d => d.toCompanion(true),
-      _ => null,
-    };
-    if (companion == null) return item;
-
-    // Only what was given is checked: an absent value is the column's default.
-    Value<T> within<T>(Value<T> value, T Function(T) fix) =>
-        value.present ? Value(fix(value.value)) : value;
-
-    return companion.copyWith(
-      name: within(companion.name, FoodItemLimits.name),
-      calories: within(companion.calories, FoodItemLimits.calories),
-      protein: within(companion.protein, FoodItemLimits.macro),
-      carbs: within(companion.carbs, FoodItemLimits.macro),
-      fat: within(companion.fat, FoodItemLimits.macro),
-      gramm: within(companion.gramm, FoodItemLimits.gramm),
-      extendedNutrientsJson: within(
-        companion.extendedNutrientsJson,
-        FoodItemLimits.extendedNutrientsJson,
-      ),
-    );
-  }
+      into(foodItem).insert(item);
 
   Future<int> deleteFoodItem(Insertable<FoodItemData> item) =>
       delete(foodItem).delete(item);
@@ -98,19 +63,12 @@ class FoodItemDao extends DatabaseAccessor<AppDatabase>
   }) async {
     await (update(foodItem)..where((t) => t.id.equals(id))).write(
       FoodItemCompanion(
-        calories: Value(FoodItemLimits.calories(calories)),
-        protein: Value(FoodItemLimits.macro(protein)),
-        carbs: Value(FoodItemLimits.macro(carbs)),
-        fat: Value(FoodItemLimits.macro(fat)),
-        gramm: Value(FoodItemLimits.gramm(gramm)),
-        extendedNutrientsJson:
-            extendedNutrientsJson.present
-                ? Value(
-                  FoodItemLimits.extendedNutrientsJson(
-                    extendedNutrientsJson.value,
-                  ),
-                )
-                : extendedNutrientsJson,
+        calories: Value(calories),
+        protein: Value(protein),
+        carbs: Value(carbs),
+        fat: Value(fat),
+        gramm: Value(gramm),
+        extendedNutrientsJson: extendedNutrientsJson,
         // No status: the database marks a synced food pendingUpdate when one
         // of these changes, and leaves a pending or pendingDelete one alone —
         // writing pendingUpdate outright here un-deleted a food being deleted.

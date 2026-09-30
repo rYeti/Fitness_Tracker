@@ -37,16 +37,42 @@ extension NutritionSync on SyncService {
     _logger.i('Synced new food item ${item.id} → server $serverId');
   }
 
-  Map<String, dynamic> _foodItemBody(FoodItemData item) => {
-    'name': item.name,
-    'calories': item.calories,
-    'protein': item.protein,
-    'carbs': item.carbs,
-    'fat': item.fat,
-    'gramm': item.gramm,
-    'hiddenFromRecent': item.hiddenFromRecent,
-    'extendedNutrientsJson': item.extendedNutrientsJson,
-  };
+  /// What a food is sent as — on a create and on an update alike, and so the
+  /// one place [FoodItemLimits] keeps it inside the API's ranges.
+  ///
+  /// A food outside them is refused with a 400 on every push, and the meal
+  /// holding it can never be sent either; a pull that held that meal back
+  /// never stored its cursor, so a phone with one such food downloaded its
+  /// whole account on every app open (`docs/mobile-data-usage.md`). Screens
+  /// that save foods, a row saved before the ranges were known, a food the
+  /// server once accepted: however a row came to be on the device, it is sent
+  /// from here. The row itself is left as the user saved it.
+  Map<String, dynamic> _foodItemBody(FoodItemData item) {
+    final body = <String, dynamic>{
+      'name': FoodItemLimits.name(item.name),
+      'calories': FoodItemLimits.calories(item.calories),
+      'protein': FoodItemLimits.macro(item.protein),
+      'carbs': FoodItemLimits.macro(item.carbs),
+      'fat': FoodItemLimits.macro(item.fat),
+      'gramm': FoodItemLimits.gramm(item.gramm),
+      'hiddenFromRecent': item.hiddenFromRecent,
+      'extendedNutrientsJson': FoodItemLimits.extendedNutrientsJson(
+        item.extendedNutrientsJson,
+      ),
+    };
+    if (body['name'] != item.name ||
+        body['calories'] != item.calories ||
+        body['protein'] != item.protein ||
+        body['carbs'] != item.carbs ||
+        body['fat'] != item.fat ||
+        body['gramm'] != item.gramm ||
+        body['extendedNutrientsJson'] != item.extendedNutrientsJson) {
+      _logger.w(
+        'Food item ${item.id} is outside the API\'s ranges; sent inside them',
+      );
+    }
+    return body;
+  }
 
   Future<void> _syncUpdateFoodItem(FoodItemData item) async {
     if (item.serverId == null) {

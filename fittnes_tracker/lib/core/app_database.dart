@@ -262,14 +262,8 @@ class AppDatabase extends _$AppDatabase {
   /// actually disagree; `if (from < 44)` re-queues exactly those. A plan
   /// already active locally needs nothing: the server already agrees. See
   /// `docs/trainer-workout-builder.md` §9.
-  ///
-  /// 45 repairs food items the API refuses (an empty name, 0 g, a value over
-  /// its limit) and adds what the pull needs to stop downloading the whole
-  /// account when a row is held back: `sync_refetch`, and
-  /// `sync_meta.catalogue_fetched_at`. See `if (from < 45)` and
-  /// `docs/mobile-data-usage.md`.
   @override
-  int get schemaVersion => 45;
+  int get schemaVersion => 44;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -630,38 +624,6 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'UPDATE workout_plan_table SET sync_status = 2 '
           'WHERE sync_status = 1 AND is_active = 0',
-        );
-      }
-
-      if (from < 45) {
-        // Repairs food items the API refuses — the same ranges as
-        // `FoodItemLimits`, which stops new ones. A refused food is refused on
-        // every push, the meal holding it can never be sent, and a pull that
-        // holds a row back never stored its cursor: a phone with one such food
-        // downloaded its whole account on every app open. Only a violating row
-        // is touched, and not under `untracked`: a synced one has to become
-        // `pendingUpdate` so the push corrects the server's copy, which the
-        // update trigger does; a pending one stays pending and now passes.
-        const blank = "trim(name, ' ' || char(9) || char(10) || char(13)) = ''";
-        await customStatement(
-          'UPDATE food_item SET '
-          "name = CASE WHEN $blank THEN 'Unknown' "
-          'WHEN length(name) > 200 THEN substr(name, 1, 200) ELSE name END, '
-          'calories = min(max(calories, 0), 20000), '
-          'protein = min(max(protein, 0), 5000), '
-          'carbs = min(max(carbs, 0), 5000), '
-          'fat = min(max(fat, 0), 5000), '
-          'gramm = min(max(gramm, 1), 100000), '
-          'extended_nutrients_json = CASE '
-          'WHEN length(extended_nutrients_json) > 10000 THEN NULL '
-          'ELSE extended_nutrients_json END '
-          'WHERE $blank OR length(name) > 200 '
-          'OR calories NOT BETWEEN 0 AND 20000 '
-          'OR protein NOT BETWEEN 0 AND 5000 '
-          'OR carbs NOT BETWEEN 0 AND 5000 '
-          'OR fat NOT BETWEEN 0 AND 5000 '
-          'OR gramm NOT BETWEEN 1 AND 100000 '
-          'OR length(extended_nutrients_json) > 10000',
         );
       }
     },

@@ -25,12 +25,23 @@ void main() {
       final long = 'x' * 250;
       expect(FoodItemLimits.name(long), 'x' * 200);
     });
+
+    test('a cut never leaves half of an emoji', () {
+      // The API's MaxLength counts UTF-16 units, as Dart's `length` does —
+      // but cutting at 200 of them can split a surrogate pair, and a lone
+      // surrogate is not valid text to send.
+      final name = 'a' + '\u{1F600}' * 150; // 301 units
+      expect(FoodItemLimits.name(name), 'a' + '\u{1F600}' * 99);
+    });
   });
 
   group('gramm', () {
-    test('is at least 1 — an amount that rounds to 0 g is refused', () {
-      expect(FoodItemLimits.gramm(0), 1);
-      expect(FoodItemLimits.gramm(-5), 1);
+    test('0 or less means "per 100 g", as every screen reads it', () {
+      // `gramm > 0 ? gramm : 100` is how the diary, the detail screen and
+      // both portion sheets read a food. Raising 0 to 1 instead would have
+      // made a 250 kcal food 250 kcal per gram.
+      expect(FoodItemLimits.gramm(0), 100);
+      expect(FoodItemLimits.gramm(-5), 100);
     });
 
     test('is at most 100000', () {
@@ -77,6 +88,62 @@ void main() {
       expect(FoodItemLimits.parseAmount(''), isNull);
       expect(FoodItemLimits.parseAmount('abc'), isNull);
       expect(FoodItemLimits.parseAmount('-3'), isNull);
+    });
+
+    test('refuses what is not a finite number', () {
+      // `double.tryParse` reads all three; `.round()` then throws on them.
+      expect(FoodItemLimits.parseAmount('NaN'), isNull);
+      expect(FoodItemLimits.parseAmount('Infinity'), isNull);
+      expect(FoodItemLimits.parseAmount('1e999'), isNull);
+    });
+  });
+
+  group('fitsOneEntry', () {
+    test('up to every limit, an entry fits', () {
+      expect(
+        FoodItemLimits.fitsOneEntry(
+          gramm: 100000,
+          calories: 20000,
+          protein: 5000,
+          carbs: 5000,
+          fat: 5000,
+        ),
+        isTrue,
+      );
+    });
+
+    test('one over any limit, it does not', () {
+      bool fits({
+        int? gramm = 100,
+        int calories = 100,
+        int protein = 10,
+        int carbs = 10,
+        int fat = 10,
+      }) => FoodItemLimits.fitsOneEntry(
+        gramm: gramm,
+        calories: calories,
+        protein: protein,
+        carbs: carbs,
+        fat: fat,
+      );
+
+      expect(fits(gramm: 100001), isFalse);
+      expect(fits(calories: 20001), isFalse);
+      expect(fits(protein: 5001), isFalse);
+      expect(fits(carbs: 5001), isFalse);
+      expect(fits(fat: 5001), isFalse);
+    });
+
+    test('an entry with no weight of its own is judged on its values', () {
+      expect(
+        FoodItemLimits.fitsOneEntry(
+          calories: 500,
+          protein: 20,
+          carbs: 60,
+          fat: 15,
+        ),
+        isTrue,
+      );
     });
   });
 
