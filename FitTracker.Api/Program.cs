@@ -196,6 +196,12 @@ builder.Services.AddAuthentication(options =>
 
 // Signal R
 builder.Services.AddSignalR();
+
+// JSON to phones compressed, and a validation 400 logged with what was wrong.
+// See docs/mobile-data-usage.md.
+builder.Services.AddApiResponseCompression();
+builder.Services.AddValidationFailureLogging();
+
 // ChatHub remembers which callers hold a trainer licence, per instance.
 builder.Services.AddMemoryCache();
 
@@ -436,6 +442,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseApiResponseCompression();
 app.UseRouting();
 app.UseCors("AllowFlutter");
 app.UseAuthentication();

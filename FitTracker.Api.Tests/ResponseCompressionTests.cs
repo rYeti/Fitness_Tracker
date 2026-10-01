@@ -85,9 +85,11 @@ public class ResponseCompressionTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(encoding, Assert.Single(response.Content.Headers.ContentEncoding));
+        // Under half, not a tighter bound: each exercise's id is a random GUID, which
+        // hardly compresses, and the level is Fastest.
         var sent = (await response.Content.ReadAsByteArrayAsync()).Length;
         Assert.True(
-            sent < Encoding.UTF8.GetByteCount(Json) / 4,
+            sent < Encoding.UTF8.GetByteCount(Json) / 2,
             $"{sent} bytes sent for {Encoding.UTF8.GetByteCount(Json)} bytes of JSON");
     }
 

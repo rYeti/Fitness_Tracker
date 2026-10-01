@@ -8,7 +8,8 @@ own. Line references are to the commit that introduced this document.
 There are two halves. §2–§4 cover the food item the server refused, which
 started the chain. §5–§7 cover what the pull did with the row that food held
 back, the exercise catalogue it fetched on every pull, and the Trainer
-Console's copy of the same catalogue. §8 lists what has not landed.
+Console's copy of the same catalogue. §8 covers the API: compressed
+answers, and refusals that say why.
 
 ---
 
@@ -288,15 +289,42 @@ open, and the trainer's own additions are put into it as they are made
 (`createExercise`). It is now read by `loadDays`, once per client, and by a
 refresh only when that read failed and left it empty.
 
-## 8. Not yet landed
+## 8. The API: compressed answers, and refusals that say why
 
-- **The API compresses nothing.** Every size above is uncompressed JSON; Brotli
-  or gzip would cut each to roughly a fifth.
-- **A validation failure is not logged.** The 400 in §1 was found from status
-  codes alone.
+**Compression.** The API compressed nothing, so every size in this document is
+plain JSON. The 770 KB catalogue is about a fifth of that gzipped, and the
+changes feed shrinks the same way. `ApiResponseCompression`
+(`FitTracker.Api/Services/ApiResponseCompression.cs`) adds Brotli and gzip at
+`CompressionLevel.Fastest`, which gets most of the saving for a fraction of
+the CPU on every request. `EnableForHttps` is on, because every request reaches
+Cloud Run over HTTPS; with it off, nothing would be compressed. The app's
+HTTP client already asks for gzip and decodes it, so nothing on the device
+changes.
 
-Both are server changes, and this environment could not build or test the
-API: its network policy refused the .NET SDK download.
+It is applied by path, not globally. `/api/auth` is left alone. Compressing a
+secret beside text an attacker can influence leaks the secret through the
+length of what is sent (BREACH). The auth answers carry tokens, and they are
+small enough that compressing them saves nothing. The match ignores case,
+because the route is `api/[controller]`, which is `/api/Auth`. SignalR is
+untouched: its WebSocket frames are not response bodies, and
+`text/event-stream` is not in the default MIME list.
+
+**Refusals that say why.** `[ApiController]` answers a model that fails
+validation with a 400 before the action runs, and logged nothing at the levels
+this API keeps. That is how a month of refused food items showed up only as a
+status code. `ValidationFailureLogging` wraps the default
+`InvalidModelStateResponseFactory`: the answer is unchanged, and a warning names
+the method, the path, each refused field and the validator's message. It
+never logs what the client sent. A food's name or a note is the user's data,
+and "The field Gramm must be between 1 and 100000." is enough to find the bug.
+
+**How it was tested.** The environment this was written in could not install
+the .NET SDK, because its network policy refused the download. So the API tests
+ran only on this pull request's CI. They were pushed first, and `api.yml`
+failed on exactly the three missing extension methods before the code was
+pushed. The compression tests run a real pipeline in a test server
+(`Microsoft.AspNetCore.TestHost`), because whether a response is compressed
+depends on the request's headers and path, which a controller test never sees.
 
 ## 9. The rules this leaves behind
 
