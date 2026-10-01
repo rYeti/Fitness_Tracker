@@ -393,6 +393,10 @@ status code. `ValidationFailureLogging` wraps the default
 the method, the path, each refused field and the validator's message. It
 never logs what the client sent. A food's name or a note is the user's data,
 and "The field Gramm must be between 1 and 100000." is enough to find the bug.
+MVC's own binding messages quote the value they refused ("The value 'abc' is
+not valid for id."), which the first version logged as it was. The quoted span
+is now redacted, from the first quote to the last, so an apostrophe inside the
+value can't end the redaction early.
 
 **How it was tested.** The environment this was written in could not install
 the .NET SDK, because its network policy refused the download. So the API tests

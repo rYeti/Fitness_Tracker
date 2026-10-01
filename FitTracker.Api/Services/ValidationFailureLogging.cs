@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitTracker.Api.Services;
@@ -16,11 +17,18 @@ namespace FitTracker.Api.Services;
 /// <para>
 /// What the client sent is never logged: a food's name or a note is the user's data. The
 /// field names and the validators' messages ("The field Gramm must be between 1 and
-/// 100000.") are enough to find the bug. The answer itself is unchanged.
+/// 100000.") are enough to find the bug. MVC's own binding messages quote the value they
+/// refused ("The value 'abc' is not valid for id."), so a quoted span is redacted — from
+/// the first quote to the last, so an apostrophe inside the value can't end it early.
+/// The answer itself is unchanged.
 /// </para>
 /// </remarks>
 public static class ValidationFailureLogging
 {
+    private static readonly Regex QuotedValue = new("'.*'", RegexOptions.Singleline | RegexOptions.Compiled);
+
+    private static string Redact(string message) => QuotedValue.Replace(message, "'…'");
+
     public static IServiceCollection AddValidationFailureLogging(this IServiceCollection services) =>
         services.PostConfigure<ApiBehaviorOptions>(options =>
         {
@@ -32,7 +40,7 @@ public static class ValidationFailureLogging
                     .Select(entry =>
                     {
                         var why = entry.Value!.Errors.Select(e =>
-                            string.IsNullOrEmpty(e.ErrorMessage) ? "invalid" : e.ErrorMessage);
+                            string.IsNullOrEmpty(e.ErrorMessage) ? "invalid" : Redact(e.ErrorMessage));
                         return $"{entry.Key}: {string.Join(" ", why)}";
                     });
                 context.HttpContext.RequestServices
