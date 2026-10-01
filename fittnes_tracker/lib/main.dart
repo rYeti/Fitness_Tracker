@@ -680,6 +680,19 @@ class _ProfileSetupGateState extends State<ProfileSetupGate> {
   String? _checkedUserId;
   bool? _needsSetup;
 
+  /// Whether [ProfileSetupGate.onDone] is already on screen. While the setup
+  /// check runs it stays there rather than giving way to a spinner: swapping
+  /// it out disposes the whole subtree, and building it again afterwards is a
+  /// fresh mount. For a trainer that subtree is the Trainer Console, so every
+  /// start opened a second chat connection and read the roster, the KPIs, the
+  /// licence and the conversations twice (docs/mobile-data-usage.md §10).
+  bool _showingDone = false;
+
+  Widget _done(BuildContext context) {
+    _showingDone = true;
+    return widget.onDone(context);
+  }
+
   Future<void> _check(String userId, bool isTrainer) async {
     final complete = await ProfileSetupPrefs.isComplete(userId);
     if (!mounted) return;
@@ -693,7 +706,7 @@ class _ProfileSetupGateState extends State<ProfileSetupGate> {
 
     // No signed-in user id to key completion on, or the role is still in
     // flight: fall through rather than guess.
-    if (userId == null || !access.roleResolved) return widget.onDone(context);
+    if (userId == null || !access.roleResolved) return _done(context);
 
     if (_checkedUserId != userId) {
       _checkedUserId = userId;
@@ -705,10 +718,12 @@ class _ProfileSetupGateState extends State<ProfileSetupGate> {
     }
 
     if (_needsSetup == null) {
+      if (_showingDone) return _done(context);
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    if (!_needsSetup!) return widget.onDone(context);
+    if (!_needsSetup!) return _done(context);
 
+    _showingDone = false;
     return ProfileSetupScreen(userId: userId, onDone: widget.onDone);
   }
 }
