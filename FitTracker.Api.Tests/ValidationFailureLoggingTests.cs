@@ -103,4 +103,19 @@ public class ValidationFailureLoggingTests
         Assert.DoesNotContain(log.Entries, e => e.Message.Contains("secret stew"));
         Assert.Contains(log.Entries, e => e.Message.Contains("maximum length of 200"));
     }
+
+    /// <summary>MVC's own binding messages quote what was sent — "The value 'abc' is not
+    /// valid for id." — so the value is redacted from the message, the apostrophes in it
+    /// included, while the rest of the message still says what was wrong.</summary>
+    [Fact]
+    public void A_binding_message_that_quotes_the_value_is_logged_without_it()
+    {
+        var (_, log) = Refuse(m =>
+            m.AddModelError("note", "The value 'Grandma's secret stew' is not valid for note."));
+
+        var entry = Assert.Single(log.Entries, e => e.Message.Contains("/api/FoodItem"));
+        Assert.DoesNotContain("secret stew", entry.Message);
+        Assert.DoesNotContain("Grandma", entry.Message);
+        Assert.Contains("is not valid for note.", entry.Message);
+    }
 }
