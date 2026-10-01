@@ -12,7 +12,7 @@ namespace FitTracker.Api.Tests;
 /// midnight window missed it entirely. These pin the corrected attribution.
 ///
 /// SQLite round-trips DateTime as text and does not preserve Kind, so these
-/// assert on values only — Kind is covered in <see cref="MealDayWindowTests"/>.
+/// assert on values only — Kind is covered in <see cref="ClientDayWindowTests"/>.
 /// </summary>
 public class MealRepositoryTests : IDisposable
 {
@@ -82,7 +82,7 @@ public class MealRepositoryTests : IDisposable
             user.Id, new DateTime(2026, 8, 15), new DateTime(2026, 8, 21));
 
         // The trend groups by day, so each one has to land in its own bucket.
-        var days = meals.Select(m => MealDayWindow.DayOf(m.Date)).OrderBy(d => d).ToList();
+        var days = meals.Select(m => ClientDayWindow.DayOf(m.Date)).OrderBy(d => d).ToList();
         Assert.Equal(
             Enumerable.Range(0, 7).Select(i => new DateTime(2026, 8, 15, 0, 0, 0, DateTimeKind.Utc).AddDays(i)),
             days);

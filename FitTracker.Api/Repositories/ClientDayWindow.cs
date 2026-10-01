@@ -1,12 +1,14 @@
 namespace FitTracker.Api.Repositories;
 
 /// <summary>
-/// Translates between a calendar day and the instants <see cref="Models.Meal.Date"/>
-/// is actually stored as.
+/// Translates between a calendar day and the instants the app stores a day as —
+/// <see cref="Models.Meal.Date"/> and <see cref="Models.ScheduledWorkout.ScheduledDate"/>
+/// are both written this way, and anything else the app logs against a day should be read
+/// through here too.
 ///
 /// <para>
-/// A meal's date is a <em>day marker</em>, not a moment: the app logs against local
-/// midnight and uploads it converted to UTC, so "21 Aug" for a client in UTC+2 lands
+/// A meal's or a session's date is a <em>day marker</em>, not a moment: the app logs against
+/// local midnight and uploads it converted to UTC, so "21 Aug" for a client in UTC+2 lands
 /// in the column as <c>2026-08-20T22:00:00Z</c>. Selecting
 /// <c>[day 00:00Z, day+1 00:00Z)</c> therefore misses that meal and picks up the
 /// following day's instead — wrong by a full day for anyone not sitting on UTC.
@@ -28,7 +30,7 @@ namespace FitTracker.Api.Repositories;
 /// <c>[FromQuery] DateTime</c> throws at execution time.
 /// </para>
 /// </summary>
-public static class MealDayWindow
+public static class ClientDayWindow
 {
     /// <summary>Half-width of the window: the largest UTC offset it can recover.</summary>
     private const int OffsetToleranceHours = 12;
@@ -44,8 +46,23 @@ public static class MealDayWindow
     /// <paramref name="firstDay"/> and <paramref name="lastDay"/>, both inclusive.
     /// </summary>
     public static (DateTime Start, DateTime End) ForRange(DateTime firstDay, DateTime lastDay) =>
-        (MidnightUtc(firstDay).AddHours(-OffsetToleranceHours),
-         MidnightUtc(lastDay).AddHours(OffsetToleranceHours));
+        (StartOf(firstDay), StartOf(lastDay.AddDays(1)));
+
+    /// <summary>
+    /// The first stored instant that belongs to <paramref name="day"/>. Because the windows
+    /// tile, <c>[StartOf(a), StartOf(b))</c> holds exactly the days <c>a … b−1</c> — which
+    /// is how to turn a half-open range of calendar days into a query bound, instead of
+    /// comparing a stored instant to a UTC midnight.
+    /// </summary>
+    public static DateTime StartOf(DateTime day)
+    {
+        var midnight = MidnightUtc(day);
+        // An unset date (0001-01-01) is the earliest instant there is; shifting it back
+        // would throw rather than read as "from the beginning".
+        return midnight <= DateTime.MinValue.AddHours(OffsetToleranceHours)
+            ? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc)
+            : midnight.AddHours(-OffsetToleranceHours);
+    }
 
     /// <summary>
     /// The window holding every meal logged on the same calendar day as

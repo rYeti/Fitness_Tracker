@@ -43,6 +43,9 @@ class TrainerRosterEntry {
   /// 0-100, or null when nothing was scheduled in the window. Null is "no
   /// data", which the UI must not render as 0%.
   final double? adherencePercent;
+
+  /// A calendar day sent as a UTC midnight, not an instant — read its fields as
+  /// they are, never `toLocal()`. See [ClientSessionSummary.date].
   final DateTime? lastSessionDate;
 
   const TrainerRosterEntry({
@@ -608,6 +611,11 @@ class SessionExerciseLog {
 /// not another request.
 class ClientSessionSummary {
   final String scheduledWorkoutId;
+
+  /// The calendar day the client trained on, sent as a UTC midnight. It is a day,
+  /// not an instant: read its year/month/day as they are and never call `toLocal()`,
+  /// which would move it back a day for a trainer west of UTC. The server resolves
+  /// the client's own zone (`ClientDayWindow`); see docs/trainer-console-session-dates.md.
   final DateTime date;
   final String workoutName;
   final SessionStatus status;

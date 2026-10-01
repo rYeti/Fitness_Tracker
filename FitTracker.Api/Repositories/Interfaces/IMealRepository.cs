@@ -11,7 +11,7 @@ public interface IMealRepository
 
     /// <summary>
     /// Returns all meal entries for the specified user across an inclusive span of
-    /// calendar days. Callers group the result with <see cref="MealDayWindow.DayOf"/>.
+    /// calendar days. Callers group the result with <see cref="ClientDayWindow.DayOf"/>.
     /// </summary>
     Task<List<Meal>> GetMealsInRangeAsync(Guid userId, DateTime firstDay, DateTime lastDay);
 
@@ -23,7 +23,7 @@ public interface IMealRepository
     /// <paramref name="storedDate"/> falls in, if there is one.
     /// </summary>
     /// <param name="storedDate">An instant as meals are stored — the client's local
-    /// midnight — not a calendar day. Resolved via <see cref="MealDayWindow.ForDayOf"/>.</param>
+    /// midnight — not a calendar day. Resolved via <see cref="ClientDayWindow.ForDayOf"/>.</param>
     /// <param name="category">Matched with <see cref="MealCategory.AreSame"/>, so
     /// spelling and casing differences between client builds still find the row.</param>
     Task<Meal?> FindSameDayMealAsync(Guid userId, DateTime storedDate, string category);

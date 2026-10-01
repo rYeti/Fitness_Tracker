@@ -108,7 +108,7 @@ person to reach for.
 ### It orders on `MealFoodTable.id`, not on `MealTable.date`
 
 `MealTable.date` is the client's local midnight stored as an instant — day
-granularity, deliberately (see `MealDayWindow`, and
+granularity, deliberately (see `ClientDayWindow`, and
 `docs/trainer-nutrition-duplicate-meals.md` on why it is not a `date` column).
 Every food eaten at one meal on one day ties on it, which is most of the foods
 that matter. `MealFoodTable.id` is assigned at the moment the food is logged

@@ -118,8 +118,56 @@ public class TrainerRosterTests : IDisposable
     {
         var workout = _fx.AddWorkout(_client.Id);
         // Sits after midnight-today, so an "on or before today" bound written as
-        // `<= today` rather than `< tomorrow` would silently drop it.
-        _fx.AddSession(workout.Id, Today.AddHours(18), completed: true);
+        // `<= today` rather than `< tomorrow` would silently drop it. It is the day's
+        // own marker, as the app writes it for a client in UTC-6, not an arbitrary time.
+        _fx.AddSession(workout.Id, Today.AddHours(6), completed: true);
+
+        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+
+        Assert.Equal(100d, row.AdherencePercent!.Value, 3);
+    }
+
+    // ── A day is a client's local midnight, not a UTC one ───────────────────
+    // Documented in docs/trainer-console-session-dates.md. Every other test in this file
+    // seeds a UTC midnight, which is the one offset at which the bug cannot show.
+
+    [Fact]
+    public async Task LastSessionDateIsTheClientsCalendarDay()
+    {
+        var workout = _fx.AddWorkout(_client.Id);
+        // 1 Oct for a client in UTC+2 reaches the server as 30 Sept 22:00Z.
+        _fx.AddSession(workout.Id, Today.AddHours(-2), completed: true);
+
+        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+
+        Assert.Equal(Today, row.LastSessionDate);
+    }
+
+    [Fact]
+    public async Task ASessionOnTheClientsMondayCountsInTheWeekItBelongsTo()
+    {
+        var workout = _fx.AddWorkout(_client.Id);
+        var weekStart = Today.AddDays(-(((int)Today.DayOfWeek + 6) % 7));
+        // Monday 00:00 in UTC+2 is Sunday 22:00Z — last week, read as an instant.
+        _fx.AddSession(workout.Id, weekStart.AddHours(-2), completed: true);
+
+        var summary = await _console.GetRosterAsync(_trainer.Id);
+        var kpis = await _console.GetDashboardKpisAsync(_trainer.Id);
+
+        // Counted this week, so planned and completed are both 1. Read as an instant it
+        // sat in last week and this week had nothing scheduled at all, reporting 0.
+        Assert.Equal(100d, kpis.AvgAdherencePercent, 3);
+        Assert.Equal(weekStart, Assert.Single(summary).LastSessionDate);
+    }
+
+    [Fact]
+    public async Task ATomorrowSessionStoredAsLocalMidnightIsStillTheFuture()
+    {
+        var workout = _fx.AddWorkout(_client.Id);
+        _fx.AddSession(workout.Id, Today.AddDays(-1).AddHours(-2), completed: true);
+        // Tomorrow 00:00 in UTC+2 is today 22:00Z, so a bound of "before tomorrow UTC"
+        // counts a session that has not happened as one that was missed.
+        _fx.AddSession(workout.Id, Today.AddDays(1).AddHours(-2));
 
         var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
 

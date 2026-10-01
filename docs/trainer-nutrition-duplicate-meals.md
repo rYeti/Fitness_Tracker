@@ -124,7 +124,7 @@ The obvious fix — a unique index on `(UserId, Date, Category)` — does not wo
 here, and the reason is instructive. `Meal.Date` is not a date. It is the
 client's local midnight stored as an instant, so the same calendar day arrives
 as `2026-08-20T22:00Z` from Berlin and `2026-08-21T04:00Z` from New York
-(`MealDayWindow` exists entirely to undo this). Two rows that violate the rule
+(`ClientDayWindow` exists entirely to undo this). Two rows that violate the rule
 are usually not equal on that column, so the index would let them through while
 rejecting perfectly good writes from a client that changed timezone. `Category`
 has the same problem one level up: `"Snack"` and `"Snacks"` are the same meal

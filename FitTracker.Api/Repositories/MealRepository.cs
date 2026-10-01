@@ -17,9 +17,9 @@ public class MealRepository(AppDbContext context) : IMealRepository
     /// <inheritdoc/>
     public Task<List<Meal>> GetMealsInRangeAsync(Guid userId, DateTime firstDay, DateTime lastDay)
     {
-        // See MealDayWindow: Meal.Date is a day marker stored as an instant, so the
+        // See ClientDayWindow: Meal.Date is a day marker stored as an instant, so the
         // window is centred on the day rather than running midnight to midnight.
-        var (start, end) = MealDayWindow.ForRange(firstDay, lastDay);
+        var (start, end) = ClientDayWindow.ForRange(firstDay, lastDay);
         return context.Meals
             .AsNoTracking()
             .Where(m => m.UserId == userId && m.Date >= start && m.Date < end)
@@ -36,7 +36,7 @@ public class MealRepository(AppDbContext context) : IMealRepository
     /// <inheritdoc/>
     public async Task<Meal?> FindSameDayMealAsync(Guid userId, DateTime storedDate, string category)
     {
-        var (start, end) = MealDayWindow.ForDayOf(storedDate);
+        var (start, end) = ClientDayWindow.ForDayOf(storedDate);
         var sameDay = await context.Meals
             .Where(m => m.UserId == userId && m.Date >= start && m.Date < end)
             .Include(m => m.FoodEntries)
