@@ -10,6 +10,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Cut what an app start costs on mobile data from about 294 KB to what it actually carries. Measured on a phone (PCAPdroid) against the request log for the same seconds: 24 connections to the API, each paying a ~7 KB TLS handshake for answers of about 1 KB, and the Trainer Console built twice on every start. Every Dio talking to the API now shares one connection pool (`shared_http_adapter.dart`: at most four connections per host, kept 30 s idle; unchanged on the web), and `ProfileSetupGate` keeps its destination on screen while it checks whether setup is needed instead of swapping in a spinner, which disposed the console and built it again with a second chat connection and a second round of every read. A third chat connection about six seconds into one start is recorded but not yet explained. See `docs/mobile-data-usage.md` §10.
+
 ## 1.0.2+31
 
 - Fixed the Trainer Console showing every session of a client east of UTC (all of Europe) on the day before they trained — a workout done on 1 October read "30 Sept". The app stores a session's day as the client's local midnight in UTC, and the console printed that instant's UTC date. The same slip put a Monday session in the previous week's attendance and the roster's adherence, dated "last session" a day early, listed tomorrow's session as one already missed, and let a device's and the server's rows for one day escape the duplicate fold. Every one of those reads now goes through `ClientDayWindow` (renamed from `MealDayWindow`, which it generalises); nothing stored changes, so existing sessions correct themselves. See `docs/trainer-console-session-dates.md`.
