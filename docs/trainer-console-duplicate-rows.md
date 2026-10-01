@@ -178,14 +178,16 @@ what they actually did.
 `CreateScheduledWorkoutAsync` now also checks for an existing row by
 `(WorkoutId, UTC day)`, returning it — with its exercise entries — before
 creating anything. `ScheduledDate` is a client's local midnight stored as an
-instant (the same representation `MealDayWindow` exists to undo, per
+instant (the same representation `ClientDayWindow` exists to undo, per
 `trainer-nutrition-duplicate-meals.md` §4's closing section), so this is a
 day-window match, not equality; it catches what one device sends for one day,
 and can still miss two devices in different timezones landing on either side
 of the UTC boundary. That residual gap is what the read-side fold exists for.
 
 `GetClientSessionHistoryAsync` folds duplicate sessions by `(WorkoutId,
-ScheduledDate.Date)` before building anything else. The survivor is chosen by
+ClientDayWindow.DayOf(ScheduledDate))` — the day, not the instant's UTC date; see
+`trainer-console-session-dates.md`, which closed the two-timezone gap this paragraph
+used to describe as residual — before building anything else. The survivor is chosen by
 most logged sets, then completed, then earliest created — deterministic
 between requests — but the fold does **not** discard the losing rows' exercise
 entries. They're carried forward into the merged session and handed to the

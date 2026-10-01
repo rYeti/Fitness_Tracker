@@ -13,7 +13,7 @@ namespace FitTracker.Api.Tests;
 /// fixture accepts Unspecified happily, so nothing below a direct assertion on
 /// Kind can catch that; hence <see cref="BoundsAreAlwaysUtc"/>.
 /// </summary>
-public class MealDayWindowTests
+public class ClientDayWindowTests
 {
     // ── The 500 ─────────────────────────────────────────────────────────────
 
@@ -25,7 +25,7 @@ public class MealDayWindowTests
     {
         var day = DateTime.SpecifyKind(new DateTime(2026, 8, 21), kind);
 
-        var (start, end) = MealDayWindow.ForRange(day, day);
+        var (start, end) = ClientDayWindow.ForRange(day, day);
 
         Assert.Equal(DateTimeKind.Utc, start.Kind);
         Assert.Equal(DateTimeKind.Utc, end.Kind);
@@ -39,13 +39,13 @@ public class MealDayWindowTests
         var asLocal = DateTime.SpecifyKind(new DateTime(2026, 8, 21, 23, 30, 0), DateTimeKind.Local);
         var asUnspecified = new DateTime(2026, 8, 21, 4, 15, 0);
 
-        Assert.Equal(MealDayWindow.ForRange(asUnspecified, asUnspecified), MealDayWindow.ForRange(asLocal, asLocal));
+        Assert.Equal(ClientDayWindow.ForRange(asUnspecified, asUnspecified), ClientDayWindow.ForRange(asLocal, asLocal));
     }
 
     [Fact]
     public void ADayIsTwentyFourHoursCentredOnItsUtcMidnight()
     {
-        var (start, end) = MealDayWindow.ForRange(new DateTime(2026, 8, 21), new DateTime(2026, 8, 21));
+        var (start, end) = ClientDayWindow.ForRange(new DateTime(2026, 8, 21), new DateTime(2026, 8, 21));
 
         Assert.Equal(new DateTime(2026, 8, 20, 12, 0, 0, DateTimeKind.Utc), start);
         Assert.Equal(new DateTime(2026, 8, 21, 12, 0, 0, DateTimeKind.Utc), end);
@@ -54,7 +54,7 @@ public class MealDayWindowTests
     [Fact]
     public void ARangeSpansFromTheFirstDaysStartToTheLastDaysEnd()
     {
-        var (start, end) = MealDayWindow.ForRange(new DateTime(2026, 8, 15), new DateTime(2026, 8, 21));
+        var (start, end) = ClientDayWindow.ForRange(new DateTime(2026, 8, 15), new DateTime(2026, 8, 21));
 
         Assert.Equal(new DateTime(2026, 8, 14, 12, 0, 0, DateTimeKind.Utc), start);
         Assert.Equal(new DateTime(2026, 8, 21, 12, 0, 0, DateTimeKind.Utc), end);
@@ -77,7 +77,7 @@ public class MealDayWindowTests
     {
         var stored = new DateTime(2026, 8, day, hour, minute, 0, DateTimeKind.Utc);
 
-        Assert.Equal(new DateTime(2026, 8, 21, 0, 0, 0, DateTimeKind.Utc), MealDayWindow.DayOf(stored));
+        Assert.Equal(new DateTime(2026, 8, 21, 0, 0, 0, DateTimeKind.Utc), ClientDayWindow.DayOf(stored));
     }
 
     [Fact]
@@ -87,16 +87,16 @@ public class MealDayWindowTests
         var requested = new DateTime(2026, 8, 21); // as [FromQuery] binds "2026-08-21"
         var storedForThatDay = new DateTime(2026, 8, 20, 22, 0, 0, DateTimeKind.Utc);
 
-        Assert.Equal(MealDayWindow.DayOf(storedForThatDay), MealDayWindow.DayFor(requested));
+        Assert.Equal(ClientDayWindow.DayOf(storedForThatDay), ClientDayWindow.DayFor(requested));
     }
 
     [Fact]
     public void TheWindowStartBelongsToItsOwnDayAndTheEndToTheNext()
     {
-        var (start, end) = MealDayWindow.ForRange(new DateTime(2026, 8, 21), new DateTime(2026, 8, 21));
+        var (start, end) = ClientDayWindow.ForRange(new DateTime(2026, 8, 21), new DateTime(2026, 8, 21));
 
-        Assert.Equal(new DateTime(2026, 8, 21, 0, 0, 0, DateTimeKind.Utc), MealDayWindow.DayOf(start));
-        Assert.Equal(new DateTime(2026, 8, 22, 0, 0, 0, DateTimeKind.Utc), MealDayWindow.DayOf(end));
+        Assert.Equal(new DateTime(2026, 8, 21, 0, 0, 0, DateTimeKind.Utc), ClientDayWindow.DayOf(start));
+        Assert.Equal(new DateTime(2026, 8, 22, 0, 0, 0, DateTimeKind.Utc), ClientDayWindow.DayOf(end));
     }
 
     [Fact]
@@ -107,6 +107,51 @@ public class MealDayWindowTests
         // means storing the date as a `date` column instead of a timestamp.
         var loggedInAuckland = new DateTime(2026, 8, 20, 11, 0, 0, DateTimeKind.Utc);
 
-        Assert.Equal(new DateTime(2026, 8, 20, 0, 0, 0, DateTimeKind.Utc), MealDayWindow.DayOf(loggedInAuckland));
+        Assert.Equal(new DateTime(2026, 8, 20, 0, 0, 0, DateTimeKind.Utc), ClientDayWindow.DayOf(loggedInAuckland));
+    }
+
+    // ── Day markers read by anything other than a meal ──────────────────────
+
+    [Theory]
+    [InlineData(-11)]
+    [InlineData(-5)]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(5.5)]
+    [InlineData(12)]
+    public void AStoredLocalMidnightIsInsideItsOwnDayWindow(double offsetHours)
+    {
+        var day = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
+        // What the app writes for 1 Oct in that zone.
+        var stored = day.AddHours(-offsetHours);
+
+        var (start, end) = ClientDayWindow.ForRange(day, day);
+
+        Assert.True(stored >= start && stored < end, $"{stored:o} not in [{start:o}, {end:o})");
+        Assert.Equal(day, ClientDayWindow.DayOf(stored));
+    }
+
+    [Fact]
+    public void StartOfTilesWithItselfSoARangeIsTheUnionOfItsDays()
+    {
+        var first = new DateTime(2026, 9, 28);
+        var lastExclusive = new DateTime(2026, 10, 5);
+
+        // [StartOf(a), StartOf(b)) is the half-open range of days a … b-1, which is what
+        // a query bound for "this week" needs.
+        Assert.Equal(ClientDayWindow.ForRange(first, lastExclusive.AddDays(-1)),
+            (ClientDayWindow.StartOf(first), ClientDayWindow.StartOf(lastExclusive)));
+        Assert.Equal(ClientDayWindow.StartOf(new DateTime(2026, 10, 2)),
+            ClientDayWindow.ForRange(new DateTime(2026, 10, 1), new DateTime(2026, 10, 1)).End);
+    }
+
+    [Fact]
+    public void AnUnsetDateReadsAsTheBeginningOfTimeInsteadOfThrowing()
+    {
+        // A plan with no start date carries default(DateTime).
+        var start = ClientDayWindow.StartOf(default);
+
+        Assert.Equal(DateTime.MinValue, start);
+        Assert.Equal(DateTimeKind.Utc, start.Kind);
     }
 }

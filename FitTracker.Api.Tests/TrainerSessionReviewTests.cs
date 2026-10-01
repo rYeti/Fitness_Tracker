@@ -327,6 +327,59 @@ public class TrainerSessionReviewTests : IDisposable
         Assert.Equal(3, logged.Sets.Count);
     }
 
+    // ── A day is a client's local midnight, not a UTC one ───────────────────
+    // Documented in docs/trainer-console-session-dates.md. The seeding helpers use UTC
+    // midnights, which is the one offset at which this bug cannot show.
+
+    [Fact]
+    public async Task ASessionReportsTheCalendarDayTheClientTrainedOn()
+    {
+        var workout = AddWorkout("Upper B");
+        var plan = AddPlan("Spring Block", isActive: true);
+        // 1 Oct for a client in UTC+2 reaches the server as 30 Sept 22:00Z, and the
+        // console used to print that instant's date.
+        AddSession(workout, plan, DaysAgo(1).AddHours(-2), isCompleted: true);
+
+        var only = Assert.Single(await LoadHistory());
+
+        Assert.Equal(DaysAgo(1), only.Date);
+        Assert.Equal(DateTimeKind.Utc, only.Date.Kind);
+    }
+
+    [Fact]
+    public async Task ATomorrowSessionStoredAsLocalMidnightIsNotHistory()
+    {
+        var workout = AddWorkout("Upper B");
+        var plan = AddPlan("Spring Block", isActive: true);
+        AddSession(workout, plan, DaysAgo(1).AddHours(-2), isCompleted: true);
+        // Tomorrow 00:00 in UTC+2 is today 22:00Z: before "tomorrow" as an instant,
+        // so it used to be listed as a session already missed.
+        AddSession(workout, plan, DaysAgo(-1).AddHours(-2));
+
+        var only = Assert.Single(await LoadHistory());
+
+        Assert.Equal(DaysAgo(1), only.Date);
+    }
+
+    [Fact]
+    public async Task TwinsWrittenByADeviceAndByTheServerFoldToOneSession()
+    {
+        var workout = AddWorkout("Upper B");
+        var exercise = AddWorkoutExercise(workout, sets: 3);
+        var plan = AddPlan("Spring Block", isActive: true);
+
+        // The device's row for the day is local midnight; the one plan generation wrote
+        // server-side is UTC midnight. Same day, 2 h apart, on either side of a UTC date.
+        var real = AddSession(workout, plan, DaysAgo(2).AddHours(-2), isCompleted: true);
+        LogSets(real, exercise, reps: 8, weight: 100, count: 3);
+        AddSession(workout, plan, DaysAgo(2));
+
+        var only = Assert.Single(await LoadHistory());
+
+        Assert.Equal(DaysAgo(2), only.Date);
+        Assert.Equal(3, Assert.Single(only.Exercises).Sets.Count);
+    }
+
     [Fact]
     public async Task CreatingASessionTwiceForOneWorkoutAndDayReturnsTheFirst()
     {

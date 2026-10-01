@@ -75,8 +75,16 @@ public class TrainerConsoleService(
 
         var clientIds = clients.Select(c => c.ClientId).ToList();
 
+        // A session's date is the client's local midnight stored as an instant, so each of
+        // these calendar days is compared at the first instant that belongs to it. Handing
+        // the repository the UTC midnights counted a Monday session in the week before it
+        // for anyone east of UTC. See docs/trainer-console-session-dates.md.
         var stats = (await _scheduledWorkoutService.GetClientTrainingStatsAsync(
-                clientIds, windowStart, windowEnd, weekStart, weekEnd))
+                clientIds,
+                ClientDayWindow.StartOf(windowStart),
+                ClientDayWindow.StartOf(windowEnd),
+                ClientDayWindow.StartOf(weekStart),
+                ClientDayWindow.StartOf(weekEnd)))
             .ToDictionary(s => s.ClientId);
         var lastSessions = await _scheduledWorkoutService.GetLastCompletedSessionDatesAsync(clientIds);
         var planNames = await _workoutPlanService.GetActivePlanNamesAsync(clientIds);
@@ -96,7 +104,7 @@ public class TrainerConsoleService(
                     ? (double)s.CompletedInWindow / s.PlannedInWindow * 100
                     : null,
                 LastSessionDate = lastSessions.TryGetValue(client.ClientId, out var last)
-                    ? last
+                    ? ClientDayWindow.DayOf(last)
                     : null,
             };
         }).ToList();
@@ -162,8 +170,11 @@ public class TrainerConsoleService(
         var rangeEnd = weekStart.AddDays(7);
 
         var currentClientPlan = await _workoutPlanService.GetUserPlansAsync(clientId);
+        // Read at the instants those calendar days start at, then bucketed by the day each
+        // session is on: the stored value is a local midnight, not a UTC one.
         var scheduled = FilterToCurrentProgramme(
-            await _scheduledWorkoutService.GetUserScheduledWorkoutsInRangeAsync(clientId, rangeStart, rangeEnd),
+            await _scheduledWorkoutService.GetUserScheduledWorkoutsInRangeAsync(
+                clientId, ClientDayWindow.StartOf(rangeStart), ClientDayWindow.StartOf(rangeEnd)),
             currentClientPlan);
 
         var attendanceWeek = new List<AttendanceWeekDto>();
@@ -175,7 +186,10 @@ public class TrainerConsoleService(
             // fall before its start, making it always empty).
             var windowStart = weekStart.AddDays(-7 * i);
             var windowEnd = windowStart.AddDays(7);
-            var thisWeek = scheduled.Where(w => w.ScheduledDate >= windowStart && w.ScheduledDate < windowEnd).ToList();
+            var thisWeek = scheduled
+                .Where(w => ClientDayWindow.DayOf(w.ScheduledDate) >= windowStart
+                         && ClientDayWindow.DayOf(w.ScheduledDate) < windowEnd)
+                .ToList();
 
             attendanceWeek.Add(new AttendanceWeekDto
             {
@@ -215,7 +229,7 @@ public class TrainerConsoleService(
                 (x, set) => (
                     ExerciseId: x.Exercise.WorkoutExerciseId,
                     SessionId: x.Workout.Id,
-                    date: x.Workout.ScheduledDate,
+                    date: ClientDayWindow.DayOf(x.Workout.ScheduledDate),
                     Set: set))
             .Where(p => p.Set.IsCompleted && p.Set.SetType != WorkoutSet.WarmUpSetType && p.Set.Weight is double)
             .ToList();
@@ -273,9 +287,9 @@ public class TrainerConsoleService(
 
         // One day asked for, one day read. This used to load every session the client had ever
         // logged and then pick the matching date out of the list.
-        var day = date.Date;
+        var (from, to) = ClientDayWindow.ForRange(date, date);
         var scheduled = await _scheduledWorkoutService.GetUserScheduledWorkoutsInRangeAsync(
-            clientId, day, day.AddDays(1));
+            clientId, from, to);
 
         return new ClientWorkoutHistoryDto()
         {
@@ -304,8 +318,13 @@ public class TrainerConsoleService(
         // slot is the shape duplication takes here — a repeated push, one twin per
         // device — so doubling refills the page in every case seen in production without
         // giving up the bound this path exists for.
+        //
+        // The cutoff is the first instant of tomorrow, not tomorrow's UTC midnight: a
+        // session is stored as the client's local midnight, so for a client in UTC+2
+        // tomorrow's session is already stored as 22:00Z today and would pass a UTC bound.
         var page = CollapseDuplicateSessions(
-            await _scheduledWorkoutService.GetRecentSessionsAsync(clientId, today.AddDays(1), count * 2))
+            await _scheduledWorkoutService.GetRecentSessionsAsync(
+                clientId, ClientDayWindow.StartOf(today.AddDays(1)), count * 2))
             .Take(count)
             .ToList();
         if (page.Count == 0) return [];
@@ -465,7 +484,10 @@ public class TrainerConsoleService(
             sessions.Add(new ClientSessionSummaryDto
             {
                 ScheduledWorkoutId = workout.Id,
-                Date = workout.ScheduledDate,
+                // The calendar day the client trained, as a UTC midnight. The stored
+                // instant is their local midnight, so printing it showed 30 Sept for a
+                // session on 1 Oct. The console reads this value's fields as they are.
+                Date = ClientDayWindow.DayOf(workout.ScheduledDate),
                 WorkoutName = workoutNamesById.GetValueOrDefault(workout.WorkoutId, ""),
                 Status = DeriveStatus(workout),
                 IsPr = sessionHasPr,
@@ -550,7 +572,10 @@ public class TrainerConsoleService(
         List<ScheduledWorkoutResponseDto> sessions)
     {
         return sessions
-            .GroupBy(sw => (sw.WorkoutId, sw.ScheduledDate.Date))
+            // The day, not the instant: a device writes a day as its local midnight and
+            // plan generation writes it as a UTC one, so twins differ by the client's offset
+            // and .Date would put them on either side of a UTC date.
+            .GroupBy(sw => (sw.WorkoutId, ClientDayWindow.DayOf(sw.ScheduledDate)))
             // The group's order is the incoming order, so a fold preserves the
             // newest-first paging the caller relies on.
             .Select(group =>
@@ -736,10 +761,10 @@ public class TrainerConsoleService(
 
         // One round trip for the whole trend window, bucketed by day here — the
         // seven days used to be seven sequential queries.
-        var requestedDay = MealDayWindow.DayFor(date);
+        var requestedDay = ClientDayWindow.DayFor(date);
         var trendDays = Enumerable.Range(0, 7).Select(i => requestedDay.AddDays(-i)).ToList();
         var mealsByDay = (await _mealService.GetMealsInRangeAsync(clientId, trendDays.Last(), requestedDay))
-            .GroupBy(meal => MealDayWindow.DayOf(meal.Date))
+            .GroupBy(meal => ClientDayWindow.DayOf(meal.Date))
             .ToDictionary(group => group.Key, group => group.ToList());
 
         // MealFoodEntryResponseDto only carries a FoodItemId, not the nutrition values
@@ -1125,7 +1150,9 @@ public class TrainerConsoleService(
         var workoutIdByName = (await _workoutService.GetUserWorkoutsAsync(clientId))
             .ToDictionary(w => w.Name, w => w.Id);
 
-        var startDate = plan.StartDate.Date;
+        // A plan's start is a day marker like any other, so take its day rather than its
+        // instant's UTC date, which for a device-written local midnight is the day before.
+        var startDate = ClientDayWindow.DayOf(plan.StartDate);
         var totalDays = durationWeeks * 7;
         var rangeEnd = startDate.AddDays(totalDays);
 
@@ -1133,9 +1160,10 @@ public class TrainerConsoleService(
         // client's sync pull has no path for deleting a scheduled session the server stops
         // reporting, so regenerating over an existing one would either leave a duplicate or
         // silently orphan whichever copy the device already pulled.
-        var alreadyScheduled = (await _scheduledWorkoutService.GetUserScheduledWorkoutsInRangeAsync(clientId, startDate, rangeEnd))
+        var (rangeFrom, rangeTo) = ClientDayWindow.ForRange(startDate, rangeEnd.AddDays(-1));
+        var alreadyScheduled = (await _scheduledWorkoutService.GetUserScheduledWorkoutsInRangeAsync(clientId, rangeFrom, rangeTo))
             .Where(s => s.WorkoutPlanId == planId)
-            .Select(s => s.ScheduledDate.Date)
+            .Select(s => ClientDayWindow.DayOf(s.ScheduledDate))
             .ToHashSet();
 
         var created = 0;
