@@ -195,6 +195,42 @@ save; they never quietly change it:
 | Clamp silently at the screen | Trades a visible error for an invisible disagreement: the diary says 3,000 g, the calories say something else. |
 | Quarantine a 400 on the device (a new sync status) | Every reader indexes or maps `SyncStatus`; a new member is the change `docs/sync-architecture.md` warns about most. A retry costs under a kilobyte. The loop's cost was the cursor, not the retry. |
 
+### What about micronutrients?
+
+`fitsOneEntry` checks weight, calories and macros, and no micronutrients. That
+is deliberate, and was checked rather than assumed. The API sets no limit on
+any micronutrient value. It stores the blob as an opaque string and never
+parses it (`docs/trainer-console-micronutrients.md`). Its only rule is the
+blob's length: 10,000 characters on a food, 4,000 on a meal-template item.
+
+`ExtendedNutrients` has 21 fields, so its JSON is under 1,000 characters
+however long the numbers are. Every screen that scales an entry decodes the
+stored blob and encodes it again from those fields. So no entry a screen makes
+can reach either limit. The blob is also scaled by the same ratio as the macros
+`fitsOneEntry` checks, so it cannot run away from an entry that fits. A cap on
+the values would be a rule the API doesn't have, refusing entries it accepts.
+The request body still drops a food blob over 10,000 characters, because a blob
+the server sent, written by another client, has not been through this
+device's encoder.
+
+What this change had to leave intact is that every path that carries
+micronutrients still carries them. It does:
+
+| Path | Micronutrients |
+|---|---|
+| Detail screen: log, edit, Add to Template | Rescaled from the food's own base |
+| Quick-add and diary edit, through `PortionSheet` | Rescaled by the caller, after the sheet returns the grams |
+| Template portion log (`applyTemplatePortion`) | The template's total, scaled |
+| Template create and edit screens | Carried on each item |
+| Push: `_foodItemBody`, `_mealTemplateBody` | Sent; a food blob over the API's limit is dropped |
+| Pull: foods, templates, and a held root read again | Stored exactly as the server sent them |
+| Custom food dialog | None; the user types only macros |
+
+A food saved at 0 g keeps its blob "per 100 g", like its macros. The body
+sends it as 100 g, so the server's copy reads its micronutrients exactly as the
+device does. Had 0 been raised to 1 (§4 above), the trainer would have seen
+them a hundred times too large, along with the calories.
+
 `FitTracker.Api/DTOs/FoodItemRequestDto.cs` is the authority, and
 `fittnes_tracker/lib/core/nutrition/food_item_limits.dart` names it. A change to
 one is a change to both.

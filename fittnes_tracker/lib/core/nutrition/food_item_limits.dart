@@ -71,6 +71,18 @@ abstract final class FoodItemLimits {
   /// more says so and refuses: saving it anyway would have the server keep a
   /// different number from the diary, with nothing on screen to say so. An
   /// entry with no weight of its own (a template logged whole) passes null.
+  ///
+  /// **Micronutrients are left out on purpose.** The API sets no limit on any
+  /// of their values: it stores the blob as an opaque string and never parses
+  /// it (`docs/trainer-console-micronutrients.md`). Its only rule is the blob's
+  /// length ([maxExtendedNutrientsJsonLength] here, 4000 for a meal-template
+  /// item). Every screen that scales an entry re-encodes the blob from
+  /// `ExtendedNutrients`' 21 known fields, which is under 1,000 characters at
+  /// most, so no entry a screen makes can reach either limit. And they are
+  /// scaled by the same ratio as the macros this checks, so they cannot run
+  /// away from an entry that fits. A cap on their values would be a rule the
+  /// API doesn't have, refusing entries it accepts. See
+  /// `docs/mobile-data-usage.md` §4.
   static bool fitsOneEntry({
     int? gramm,
     required int calories,
@@ -86,6 +98,10 @@ abstract final class FoodItemLimits {
 
   /// Null when [value] is over the API's limit. A cut-off JSON blob would no
   /// longer parse; "no micronutrient data" is the honest value.
+  ///
+  /// The only rule the API has about micronutrients. A blob this device wrote
+  /// can't reach it ([fitsOneEntry]); one the server sent, written by another
+  /// client, could, which is why the request body still keeps it.
   static String? extendedNutrientsJson(String? value) =>
       value != null && value.length > maxExtendedNutrientsJsonLength
           ? null
