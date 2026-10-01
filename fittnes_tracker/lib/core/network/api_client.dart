@@ -1,4 +1,5 @@
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
+import 'package:ForgeForm/core/network/shared_http_adapter.dart';
 import 'package:ForgeForm/core/network/token_refresh_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -52,6 +53,8 @@ class ApiClient {
       ),
 
       _logger = Logger() {
+    final shared = sharedHttpAdapter;
+    if (shared != null) _dio.httpClientAdapter = shared;
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {

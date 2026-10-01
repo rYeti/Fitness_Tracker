@@ -51,8 +51,8 @@ Future<void> _pump(
 /// A cold start as [AccessProvider.initialize] runs it: the role is known
 /// from the cache at once, and confirmed by the server a moment later.
 class _ColdStartAccess extends AccessProvider {
-  _ColdStartAccess({required bool isTrainer})
-    : super.withState(isTrainer: isTrainer, roleResolved: false);
+  _ColdStartAccess({required super.isTrainer})
+    : super.withState(roleResolved: false);
 
   bool _resolved = false;
 
