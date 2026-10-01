@@ -209,6 +209,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foodEntryTooLarge => 'Too much for one entry — log it as two';
 
   @override
+  String textAtMost(int max) {
+    return 'At most $max characters';
+  }
+
+  @override
+  String valueAtMost(int max) {
+    return 'Must be at most $max';
+  }
+
+  @override
   String get addToTodayLog => 'Add to today\'s log';
 
   @override

@@ -235,6 +235,26 @@ them a hundred times too large, along with the calories.
 `fittnes_tracker/lib/core/nutrition/food_item_limits.dart` names it. A change to
 one is a change to both.
 
+### The same rule, one table over: meal templates
+
+A review of this change found the same failure one table over. The database
+stores what it is given, so a food saved before these ranges were kept still
+has its empty name. Put into a meal template, it was sent as `foodName: ''`,
+which `MealTemplateItemRequestDto` refuses (`[Required]`). The refusal no
+longer held the pull's cursor (§5), but the template itself never synced.
+`_mealTemplateBody` now keeps `MealTemplateRequestDto`'s and
+`MealTemplateItemRequestDto`'s ranges, mirrored in `MealTemplateLimits`
+(`fittnes_tracker/lib/core/nutrition/meal_template_limits.dart`), exactly as
+`_foodItemBody` keeps a food's. The lesson is the same one again: when a rule is
+kept at a boundary, check every boundary that carries the same data.
+
+The same review found the custom-food dialog still saving what the API refuses:
+its validators checked only that each value parsed. It now refuses a name over
+200 characters, more than 20,000 kcal and more than 5,000 g of a macro, field
+by field and in words. These are the same ranges `fitsOneEntry` checks. And the
+"Unknown" a nameless product falls back to is now the user's own word for it
+("Unbekannt" in German), because it is saved as their data.
+
 ## 5. A row held back no longer holds the cursor
 
 Fixing the food ends this phone's loop, but not the mechanism. Any row that
@@ -277,6 +297,14 @@ requests at all.
 | Store the cursor but cap it at the held row's own timestamp | The feed's DTOs carry no `UpdatedAt`. Even if they did, an old row would still re-send everything changed since then, on every pull. |
 | Send the held ids with the changes request | A new parameter threaded through nine list services, for what five existing endpoints already answer. |
 
+A root is read again only once neither it nor any of its children holds an
+unsent change. Most holds on a workout or a session are on a child: an entry,
+its set templates, a logged set. Reading the root while the child is unsent
+only brings back what the pull can't apply yet, and it did so on every pull
+until the child was sent. That is a small copy of the pattern this whole change
+exists to remove. A meal's foods and a plan's workouts have no status of their
+own; a change to one marks the meal or the plan.
+
 ### Why nothing caught it
 
 The tests for §37 asserted what they were written for: the held server
@@ -314,6 +342,10 @@ has the column from the start, so a missing `ALTER` passes the whole suite.
 `sync_refetch_migration_test.dart` upgrades a real 44 file, and was run
 without the `ALTER` to see it fail.
 
+An app update that seeds new built-ins lifts the day's limit. The last fetch
+never saw them, and a workout using one shouldn't wait a day to sync, so
+seeding clears `catalogue_fetched_at`.
+
 ## 7. The Trainer Console reads the library once per client
 
 The Workout Builder's exercise library is the same catalogue, plus the
@@ -324,6 +356,14 @@ answers changes the library. The catalogue doesn't move while a client is
 open, and the trainer's own additions are put into it as they are made
 (`createExercise`). It is now read by `loadDays`, once per client, and by a
 refresh only when that read failed and left it empty.
+
+One thing does change the library unseen: a custom exercise the client
+creates on their phone. It reaches the trainer's picker on the next client
+switch or reload, not live. The live event that announces it can't say what
+changed, because exercises share the `workouts` area with every workout and
+plan change. Reading the library again on each of those events is exactly the
+cost this section removed. The comment in `_refreshInPlace` says so, rather
+than claiming nothing changes the library.
 
 ## 8. The API: compressed answers, and refusals that say why
 

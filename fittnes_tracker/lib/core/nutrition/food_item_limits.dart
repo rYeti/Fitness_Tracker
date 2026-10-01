@@ -34,13 +34,27 @@ abstract final class FoodItemLimits {
   /// valid text to send, so a cut never ends on a high surrogate. Dart's
   /// `trim` removes everything .NET's `[Required]` counts as whitespace, and
   /// the byte-order mark besides.
-  static String name(String raw) {
+  static String name(String raw) =>
+      requiredText(raw, maxLength: maxNameLength, fallback: fallbackName);
+
+  /// [raw] for a field the API requires: trimmed, [fallback] when nothing is
+  /// left of it, and cut to [maxLength] ([cut]).
+  static String requiredText(
+    String raw, {
+    required int maxLength,
+    required String fallback,
+  }) {
     final trimmed = raw.trim();
-    if (trimmed.isEmpty) return fallbackName;
-    if (trimmed.length <= maxNameLength) return trimmed;
-    final lastKept = trimmed.codeUnitAt(maxNameLength - 1);
+    return trimmed.isEmpty ? fallback : cut(trimmed, maxLength);
+  }
+
+  /// [raw] cut to [maxLength] UTF-16 units — the unit .NET's `MaxLength`
+  /// counts — never ending on half of a surrogate pair.
+  static String cut(String raw, int maxLength) {
+    if (raw.length <= maxLength) return raw;
+    final lastKept = raw.codeUnitAt(maxLength - 1);
     final splitsAPair = lastKept >= 0xD800 && lastKept <= 0xDBFF;
-    return trimmed.substring(0, maxNameLength - (splitsAPair ? 1 : 0));
+    return raw.substring(0, maxLength - (splitsAPair ? 1 : 0));
   }
 
   /// A number typed into a food form, read with a decimal point or a decimal

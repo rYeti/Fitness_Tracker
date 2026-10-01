@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
+import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import '../../domain/food_search_ranking.dart';
 import '../models/food_item_model.dart';
 import '../models/portion_option.dart';
@@ -29,7 +30,11 @@ class FoodApi {
 
   final Dio _dio;
 
-  Future<BarcodeResult> fetchFoodByBarcode(String barcode) async {
+  /// [unknownName] names a product nobody has named, in the user's language.
+  Future<BarcodeResult> fetchFoodByBarcode(
+    String barcode, {
+    String unknownName = FoodItemLimits.fallbackName,
+  }) async {
     const maxAttempts = 3;
 
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -59,7 +64,7 @@ class FoodApi {
         final food = FoodItemModel(
           id: parseInt(product['id']),
           openFoodFactsId: barcode,
-          name: displayFoodName(product),
+          name: displayFoodName(product, fallback: unknownName),
           calories: parseInt(nutriments['energy-kcal']),
           protein: parseInt(nutriments['proteins_100g']),
           carbs: parseInt(nutriments['carbohydrates_100g']),

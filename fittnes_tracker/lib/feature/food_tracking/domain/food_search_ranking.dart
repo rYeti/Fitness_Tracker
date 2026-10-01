@@ -230,7 +230,13 @@ String itemName(dynamic item) {
 /// `"product_name": ""` for products nobody named, so the food was saved with
 /// an empty name — which the API refuses on every push for ever
 /// (docs/mobile-data-usage.md).
-String displayFoodName(dynamic item) {
+///
+/// [fallback] is the caller's, in the user's language: the name is saved as
+/// the user's own data, so a German user's unnamed product is "Unbekannt".
+String displayFoodName(
+  dynamic item, {
+  String fallback = FoodItemLimits.fallbackName,
+}) {
   final name = itemName(item).trim();
-  return name.isEmpty ? FoodItemLimits.fallbackName : name;
+  return name.isEmpty ? fallback : name;
 }

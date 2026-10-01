@@ -469,7 +469,10 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
       openFoodFactsId: (isLocal || productData['_source'] == 'verified')
           ? null
           : (productData['code'] ?? productData['id'])?.toString(),
-      name: displayFoodName(productData),
+      name: displayFoodName(
+        productData,
+        fallback: AppLocalizations.of(context)!.unknown,
+      ),
       calories:
           isLocal
               ? (productData['_calories_raw'] as int? ??
@@ -747,6 +750,12 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                                 ? AppLocalizations.of(
                                   dialogContext,
                                 )!.pleaseEnterAName
+                                // The API's limit, refused here rather than
+                                // cut silently on its way to the server.
+                                : v.trim().length > FoodItemLimits.maxNameLength
+                                ? AppLocalizations.of(
+                                  dialogContext,
+                                )!.textAtMost(FoodItemLimits.maxNameLength)
                                 : null,
                   ),
                   _dialogField(
@@ -759,10 +768,16 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                           dialogContext,
                         )!.pleaseEnterCalories;
                       }
-                      if (FoodItemLimits.parseAmount(v) == null) {
+                      final calories = FoodItemLimits.parseAmount(v);
+                      if (calories == null) {
                         return AppLocalizations.of(
                           dialogContext,
                         )!.pleaseEnterValidNumber;
+                      }
+                      if (calories.round() > FoodItemLimits.maxCalories) {
+                        return AppLocalizations.of(
+                          dialogContext,
+                        )!.valueAtMost(FoodItemLimits.maxCalories);
                       }
                       return null;
                     },
@@ -772,36 +787,21 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                     AppLocalizations.of(dialogContext)!.protein,
                     type: const TextInputType.numberWithOptions(decimal: true),
                     validator:
-                        (v) =>
-                            FoodItemLimits.parseAmount(v) == null
-                                ? AppLocalizations.of(
-                                  dialogContext,
-                                )!.pleaseEnterValidNumber
-                                : null,
+                        (v) => _macroError(dialogContext, v),
                   ),
                   _dialogField(
                     carbsController,
                     AppLocalizations.of(dialogContext)!.carbs,
                     type: const TextInputType.numberWithOptions(decimal: true),
                     validator:
-                        (v) =>
-                            FoodItemLimits.parseAmount(v) == null
-                                ? AppLocalizations.of(
-                                  dialogContext,
-                                )!.pleaseEnterValidNumber
-                                : null,
+                        (v) => _macroError(dialogContext, v),
                   ),
                   _dialogField(
                     fatController,
                     AppLocalizations.of(dialogContext)!.fat,
                     type: const TextInputType.numberWithOptions(decimal: true),
                     validator:
-                        (v) =>
-                            FoodItemLimits.parseAmount(v) == null
-                                ? AppLocalizations.of(
-                                  dialogContext,
-                                )!.pleaseEnterValidNumber
-                                : null,
+                        (v) => _macroError(dialogContext, v),
                   ),
                 ],
               ),
@@ -887,6 +887,20 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
         backgroundColor: ForgeColors.statusOkOnLight,
       ),
     );
+  }
+
+  /// A gram value for the custom-food form: a number, and no more than one
+  /// entry can hold — the same ranges `FoodItemLimits.fitsOneEntry` checks,
+  /// said field by field. Saved as typed, it was clamped on its way to the
+  /// server with nothing on screen to say so (docs/mobile-data-usage.md).
+  String? _macroError(BuildContext context, String? text) {
+    final l10n = AppLocalizations.of(context)!;
+    final value = FoodItemLimits.parseAmount(text);
+    if (value == null) return l10n.pleaseEnterValidNumber;
+    if (value.round() > FoodItemLimits.maxMacro) {
+      return l10n.valueAtMost(FoodItemLimits.maxMacro);
+    }
+    return null;
   }
 
   Widget _dialogField(

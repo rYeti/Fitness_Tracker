@@ -470,6 +470,18 @@ abstract class AppLocalizations {
   /// **'Too much for one entry — log it as two'**
   String get foodEntryTooLarge;
 
+  /// No description provided for @textAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} characters'**
+  String textAtMost(int max);
+
+  /// No description provided for @valueAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be at most {max}'**
+  String valueAtMost(int max);
+
   /// No description provided for @addToTodayLog.
   ///
   /// In en, this message translates to:

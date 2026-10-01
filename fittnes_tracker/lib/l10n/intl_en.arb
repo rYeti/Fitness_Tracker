@@ -107,6 +107,22 @@
   "quantityInGrams": "Quantity in grams",
   "foodAmountMinError": "Amount must be at least 1 g",
   "foodEntryTooLarge": "Too much for one entry — log it as two",
+  "textAtMost": "At most {max} characters",
+  "@textAtMost": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "valueAtMost": "Must be at most {max}",
+  "@valueAtMost": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "addToTodayLog": "Add to today's log",
   "mealCategory": "Category",
   "addToLog": "Add to log",

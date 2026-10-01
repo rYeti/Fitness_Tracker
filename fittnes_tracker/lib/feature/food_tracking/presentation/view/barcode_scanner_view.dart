@@ -77,9 +77,13 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
     if (raw == null || raw.isEmpty) return;
 
     _isHandlingBarcode = true;
+    final unknownName = AppLocalizations.of(context)!.unknown;
 
     try {
-      final barcodeResult = await foodApi.fetchFoodByBarcode(raw);
+      final barcodeResult = await foodApi.fetchFoodByBarcode(
+        raw,
+        unknownName: unknownName,
+      );
       if (!mounted) return;
       final result = await Navigator.of(context).push(
         MaterialPageRoute(

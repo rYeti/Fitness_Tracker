@@ -210,6 +210,16 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zu viel für einen Eintrag – bitte auf zwei aufteilen';
 
   @override
+  String textAtMost(int max) {
+    return 'Höchstens $max Zeichen';
+  }
+
+  @override
+  String valueAtMost(int max) {
+    return 'Darf höchstens $max sein';
+  }
+
+  @override
   String get addToTodayLog => 'Zum heutigen Protokoll hinzufügen';
 
   @override

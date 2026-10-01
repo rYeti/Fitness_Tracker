@@ -53,6 +53,19 @@ void main() {
       expect(displayFoodName({'product_name': '   '}), 'Unknown');
       expect(displayFoodName(<String, dynamic>{}), 'Unknown');
     });
+
+    // The name is saved as the user's own data, so it is saved in their
+    // language: a German user's unnamed product is "Unbekannt".
+    test('the fallback is the caller\'s, in the user\'s language', () {
+      expect(
+        displayFoodName(<String, dynamic>{}, fallback: 'Unbekannt'),
+        'Unbekannt',
+      );
+      expect(
+        displayFoodName({'brands': 'Barilla'}, fallback: 'Unbekannt'),
+        'Barilla',
+      );
+    });
   });
 
   group('FoodApi.fetchFoodByBarcode', () {
@@ -69,6 +82,15 @@ void main() {
       }).fetchFoodByBarcode('8076800195057');
 
       expect(result.food.name, 'Barilla');
+    });
+
+    test('a barcode nobody has catalogued is named in the user\'s language',
+        () async {
+      final result = await apiAnswering(
+        <String, dynamic>{},
+      ).fetchFoodByBarcode('0000000000000', unknownName: 'Unbekannt');
+
+      expect(result.food.name, 'Unbekannt');
     });
 
     test('a barcode nobody has catalogued is "Unknown", not empty', () async {

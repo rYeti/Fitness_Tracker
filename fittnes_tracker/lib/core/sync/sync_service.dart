@@ -2,6 +2,7 @@ import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
+import 'package:ForgeForm/core/nutrition/meal_template_limits.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_triggers.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
@@ -617,21 +618,46 @@ class SyncService {
     return read;
   }
 
+  /// Whether this device still holds a change to the root — on the root
+  /// itself, or on a child of it.
+  ///
+  /// Most holds on a workout or a session are on a child (an entry, its set
+  /// templates, a logged set) while the root stays clean. Reading the root
+  /// then would only bring back what the pull can't apply yet, on every pull
+  /// until the child is sent. A meal's foods and a plan's workouts have no
+  /// status of their own: a change to one marks the meal or the plan.
   Future<bool> _stillUnsent(String serverId, String? table) async {
     if (table == null) {
       return (await _mealTemplateDao.getEditedTemplates()).any(
         (t) => t['serverId'] == serverId,
       );
     }
+    const dirty = 'IN (0, 2, 3)'; // SyncStatus.isDirty
+    final children = switch (table) {
+      'workout_table' =>
+        ' OR EXISTS (SELECT 1 FROM workout_exercise_table we '
+            'WHERE we.workout_id = r.id AND we.sync_status $dirty) '
+            'OR EXISTS (SELECT 1 FROM workout_set_template_table st '
+            'JOIN workout_exercise_table we ON we.id = st.workout_exercise_id '
+            'WHERE we.workout_id = r.id AND st.sync_status $dirty)',
+      'scheduled_workout_table' =>
+        ' OR EXISTS (SELECT 1 FROM scheduled_workout_exercise_table se '
+            'WHERE se.scheduled_workout_id = r.id AND se.sync_status $dirty) '
+            'OR EXISTS (SELECT 1 FROM workout_set_table ws '
+            'JOIN scheduled_workout_exercise_table se '
+            'ON se.id = ws.scheduled_workout_exercise_id '
+            'WHERE se.scheduled_workout_id = r.id AND ws.sync_status $dirty)',
+      _ => '',
+    };
     final row =
         await _db
             .customSelect(
-              'SELECT sync_status FROM $table WHERE server_id = ?',
+              'SELECT 1 FROM $table r WHERE r.server_id = ? '
+              'AND (r.sync_status $dirty$children)',
               variables: [Variable.withString(serverId)],
             )
             .getSingleOrNull();
-    return row != null &&
-        SyncStatus.fromDb(row.read<int>('sync_status')).isDirty;
+    return row != null;
   }
 
   /// Applies what [_readHeldRoots] read, and forgets each root that is now

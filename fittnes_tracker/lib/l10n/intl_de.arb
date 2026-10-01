@@ -106,6 +106,8 @@
   "quantityInGrams": "Menge in Gramm",
   "foodAmountMinError": "Die Menge muss mindestens 1 g betragen",
   "foodEntryTooLarge": "Zu viel für einen Eintrag – bitte auf zwei aufteilen",
+  "textAtMost": "Höchstens {max} Zeichen",
+  "valueAtMost": "Darf höchstens {max} sein",
   "addToTodayLog": "Zum heutigen Protokoll hinzufügen",
   "mealCategory": "Kategorie",
   "addToLog": "Zum Protokoll hinzufügen",

@@ -420,11 +420,16 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     final withTemplates = !_planLoaded;
     // The library is the whole built-in catalogue plus the client's and the
     // trainer's own — about 750 KB — and a refresh runs on every live event,
-    // on focus and on reconnect. Nothing a refresh answers changes it: the
-    // catalogue doesn't move while a client is open, and the trainer's own
-    // additions are put in as they are made (`createExercise`). So it is read
-    // by `loadDays` for each client, and here only when that read failed
-    // (docs/mobile-data-usage.md).
+    // on focus and on reconnect. So it is read by `loadDays` for each client,
+    // and here only when that read failed (docs/mobile-data-usage.md).
+    //
+    // The catalogue doesn't move while a client is open, and the trainer's
+    // own additions are put in as they are made (`createExercise`). One thing
+    // does change it unseen: a custom exercise the client creates on their
+    // phone. It reaches the trainer's picker on the next client switch or
+    // reload, not live. The event that announces it can't say so — exercises
+    // share the `workouts` area with every workout and plan change — and
+    // reading the library again on each of those is the cost this removed.
     final withLibrary = _exerciseLibrary.isEmpty;
     final List<Object> results;
     try {

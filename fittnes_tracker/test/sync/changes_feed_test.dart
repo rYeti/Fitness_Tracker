@@ -567,6 +567,57 @@ void main() {
       expect(await refetchQueue(), [('meal', 'server-m1')]);
     });
 
+    // Most holds on a workout or a session are on a child — an entry, its set
+    // templates, a logged set — while the root itself stays clean. Reading the
+    // root while a child is unsent would bring back what the pull can't apply
+    // yet, on every pull until the child is sent.
+    test('a remembered workout is not read while one of its entries is '
+        'unsent', () async {
+      await workoutWithUnsentSet();
+      await db.untracked(
+        () => (db.update(db.workoutExerciseTable)
+          ..where((t) => t.serverId.equals('server-we1'))).write(
+          WorkoutExerciseTableCompanion(
+            syncStatus: Value(SyncStatus.pendingUpdate.index),
+          ),
+        ),
+      );
+      await db
+          .into(db.syncRefetch)
+          .insert(
+            SyncRefetchCompanion.insert(
+              entityType: 'workout',
+              serverId: 'server-w1',
+            ),
+          );
+      nextAnswer('2026-02-01T10:00:00.000Z');
+
+      await sync.pullAll();
+
+      expect(api.gets, isNot(contains('api/Workout/server-w1')));
+      expect(await refetchQueue(), [('workout', 'server-w1')]);
+    });
+
+    test('a remembered session is not read while one of its sets is '
+        'unsent', () async {
+      // The session itself is clean; its exercise and one logged set are not.
+      await workoutWithUnsentSet();
+      await db
+          .into(db.syncRefetch)
+          .insert(
+            SyncRefetchCompanion.insert(
+              entityType: 'scheduledWorkout',
+              serverId: 'server-sw1',
+            ),
+          );
+      nextAnswer('2026-02-01T10:00:00.000Z');
+
+      await sync.pullAll();
+
+      expect(api.gets, isNot(contains('api/ScheduledWorkout/server-sw1')));
+      expect(await refetchQueue(), [('scheduledWorkout', 'server-sw1')]);
+    });
+
     test('a weight is not remembered: its push sends the whole row, so the '
         'server ends up holding what this device does', () async {
       final weight = await syncedWeight('server-wt1', 80);
