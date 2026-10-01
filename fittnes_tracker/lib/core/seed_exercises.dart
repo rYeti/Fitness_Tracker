@@ -63,8 +63,16 @@ Future<void> _insertMissing(AppDatabase db, Set<String> existingNames) {
 /// Built-in exercises are the server's rows, not this device's: each one's id
 /// is the server's, stamped when `SyncService` matches it by name. So they are
 /// inserted without one, where every other row gets a fresh id of its own.
-Future<void> _insert(AppDatabase db, List<Exercise> exercises) {
-  return db.batch((batch) {
+///
+/// New built-ins have no id until the pull fetches the catalogue, which it
+/// does for "a workout waits on an unlinked built-in" at most once a day
+/// (`sync_meta.catalogue_fetched_at`). The last fetch never saw these, so the
+/// limit is lifted: a workout using one shouldn't wait a day to sync.
+Future<void> _insert(AppDatabase db, List<Exercise> exercises) async {
+  await db.customStatement(
+    'UPDATE sync_meta SET catalogue_fetched_at = NULL',
+  );
+  await db.batch((batch) {
     batch.insertAll(
       db.exerciseTable,
       [

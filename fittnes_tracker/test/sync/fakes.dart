@@ -22,6 +22,11 @@ class FakeApiClient extends ApiClient {
   /// (`requestedId`), as the API's batch answers do.
   final Map<String, dynamic> postResponses = {};
 
+  /// Status codes GETs fail with, keyed by path — a 404 for a row the server
+  /// no longer has, say. Checked before [getResponses]; a missing entry is
+  /// answered from there.
+  final Map<String, int> getStatuses = {};
+
   /// Status codes POSTs fail with, keyed by path — a 409 for an id the server
   /// refuses, say. A missing entry is a success.
   final Map<String, int> postStatuses = {};
@@ -125,6 +130,7 @@ class FakeApiClient extends ApiClient {
       if (hold != null) await hold.future;
       return _ok(path, answer);
     }
+    _failIfStubbed(path, getStatuses[path]);
     if (!getResponses.containsKey(path)) {
       throw DioException(
         requestOptions: RequestOptions(path: path),

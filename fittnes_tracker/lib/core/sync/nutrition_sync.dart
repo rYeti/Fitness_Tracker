@@ -37,16 +37,42 @@ extension NutritionSync on SyncService {
     _logger.i('Synced new food item ${item.id} → server $serverId');
   }
 
-  Map<String, dynamic> _foodItemBody(FoodItemData item) => {
-    'name': item.name,
-    'calories': item.calories,
-    'protein': item.protein,
-    'carbs': item.carbs,
-    'fat': item.fat,
-    'gramm': item.gramm,
-    'hiddenFromRecent': item.hiddenFromRecent,
-    'extendedNutrientsJson': item.extendedNutrientsJson,
-  };
+  /// What a food is sent as — on a create and on an update alike, and so the
+  /// one place [FoodItemLimits] keeps it inside the API's ranges.
+  ///
+  /// A food outside them is refused with a 400 on every push, and the meal
+  /// holding it can never be sent either; a pull that held that meal back
+  /// never stored its cursor, so a phone with one such food downloaded its
+  /// whole account on every app open (`docs/mobile-data-usage.md`). Screens
+  /// that save foods, a row saved before the ranges were known, a food the
+  /// server once accepted: however a row came to be on the device, it is sent
+  /// from here. The row itself is left as the user saved it.
+  Map<String, dynamic> _foodItemBody(FoodItemData item) {
+    final body = <String, dynamic>{
+      'name': FoodItemLimits.name(item.name),
+      'calories': FoodItemLimits.calories(item.calories),
+      'protein': FoodItemLimits.macro(item.protein),
+      'carbs': FoodItemLimits.macro(item.carbs),
+      'fat': FoodItemLimits.macro(item.fat),
+      'gramm': FoodItemLimits.gramm(item.gramm),
+      'hiddenFromRecent': item.hiddenFromRecent,
+      'extendedNutrientsJson': FoodItemLimits.extendedNutrientsJson(
+        item.extendedNutrientsJson,
+      ),
+    };
+    if (body['name'] != item.name ||
+        body['calories'] != item.calories ||
+        body['protein'] != item.protein ||
+        body['carbs'] != item.carbs ||
+        body['fat'] != item.fat ||
+        body['gramm'] != item.gramm ||
+        body['extendedNutrientsJson'] != item.extendedNutrientsJson) {
+      _logger.w(
+        'Food item ${item.id} is outside the API\'s ranges; sent inside them',
+      );
+    }
+    return body;
+  }
 
   Future<void> _syncUpdateFoodItem(FoodItemData item) async {
     if (item.serverId == null) {
@@ -575,35 +601,63 @@ extension NutritionSync on SyncService {
     _logger.i('Synced meal template ${template['id']} → server $serverId');
   }
 
+  /// What a meal template is sent as — on a create and on an update alike,
+  /// and so the one place [MealTemplateLimits] keeps it inside the API's
+  /// ranges, as [_foodItemBody] does for a food. A template can hold a food
+  /// saved before those ranges were kept on this device; sent as stored, its
+  /// empty name was refused on every push, and the template never synced.
   Map<String, dynamic> _mealTemplateBody(Map<String, dynamic> template) {
     final items =
         (template['items'] as List<dynamic>? ?? [])
             .cast<Map<String, dynamic>>();
+    final weight = (template['total_weight_grams'] as num?)?.toDouble();
     return {
-      'name': template['name'],
-      'description': template['description'] ?? '',
-      'category': template['category'],
-      'totalWeightGrams': (template['total_weight_grams'] as num?)?.toDouble(),
+      'name': MealTemplateLimits.name(template['name'] as String? ?? ''),
+      'description': MealTemplateLimits.description(
+        template['description'] as String? ?? '',
+      ),
+      'category': MealTemplateLimits.category(
+        template['category'] as String? ?? '',
+      ),
+      'totalWeightGrams':
+          weight == null ? null : MealTemplateLimits.weight(weight),
       'items':
           items
               .map(
                 (i) => {
                   'foodId':
                       '00000000-0000-0000-0000-000000000000', // no FK enforced
-                  'foodName': i['foodName'] ?? i['food_name'] ?? '',
-                  'quantity': (i['quantity'] as num?)?.toDouble() ?? 0.0,
-                  'unit': i['unit'] ?? 'g',
-                  'calories': (i['calories'] as num?)?.toDouble() ?? 0.0,
-                  'protein': (i['protein'] as num?)?.toDouble() ?? 0.0,
-                  'carbs': (i['carbs'] as num?)?.toDouble() ?? 0.0,
-                  'fat': (i['fat'] as num?)?.toDouble() ?? 0.0,
+                  'foodName': MealTemplateLimits.itemName(
+                    (i['foodName'] ?? i['food_name'] ?? '') as String,
+                  ),
+                  'quantity': MealTemplateLimits.weight(
+                    (i['quantity'] as num?)?.toDouble() ?? 0.0,
+                  ),
+                  'unit': MealTemplateLimits.unit(
+                    (i['unit'] ?? 'g') as String,
+                  ),
+                  'calories': MealTemplateLimits.calories(
+                    (i['calories'] as num?)?.toDouble() ?? 0.0,
+                  ),
+                  'protein': MealTemplateLimits.macro(
+                    (i['protein'] as num?)?.toDouble() ?? 0.0,
+                  ),
+                  'carbs': MealTemplateLimits.macro(
+                    (i['carbs'] as num?)?.toDouble() ?? 0.0,
+                  ),
+                  'fat': MealTemplateLimits.macro(
+                    (i['fat'] as num?)?.toDouble() ?? 0.0,
+                  ),
                   // Opaque to the server, which stores and returns the
                   // string without parsing it — the gram-based meaning
                   // lives in `ExtendedNutrients` on this side. Without
                   // this the blob survived only until a reinstall.
                   'extendedNutrientsJson':
-                      i['extendedNutrientsJson'] ??
-                      i['extended_nutrients_json'],
+                      MealTemplateLimits.extendedNutrientsJson(
+                        (i['extendedNutrientsJson'] ??
+                                i['extended_nutrients_json'])
+                            as String?,
+                      ),
                 },
               )
               .toList(),

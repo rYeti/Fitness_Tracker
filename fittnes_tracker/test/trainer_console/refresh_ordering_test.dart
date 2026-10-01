@@ -110,6 +110,29 @@ Future<void> _settle() async {
   }
 }
 
+/// Lets a test make the exercise library's read fail and then recover — the
+/// base fake's flag is final, because nothing needed to flip it.
+class _FlakyLibrary extends FakeTrainerConsoleRepository {
+  _FlakyLibrary({
+    super.workoutSummary,
+    super.clientWorkouts,
+    super.exerciseLibrary,
+  });
+
+  bool failLibrary = false;
+
+  @override
+  Future<List<ClientExerciseOption>> getClientExerciseLibrary(
+    String clientId,
+  ) async {
+    if (failLibrary) {
+      calls['exerciseLibrary'] = (calls['exerciseLibrary'] ?? 0) + 1;
+      throw Exception('boom');
+    }
+    return super.getClientExerciseLibrary(clientId);
+  }
+}
+
 /// Holds each pin write until the test settles it, one by one.
 class _PinWrites extends FakeTrainerConsoleRepository {
   _PinWrites() : super(nutrition: fakeNutrition(micronutrientsLocked: false));
@@ -997,6 +1020,64 @@ void main() {
         ['zinc'],
       ]);
       expect(repository.clients, ['client-1', 'client-1', 'client-2']);
+    });
+  });
+
+  // The library is the whole built-in catalogue — several hundred exercises
+  // in two languages, about 750 KB — read twice by the server (the client's
+  // and the trainer's own). Every refresh used to read it again, and a refresh
+  // runs on every live event, on focus and on reconnect. The catalogue doesn't
+  // change while a client is open; the trainer's own additions are put into it
+  // when they are made (`createExercise`).
+  group('the Workout Builder reads the exercise library', () {
+    const option = ClientExerciseOption(
+      id: 'ex-1',
+      name: 'Barbell Row',
+      isTrainerOwned: false,
+    );
+
+    _FlakyLibrary repositoryFor() => _FlakyLibrary(
+      workoutSummary: _summaryWith('plan-1'),
+      clientWorkouts: [_day('Push Day')],
+      exerciseLibrary: const [option],
+    );
+
+    test('once for a client, not again by a refresh', () async {
+      final repository = repositoryFor();
+      final builder = WorkoutBuilderProvider(repository: repository);
+      await builder.load('client-1');
+      expect(repository.calls['exerciseLibrary'], 1);
+
+      await builder.refresh('client-1');
+      await builder.refresh('client-1');
+
+      expect(repository.calls['exerciseLibrary'], 1);
+      expect(builder.exerciseLibrary.map((e) => e.name), ['Barbell Row']);
+    });
+
+    test('again for another client', () async {
+      final repository = repositoryFor();
+      final builder = WorkoutBuilderProvider(repository: repository);
+      await builder.load('client-1');
+
+      await builder.load('client-2');
+
+      expect(repository.calls['exerciseLibrary'], 2);
+      expect(builder.exerciseLibrary, isNotEmpty);
+    });
+
+    test('by a refresh that finds it was never loaded', () async {
+      // The first load's library read failed: nothing else would bring it
+      // back, and the day editor has nothing to pick from without it.
+      final repository = repositoryFor()..failLibrary = true;
+      final builder = WorkoutBuilderProvider(repository: repository);
+      await builder.load('client-1');
+      expect(builder.exerciseLibrary, isEmpty);
+
+      repository.failLibrary = false;
+      await builder.refresh('client-1');
+
+      expect(builder.exerciseLibrary.map((e) => e.name), ['Barbell Row']);
     });
   });
 }

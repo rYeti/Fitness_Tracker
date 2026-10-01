@@ -10,12 +10,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
+import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import '../../data/models/food_item_model.dart';
 import '../../data/models/portion_option.dart';
 import '../../data/repositories/nutrition_repository.dart';
 import '../../domain/food_search_ranking.dart';
 import 'barcode_scanner_view.dart';
 import 'food_detail_view.dart';
+import '../widgets/portion_sheet.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
 
@@ -359,73 +361,12 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
 
   Future<void> _quickAddFromRecent(FoodItemData item) async {
     final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController(
-      text: item.gramm > 0 ? item.gramm.toString() : '100',
-    );
-    final colorScheme = Theme.of(context).colorScheme;
-
-    final newGramm = await showModalBottomSheet<int>(
-      context: context,
-      isScrollControlled: true,
-      builder:
-          (ctx) => Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom,
-              left: 16,
-              right: 16,
-              top: 20,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${item.calories} kcal · P: ${item.protein}g · C: ${item.carbs}g · F: ${item.fat}g',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colorScheme.onSurface.withValues(alpha: 0.55),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: l10n.portionGrams,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: Text(l10n.cancel),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: () {
-                        final v = int.tryParse(controller.text.trim());
-                        if (v != null && v > 0) Navigator.pop(ctx, v);
-                      },
-                      child: Text(l10n.updatePortion),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
+    final newGramm = await showPortionSheet(
+      context,
+      food: item,
+      title: item.name,
+      subtitle:
+          '${item.calories} kcal · P: ${item.protein}g · C: ${item.carbs}g · F: ${item.fat}g',
     );
 
     if (newGramm == null || !mounted) return;
@@ -528,7 +469,10 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
       openFoodFactsId: (isLocal || productData['_source'] == 'verified')
           ? null
           : (productData['code'] ?? productData['id'])?.toString(),
-      name: productData['product_name'] ?? productData['brands'] ?? 'Unknown',
+      name: displayFoodName(
+        productData,
+        fallback: AppLocalizations.of(context)!.unknown,
+      ),
       calories:
           isLocal
               ? (productData['_calories_raw'] as int? ??
@@ -802,10 +746,16 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                     AppLocalizations.of(dialogContext)!.foodName,
                     validator:
                         (v) =>
-                            (v == null || v.isEmpty)
+                            (v == null || v.trim().isEmpty)
                                 ? AppLocalizations.of(
                                   dialogContext,
                                 )!.pleaseEnterAName
+                                // The API's limit, refused here rather than
+                                // cut silently on its way to the server.
+                                : v.trim().length > FoodItemLimits.maxNameLength
+                                ? AppLocalizations.of(
+                                  dialogContext,
+                                )!.textAtMost(FoodItemLimits.maxNameLength)
                                 : null,
                   ),
                   _dialogField(
@@ -818,10 +768,16 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                           dialogContext,
                         )!.pleaseEnterCalories;
                       }
-                      if (double.tryParse(v.replaceAll(',', '.')) == null) {
+                      final calories = FoodItemLimits.parseAmount(v);
+                      if (calories == null) {
                         return AppLocalizations.of(
                           dialogContext,
                         )!.pleaseEnterValidNumber;
+                      }
+                      if (calories.round() > FoodItemLimits.maxCalories) {
+                        return AppLocalizations.of(
+                          dialogContext,
+                        )!.valueAtMost(FoodItemLimits.maxCalories);
                       }
                       return null;
                     },
@@ -831,45 +787,21 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                     AppLocalizations.of(dialogContext)!.protein,
                     type: const TextInputType.numberWithOptions(decimal: true),
                     validator:
-                        (v) =>
-                            (v == null ||
-                                    v.isEmpty ||
-                                    double.tryParse(v.replaceAll(',', '.')) ==
-                                        null)
-                                ? AppLocalizations.of(
-                                  dialogContext,
-                                )!.pleaseEnterValidNumber
-                                : null,
+                        (v) => _macroError(dialogContext, v),
                   ),
                   _dialogField(
                     carbsController,
                     AppLocalizations.of(dialogContext)!.carbs,
                     type: const TextInputType.numberWithOptions(decimal: true),
                     validator:
-                        (v) =>
-                            (v == null ||
-                                    v.isEmpty ||
-                                    double.tryParse(v.replaceAll(',', '.')) ==
-                                        null)
-                                ? AppLocalizations.of(
-                                  dialogContext,
-                                )!.pleaseEnterValidNumber
-                                : null,
+                        (v) => _macroError(dialogContext, v),
                   ),
                   _dialogField(
                     fatController,
                     AppLocalizations.of(dialogContext)!.fat,
                     type: const TextInputType.numberWithOptions(decimal: true),
                     validator:
-                        (v) =>
-                            (v == null ||
-                                    v.isEmpty ||
-                                    double.tryParse(v.replaceAll(',', '.')) ==
-                                        null)
-                                ? AppLocalizations.of(
-                                  dialogContext,
-                                )!.pleaseEnterValidNumber
-                                : null,
+                        (v) => _macroError(dialogContext, v),
                   ),
                 ],
               ),
@@ -891,10 +823,19 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                   final id = await db.foodItemDao.insertFoodItem(
                     FoodItemCompanion.insert(
                       name: nameController.text.trim(),
-                      calories: double.parse(caloriesController.text).round(),
-                      protein: double.parse(proteinController.text).round(),
-                      carbs: double.parse(carbsController.text).round(),
-                      fat: double.parse(fatController.text).round(),
+                      calories:
+                          FoodItemLimits.parseAmount(
+                            caloriesController.text,
+                          )!.round(),
+                      protein:
+                          FoodItemLimits.parseAmount(
+                            proteinController.text,
+                          )!.round(),
+                      carbs:
+                          FoodItemLimits.parseAmount(
+                            carbsController.text,
+                          )!.round(),
+                      fat: FoodItemLimits.parseAmount(fatController.text)!.round(),
                     ),
                   );
                   insertedId = id;
@@ -946,6 +887,20 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
         backgroundColor: ForgeColors.statusOkOnLight,
       ),
     );
+  }
+
+  /// A gram value for the custom-food form: a number, and no more than one
+  /// entry can hold — the same ranges `FoodItemLimits.fitsOneEntry` checks,
+  /// said field by field. Saved as typed, it was clamped on its way to the
+  /// server with nothing on screen to say so (docs/mobile-data-usage.md).
+  String? _macroError(BuildContext context, String? text) {
+    final l10n = AppLocalizations.of(context)!;
+    final value = FoodItemLimits.parseAmount(text);
+    if (value == null) return l10n.pleaseEnterValidNumber;
+    if (value.round() > FoodItemLimits.maxMacro) {
+      return l10n.valueAtMost(FoodItemLimits.maxMacro);
+    }
+    return null;
   }
 
   Widget _dialogField(

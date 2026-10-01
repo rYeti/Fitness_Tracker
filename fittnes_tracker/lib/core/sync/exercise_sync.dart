@@ -92,6 +92,17 @@ extension ExerciseSync on SyncService {
   Future<void> _syncSystemExerciseIds() async {
     final response = await _apiClient.get('api/Exercise/AllExercises');
     final list = (response.data as List).cast<Map<String, dynamic>>();
+    // When it was last asked for, whatever it matched: a built-in it never
+    // matches would otherwise have it asked for on every pull
+    // ([SyncService._needsCatalogue]).
+    await _db
+        .into(_db.syncMeta)
+        .insertOnConflictUpdate(
+          SyncMetaCompanion(
+            id: const Value(1),
+            catalogueFetchedAt: Value(DateTime.now()),
+          ),
+        );
     // Unlinked built-ins by lower-cased name, each claimed at most once.
     final unlinked = <String, List<ExerciseTableData>>{};
     for (final l in await _db.exerciseDao.getAllExercises()) {

@@ -203,6 +203,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quantityInGrams => 'Quantity in grams';
 
   @override
+  String get foodAmountMinError => 'Amount must be at least 1 g';
+
+  @override
+  String get foodEntryTooLarge => 'Too much for one entry — log it as two';
+
+  @override
+  String textAtMost(int max) {
+    return 'At most $max characters';
+  }
+
+  @override
+  String valueAtMost(int max) {
+    return 'Must be at most $max';
+  }
+
+  @override
   String get addToTodayLog => 'Add to today\'s log';
 
   @override

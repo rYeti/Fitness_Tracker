@@ -2375,6 +2375,13 @@ without failing, and no row was held back (§37). Anything less, and the next
 pull asks for the same changes again. Applying a row twice is harmless by
 construction (§31), so asking again costs bandwidth, never correctness.
 
+> **Changed since:** a row held back no longer holds the cursor. With no
+> cursor yet and one row that could never be sent, "asking again" was the
+> whole account on every app open, 2.4 MB each time, for good. The cursor now
+> moves on and the held root is remembered in `sync_refetch`, then read on its
+> own once it is clean. A failed step still holds it. See §37's note and
+> `docs/mobile-data-usage.md`.
+
 That made one old kindness wrong. `_applyEach` applied each record in its own
 savepoint, and a record that failed was logged, skipped and forgotten — "one
 record the device can't take costs that record, not the step". Under the full
@@ -2398,9 +2405,28 @@ server added since the last link, in a workout a trainer assigned); or a
 workout here using a built-in that isn't linked yet, whose entry waits, unsent,
 for the link (§20).
 
+> **Changed since:** "a pull without a cursor" is no longer a reason. It was
+> half of what one stuck row cost. The last reason is asked at most once a day
+> (`sync_meta.catalogue_fetched_at`), because a seeded built-in whose name the
+> server's catalogue lacks stays unlinked, and so "needed", for good. See
+> `docs/mobile-data-usage.md`.
+
 ---
 
 ## 37. A row held back holds the cursor
+
+> **Changed since:** the rule below, that a server version the pull skipped
+> must still arrive, stands. The way it was kept, holding the cursor, does
+> not. It assumed the held row would be sent soon. A row that could never be
+> sent (a meal whose food the API refused) held a cursorless phone at "ask for
+> everything" on every app open. The cursor now moves on, and the root is
+> remembered in `sync_refetch` in the same transaction. Once this device has
+> sent its change, the next pull reads that root on its own
+> (`GET api/<type>/{id}`, the same shape as the feed) and applies it like an
+> answer's. Only aggregates with children another device can add are
+> remembered: meal, workout, plan, session and meal template. A weight, a
+> food or a custom exercise is sent whole, so the server ends up holding this
+> device's copy. See `docs/mobile-data-usage.md` §5.
 
 The pull has always skipped the server's copy of a row this device holds an
 unsent change to: the change is the push's to send, and overwriting it would

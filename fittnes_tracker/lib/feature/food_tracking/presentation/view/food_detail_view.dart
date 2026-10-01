@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
+import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import 'package:ForgeForm/core/nutrition/nutrient_defs.dart';
 import '../../data/models/food_item_model.dart';
 import '../../data/models/portion_option.dart';
@@ -56,6 +57,24 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
   /// Actual grams used for nutrition calculation.
   double get _actualGrams =>
       _selectedUnit == null ? _portionInput : _portionInput * _selectedUnit!.grams;
+
+  /// The API refuses a food under 1 g on every push for ever, which held the
+  /// whole sync back (`docs/mobile-data-usage.md`). Judged on what is saved —
+  /// `grams.round()` — so 0.4 g is as refused as 0.
+  bool get _amountIsValid => _actualGrams.round() >= FoodItemLimits.minGramm;
+
+  /// Whether one diary entry can hold this much. Saving more anyway would
+  /// have the server keep a different number from the diary, with nothing on
+  /// screen to say so.
+  bool get _entryFits => FoodItemLimits.fitsOneEntry(
+    gramm: _actualGrams.round(),
+    calories: _calculatedCalories.round(),
+    protein: _calculatedProtein.round(),
+    carbs: _calculatedCarbs.round(),
+    fat: _calculatedFat.round(),
+  );
+
+  bool get _canAdd => _amountIsValid && _entryFits;
 
   // Calculated nutrition values
   double _calculatedCalories = 0;
@@ -439,11 +458,19 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                     decoration: InputDecoration(
                       labelText: inputLabel,
                       border: const OutlineInputBorder(),
+                      errorText:
+                          !_amountIsValid
+                              ? AppLocalizations.of(context)!.foodAmountMinError
+                              : !_entryFits
+                              ? AppLocalizations.of(context)!.foodEntryTooLarge
+                              : null,
                     ),
                     onChanged: (value) {
-                      final cleaned = value.replaceAll(RegExp(r'[^0-9.]'), '');
+                      // A decimal comma is a decimal point: stripping it, as
+                      // this used to, read "1,5" as 15. Nothing readable is
+                      // no amount, which the field then says.
                       setState(() {
-                        _portionInput = double.tryParse(cleaned) ?? 1.0;
+                        _portionInput = FoodItemLimits.parseAmount(value) ?? 0;
                       });
                       _calculateNutrition();
                     },
@@ -575,7 +602,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
       ),
-      onPressed: () {
+      onPressed: !_canAdd ? null : () {
         final grams = _actualGrams;
         final base =
             widget.foodItem.gramm > 0 ? widget.foodItem.gramm.toDouble() : 100.0;
@@ -608,7 +635,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
         padding: const EdgeInsets.symmetric(vertical: 16),
         backgroundColor: ForgeColors.statusOkFor(Theme.of(context).brightness),
       ),
-      onPressed: () async {
+      onPressed: !_canAdd ? null : () async {
         final grams = _actualGrams;
         final base =
             widget.foodItem.gramm > 0 ? widget.foodItem.gramm.toDouble() : 100.0;

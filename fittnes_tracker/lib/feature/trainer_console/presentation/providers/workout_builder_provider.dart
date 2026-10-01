@@ -418,12 +418,25 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     // a refresh may land in needs them. No change of the client's moves them
     // otherwise, so a builder that has them doesn't ask again.
     final withTemplates = !_planLoaded;
+    // The library is the whole built-in catalogue plus the client's and the
+    // trainer's own — about 750 KB — and a refresh runs on every live event,
+    // on focus and on reconnect. So it is read by `loadDays` for each client,
+    // and here only when that read failed (docs/mobile-data-usage.md).
+    //
+    // The catalogue doesn't move while a client is open, and the trainer's
+    // own additions are put in as they are made (`createExercise`). One thing
+    // does change it unseen: a custom exercise the client creates on their
+    // phone. It reaches the trainer's picker on the next client switch or
+    // reload, not live. The event that announces it can't say so — exercises
+    // share the `workouts` area with every workout and plan change — and
+    // reading the library again on each of those is the cost this removed.
+    final withLibrary = _exerciseLibrary.isEmpty;
     final List<Object> results;
     try {
       results = await Future.wait<Object>([
         _repository.getClientWorkoutSummary(clientId),
         _repository.getClientWorkouts(clientId),
-        _repository.getClientExerciseLibrary(clientId),
+        if (withLibrary) _repository.getClientExerciseLibrary(clientId),
         if (withTemplates) _repository.getWorkoutPlanTemplates(),
       ]);
     } catch (_) {
@@ -444,9 +457,9 @@ class WorkoutBuilderProvider extends ChangeNotifier {
       plans: summary.effectivePlans,
       currentPlan: summary.currentPlan,
       workouts: results[1] as List<ClientWorkout>,
-      library: results[2] as List<ClientExerciseOption>,
+      library: withLibrary ? results[2] as List<ClientExerciseOption> : null,
       templates: withTemplates
-          ? results[3] as List<WorkoutPlanTemplateSummary>
+          ? results.last as List<WorkoutPlanTemplateSummary>
           : null,
     );
     notifyListeners();
@@ -456,7 +469,7 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     required List<WorkoutPlanSummary> plans,
     required WorkoutPlanSummary? currentPlan,
     required List<ClientWorkout> workouts,
-    required List<ClientExerciseOption> library,
+    required List<ClientExerciseOption>? library,
     required List<WorkoutPlanTemplateSummary>? templates,
   }) {
     final dirty = isDraftDirty;
@@ -502,7 +515,7 @@ class WorkoutBuilderProvider extends ChangeNotifier {
         : (currentPlan?.id ?? plans.first.id);
 
     _allWorkouts = workouts;
-    _exerciseLibrary = library;
+    if (library != null) _exerciseLibrary = library;
     _daysError = null;
     if (dirty) return;
     _openServerDay(landOnFirstDay: landedOnDifferentPlan || daysUnread);

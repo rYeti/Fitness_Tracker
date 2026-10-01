@@ -458,6 +458,30 @@ abstract class AppLocalizations {
   /// **'Quantity in grams'**
   String get quantityInGrams;
 
+  /// No description provided for @foodAmountMinError.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount must be at least 1 g'**
+  String get foodAmountMinError;
+
+  /// No description provided for @foodEntryTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Too much for one entry — log it as two'**
+  String get foodEntryTooLarge;
+
+  /// No description provided for @textAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} characters'**
+  String textAtMost(int max);
+
+  /// No description provided for @valueAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be at most {max}'**
+  String valueAtMost(int max);
+
   /// No description provided for @addToTodayLog.
   ///
   /// In en, this message translates to:

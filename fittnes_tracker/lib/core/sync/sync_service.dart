@@ -1,6 +1,8 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
+import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
+import 'package:ForgeForm/core/nutrition/meal_template_limits.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_triggers.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
@@ -511,27 +513,182 @@ class SyncService {
   /// copy held a change the server hadn't seen ([_holdBack]).
   int _heldBack = 0;
 
+  /// The roots this pull held back that have to be read again on their own
+  /// once this device's change is sent, as (feed type, server id). Written to
+  /// `sync_refetch` with the cursor, in one transaction.
+  final Set<(String, String)> _heldRoots = {};
+
+  /// The server id of the root [_applyEach] is applying, while it applies it.
+  /// A hold-back deep inside a workout (an entry, its set templates) or a
+  /// session (a note, a log) is the root's to read again: the server reads
+  /// a workout or a session whole.
+  String? _applyingRoot;
+
+  /// The aggregates whose server copy a push can leave holding more than this
+  /// device knows — children another device added, which the push neither
+  /// sends nor removes — by the name the pull applies them under, with the
+  /// changes feed's name for them.
+  ///
+  /// A weight, a food item or a custom exercise is not here: its push writes
+  /// every field, so once it is sent the server holds exactly this device's
+  /// copy, and there is nothing to read back.
+  static const _rereadAfterHold = {
+    'meals': 'meal',
+    'workouts': 'workout',
+    'plans': 'workoutPlan',
+    'sessions': 'scheduledWorkout',
+    'meal templates': 'mealTemplate',
+  };
+
   /// Records that the pull skipped the server's copy of a row because this
   /// device's copy is dirty — the push's to send, and not the pull's to
   /// overwrite.
   ///
-  /// Skipping it is the old rule. What is new is its cost: the answer's
-  /// cursor is not stored when anything was held back, and the next pull asks
-  /// for the same changes again. The obvious assumption — the push will send
-  /// this device's copy, and the server's answer to it comes back in the next
-  /// answer anyway — fails whenever the push changes nothing on the server.
-  /// The server stamps a row only when a value actually changes, so a push
-  /// that writes back what the server already holds leaves no trace in the
-  /// feed, and the server's version skipped here — a food another device
-  /// added to the same meal, say — would never be sent again
+  /// The server version skipped here still has to arrive some day. The push
+  /// will send this device's copy, but the server stamps a row only when a
+  /// value actually changes, so a push that writes back what the server
+  /// already holds leaves no trace in the feed, and a food another device
+  /// added to the same meal would never be sent again
   /// (`docs/sync-architecture.md` §37).
+  ///
+  /// That used to be answered by keeping the cursor where it was until
+  /// nothing was held back. With no cursor yet, that meant asking for the
+  /// whole account, on every app open, for as long as one row stayed unsent —
+  /// and one food the API refused kept its meal unsent for good
+  /// (`docs/mobile-data-usage.md`). The cursor now moves on, and the root is
+  /// remembered instead: read on its own, once it is clean ([_readHeldRoots]).
   void _holdBack(String what, Object? serverId) {
     _heldBack++;
+    final type = _rereadAfterHold[what];
+    final root = _applyingRoot ?? serverId;
+    if (type != null && root is String) _heldRoots.add((type, root));
     _logger.i(
       'Pull $what: $serverId holds a change not sent yet; left for the push, '
-      'and the cursor stays where it was',
+      'and read again once it is sent',
     );
   }
+
+  /// Where each kind of remembered root is read, and the table whose
+  /// `sync_status` says whether this device still holds a change to it
+  /// (null: meal templates, which live in preferences).
+  static const _rereadFrom = {
+    'meal': ('api/Meal/', 'meal_table'),
+    'workout': ('api/Workout/', 'workout_table'),
+    'workoutPlan': ('api/WorkoutPlan/', 'workout_plan_table'),
+    'scheduledWorkout': ('api/ScheduledWorkout/', 'scheduled_workout_table'),
+    'mealTemplate': ('api/MealTemplate/', null),
+  };
+
+  /// Reads, one at a time, the roots an earlier pull held back and this
+  /// device has since sent. Each endpoint answers in the shape the changes
+  /// feed does (the same `ToDto` on the server), so what comes back is
+  /// applied like any answer's ([_applyReread]).
+  ///
+  /// A root still unsent here is left for later and costs nothing. A 404
+  /// means the server deleted it, which its tombstone tells the pull; any
+  /// other failure leaves it for the next pull, without failing this one.
+  Future<List<({String type, String id, Map<String, dynamic> root})>>
+  _readHeldRoots() async {
+    final read = <({String type, String id, Map<String, dynamic> root})>[];
+    for (final held in await _db.select(_db.syncRefetch).get()) {
+      final from = _rereadFrom[held.entityType];
+      if (from == null) {
+        // Remembered by a newer build; nothing here knows where to read it.
+        await _forgetHeld(held.entityType, held.serverId);
+        continue;
+      }
+      if (await _stillUnsent(held.serverId, from.$2)) continue;
+      try {
+        final response = await _apiClient.get('${from.$1}${held.serverId}');
+        read.add((
+          type: held.entityType,
+          id: held.serverId,
+          root: (response.data as Map).cast<String, dynamic>(),
+        ));
+      } on DioException catch (e) {
+        if (e.response?.statusCode == 404) {
+          await _forgetHeld(held.entityType, held.serverId);
+        } else {
+          _logger.w('Reading held ${held.entityType} ${held.serverId} failed: $e');
+        }
+      } catch (e) {
+        _logger.w('Reading held ${held.entityType} ${held.serverId} failed: $e');
+      }
+    }
+    return read;
+  }
+
+  /// Whether this device still holds a change to the root — on the root
+  /// itself, or on a child of it.
+  ///
+  /// Most holds on a workout or a session are on a child (an entry, its set
+  /// templates, a logged set) while the root stays clean. Reading the root
+  /// then would only bring back what the pull can't apply yet, on every pull
+  /// until the child is sent. A meal's foods and a plan's workouts have no
+  /// status of their own: a change to one marks the meal or the plan.
+  Future<bool> _stillUnsent(String serverId, String? table) async {
+    if (table == null) {
+      return (await _mealTemplateDao.getEditedTemplates()).any(
+        (t) => t['serverId'] == serverId,
+      );
+    }
+    const dirty = 'IN (0, 2, 3)'; // SyncStatus.isDirty
+    final children = switch (table) {
+      'workout_table' =>
+        ' OR EXISTS (SELECT 1 FROM workout_exercise_table we '
+            'WHERE we.workout_id = r.id AND we.sync_status $dirty) '
+            'OR EXISTS (SELECT 1 FROM workout_set_template_table st '
+            'JOIN workout_exercise_table we ON we.id = st.workout_exercise_id '
+            'WHERE we.workout_id = r.id AND st.sync_status $dirty)',
+      'scheduled_workout_table' =>
+        ' OR EXISTS (SELECT 1 FROM scheduled_workout_exercise_table se '
+            'WHERE se.scheduled_workout_id = r.id AND se.sync_status $dirty) '
+            'OR EXISTS (SELECT 1 FROM workout_set_table ws '
+            'JOIN scheduled_workout_exercise_table se '
+            'ON se.id = ws.scheduled_workout_exercise_id '
+            'WHERE se.scheduled_workout_id = r.id AND ws.sync_status $dirty)',
+      _ => '',
+    };
+    final row =
+        await _db
+            .customSelect(
+              'SELECT 1 FROM $table r WHERE r.server_id = ? '
+              'AND (r.sync_status $dirty$children)',
+              variables: [Variable.withString(serverId)],
+            )
+            .getSingleOrNull();
+    return row != null;
+  }
+
+  /// Applies what [_readHeldRoots] read, and forgets each root that is now
+  /// applied whole. One the apply held back again — a child of it changed
+  /// here meanwhile — stays remembered.
+  Future<void> _applyReread(
+    List<({String type, String id, Map<String, dynamic> root})> read,
+  ) async {
+    for (final r in read) {
+      try {
+        await switch (r.type) {
+          'meal' => _pullMeals([r.root]),
+          'workout' => _pullWorkouts([r.root]),
+          'workoutPlan' => _pullWorkoutPlans([r.root]),
+          'scheduledWorkout' => _pullScheduledWorkouts([r.root]),
+          _ => _pullMealTemplates([r.root]),
+        };
+        if (!_heldRoots.contains((r.type, r.id))) {
+          await _forgetHeld(r.type, r.id);
+        }
+      } catch (e) {
+        _logger.w('Applying held ${r.type} ${r.id} failed: $e');
+      }
+    }
+  }
+
+  Future<void> _forgetHeld(String type, String serverId) =>
+      (_db.delete(_db.syncRefetch)..where(
+            (t) => t.entityType.equals(type) & t.serverId.equals(serverId),
+          ))
+          .go();
 
   /// The cursor of the last changes-feed answer applied whole, or null if
   /// there is none — a fresh install, an upgrade, a sign-out, or a refused
@@ -555,6 +712,7 @@ class SyncService {
           '${d.parentServerId}|${d.serverId}',
     };
     _heldBack = 0;
+    _heldRoots.clear();
     final failed = <String>[];
     Future<void> step(String name, Future<void> Function() body) async {
       try {
@@ -584,13 +742,23 @@ class SyncService {
     List<Map<String, dynamic>> listOf(String key) =>
         ((changes[key] as List?) ?? const []).cast<Map<String, dynamic>>();
 
+    // Roots an earlier pull held back, read on their own now that they are
+    // sent — before the catalogue check, which has to see their workouts.
+    final reread = await _readHeldRoots();
+    await lease.renew();
+
     // Built-in exercises linked to the server's ids before anything that
     // names one is applied. They are the server's catalogue, not the
     // account's data, so they are not in the feed — and the catalogue is
-    // hundreds of exercises, which a pull on every resume can't download each
-    // time. It is fetched only when something needs it (_needsCatalogue).
-    if (since == null ||
-        await _needsCatalogue(listOf('workouts'), listOf('exercises'))) {
+    // hundreds of exercises in two languages, about 770 KB, which a pull on
+    // every resume can't download each time. It is fetched only when
+    // something needs it (_needsCatalogue); a pull with no cursor used to
+    // fetch it regardless, which is half of what one stuck row cost.
+    if (await _needsCatalogue([
+      ...listOf('workouts'),
+      for (final r in reread)
+        if (r.type == 'workout') r.root,
+    ], listOf('exercises'))) {
       await step('exercise ids', _syncSystemExerciseIds);
     }
 
@@ -618,6 +786,10 @@ class SyncService {
       'meal templates',
       () => _pullMealTemplates(listOf('mealTemplates')),
     );
+    // What was held back before, as the server holds it now — after the
+    // answer's own aggregates, which it may refer to.
+    await _applyReread(reread);
+    await lease.renew();
     // What was deleted, after everything else in the same answer.
     await step('deletions', () => _applyTombstones(listOf('deleted')));
     // Fold the twins a pull brings down from a server that earlier builds
@@ -633,18 +805,30 @@ class SyncService {
 
     if (failed.isNotEmpty) throw SyncIncompleteException(failed);
     final cursor = changes['cursor'] as String?;
-    if (_heldBack > 0 || cursor == null) {
+    if (cursor == null) return;
+    // The cursor moves on whether or not a row was held back; what was held
+    // back is remembered in the same transaction, so neither is ever stored
+    // without the other.
+    await _db.transaction(() async {
+      for (final (type, id) in _heldRoots) {
+        await _db
+            .into(_db.syncRefetch)
+            .insertOnConflictUpdate(
+              SyncRefetchCompanion.insert(entityType: type, serverId: id),
+            );
+      }
+      await _db
+          .into(_db.syncMeta)
+          .insertOnConflictUpdate(
+            SyncMetaCompanion(id: const Value(1), changesCursor: Value(cursor)),
+          );
+    });
+    if (_heldBack > 0) {
       _logger.i(
-        'Pull: $_heldBack row(s) held back; the next pull asks for the same '
-        'changes again',
+        'Pull: $_heldBack row(s) held back; ${_heldRoots.length} root(s) '
+        'remembered to read again once sent',
       );
-      return;
     }
-    await _db
-        .into(_db.syncMeta)
-        .insertOnConflictUpdate(
-          SyncMetaCompanion(id: const Value(1), changesCursor: Value(cursor)),
-        );
   }
 
   /// Whether the pull has to fetch the built-in exercise catalogue to link
@@ -652,8 +836,13 @@ class SyncService {
   /// names an exercise this device holds under no id — a built-in the server
   /// added since this device last linked, say, in a workout a trainer
   /// assigned — or when a workout here uses a built-in not linked yet, whose
-  /// entry waits, unsent, for the link (`_exerciseServerId`). A pull without
-  /// a cursor always fetches it.
+  /// entry waits, unsent, for the link (`_exerciseServerId`).
+  ///
+  /// The second is asked at most once a day. A seeded built-in whose name the
+  /// server's catalogue doesn't have stays unlinked for good, so "a workout
+  /// waits on an unlinked built-in" stays true for good — and cost 770 KB on
+  /// every pull (`docs/mobile-data-usage.md`). The first always fetches: the
+  /// answer names an exercise this device has never seen.
   ///
   /// The full pull used to fetch the catalogue every time, which was one of
   /// the reasons it could only run every six hours.
@@ -679,7 +868,13 @@ class SyncService {
               'WHERE e.is_custom = 0 AND e.server_id IS NULL LIMIT 1',
             )
             .getSingleOrNull();
-    return waiting != null;
+    if (waiting == null) return false;
+    final last =
+        (await (_db.select(_db.syncMeta)
+              ..where((m) => m.id.equals(1))).getSingleOrNull())
+            ?.catalogueFetchedAt;
+    return last == null ||
+        DateTime.now().difference(last) > const Duration(days: 1);
   }
 
   /// Applies the deletions a changes answer lists, each as
@@ -747,11 +942,14 @@ class SyncService {
       await _db.untracked(() async {
         for (final item in items.sublist(i, end)) {
           if (item is Map && _deletedHere.contains(item['id'])) continue;
+          _applyingRoot = item is Map ? item['id'] as String? : null;
           try {
             await _db.transaction(() => apply(item));
           } catch (e) {
             failures++;
             _logger.w('Pull $what: could not apply one record, skipped: $e');
+          } finally {
+            _applyingRoot = null;
           }
         }
       });

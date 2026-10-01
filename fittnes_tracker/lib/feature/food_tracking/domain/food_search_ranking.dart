@@ -19,6 +19,8 @@
 /// 100+, substring 200+, no match [noMatch].
 library;
 
+import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
+
 /// Returned when a name does not match the query at all. Large enough that it
 /// can be used as a sentinel *and* sorted with the rest without a special case.
 const int noMatch = 1000000;
@@ -218,4 +220,23 @@ String itemName(dynamic item) {
   } catch (_) {
     return '';
   }
+}
+
+/// The name a food is saved under: [itemName], or "Unknown" when a product has
+/// neither a name nor a brand.
+///
+/// `product['product_name'] ?? product['brands'] ?? 'Unknown'`, which this
+/// replaces, only falls through on null. Open Food Facts answers
+/// `"product_name": ""` for products nobody named, so the food was saved with
+/// an empty name — which the API refuses on every push for ever
+/// (docs/mobile-data-usage.md).
+///
+/// [fallback] is the caller's, in the user's language: the name is saved as
+/// the user's own data, so a German user's unnamed product is "Unbekannt".
+String displayFoodName(
+  dynamic item, {
+  String fallback = FoodItemLimits.fallbackName,
+}) {
+  final name = itemName(item).trim();
+  return name.isEmpty ? fallback : name;
 }
