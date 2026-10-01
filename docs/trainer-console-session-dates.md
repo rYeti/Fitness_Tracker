@@ -126,7 +126,20 @@ on it would turn the fix back into the bug for any trainer west of UTC.
 - Stored rows are untouched: this is a read-side change, so existing sessions
   correct themselves the moment the API is deployed.
 
-## 7. The lesson
+## 7. Checked in a browser
+
+`e2e/tests/trainer-session-dates.spec.ts` writes a session the way a UTC+2 phone
+does (`D − 2h`), opens Session Review as the trainer, and asserts that its row reads `D`
+and not the day before. It runs with the trainer's browser in UTC, Los Angeles and Tokyo,
+because a `toLocal()` "fix" in the console would pass in only some of them. Like the other
+signed-in specs it needs a seeded API and `AUDIT=1`.
+
+It was run against the same web bundle and two builds of the API — the commit before this
+fix and this one (`E2E_API_URL` redirects the bundle's requests, so one build serves both).
+Before: the probe row read "Sun 27 Sep" for a session on Mon 28 Sep, in all three
+timezones. After: "Mon 28 Sep", also at phone width.
+
+## 8. The lesson
 
 A column that records *when a day was chosen* and a column that records *when
 something happened* are both `DateTime`, and the type system will happily let you
