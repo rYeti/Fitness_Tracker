@@ -24,7 +24,9 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-Food logging: an amount typed with a decimal comma (1,5) is now read correctly instead of as ten times as much, and an entry too large to save is refused with a message. Foods scanned without a name are named after their brand. Foods that could never sync now sync, which also stops the app downloading all your data again every time you open it.
+If your sign-in expires, the app now takes you back to the login screen and stops trying to sync, instead of quietly failing in the background.
+
+Food logging: an amount typed with a decimal comma (1,5) is now read correctly instead of as ten times as much, and an entry too large to save is refused with a message. Foods scanned without a name are named after their brand. Foods that could never sync now sync, so the app no longer re-downloads all your data each time you open it.
 
 ## 1.0.2+30
 
