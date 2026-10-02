@@ -22,6 +22,12 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+Button and tab labels no longer break onto two lines on smaller phones, mostly in German: the Gym tab now reads "Training", and labels on Register, the workout wizard, meal templates, food details, food search and the Trainer Console fit on one line.
+
+The web version now syncs your workouts and meals.
+
 ## 1.0.2+32
 
 Opening the app uses much less mobile data: requests share a connection instead of each opening a new one, and the Trainer Console loads once per start instead of twice.
