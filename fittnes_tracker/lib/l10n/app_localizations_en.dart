@@ -206,6 +206,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quantityInGrams => 'Quantity in grams';
 
   @override
+  String get portionUnitGrams => 'Grams';
+
+  @override
   String get foodAmountMinError => 'Amount must be at least 1 g';
 
   @override
@@ -2429,7 +2432,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortLowestFat => 'Lowest fat';
 
   @override
-  String get sortHighestFibre => 'Highest fibre';
+  String get sortLowestFirst => 'Lowest first';
+
+  @override
+  String get sortHighestFirst => 'Highest first';
 
   @override
   String get tooManyRequests =>

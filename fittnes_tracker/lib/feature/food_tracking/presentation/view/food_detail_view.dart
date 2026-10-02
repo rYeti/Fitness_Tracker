@@ -413,7 +413,9 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
     final unitItems = <DropdownMenuItem<PortionOption?>>[
       DropdownMenuItem<PortionOption?>(
         value: null,
-        child: Text(AppLocalizations.of(context)!.quantityInGrams),
+        // Not quantityInGrams: that is the amount field's label beside it,
+        // and it did not fit the dropdown on a phone.
+        child: Text(AppLocalizations.of(context)!.portionUnitGrams),
       ),
       if (hasPortions)
         ..._portionOptions.map(

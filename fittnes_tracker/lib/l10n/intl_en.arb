@@ -109,6 +109,10 @@
   "nutritionInformation": "Nutrition Information",
   "portionSize": "Portion size",
   "quantityInGrams": "Quantity in grams",
+  "portionUnitGrams": "Grams",
+  "@portionUnitGrams": {
+    "description": "The grams option in the food detail unit dropdown. The dropdown gets about 110dp on a 360dp phone, which \"Quantity in grams\" did not fit."
+  },
   "foodAmountMinError": "Amount must be at least 1 g",
   "foodEntryTooLarge": "Too much for one entry — log it as two",
   "textAtMost": "At most {max} characters",
@@ -1446,7 +1450,8 @@
   "sortLowestCalories": "Lowest calories",
   "sortLowestCarbs": "Lowest carbs",
   "sortLowestFat": "Lowest fat",
-  "sortHighestFibre": "Highest fibre",
+  "sortLowestFirst": "Lowest first",
+  "sortHighestFirst": "Highest first",
   "tooManyRequests": "Too many requests — please wait a moment and try again.",
   "couldNotFetchProductData": "Could not fetch product data. Please try again.",
   "unknown": "Unknown",

@@ -206,6 +206,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quantityInGrams => 'Menge in Gramm';
 
   @override
+  String get portionUnitGrams => 'Gramm';
+
+  @override
   String get foodAmountMinError => 'Die Menge muss mindestens 1 g betragen';
 
   @override
@@ -229,7 +232,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mealCategory => 'Kategorie';
 
   @override
-  String get addToLog => 'Zum Protokoll hinzufügen';
+  String get addToLog => 'Eintragen';
 
   @override
   String get mealBreakfast => 'Frühstück';
@@ -1523,7 +1526,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get foods => 'Lebensmittel';
 
   @override
-  String get addFromScheduledWorkouts => 'Aus geplanten Trainings hinzufügen';
+  String get addFromScheduledWorkouts => 'Geplante Trainings übernehmen';
 
   @override
   String get importCsvWorkouts => 'CSV-Trainings importieren';
@@ -2446,7 +2449,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sortLowestFat => 'Wenigste Fette';
 
   @override
-  String get sortHighestFibre => 'Höchster Ballaststoffgehalt';
+  String get sortLowestFirst => 'Niedrigste zuerst';
+
+  @override
+  String get sortHighestFirst => 'Höchste zuerst';
 
   @override
   String get tooManyRequests =>
@@ -3448,7 +3454,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String assignTo(String name) {
-    return '$name zuweisen';
+    return 'Zuweisen an $name';
   }
 
   @override
@@ -3980,7 +3986,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get builderUnsavedChangesBadge => 'Ungespeicherte Änderungen';
+  String get builderUnsavedChangesBadge => 'Nicht gespeichert';
 
   @override
   String get builderCreateExercise => 'Erstellen';

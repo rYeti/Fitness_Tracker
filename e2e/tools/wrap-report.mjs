@@ -42,7 +42,10 @@ for (const run of runs) {
     const intended = f.clipped && ['ellipsis', 'fade'].includes(f.overflow) && !control;
     if (!SHOW_ALL && (intended || (!control && f.text.length > 40))) continue;
     const key = `${f.text}\u0000${control}`;
-    const entry = findings.get(key) ?? { text: f.text, control, wraps: f.wraps, where: new Set(), screen: f.screen, width: f.width, needs: f.needs };
+    // A control that ellipsises on one line was told to (maxLines: 1): a label
+    // holding a client's name can be any length, and cutting it is the fix.
+    const verdict = f.wraps ? 'wraps' : control && f.maxLines === 1 && f.overflow === 'ellipsis' ? 'ellipsised (by design)' : 'cut off';
+    const entry = findings.get(key) ?? { text: f.text, control, verdict, where: new Set(), screen: f.screen, width: f.width, needs: f.needs };
     entry.where.add(`${run.locale}@${run.width}`);
     findings.set(key, entry);
   }
@@ -97,7 +100,7 @@ out.push(`${runs.length} explorations, ${runs.reduce((n, r) => n + r.taps, 0)} t
 out.push('## Wrapped or cut off', '');
 out.push('| Text | Inside | Wraps / cut off | Seen at | Box / needs (px) | First seen on |', '|---|---|---|---|---|---|');
 for (const r of rows) {
-  out.push(`| ${r.text.replace(/\|/g, '\\|').replace(/\n/g, ' ')} | ${r.control ?? '—'} | ${r.wraps ? 'wraps' : 'cut off'} | ${[...r.where].sort().join(', ')} | ${r.width} / ${r.needs} | ${r.screen.replace(/\|/g, '/')} |`);
+  out.push(`| ${r.text.replace(/\|/g, '\\|').replace(/\n/g, ' ')} | ${r.control ?? '—'} | ${r.verdict} | ${[...r.where].sort().join(', ')} | ${r.width} / ${r.needs} | ${r.screen.replace(/\|/g, '/')} |`);
 }
 out.push('');
 out.push('## Coverage', '');

@@ -464,6 +464,12 @@ abstract class AppLocalizations {
   /// **'Quantity in grams'**
   String get quantityInGrams;
 
+  /// The grams option in the food detail unit dropdown. The dropdown gets about 110dp on a 360dp phone, which "Quantity in grams" did not fit.
+  ///
+  /// In en, this message translates to:
+  /// **'Grams'**
+  String get portionUnitGrams;
+
   /// No description provided for @foodAmountMinError.
   ///
   /// In en, this message translates to:
@@ -4441,11 +4447,17 @@ abstract class AppLocalizations {
   /// **'Lowest fat'**
   String get sortLowestFat;
 
-  /// No description provided for @sortHighestFibre.
+  /// No description provided for @sortLowestFirst.
   ///
   /// In en, this message translates to:
-  /// **'Highest fibre'**
-  String get sortHighestFibre;
+  /// **'Lowest first'**
+  String get sortLowestFirst;
+
+  /// No description provided for @sortHighestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest first'**
+  String get sortHighestFirst;
 
   /// No description provided for @tooManyRequests.
   ///
