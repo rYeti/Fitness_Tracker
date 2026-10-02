@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+Opening the app uses much less mobile data: requests share a connection instead of each opening a new one, and the Trainer Console loads once per start instead of twice.
+
 ## 1.0.2+31
 
 If your sign-in expires, the app now takes you back to the login screen and stops trying to sync, instead of quietly failing in the background.

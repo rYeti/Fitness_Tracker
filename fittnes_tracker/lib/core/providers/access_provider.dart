@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
+import 'package:ForgeForm/core/network/shared_http_adapter.dart';
 
 // ── Configuration ────────────────────────────────────────────────────────────
 // Replace with your RevenueCat public SDK keys from app.revenuecat.com
@@ -329,13 +330,20 @@ class AccessProvider extends ChangeNotifier {
 
   static Dio _statusClient(String baseUrl) => _statusClients.putIfAbsent(
     baseUrl,
-    () => Dio(
-      BaseOptions(
-        baseUrl: baseUrl,
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
-      ),
-    ),
+    () {
+      final dio = Dio(
+        BaseOptions(
+          baseUrl: baseUrl,
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
+        ),
+      );
+      // The same pool as every ApiClient: this call runs alongside the rest
+      // of a start's requests, and a pool of its own was one more handshake.
+      final shared = sharedHttpAdapter;
+      if (shared != null) dio.httpClientAdapter = shared;
+      return dio;
+    },
   );
 
   Future<void> _checkTrainerClient(String baseUrl, String token) async {

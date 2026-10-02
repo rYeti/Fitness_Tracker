@@ -9,7 +9,9 @@ There are two halves. §2–§4 cover the food item the server refused, which
 started the chain. §5–§7 cover what the pull did with the row that food held
 back, the exercise catalogue it fetched on every pull, and the Trainer
 Console's copy of the same catalogue. §8 covers the API: compressed
-answers, and refusals that say why.
+answers, and refusals that say why. §10, written after those fixes shipped,
+covers what was left: an app start that still cost 294 KB with nothing in it
+to sync.
 
 ---
 
@@ -424,3 +426,130 @@ depends on the request's headers and path, which a controller test never sees.
   again, and read only that.
 - **A test of an upgrade opens an old file.** An in-memory database takes
   `onCreate`, and cannot see a migration that was never written.
+
+---
+
+## 10. What a start costs: one console, one connection pool
+
+With 1.0.2+31 installed, the pull did what §5 and §6 promised. From the first
+pull that stored its cursor, every `changes(since)` answer was 0–1 KB, and the
+catalogue came down once, compressed to 191 KB. The phone still used about
+200 KB every time the app was opened and closed with nothing done in it.
+
+### Measuring a start from both ends
+
+The Cloud Run request log records what each request carried, but not what it
+cost to carry it. So the start was measured from the phone as well, with
+PCAPdroid: a free Android app that captures one app's traffic through a local
+VPN and lists the bytes per connection, with no root needed. Pick the app
+under *Target apps*, start, open the app, wait ten seconds, close it, stop.
+The request log for the same thirty seconds then says what those
+connections carried.
+
+| | Received | Sent | Connections |
+|---|---:|---:|---:|
+| The API (`fittracker-api-…run.app`) | 238 KB | 52 KB | 24 |
+| RevenueCat | 6 KB | 3 KB | 1 |
+
+The request log for the same window listed 42 requests. The changes feed
+answered 13 KB and every other answer was under 1.5 KB, so the content of the
+whole start came to about 30 KB. The other 260 KB went on two things.
+
+### Every connection paid for a handshake
+
+Every one of the 24 API connections received at least 8 KB, whether it
+carried one answer or several. That is the TLS handshake: Google's
+certificate chain alone is about 7 KB, and the client has to receive it again
+on every new connection, because dart:io does not resume TLS sessions. About
+190 KB of the start was handshakes.
+
+There were 24 connections because nothing shared one:
+
+- A Dio's connections belong to its adapter, and every Dio built its own.
+  `ApiClient` builds a Dio per instance, and a start builds several: the
+  backend client, the token refresh, the push, the pull. AccessProvider's
+  status check has a Dio of its own as well.
+- dart:io speaks HTTP/1.1: one request at a time per connection. Ten requests
+  fired together, as the console's first frame does, open ten connections.
+- Dio's default adapter closes a connection after 3 s idle, so the next burst,
+  a few seconds later, opened fresh ones.
+
+Now one adapter is shared by every Dio that talks to the API
+(`lib/core/network/shared_http_adapter.dart`). `ApiClient` and the status
+check both take it. It keeps at most four connections per host, and keeps an
+idle one for 30 s. Sharing the adapter shares only the connections. The
+interceptors and options belong to each Dio, so each `ApiClient` keeps its own
+token handling and its own record of a session that has ended
+(`docs/auth-session-expiry.md`). On the web the browser already pools
+connections for the whole page, so the adapter there is null and nothing
+changes.
+
+| Choice | Why |
+|---|---|
+| Four connections, not one | HTTP/1.1 carries one request per connection at a time. One connection would queue the console's dozen first-frame requests behind each other; four keep them moving and cost four handshakes, not twelve. |
+| 30 s idle, not longer | Long enough to carry a start's later requests and a quick switch away and back. A connection kept longer is one the server may already have dropped. |
+| Not HTTP/2, yet | One HTTP/2 connection would carry the whole start on one handshake, and Cloud Run serves it. But it needs a new package (`dio_http2_adapter`) whose behaviour against Cloud Run couldn't be checked from where this was written. The shared pool needs no new package, and a test against a real socket can check it. It is the next step if a capture after this one still shows several handshakes. |
+| Not one shared Dio | The interceptors hold per-client state on purpose: the background isolate's client must not refresh tokens, and a dead session is latched per instance. Sharing the adapter takes the connections without touching any of that. |
+
+### The console was built twice
+
+Of the 42 requests, 2 were the sync. Nearly all the rest were the Trainer
+Console and its chat, the same set three times over within ten seconds. The
+phone belongs to a trainer, who lands in the console. Each round opened a chat
+connection (`negotiate`, then the WebSocket) and read the roster, the KPIs,
+the invites, the licence, the conversations, the chat key and the attachment
+capabilities.
+
+The second round is `ProfileSetupGate` (`lib/main.dart`). On a cold start
+`AccessProvider` restores the role from its cache and the gate shows its
+destination at once: the console. When the server confirms the role, which
+is when RevenueCat's check returns as well, `roleResolved` turns true. The gate
+then asked whether this user still has to go through profile setup. That is
+an asynchronous read of SharedPreferences, and while it ran, the gate showed a
+spinner in the console's place. A widget that leaves the tree is disposed. So
+when the answer came back and the console was built again, it was a new
+console: a new chat connection and a new round of every read. Trainers never
+need profile setup; the gate was asking a question whose answer could only
+put back what it had just taken away.
+
+The gate now keeps its destination on screen while it checks. It replaces it
+only when the answer is that setup is needed: a trainee whose role nobody had
+answered before, who never finished setup.
+
+The third round, about six seconds after the second, is not explained. It is a
+new `negotiate` and WebSocket, followed by the chat key, the capabilities and
+the conversations. That is what the chat transport does when it starts afresh
+after a connection is dropped (`SignalRHubChatClient._onClosed`), and also
+what a third mount would do. Nothing in the code builds the console a third
+time on a start, and the phone's own logs aren't available in a release
+build. So it is recorded here rather than guessed at. The next capture, with
+both fixes installed, will show whether it is still there.
+
+### Why nothing caught it
+
+Every request in that start was correct, and every test of each one passed.
+What no test counted was *how many* there were. A widget test of the gate
+checked what it showed, never how often it built what it showed, and a widget
+test cannot see a TLS handshake at all. The new tests count both. The gate's
+test counts how often its destination is mounted while the role is confirmed
+(`test/onboarding/profile_setup_gate_test.dart`). The connection test runs
+real requests against a loopback server and counts the distinct client ports
+it sees (`test/core/network/shared_connection_test.dart`). Before the changes,
+both failed: two mounts, and one connection per client.
+
+The request log could not have found the handshakes either: it records each
+request's payload, and a handshake is not part of any request. The sizes in
+the earlier sections of this document are what the log reported, so they
+leave out every handshake that came with them.
+
+### The rules this adds
+
+- **Measure a cost where it is paid.** The server's log sees requests; the
+  phone pays for connections. When the two disagree, capture on the device.
+- **A connection pool is per adapter.** Every `Dio()` is a new one. A client
+  the app builds per use needs the shared adapter, or it pays a handshake each
+  time.
+- **A gate never takes away what it has already shown.** Removing a subtree
+  disposes it, and showing it again builds it from scratch, with everything it
+  does on mount. Keep it on screen while a decision is pending, and replace it
+  only when the decision says to.

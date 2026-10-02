@@ -17,6 +17,7 @@ Future<void> _pump(
   WidgetTester tester, {
   required String? userId,
   required AccessProvider access,
+  WidgetBuilder? onDone,
 }) async {
   // ProfileSetupScreen reads the database and goals provider, and is
   // localised — the gate has to be able to actually build it.
@@ -40,11 +41,53 @@ Future<void> _pump(
         supportedLocales: const [Locale('en')],
         home: ProfileSetupGate(
           userId: userId,
-          onDone: (_) => const Scaffold(body: Text('destination')),
+          onDone: onDone ?? (_) => const Scaffold(body: Text('destination')),
         ),
       ),
     ),
   );
+}
+
+/// A cold start as [AccessProvider.initialize] runs it: the role is known
+/// from the cache at once, and confirmed by the server a moment later.
+class _ColdStartAccess extends AccessProvider {
+  _ColdStartAccess({required super.isTrainer})
+    : super.withState(roleResolved: false);
+
+  bool _resolved = false;
+
+  @override
+  bool get roleResolved => _resolved;
+
+  /// What the end of [AccessProvider.initialize] does.
+  void resolve() {
+    _resolved = true;
+    notifyListeners();
+  }
+}
+
+/// Counts how often the gate's destination is mounted — the Trainer Console,
+/// in the app, whose every mount opens a chat connection and reads the
+/// roster, the KPIs, the licence and the conversations again.
+class _Destination extends StatefulWidget {
+  const _Destination(this.mounts);
+
+  final List<int> mounts;
+
+  @override
+  State<_Destination> createState() => _DestinationState();
+}
+
+class _DestinationState extends State<_Destination> {
+  @override
+  void initState() {
+    super.initState();
+    widget.mounts.add(1);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Text('destination'));
 }
 
 void main() {
@@ -143,6 +186,75 @@ void main() {
 
       expect(find.text('destination'), findsOneWidget);
     });
+
+    // The console was mounted from the cached role, then torn down for a
+    // spinner when the server confirmed it, and mounted again: a second chat
+    // connection and a second round of every console read, on every start
+    // (docs/mobile-data-usage.md §10).
+    testWidgets(
+      'a cached trainer\'s destination is mounted once, not again when the '
+      'server confirms the role',
+      (tester) async {
+        final access = _ColdStartAccess(isTrainer: true);
+        final mounts = <int>[];
+        await _pump(
+          tester,
+          userId: 'coach',
+          access: access,
+          onDone: (_) => _Destination(mounts),
+        );
+        await tester.pumpAndSettle();
+        expect(mounts, hasLength(1));
+
+        access.resolve();
+        await tester.pump();
+        expect(find.text('destination'), findsOneWidget);
+        await tester.pumpAndSettle();
+
+        expect(mounts, hasLength(1));
+        expect(find.text('destination'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a returning trainee\'s app is not torn down while setup is checked',
+      (tester) async {
+        await ProfileSetupPrefs.markComplete('alice');
+        final access = _ColdStartAccess(isTrainer: false);
+        final mounts = <int>[];
+        await _pump(
+          tester,
+          userId: 'alice',
+          access: access,
+          onDone: (_) => _Destination(mounts),
+        );
+        await tester.pumpAndSettle();
+
+        access.resolve();
+        await tester.pumpAndSettle();
+
+        expect(mounts, hasLength(1));
+        expect(find.text('destination'), findsOneWidget);
+      },
+    );
+
+    // The one case the gate does replace what it showed: nobody had answered
+    // the role, and the answer is a trainee who never finished setup.
+    testWidgets(
+      'a trainee confirmed only now, who never finished setup, is still '
+      'sent through it',
+      (tester) async {
+        final access = _ColdStartAccess(isTrainer: false);
+        await _pump(tester, userId: 'alice', access: access);
+        await tester.pumpAndSettle();
+
+        access.resolve();
+        await tester.pumpAndSettle();
+
+        expect(find.text('destination'), findsNothing);
+        expect(find.text('Set up later'), findsOneWidget);
+      },
+    );
 
     testWidgets('"Set up later" records completion so it stops asking', (
       tester,
