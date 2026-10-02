@@ -39,7 +39,7 @@ const ENABLED = !!process.env.WRAP_CHECK;
 const LOCALES = (process.env.WRAP_LOCALES ?? 'en-US,de-DE').split(',') as Locale[];
 const PHONE = Number(process.env.WRAP_PHONE_WIDTH ?? 360);
 const DEPTH = Number(process.env.WRAP_DEPTH ?? 3);
-const BUDGET = Number(process.env.WRAP_BUDGET ?? 80);
+const BUDGET = Number(process.env.WRAP_BUDGET ?? 120);
 const OUT = join(AUDIT_DIR, 'wrap');
 
 const ARB_DIR = '../fittnes_tracker/lib/l10n';
@@ -52,7 +52,9 @@ type Locale = keyof typeof arb;
 /** Never tapped: anything that deletes, signs out, leaves the app, or writes. */
 const UNSAFE =
   /delete|lösch|remove|entfern|sign ?out|log ?out|abmeld|discard|verwerf|clear|leeren|reset|zurücksetz|sync|upload|hochlad|download|herunterlad|export|import (fit|csv)|backup|sicherung|restore|wiederherst|share|teilen|camera|kamera|scan|take photo|foto aufnehm|attach|anhäng|unlink|leave|verlass|revoke|widerruf|kündig|save|speicher|send|senden|finish|abschließ|beend|submit|absenden|privacy|datenschutz|subscribe|abonnier|purchase|kaufen|restore purchases|seed|debug|^back$|^zurück$|choose a date|datum wählen|delete account|konto löschen|confirm|bestätig|archive|archiv/i;
-const TAPPABLE_ROLES = new Set(['button', 'tab', 'menuitem', 'link']);
+// Chips are checkboxes and radios in the semantics tree. Switches are left
+// alone: they change settings and open nothing.
+const TAPPABLE_ROLES = new Set(['button', 'tab', 'menuitem', 'link', 'checkbox', 'radio', 'tappable']);
 
 type Finding = {
   text: string;
@@ -89,7 +91,10 @@ async function controls(page: Page): Promise<Control[]> {
   return page.evaluate(() => {
     const out: Control[] = [];
     for (const el of Array.from(document.querySelectorAll('flt-semantics'))) {
-      const role = el.getAttribute('role') ?? '';
+      // Flutter only gives an element the button role when the widget says it
+      // is one. A plain InkWell card or list row is tappable without a role,
+      // and skipping those left most of the app unexplored.
+      const role = el.getAttribute('role') ?? (el.hasAttribute('flt-tappable') ? 'tappable' : '');
       if (!role) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) continue;
@@ -239,6 +244,10 @@ async function explore(page: Page, locale: Locale, width: number, root: Root) {
     'consoleNavDashboard', 'consoleNavMessages', 'consoleNavBuilder', 'consoleNavNutrition',
     'consoleNavSessionReview', 'consoleNavDashboardShort', 'consoleNavMessagesShort',
     'consoleNavBuilderShort', 'consoleNavNutritionShort', 'consoleNavSessionReviewShort'].map(t));
+  // By position as well as name: the Progress screen's own "Gym" tab and
+  // Client Detail's "Nutrition" tab share a name with a nav destination.
+  const isNav = (c: Control) =>
+    navNames.has(c.name) && (c.y > (width < 600 ? 800 : 900) - 100 || (width > 1024 && c.x < 260));
   const found: Array<Finding & { screen: string }> = [];
   const rendered = new Set<string>();
   const visited: string[] = [];
@@ -377,7 +386,7 @@ async function explore(page: Page, locale: Locale, width: number, root: Root) {
       const names: string[] = [];
       for (const c of here) {
         if (!c.onScreen || names.includes(c.name)) continue;
-        if (!TAPPABLE_ROLES.has(c.role) || UNSAFE.test(c.name) || parentNames.has(c.name) || navNames.has(c.name)) continue;
+        if (!TAPPABLE_ROLES.has(c.role) || UNSAFE.test(c.name) || parentNames.has(c.name) || isNav(c)) continue;
         if (!isChrome(c.name) && dataRows++ >= 2) continue;
         names.push(c.name);
       }
