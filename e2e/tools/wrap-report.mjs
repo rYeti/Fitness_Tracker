@@ -50,7 +50,7 @@ for (const run of runs) {
 const rows = [...findings.values()].sort((a, b) => (b.control ? 1 : 0) - (a.control ? 1 : 0) || a.text.localeCompare(b.text));
 
 // ---- coverage ---------------------------------------------------------------
-const source = execSync(`grep -rn --include=*.dart -E "l10n\\.|AppLocalizations\\.of\\(context\\)!?\\." ${LIB}`, {
+const source = execSync(`grep -rn --include=*.dart -E "\\.[a-z][A-Za-z0-9]+" ${LIB}`, {
   encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
 }).split('\n').filter((l) => !l.includes('/l10n/'));
 
