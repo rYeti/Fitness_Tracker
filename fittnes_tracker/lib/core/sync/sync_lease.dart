@@ -52,8 +52,15 @@ class SyncLease {
   bool _lost = false;
 
   static final _random = Random();
+
+  /// Not `1 << 32`: on the web that is a 32-bit JavaScript shift, which
+  /// yields 0, and `nextInt(0)` throws -- so every sync run in a browser
+  /// failed here before it sent a request, silently, because ForegroundPull
+  /// swallows failures to retry later. A literal means 2^32 on both.
+  static const _tokenRange = 0x100000000;
+
   static String _newToken() =>
-      '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}';
+      '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(_tokenRange)}';
 
   static final _zoneKey = Object();
 
