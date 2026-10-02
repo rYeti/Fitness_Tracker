@@ -10,7 +10,7 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+32
 
 - Cut what an app start costs on mobile data from about 294 KB to what it actually carries. Measured on a phone (PCAPdroid) against the request log for the same seconds: 24 connections to the API, each paying a ~7 KB TLS handshake for answers of about 1 KB, and the Trainer Console built twice on every start. Every Dio talking to the API now shares one connection pool (`shared_http_adapter.dart`: at most four connections per host, kept 30 s idle; unchanged on the web), and `ProfileSetupGate` keeps its destination on screen while it checks whether setup is needed instead of swapping in a spinner, which disposed the console and built it again with a second chat connection and a second round of every read. A third chat connection about six seconds into one start is recorded but not yet explained. See `docs/mobile-data-usage.md` §10.
 
