@@ -879,7 +879,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             activeIcon: Icons.restaurant_rounded,
           ),
           ForgeNavDestination(
-            label: AppLocalizations.of(context)!.gym,
+            label: AppLocalizations.of(context)!.navGymShort,
             icon: Icons.fitness_center_outlined,
             activeIcon: Icons.fitness_center_rounded,
           ),

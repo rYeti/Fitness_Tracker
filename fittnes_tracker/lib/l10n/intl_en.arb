@@ -14,6 +14,10 @@
   "dashboard": "Dashboard",
   "food": "Food",
   "gym": "Gym",
+  "navGymShort": "Gym",
+  "@navGymShort": {
+    "description": "The Gym tab in the bottom navigation bar. On a 360dp phone each of the five destinations has about 72dp, so this must stay one short word: the German \"Fitnessstudio\" wrapped onto two lines."
+  },
   "progress": "Progress",
   "settings": "Settings",
   "appearance": "Appearance",
@@ -558,6 +562,7 @@
   "buildYourCycle": "Build Your Cycle",
   "stepStart": "Start",
   "stepCycle": "Cycle",
+  "stepName": "Name",
   "whenToBeginProgram": "When to Begin Program",
   "chooseStartDate": "Choose a start date",
   "startDateLabel": "Start Date",
@@ -1660,7 +1665,7 @@
   "@accountType": {},
   "accountTypeTrainee": "For myself",
   "@accountTypeTrainee": {},
-  "accountTypeTrainer": "Coaching clients",
+  "accountTypeTrainer": "For clients",
   "@accountTypeTrainer": {},
   "accountTypeLockedNote": "A trainer account opens the Trainer Console. This can't be changed later — an existing account can't be switched over.",
   "@accountTypeLockedNote": {},

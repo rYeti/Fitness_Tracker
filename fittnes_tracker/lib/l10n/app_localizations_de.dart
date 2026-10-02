@@ -51,6 +51,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get gym => 'Fitnessstudio';
 
   @override
+  String get navGymShort => 'Training';
+
+  @override
   String get progress => 'Fortschritt';
 
   @override
@@ -974,6 +977,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get stepCycle => 'Zyklus';
+
+  @override
+  String get stepName => 'Name';
 
   @override
   String get whenToBeginProgram => 'Programmbeginn';
@@ -2794,7 +2800,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountTypeTrainee => 'Für mich';
 
   @override
-  String get accountTypeTrainer => 'Ich betreue Kunden';
+  String get accountTypeTrainer => 'Für Kunden';
 
   @override
   String get accountTypeLockedNote =>

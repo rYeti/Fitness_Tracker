@@ -41,6 +41,10 @@ class _MealTemplatesScreenState extends State<MealTemplatesScreen> {
             labelColor: colorScheme.primary,
             unselectedLabelColor: Colors.white54,
             indicatorColor: colorScheme.primary,
+            // Four fixed tabs share the width, and the default 16px padding
+            // either side left 58px of a 360px phone for the label: "Breakfast"
+            // and German "Mittagessen" were cut off. 4px gives them 82px.
+            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
             labelStyle: const TextStyle(
               fontFamily: 'Exo 2',
               fontWeight: FontWeight.w700,

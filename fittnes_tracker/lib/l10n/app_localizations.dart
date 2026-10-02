@@ -182,6 +182,12 @@ abstract class AppLocalizations {
   /// **'Gym'**
   String get gym;
 
+  /// The Gym tab in the bottom navigation bar. On a 360dp phone each of the five destinations has about 72dp, so this must stay one short word: the German "Fitnessstudio" wrapped onto two lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym'**
+  String get navGymShort;
+
   /// No description provided for @progress.
   ///
   /// In en, this message translates to:
@@ -1849,6 +1855,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cycle'**
   String get stepCycle;
+
+  /// No description provided for @stepName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get stepName;
 
   /// No description provided for @whenToBeginProgram.
   ///
@@ -5074,7 +5086,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountTypeTrainer.
   ///
   /// In en, this message translates to:
-  /// **'Coaching clients'**
+  /// **'For clients'**
   String get accountTypeTrainer;
 
   /// No description provided for @accountTypeLockedNote.
