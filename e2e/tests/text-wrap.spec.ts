@@ -2,7 +2,7 @@ import { test, waitForFlutterBoot, enableFlutterSemantics, typeReliably } from '
 import { TRAINEE_CREDENTIALS, TRAINER_CREDENTIALS, UNLINKED_TRAINEE_CREDENTIALS } from '../fixtures/flutter';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { appendFile, mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, open, unlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { AUDIT_DIR, waitForSync } from '../tools/audit';
@@ -51,7 +51,7 @@ type Locale = keyof typeof arb;
 
 /** Never tapped: anything that deletes, signs out, leaves the app, or writes. */
 const UNSAFE =
-  /delete|lösch|remove|entfern|sign ?out|log ?out|abmeld|discard|verwerf|clear|leeren|reset|zurücksetz|sync|upload|hochlad|download|herunterlad|export|import (fit|csv)|backup|sicherung|restore|wiederherst|share|teilen|camera|kamera|scan|take photo|foto aufnehm|attach|anhäng|unlink|leave|verlass|revoke|widerruf|kündig|save|speicher|send|senden|finish|abschließ|beend|submit|absenden|privacy|datenschutz|subscribe|abonnier|purchase|kaufen|restore purchases|seed|debug|^back$|^zurück$|choose a date|datum wählen|delete account|konto löschen|confirm|bestätig|archive|archiv/i;
+  /delete|lösch|remove|entfern|sign ?out|log ?out|abmeld|discard|verwerf|clear|leeren|reset|zurücksetz|sync|upload|hochlad|download|herunterlad|export|import (fit|csv)|backup|sicherung|restore|wiederherst|share|teilen|camera|kamera|scan|take photo|foto aufnehm|skip|überspring|postpone|verschieb|unlink|leave|verlass|revoke|widerruf|kündig|save|speicher|send|senden|finish|abschließ|beend|submit|absenden|privacy|datenschutz|subscribe|abonnier|purchase|kaufen|restore purchases|seed|debug|^back$|^zurück$|choose a date|datum wählen|delete account|konto löschen|confirm|bestätig|archive|archiv/i;
 // Chips are checkboxes and radios in the semantics tree. Switches are left
 // alone: they change settings and open nothing.
 const TAPPABLE_ROLES = new Set(['button', 'tab', 'menuitem', 'link', 'checkbox', 'radio', 'tappable']);
@@ -152,6 +152,10 @@ type Helpers = {
   land: (url?: string) => Promise<void>;
   tapButton: (key: string | RegExp) => Promise<void>;
   tapTab: (key: string) => Promise<void>;
+  /** Tap the first button whose name matches any of these keys. */
+  tapAny: (...keys: string[]) => Promise<void>;
+  /** Type into the n-th text field on screen. */
+  typeInto: (text: string, nth?: number) => Promise<void>;
 };
 
 const traineeTab = (key: string) => async (h: Helpers) => {
@@ -178,9 +182,36 @@ const ROOTS: Root[] = [
   { surface: 'trainee', name: 'meal-templates', widths: [PHONE], open: (h) => h.land('/meal-templates') },
   { surface: 'trainee', name: 'add-food', widths: [PHONE], open: (h) => h.land('/add-food') },
   // Deeper roots, so the depth limit starts where the interesting part is.
-  { surface: 'trainee', name: 'active-workout', widths: [PHONE], open: thenTap(traineeTab('navGymShort'), 'startWorkout') },
+  {
+    // "Resume" once an earlier tap left a workout in progress.
+    surface: 'trainee', name: 'active-workout', widths: [PHONE],
+    open: async (h) => { await traineeTab('navGymShort')(h); await h.tapAny('startWorkout', 'resumeWorkout'); },
+  },
   { surface: 'trainee', name: 'manage-workouts', widths: [PHONE], open: thenTap(traineeTab('navGymShort'), 'manageWorkouts') },
+  {
+    // The seeded "Upper / Lower" plan's editor.
+    surface: 'trainee', name: 'plan-editor', widths: [PHONE],
+    open: async (h) => {
+      await thenTap(traineeTab('navGymShort'), 'manageWorkouts')(h);
+      await h.tapButton('moreOptions');
+      await h.tapAny('editDetails');
+    },
+  },
   { surface: 'trainee', name: 'new-workout', widths: [PHONE], open: thenTap(thenTap(traineeTab('navGymShort'), 'createOrEditWorkouts'), 'newWorkout') },
+  {
+    // The wizard's later steps need a name before Next does anything.
+    surface: 'trainee', name: 'new-workout-cycle', widths: [PHONE],
+    open: async (h) => {
+      await thenTap(thenTap(traineeTab('navGymShort'), 'createOrEditWorkouts'), 'newWorkout')(h);
+      await h.typeInto('Push Pull Legs');
+      await h.tapButton('next');
+    },
+  },
+  {
+    // "My foods" / "Search online" only exist once there is a query.
+    surface: 'trainee', name: 'food-search-query', widths: [PHONE],
+    open: async (h) => { await h.land('/add-food'); await h.typeInto('ban'); },
+  },
   { surface: 'trainee', name: 'manage-exercises', widths: [PHONE], open: thenTap(traineeTab('navGymShort'), 'manageExercises') },
   { surface: 'trainee', name: 'food-search', widths: [PHONE], open: thenTap(traineeTab('food'), 'addFoodToCategory') },
   { surface: 'trainee', name: 'account-settings', widths: [PHONE], open: thenTap(traineeTab('profile'), 'accountSettings') },
@@ -191,6 +222,29 @@ const ROOTS: Root[] = [
     (section): Root => ({
       surface: 'trainer', name: `console-${section}`, widths: [PHONE, 1440],
       open: (h) => h.land(`/console/${section}`),
+    }),
+  ),
+  // The builder, Session Review and Nutrition show their empty "pick a client"
+  // state until a client is active, which is most of their buttons.
+  ...([['builder', 'consoleNavBuilder', 'consoleNavBuilderShort'],
+    ['session-review', 'consoleNavSessionReview', 'consoleNavSessionReviewShort'],
+    ['nutrition', 'consoleNavNutrition', 'consoleNavNutritionShort']] as const).map(
+    ([section, long, short]): Root => ({
+      surface: 'trainer', name: `console-${section}-with-client`, widths: [PHONE, 1440],
+      open: async (h) => {
+        await h.land('/console/dashboard');
+        await h.tapButton('rosterTableView').catch(() => {});
+        await h.page.getByRole('button', { name: /Robert Meyer/i }).first().click({ timeout: 20_000 });
+        await h.page.waitForTimeout(2000);
+        // On a phone, Client Detail covers the bottom bar; the client stays
+        // selected after leaving it.
+        const back = h.page.getByRole('button', { name: /^(Back|Zurück)$/ }).first();
+        if (await back.isVisible().catch(() => false)) {
+          await back.click();
+          await h.page.waitForTimeout(1200);
+        }
+        await h.tapAny(long, short);
+      },
     }),
   ),
   {
@@ -276,6 +330,17 @@ async function explore(page: Page, locale: Locale, width: number, root: Root) {
       await page.getByRole('button', { name }).first().click({ timeout: 15_000 });
       await page.waitForTimeout(1800);
     },
+    tapAny: async (...keys) => {
+      const name = new RegExp(keys.map((k) => pattern(k).source).join('|'), 'i');
+      await page.getByRole('button', { name }).or(page.getByRole('tab', { name })).first().click({ timeout: 15_000 });
+      await page.waitForTimeout(1800);
+    },
+    typeInto: async (text, nth = 0) => {
+      const field = page.getByRole('textbox').nth(nth);
+      await field.click({ timeout: 15_000 });
+      await field.pressSequentially(text, { delay: 40 });
+      await page.waitForTimeout(1500);
+    },
     tapTab: async (key) => {
       const name = t(key);
       await page.getByRole('tab', { name, exact: true }).or(page.getByRole('button', { name, exact: true }))
@@ -328,7 +393,7 @@ async function explore(page: Page, locale: Locale, width: number, root: Root) {
   await h.land();
   if (root.surface !== 'signed-out') {
     await signIn(page, t, CREDENTIALS[root.surface], () => record('profile setup'));
-    if (root.surface === 'trainee') await waitForSync(page, 90_000);
+    if (root.surface === 'trainee') await waitForSync(page, 180_000);
     else await page.waitForTimeout(4000);
   }
 
@@ -435,6 +500,45 @@ async function explore(page: Page, locale: Locale, width: number, root: Root) {
   );
 }
 
+/**
+ * At most four sign-ins a minute across every worker.
+ *
+ * The API allows five auth requests a minute per IP (the "auth" rate limit
+ * policy), and a token refresh counts. Six workers signing in at once from
+ * one machine went over it: a login was refused outright, or a refresh was,
+ * and the app correctly treated that session as over -- which reads, from
+ * here, as a test that signed in and then found itself on the login screen.
+ */
+async function paceSignIn() {
+  const file = join(OUT, 'sign-ins.txt');
+  const lock = file + '.lock';
+  await mkdir(OUT, { recursive: true });
+  for (;;) {
+    let handle;
+    try {
+      handle = await open(lock, 'wx');
+    } catch {
+      await new Promise((r) => setTimeout(r, 500));
+      continue;
+    }
+    try {
+      let recent: number[] = [];
+      try {
+        recent = readFileSync(file, 'utf8').split('\n').filter(Boolean).map(Number)
+          .filter((t) => Date.now() - t < 65_000);
+      } catch {}
+      if (recent.length < 4) {
+        await writeFile(file, [...recent, Date.now()].join('\n') + '\n');
+        return;
+      }
+    } finally {
+      await handle.close();
+      await unlink(lock);
+    }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+
 async function signIn(
   page: Page,
   t: (key: string) => string,
@@ -445,8 +549,22 @@ async function signIn(
   await login.waitFor({ state: 'attached', timeout: 60_000 });
   await typeReliably(page.getByRole('textbox', { name: t('username') }), creds.username);
   await typeReliably(page.getByLabel(t('password')), creds.password);
-  await login.click();
-  await login.waitFor({ state: 'detached', timeout: 60_000 });
+  // A refused login (429) hides the button while it is in flight and then
+  // shows it again, so "the button went away" is not "signed in". Wait for
+  // somewhere past the login screen, and try again if it comes back.
+  const arrived = page.getByRole('tablist').first()
+    .or(page.getByRole('button', { name: t('profileSetupSkip') }))
+    .or(page.getByRole('button', { name: t('consoleNavDashboard'), exact: true }));
+  for (let attempt = 1; ; attempt++) {
+    await paceSignIn();
+    await login.click();
+    try {
+      await arrived.first().waitFor({ state: 'attached', timeout: 30_000 });
+      break;
+    } catch (err) {
+      if (attempt === 4) throw err;
+    }
+  }
   const later = page.getByRole('button', { name: t('profileSetupSkip') });
   await Promise.race([
     later.waitFor({ state: 'attached', timeout: 30_000 }).catch(() => {}),
