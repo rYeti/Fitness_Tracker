@@ -7,6 +7,9 @@ import 'package:flutter/rendering.dart';
 @JS('forgeTextWrapProbe')
 external set _probe(JSFunction f);
 
+@JS('forgeRenderedTexts')
+external set _rendered(JSFunction f);
+
 const _enabled = bool.fromEnvironment('FORGE_TEXT_WRAP_PROBE');
 
 String? _controlKind(Widget w) {
@@ -31,6 +34,19 @@ String? _controlKind(Widget w) {
 
 void installTextWrapProbe() {
   if (!_enabled) return;
+  // Every text currently laid out, so a run can say which strings it actually
+  // saw rather than which screens it believes it visited.
+  _rendered = (() {
+    final out = <String>{};
+    void visit(Element e) {
+      final w = e.widget;
+      if (w is RichText) out.add(w.text.toPlainText());
+      e.visitChildElements(visit);
+    }
+    final root = WidgetsBinding.instance.rootElement;
+    if (root != null) visit(root);
+    return jsonEncode(out.toList()).toJS;
+  }).toJS;
   _probe = (() {
     final out = <Map<String, Object?>>[];
     void visit(Element e, List<String> controls) {
