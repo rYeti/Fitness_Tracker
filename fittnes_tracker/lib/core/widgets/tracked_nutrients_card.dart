@@ -62,13 +62,15 @@ class TrackedNutrientsCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  l10n.trackedNutrients,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    color: colors.onSurface,
+                Flexible(
+                  child: Text(
+                    l10n.trackedNutrients,
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: colors.onSurface,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),

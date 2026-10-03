@@ -138,7 +138,8 @@ export async function waitForSync(page: Page, timeoutMs = 30_000): Promise<void>
     const settled = await page.evaluate(() => {
       const text = document.body.innerText;
       // The seeded goal, which only exists once user settings have pulled.
-      return text.includes('2900') || text.includes('96.1');
+      // German groups and decimals the other way: "2.900", "96,1".
+      return ['2900', '2,900', '2.900', '96.1', '96,1'].some((s) => text.includes(s));
     });
     if (settled) return;
     await page.waitForTimeout(1000);

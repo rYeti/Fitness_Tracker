@@ -243,3 +243,104 @@ and whether the button is on screen in a 560 dp viewport.
 5. **One unit, one separator, one face.** A value printed with its unit next to
    a label that repeats it, or with a point under a comma keyboard, does not
    look wrong to a reviewer reading English at a desk.
+6. **A `catch` that calls every failure "offline" will hide a crash for
+   ever.** The web app's sync threw on the same line on every run, and the
+   only symptom was a screen that never filled. A line of logging in that
+   `catch` found it in one run (§8a).
+
+---
+
+## 8. The other screens, through a browser
+
+After the food detail screen, the same review was run against the rest of the
+app with the Playwright sweep in `e2e/` (`docs/e2e-playwright.md`). It drives
+the real web bundle against a seeded local API, at 390, 800 and 1440 px, in
+English and then in German. The German pass is what this document has
+argued for all along: the faults are in the language and width nobody tests in.
+
+### 8a. The web trainee app never synced at all
+
+The first German screenshots showed every screen on its defaults: a 2,000
+kcal goal, 85 kg, no meals. The suite's `waitForSync` waited its full 30
+seconds every time, and then took the screenshots anyway. The browser log
+showed why. Not one request reached `api/Sync`, and the pull's `catch`, which
+treats every failure as "no network, try later", was hiding this:
+
+```
+RangeError: max must be in range 0 < max ≤ 2^32, was 0
+```
+
+`SyncLease` names each run with `Random().nextInt(1 << 32)`. On the Dart VM,
+`1 << 32` is 4294967296. Compiled to JavaScript, shifts are 32-bit, so
+`1 << 32` is **0**, and `nextInt(0)` throws. That happened before the first
+request of every run, push and pull alike. A trainee using the web app logged
+meals into the browser's database, and none of them ever left it.
+
+No test could see it: every test runs on the VM, where the line is correct.
+The bound is now spelled out (`0xFFFFFFFF`). `test/core/web_int_portability_test.dart`
+refuses any shift of 32 or more anywhere in `lib/`, because that is the only
+way a VM test can know about a JavaScript rule.
+
+### 8b. A fresh sign-in keeps the default goals (found, not fixed)
+
+With sync working, the Food tab still read "2186 / 2000 kcal" and the
+Dashboard "85.0 kg", against a seeded 2,900 kcal and 96.1 kg. The server
+still held 2,900, and the first pull completed. The reason is
+`_pullUserSettings` (`body_sync.dart`): it writes the server's settings only
+when the device has **no settings row at all**. That rule is deliberate,
+because settings carry no sync status and the pull cannot tell an unsent local
+edit from a clean copy. On this fresh browser a row existed before the first
+pull: the first sync already sent a request to `api/UserSettings`, and the
+settings push is the only code that calls it. So the server's goals never
+arrived. I did not pin down what creates that row so early.
+
+Two things follow, and both are decisions about the sync design, not this
+screen. Either a row nobody has edited is told apart from one somebody has (a
+dirty flag, or a "came from defaults" marker), or the first pull after sign-in
+is allowed to overwrite. Separately, `UserGoalsProvider` reads settings once
+at startup and is not among the providers `_pull` in `main.dart` refreshes.
+Even a pull that did write the settings would leave the Dashboard on its
+defaults until the next start. That one is a one-line fix, left out here
+because it could not be shown working while the first problem hides it.
+
+### 8c. The Food tab's summary had the food detail's faults
+
+- The day was printed with fixed patterns: `'EEEE, MMMM d'` gave
+  "Samstag, Oktober 3", and `'EEE, d MMM yyyy'` gave "Sa., 3 Okt. 2026" with
+  no full stop after the day. They are now `DateFormat.MMMMEEEEd` and
+  `DateFormat.yMMMEd`, which carry each locale's own order and punctuation.
+- Macros read "42g", and shares "8.4%" under a German keyboard. They now read
+  `gramsShort` ("42 g") and `NumberFormat.decimalPercentPattern` ("8,4 %").
+- The macro numbers were drawn in pastel tints (`#E57373`, `#64B5F6`,
+  `#81C784`) measuring 2.0–3.0:1 on the white card. The icons now carry the
+  fixed macro colours and the numbers the text colour, the same split the food
+  detail's dots use. The share line was `onSurface` at 55%, about 3.2:1 at
+  12 px; it now uses `bodySmall`'s grey.
+- The summary and meal cards had `elevation: 4` on a theme whose cards are
+  flat. They are flat now.
+- Each meal's "+" told a screen reader **"Lebensmittel zu Breakfast
+  hinzufügen"**. The tooltip passed the stored category key, while the card
+  title beside it used the localised one. The localisation was a map
+  copied into three screens. It is now one function,
+  `mealCategoryLabel` (`presentation/meal_category_label.dart`), and the copies
+  are gone.
+- The macro row, the date bar and the tracked-nutrients title overflowed when
+  the test font made the text wide, which is how they would behave at a large
+  system text size. Each now gives its text a flexible share of the row.
+
+### 8d. Found, and left for a decision
+
+These are real but bigger than this change, or not clearly the app's to fix:
+
+| Where | What | Why not here |
+|---|---|---|
+| Bottom bar, 390 px, German | "Fitnessstudio" wraps onto two lines under its icon | `ForgeNavBar` is shared by both clients. A shorter label (`navGymShort`) or a label policy is a design call |
+| Gym tab | Date reads "2026-10-03" (ISO), not localised | Separate screen and date-picker flow |
+| Dashboard | "85.0 kg", "-5.0 kg": decimal point in German | Same fix as §4, in another feature; worth one sweep across all `toStringAsFixed` |
+| Progress | "0.0" in a stat tile | As above |
+| Tracked-nutrients card | The same low-contrast amber "Premium" chip the food detail had | The card is in `core/widgets` and `StatusBadge` is in `trainer_console`. Moving `StatusBadge` to `core` is the right fix and touches every console import |
+| Profile tab | Tab says "Profile", app bar says "Settings". The "Upgrade" button is white on raw Forge Orange (2.83:1) | Naming is a product call; the button needs `forgeOrangeOnLight` or a dark label |
+| Food tab rows | Edit and delete buttons measure 48×40 inside a dense `ListTile` (below 44) | Changing tile density changes every meal card's rhythm |
+| Add-food screen | The search field sits mid-screen above a blank area, and the screen is white against `#F5F5F5` everywhere else | Needs its own layout pass |
+| Settings sync | A fresh sign-in keeps the device's default goals instead of the account's (§8b) | Sync design: the settings pull is deliberately skipped when any local row exists |
+| Seed data | Each seeded meal is missing the food passed when it was created. `POST api/Meal` stores the legacy `FoodItemId` but makes no meal-food entry | The app adds foods through the entries endpoint. The seed script should too, unless a shipped client relies on the legacy field |

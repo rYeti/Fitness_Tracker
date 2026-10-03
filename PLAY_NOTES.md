@@ -26,7 +26,7 @@ See `docs/android-release.md`.
 
 Food details: the amount field, its unit and its error message are no longer cut off, numbers follow your language (2,6 g), and the add button stays above the keyboard and names the meal. A double tap no longer logs a food twice.
 
-The top bar keeps its colour while you scroll.
+The top bar keeps its colour while you scroll. The Food tab shows dates and numbers in your language.
 
 ## 1.0.2+32
 

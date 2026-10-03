@@ -3,6 +3,7 @@ import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/feature/food_tracking/presentation/meal_category_label.dart';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/foundation.dart';
@@ -61,20 +62,6 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
   /// recently logged first — what puts breakfast foods at the top of the
   /// breakfast screen. See `docs/recent-foods-by-meal.md`.
   late final Stream<List<String>> _mealFoodNames;
-
-  // Reuse the same meal localization approach as food_tracking_screen
-  final Map<String, String Function(AppLocalizations)> _mealLabelGetters = {
-    'Breakfast': (loc) => loc.mealBreakfast,
-    'Lunch': (loc) => loc.mealLunch,
-    'Dinner': (loc) => loc.mealDinner,
-    'Snacks': (loc) => loc.mealSnacks,
-  };
-
-  String _localizedMealLabel(String category, BuildContext ctx) {
-    final loc = AppLocalizations.of(ctx)!;
-    final getter = _mealLabelGetters[category];
-    return getter?.call(loc) ?? category;
-  }
 
   @override
   void initState() {
@@ -951,7 +938,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
       appBar: ForgeAppBar(
         title: AppLocalizations.of(
             context,
-          )!.addFood(_localizedMealLabel(widget.category, context)),
+          )!.addFood(mealCategoryLabel(AppLocalizations.of(context)!, widget.category)),
       ),
       body: ContentPane(
         child: SingleChildScrollView(

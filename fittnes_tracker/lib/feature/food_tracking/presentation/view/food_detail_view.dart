@@ -3,6 +3,7 @@ import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/feature/food_tracking/presentation/meal_category_label.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -629,21 +630,6 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
     );
   }
 
-  // Map stored category keys to AppLocalizations getters so we can present
-  // translated labels without changing storage or DB values.
-  final Map<String, String Function(AppLocalizations)> _mealLabelGetters = {
-    'Breakfast': (loc) => loc.mealBreakfast,
-    'Lunch': (loc) => loc.mealLunch,
-    'Dinner': (loc) => loc.mealDinner,
-    'Snacks': (loc) => loc.mealSnacks,
-  };
-
-  String _localizedMealLabel(String category, BuildContext ctx) {
-    final loc = AppLocalizations.of(ctx)!;
-    final getter = _mealLabelGetters[category];
-    return getter?.call(loc) ?? category;
-  }
-
   /// The single primary action for this screen, pinned under the content.
   ///
   /// Which action that is depends entirely on where the user came from: a food
@@ -729,7 +715,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
   Widget _buildAddToLogButton(AppLocalizations loc) {
     final label = widget.isEditing
         ? loc.updatePortion
-        : loc.addToLogMeal(_localizedMealLabel(widget.category, context));
+        : loc.addToLogMeal(mealCategoryLabel(loc, widget.category));
     return FilledButton(
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 16),
