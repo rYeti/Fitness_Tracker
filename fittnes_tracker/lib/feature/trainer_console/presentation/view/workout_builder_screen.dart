@@ -10,8 +10,11 @@ import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_chan
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/client_switcher.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_failed_notice.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
 import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
+import 'package:ForgeForm/core/widgets/client_avatar.dart';
+import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
@@ -989,6 +992,27 @@ class _DaysEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!isDesktop) {
+      // Below the desktop breakpoint the days are a list, and a day is edited
+      // on a screen of its own — the inline editor had about 30 dp left for
+      // its exercises under the console's chrome. See
+      // `docs/trainer-workout-builder.md` §10.
+      void open(ClientWorkout? workout) => _openDayEditor(
+        context,
+        builder: builder,
+        clientId: clientId,
+        clientName: clientName,
+        workout: workout,
+      );
+      if (builder.planWorkouts.isEmpty) {
+        return _NoDaySelected(
+          clientName: clientName,
+          onAddFirstDay: () => open(null),
+        );
+      }
+      return _MobileDayList(builder: builder, onOpen: open);
+    }
+
     final dayList = _DayList(
       builder: builder,
       onSelect: (w) => _selectDay(context, w),
@@ -1010,28 +1034,18 @@ class _DaysEditor extends StatelessWidget {
             clientId: clientId,
           );
 
-    if (isDesktop) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 220, child: dayList),
-          const SizedBox(width: 24),
-          Expanded(child: editor),
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        dayList,
-        const SizedBox(height: 16),
+        SizedBox(width: 220, child: dayList),
+        const SizedBox(width: 24),
         Expanded(child: editor),
       ],
     );
   }
 }
 
+/// The desktop column of day chips beside the inline editor.
 class _DayList extends StatelessWidget {
   final WorkoutBuilderProvider builder;
   final ValueChanged<ClientWorkout?> onSelect;
@@ -1043,53 +1057,224 @@ class _DayList extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     final days = builder.planWorkouts;
-    final isDesktop = Breakpoints.isDesktop(context);
 
-    final chips = [
-      for (final day in days)
-        Padding(
-          padding: EdgeInsets.only(
-            right: isDesktop ? 0 : 8,
-            bottom: isDesktop ? 8 : 0,
-          ),
-          child: ChoiceChip(
-            label: Text(day.name.isEmpty ? l10n.builderNewDay : day.name),
-            selected: builder.selectedWorkoutId == day.id,
-            onSelected: (_) => onSelect(day),
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionTitle(title: l10n.builderDays),
+        Wrap(
+          children: [
+            for (final day in days)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ChoiceChip(
+                  label: Text(day.name.isEmpty ? l10n.builderNewDay : day.name),
+                  selected: builder.selectedWorkoutId == day.id,
+                  onSelected: (_) => onSelect(day),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ActionChip(
+                avatar: Icon(Icons.add_rounded, size: 16, color: colors.onSurface),
+                label: Text(l10n.builderNewDay),
+                onPressed:
+                    builder.selectedWorkoutId == null &&
+                        builder.draft?.isNew == true
+                    ? null
+                    : () => onSelect(null),
+              ),
+            ),
+          ],
         ),
-      Padding(
-        padding: EdgeInsets.only(
-          right: isDesktop ? 0 : 8,
-          bottom: isDesktop ? 8 : 0,
-        ),
-        child: ActionChip(
-          avatar: Icon(Icons.add_rounded, size: 16, color: colors.onSurface),
-          label: Text(l10n.builderNewDay),
-          onPressed:
-              builder.selectedWorkoutId == null && builder.draft?.isNew == true
-                  ? null
-                  : () => onSelect(null),
-        ),
-      ),
-    ];
-
-    if (isDesktop) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionTitle(title: l10n.builderDays),
-          Wrap(spacing: 0, runSpacing: 0, children: chips),
-        ],
-      );
-    }
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(children: chips),
+      ],
     );
   }
 }
+
+/// The plan's days on a phone or tablet: one card per day, then "New day".
+/// Capped at [_compactMaxWidth] so a tablet gets a column, not a stretched
+/// phone row; aligned to the start so its left edge stays under the plan card.
+class _MobileDayList extends StatelessWidget {
+  final WorkoutBuilderProvider builder;
+  final ValueChanged<ClientWorkout?> onOpen;
+
+  const _MobileDayList({required this.builder, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final draft = builder.draft;
+    // Only reachable after a desktop window narrowed with an edit open: the
+    // draft lives in the provider, so the card it belongs to says so, and
+    // tapping it carries on with the edit rather than replacing it.
+    final dirtyDayId = builder.isDraftDirty && draft != null && !draft.isNew
+        ? builder.selectedWorkoutId
+        : null;
+
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _compactMaxWidth),
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 16),
+          children: [
+            for (final day in builder.planWorkouts)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _DayCard(
+                  day: day,
+                  hasUnsavedChanges: day.id == dirtyDayId,
+                  onTap: () => onOpen(day),
+                ),
+              ),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: () => onOpen(null),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(l10n.builderNewDay),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Widest the phone/tablet day list and day editor get, so a 900 px tablet
+/// window reads as a column instead of a phone layout stretched across it.
+const double _compactMaxWidth = 720;
+
+/// One day of the plan in [_MobileDayList]. Trainers name days in shorthand
+/// ("UK A", "OK B"), so the card also lists the day's first exercises — the
+/// name alone often doesn't say which day it is.
+class _DayCard extends StatelessWidget {
+  final ClientWorkout day;
+  final bool hasUnsavedChanges;
+  final VoidCallback onTap;
+
+  const _DayCard({
+    required this.day,
+    required this.hasUnsavedChanges,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final name = day.name.isEmpty ? l10n.builderNewDay : day.name;
+    final muted = colors.onSurface.withValues(alpha: 0.65);
+
+    final meta = [
+      day.exercises.isEmpty
+          ? l10n.builderNoExercisesYetTitle
+          : l10n.builderDayExerciseCount(day.exercises.length),
+      l10n.minutesShort(day.estimatedDurationMinutes),
+      _difficultyLabel(l10n, day.difficulty),
+    ].join(' · ');
+    final preview = day.exercises
+        .take(3)
+        .map((e) => e.exerciseName)
+        .join(' · ');
+
+    return Semantics(
+      button: true,
+      label: l10n.builderEditDay(name),
+      child: AppCard(
+        onTap: onTap,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    meta,
+                    style: TextStyle(
+                      fontFamily: 'Exo 2',
+                      fontSize: 12,
+                      color: muted,
+                    ),
+                  ),
+                  if (preview.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      preview,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Exo 2',
+                        fontSize: 13,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ],
+                  if (hasUnsavedChanges) ...[
+                    const SizedBox(height: 8),
+                    const _UnsavedChangesPill(),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: colors.onSurface.withValues(alpha: 0.6),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The warn-toned "Unsaved changes" badge — a label as well as a colour,
+/// toned like a status badge and so coloured by one.
+class _UnsavedChangesPill extends StatelessWidget {
+  const _UnsavedChangesPill();
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: StatusBadge.tintOf(StatusTone.warn, brightness),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        AppLocalizations.of(context)!.builderUnsavedChangesBadge,
+        style: TextStyle(
+          fontFamily: 'Exo 2',
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: StatusBadge.foregroundOf(StatusTone.warn, brightness),
+        ),
+      ),
+    );
+  }
+}
+
+String _difficultyLabel(AppLocalizations l10n, int value) => switch (value) {
+  0 => l10n.builderDifficultyBeginner,
+  2 => l10n.builderDifficultyAdvanced,
+  _ => l10n.builderDifficultyIntermediate,
+};
 
 class _NoDaySelected extends StatelessWidget {
   final String clientName;
@@ -1114,16 +1299,301 @@ class _NoDaySelected extends StatelessWidget {
   }
 }
 
+/// Opens [workout] — or a new day, when it is null — in [_DayEditorPage].
+///
+/// A day the provider already has open is carried on with rather than opened
+/// again: after a desktop window narrows mid-edit the draft is still there,
+/// and `selectDay` would replace it.
+Future<void> _openDayEditor(
+  BuildContext context, {
+  required WorkoutBuilderProvider builder,
+  required String clientId,
+  required String clientName,
+  required ClientWorkout? workout,
+}) async {
+  final draft = builder.draft;
+  final carriesOn =
+      draft != null &&
+      (workout == null
+          ? draft.isNew
+          : workout.id == builder.selectedWorkoutId);
+  if (!carriesOn) {
+    if (!await _confirmDiscardIfDirty(context, builder)) return;
+    if (!context.mounted) return;
+    builder.selectDay(workout);
+  }
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => _DayEditorPage(
+        builder: builder,
+        clientId: clientId,
+        clientName: clientName,
+      ),
+    ),
+  );
+}
+
+/// Asks before deleting [name]. A day with logged history can't be deleted;
+/// the server says so and the editor shows it.
+Future<bool> _confirmDeleteDay(BuildContext context, String name) async {
+  final l10n = AppLocalizations.of(context)!;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.builderDeleteDayConfirmTitle),
+      content: Text(l10n.builderDeleteDayConfirmBody(name)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: ForgeColors.statusBad),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.builderDeleteDay),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
+
+/// Deletes the open day and confirms with a snackbar. The messenger is taken
+/// before the request: on a phone the editor that asked is closed by the time
+/// the answer lands, and the confirmation belongs on the list it returns to.
+Future<void> _deleteOpenDay(
+  BuildContext context,
+  WorkoutBuilderProvider builder,
+  String clientId,
+  String name,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  final messenger = ScaffoldMessenger.of(context);
+  if (await builder.deleteCurrentDay(clientId)) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.builderDayDeletedConfirmation(name))),
+    );
+  }
+}
+
+/// A day of the plan, full screen, on a phone or tablet: the day's own app
+/// bar with Delete, which client and plan this is, the day's details and its
+/// exercises, and Save pinned under the thumb. See
+/// `docs/trainer-workout-builder.md` §10.
+///
+/// The draft it edits lives in [builder], which goes on changing underneath a
+/// pushed route — a refresh can give the day the server's copy, remove it, or
+/// land on another plan; the trainer's own delete removes it; the client can
+/// change; the window can widen past the desktop breakpoint. The page follows
+/// the draft through the first and closes itself on the rest.
+class _DayEditorPage extends StatefulWidget {
+  final WorkoutBuilderProvider builder;
+  final String clientId;
+  final String clientName;
+
+  const _DayEditorPage({
+    required this.builder,
+    required this.clientId,
+    required this.clientName,
+  });
+
+  @override
+  State<_DayEditorPage> createState() => _DayEditorPageState();
+}
+
+class _DayEditorPageState extends State<_DayEditorPage> {
+  WorkoutBuilderProvider get _builder => widget.builder;
+
+  /// The day this page edits; null until a new day's first save names it.
+  String? _dayId;
+
+  /// The day's name as last seen, for the notice when it disappears.
+  String _dayName = '';
+
+  /// Set once the page is going, so nothing closes it twice.
+  bool _closing = false;
+
+  /// The trainer's own delete is under way: its disappearance is expected,
+  /// and confirmed by the delete itself rather than by a notice.
+  bool _deleting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _dayId = _builder.selectedWorkoutId;
+    _dayName = _builder.draft?.name ?? '';
+    _builder.addListener(_onBuilderChanged);
+  }
+
+  @override
+  void dispose() {
+    _builder.removeListener(_onBuilderChanged);
+    super.dispose();
+  }
+
+  void _onBuilderChanged() {
+    if (_closing || !mounted) return;
+    final draft = _builder.draft;
+    if (_builder.loadedClientId != widget.clientId) {
+      _close();
+      return;
+    }
+    if (draft == null) {
+      _close(dayGone: !_deleting);
+      return;
+    }
+    final id = _builder.selectedWorkoutId;
+    if (id != _dayId) {
+      // A new day is always dirty, so a refresh never touches it: the only
+      // thing that gives it an id is its own first save.
+      if (_dayId != null || id == null) {
+        _close(dayGone: true);
+        return;
+      }
+      _dayId = id;
+    }
+    _dayName = draft.name;
+    setState(() {});
+  }
+
+  /// Closes the page on the builder's account rather than the trainer's, so
+  /// the provider's draft is left as it is. Pops whatever is open above the
+  /// page too — a picker or a confirmation for a day that no longer exists —
+  /// and pops nothing once the page is no longer on the stack.
+  void _close({bool dayGone = false}) {
+    _closing = true;
+    final route = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final name = _dayName;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route == null || !route.isActive) return;
+      navigator.popUntil((r) => r == route);
+      navigator.pop();
+      if (dayGone && name.isNotEmpty) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.builderDayNoLongerInPlan(name))),
+        );
+      }
+    });
+  }
+
+  Future<void> _onPopInvoked(bool didPop, Object? _) async {
+    // Left with nothing unsaved: the clean day stays open in the provider,
+    // which is what a desktop-width window would show next.
+    if (didPop) {
+      _closing = true;
+      return;
+    }
+    if (!await _confirmDiscardIfDirty(context, _builder)) return;
+    if (!mounted || _closing) return;
+    _closing = true;
+    Navigator.of(context).pop();
+    _builder.discardDraftEdits();
+  }
+
+  Future<void> _delete() async {
+    final name = _builder.draft?.name ?? '';
+    if (!await _confirmDeleteDay(context, name)) return;
+    if (!mounted) return;
+    _deleting = true;
+    await _deleteOpenDay(context, _builder, widget.clientId, name);
+    _deleting = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final draft = _builder.draft;
+
+    // Widened past the breakpoint: the desktop layout shows this same draft
+    // inline, so the page steps aside and leaves it open.
+    if (Breakpoints.isDesktop(context) && !_closing) _close();
+
+    final title = draft == null || draft.name.trim().isEmpty
+        ? l10n.builderNewDay
+        : draft.name.trim();
+
+    return PopScope(
+      canPop: _closing || !_builder.isDraftDirty,
+      onPopInvokedWithResult: _onPopInvoked,
+      child: Scaffold(
+        appBar: ForgeAppBar(
+          title: title,
+          actions: [
+            if (draft != null && !draft.isNew)
+              _builder.isDeletingDay
+                  ? const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : IconButton(
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      tooltip: l10n.builderDeleteDay,
+                      onPressed: _delete,
+                    ),
+          ],
+        ),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _compactMaxWidth),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: draft == null
+                    // Only while the page animates away.
+                    ? const SizedBox.shrink()
+                    : _DayEditorForm(
+                        key: ValueKey(
+                          '${_builder.selectedWorkoutId ?? 'new-day'}'
+                          '@${_builder.draftRevision}',
+                        ),
+                        builder: _builder,
+                        clientId: widget.clientId,
+                        clientName: widget.clientName,
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Edits one day's name, metadata and exercises. Keyed by the selected day id
 /// in the parent so Flutter tears this state down and rebuilds it fresh
 /// whenever the trainer switches days, instead of one controller set being
 /// reused across different drafts — and by the draft revision, so it does the
 /// same when a refresh replaces a clean day with the server's copy.
+///
+/// Inline beside the day list on desktop; in [_DayEditorPage] elsewhere, which
+/// passes [clientName] — the page hides the console's client switcher, so the
+/// form names the client and plan itself, and Delete lives in the page's app
+/// bar.
 class _DayEditorForm extends StatefulWidget {
   final WorkoutBuilderProvider builder;
   final String clientId;
 
-  const _DayEditorForm({super.key, required this.builder, required this.clientId});
+  /// Set when the form fills [_DayEditorPage].
+  final String? clientName;
+
+  const _DayEditorForm({
+    super.key,
+    required this.builder,
+    required this.clientId,
+    this.clientName,
+  });
 
   @override
   State<_DayEditorForm> createState() => _DayEditorFormState();
@@ -1137,12 +1607,15 @@ class _DayEditorFormState extends State<_DayEditorForm> {
 
   WorkoutBuilderProvider get _builder => widget.builder;
 
-  /// Whether the day's name/description/difficulty/duration fields are shown,
-  /// on mobile — desktop always shows them. Starts open for a new day (there
-  /// is nothing else to do yet) and closed for an existing one, so the
-  /// exercise list — what the screen is for — isn't pushed off the bottom of
-  /// a phone-height viewport by fields the trainer opened the day to leave
-  /// alone. See `docs/trainer-workout-builder.md`.
+  /// Whether the form fills the day editor page, rather than sitting beside
+  /// the day list on desktop.
+  bool get _onPage => widget.clientName != null;
+
+  /// Whether the day's name/description/difficulty/duration fields are shown
+  /// on the page — desktop always shows them. Starts open for a new day
+  /// (there is nothing else to do yet) and closed for an existing one, which
+  /// the trainer opened for its exercises. See
+  /// `docs/trainer-workout-builder.md`.
   late bool _detailsExpanded;
 
   @override
@@ -1190,54 +1663,27 @@ class _DayEditorFormState extends State<_DayEditorForm> {
       // problem it would have caught only surfaces once `saveDraft` itself
       // rejects the day below. Either way, reveal the fields the trainer
       // needs to see.
-      if (!Breakpoints.isDesktop(context)) setState(() => _detailsExpanded = true);
+      if (_onPage) setState(() => _detailsExpanded = true);
       return;
     }
     final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
     final name = _builder.draft!.name;
     final saved = await _builder.saveDraft(widget.clientId);
-    if (!mounted) return;
     if (saved) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text(l10n.builderDaySavedConfirmation(name))),
       );
-    } else if (!Breakpoints.isDesktop(context)) {
+    } else if (mounted && _onPage) {
       setState(() => _detailsExpanded = true);
     }
   }
 
   Future<void> _delete() async {
-    final l10n = AppLocalizations.of(context)!;
     final name = _builder.draft!.name;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.builderDeleteDayConfirmTitle),
-        content: Text(l10n.builderDeleteDayConfirmBody(name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: ForgeColors.statusBad,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.builderDeleteDay),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    final deleted = await _builder.deleteCurrentDay(widget.clientId);
+    if (!await _confirmDeleteDay(context, name)) return;
     if (!mounted) return;
-    if (deleted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.builderDayDeletedConfirmation(name))),
-      );
-    }
+    await _deleteOpenDay(context, _builder, widget.clientId, name);
   }
 
   @override
@@ -1245,38 +1691,59 @@ class _DayEditorFormState extends State<_DayEditorForm> {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     final draft = _builder.draft!;
-    final isDesktop = Breakpoints.isDesktop(context);
-    final showDetails = isDesktop || _detailsExpanded;
+    final onPage = _onPage;
+    final showDetails = !onPage || _detailsExpanded;
+    final muted = colors.onSurface.withValues(alpha: 0.65);
 
     final dirtyBadge = _builder.isDraftDirty
-        ? Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: ForgeColors.statusWarn.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              l10n.builderUnsavedChangesBadge,
-              style: const TextStyle(
-                fontFamily: 'Exo 2',
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: ForgeColors.statusWarn,
-              ),
-            ),
+        ? const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: _UnsavedChangesPill(),
           )
         : const SizedBox.shrink();
 
+    // On the page the app bar already names the day, so the card is the
+    // day's details, summarised while it is closed.
+    final dayDetailsTitle = onPage
+        ? Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.builderDayDetails,
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: colors.onSurface,
+                  ),
+                ),
+                if (!_detailsExpanded) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      _difficultyLabel(l10n, draft.difficulty),
+                      l10n.minutesShort(draft.estimatedDurationMinutes),
+                    ].join(' · '),
+                    style: TextStyle(
+                      fontFamily: 'Exo 2',
+                      fontSize: 12,
+                      color: muted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          )
+        : SectionTitle(title: draft.isNew ? l10n.builderNewDay : draft.name);
+
     final dayDetailsHeader = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: SectionTitle(
-            title: draft.isNew ? l10n.builderNewDay : draft.name,
-          ),
-        ),
+        Expanded(child: dayDetailsTitle),
         dirtyBadge,
-        if (!isDesktop)
+        if (onPage)
           Semantics(
             button: true,
             label: _detailsExpanded
@@ -1352,8 +1819,8 @@ class _DayEditorFormState extends State<_DayEditorForm> {
     );
 
     final dayDetailsCard = AppCard(
-      radius: isDesktop ? 16 : 12,
-      padding: EdgeInsets.all(isDesktop ? 24 : 16),
+      radius: onPage ? 12 : 16,
+      padding: EdgeInsets.all(onPage ? 16 : 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1369,7 +1836,7 @@ class _DayEditorFormState extends State<_DayEditorForm> {
     );
 
     final exercisesCard = AppCard(
-      padding: EdgeInsets.all(isDesktop ? 16 : 12),
+      padding: EdgeInsets.all(onPage ? 12 : 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1402,42 +1869,81 @@ class _DayEditorFormState extends State<_DayEditorForm> {
       ),
     );
 
-    // Save/Delete are a sibling of the scroll view, not the last thing inside
-    // it, so they stay reachable without scrolling on a phone-height
-    // viewport — only the exercises card should ever need to scroll. Per
-    // `docs/app-chrome-and-insets.md` this is a plain child of the body
-    // Column, not a `bottomNavigationBar` or its own `SafeArea`: the shell's
-    // `Scaffold` already owns those insets.
-    final actionRow = Row(
-      children: [
-        if (!draft.isNew) ...[
-          TextButton(
-            onPressed: _builder.isDeletingDay ? null : _delete,
-            style: TextButton.styleFrom(foregroundColor: ForgeColors.statusBad),
-            child: _builder.isDeletingDay
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.builderDeleteDay),
-          ),
-          const SizedBox(width: 8),
-        ],
-        Expanded(
-          child: FilledButton(
-            onPressed: _builder.isSavingDay ? null : _save,
-            child: _builder.isSavingDay
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.builderSaveDay),
-          ),
-        ),
-      ],
+    // The page hides the console's client switcher, and editing the wrong
+    // client's plan is the mistake that costs the most — so it says whose.
+    final planName = _builder.currentPlan?.name;
+    final clientName = widget.clientName;
+    final contextLine = clientName == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                ClientAvatar(
+                  initials: ClientAvatar.initialsFor(clientName),
+                  clientId: widget.clientId,
+                  size: 24,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    [clientName, if (planName != null) planName].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Exo 2',
+                      fontSize: 13,
+                      color: muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+
+    final saveButton = FilledButton(
+      onPressed: _builder.isSavingDay ? null : _save,
+      style: onPage
+          ? FilledButton.styleFrom(minimumSize: const Size.fromHeight(48))
+          : null,
+      child: _builder.isSavingDay
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Text(l10n.builderSaveDay),
     );
+
+    // Save (and, on desktop, Delete) are a sibling of the scroll view, not
+    // the last thing inside it, so they stay reachable without scrolling —
+    // only the exercises ever need to scroll. Per
+    // `docs/app-chrome-and-insets.md` this is a plain child of the body
+    // Column, not a `bottomNavigationBar` or its own `SafeArea`: the
+    // Scaffold around it already owns those insets.
+    final actionRow = onPage
+        ? saveButton
+        : Row(
+            children: [
+              if (!draft.isNew) ...[
+                TextButton(
+                  onPressed: _builder.isDeletingDay ? null : _delete,
+                  style: TextButton.styleFrom(
+                    foregroundColor: ForgeColors.statusBad,
+                  ),
+                  child: _builder.isDeletingDay
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(l10n.builderDeleteDay),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(child: saveButton),
+            ],
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1449,8 +1955,9 @@ class _DayEditorFormState extends State<_DayEditorForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (contextLine != null) contextLine,
                   dayDetailsCard,
-                  SizedBox(height: isDesktop ? 14 : 12),
+                  SizedBox(height: onPage ? 12 : 16),
                   exercisesCard,
                 ],
               ),
@@ -1470,18 +1977,12 @@ class _DayEditorFormState extends State<_DayEditorForm> {
         ],
         const SizedBox(height: 12),
         actionRow,
-        // Extra bottom padding so the action row clears the nav bar/FAB area
-        // on mobile rather than being covered by it.
-        const SizedBox(height: 12),
+        // Desktop: clear of the edge. The page's SafeArea and padding already
+        // keep it off the gesture bar.
+        if (!onPage) const SizedBox(height: 12),
       ],
     );
   }
-
-  String _difficultyLabel(AppLocalizations l10n, int value) => switch (value) {
-    0 => l10n.builderDifficultyBeginner,
-    2 => l10n.builderDifficultyAdvanced,
-    _ => l10n.builderDifficultyIntermediate,
-  };
 }
 
 class _ExerciseEditorCard extends StatelessWidget {

@@ -612,6 +612,32 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     }
   }
 
+  /// Throws away the open day's unsaved edits without opening another day:
+  /// an existing day goes back to what was last saved, and a new one gives
+  /// way to the plan's first day, as [load] would land, or to none.
+  ///
+  /// The phone's day editor leaves this way. [closeDayEditor] would do for
+  /// the phone's list, which shows no draft — but a window widened past the
+  /// desktop breakpoint afterwards would then show the inline editor's
+  /// "no days yet" beside a plan that has days.
+  void discardDraftEdits() {
+    final selectedId = _selectedWorkoutId;
+    final saved = selectedId == null
+        ? null
+        : planWorkouts.where((w) => w.id == selectedId).firstOrNull;
+    final landing = saved ?? planWorkouts.firstOrNull;
+    if (landing != null) {
+      _open(landing);
+    } else {
+      _selectedWorkoutId = null;
+      _draft = null;
+      _savedSnapshot = null;
+      _dayError = null;
+    }
+    _draftRevision++;
+    notifyListeners();
+  }
+
   void closeDayEditor() {
     _selectedWorkoutId = null;
     _draft = null;

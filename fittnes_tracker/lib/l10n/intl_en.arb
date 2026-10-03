@@ -2803,6 +2803,32 @@
   },
   "builderUnsavedChangesBadge": "Unsaved changes",
   "@builderUnsavedChangesBadge": {},
+  "builderDayExerciseCount": "{count, plural, =1{1 exercise} other{{count} exercises}}",
+  "@builderDayExerciseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "builderEditDay": "Edit {name}",
+  "@builderEditDay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "builderDayDetails": "Day details",
+  "@builderDayDetails": {},
+  "builderDayNoLongerInPlan": "{name} is no longer in this plan.",
+  "@builderDayNoLongerInPlan": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "builderCreateExercise": "Create",
   "@builderCreateExercise": {},
   "builderDurationRange": "Must be between 1 and 1440 minutes.",

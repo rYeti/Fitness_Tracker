@@ -1994,6 +1994,32 @@
   },
   "builderUnsavedChangesBadge": "Ungespeicherte Änderungen",
   "@builderUnsavedChangesBadge": {},
+  "builderDayExerciseCount": "{count, plural, =1{1 Übung} other{{count} Übungen}}",
+  "@builderDayExerciseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "builderEditDay": "{name} bearbeiten",
+  "@builderEditDay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "builderDayDetails": "Tagesdetails",
+  "@builderDayDetails": {},
+  "builderDayNoLongerInPlan": "{name} ist nicht mehr in diesem Plan.",
+  "@builderDayNoLongerInPlan": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "builderCreateExercise": "Erstellen",
   "@builderCreateExercise": {},
   "builderDurationRange": "Muss zwischen 1 und 1440 Minuten liegen.",
