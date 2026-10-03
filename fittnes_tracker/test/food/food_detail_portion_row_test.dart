@@ -90,7 +90,7 @@ void main() {
     // it again.
     expect(find.text('Menge'), findsOneWidget);
     expect(find.text('Einheit'), findsOneWidget);
-    expect(find.text('Gramm (g)'), findsOneWidget);
+    expect(find.text('Gramm'), findsOneWidget);
   });
 
   Future<void> leaveField(WidgetTester tester) async {

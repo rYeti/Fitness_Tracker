@@ -201,15 +201,20 @@ async function seedTrainee(token) {
   });
   log('  1 meal template');
 
+  // Muscle groups are the indices of the app's MuscleGroup enum, comma
+  // separated (chest 0, back 1, shoulders 2, biceps 3, triceps 4, legs 5) --
+  // which is what Exercise.TargetMuscleGroups documents. This list used to
+  // send names ("Chest, Triceps"), and every screen that lists a workout's
+  // exercises failed with "FormatException: Chest" as soon as it parsed one.
   const exercises = [
-    ['Back Squat', 'Barbell squat to depth', 'Quads, Glutes'],
-    ['Romanian Deadlift', 'Hip hinge, controlled eccentric', 'Hamstrings, Glutes'],
-    ['Bench Press', 'Flat barbell press', 'Chest, Triceps'],
-    ['Pull-Up', 'Full hang to chin over bar', 'Lats, Biceps'],
-    ['Overhead Press', 'Standing barbell press', 'Shoulders, Triceps'],
-    ['Barbell Row', 'Bent-over row, braced', 'Back, Biceps'],
-    ['Leg Press', 'Machine press, full range', 'Quads'],
-    ['Walking Lunge', 'Alternating, dumbbells at side', 'Quads, Glutes'],
+    ['Back Squat', 'Barbell squat to depth', '5'],
+    ['Romanian Deadlift', 'Hip hinge, controlled eccentric', '5'],
+    ['Bench Press', 'Flat barbell press', '0,4'],
+    ['Pull-Up', 'Full hang to chin over bar', '1,3'],
+    ['Overhead Press', 'Standing barbell press', '2,4'],
+    ['Barbell Row', 'Bent-over row, braced', '1,3'],
+    ['Leg Press', 'Machine press, full range', '5'],
+    ['Walking Lunge', 'Alternating, dumbbells at side', '5'],
   ];
   const exerciseIds = [];
   for (const [name, description, targetMuscleGroups] of exercises) {
@@ -264,6 +269,27 @@ async function seedTrainee(token) {
   }
   log(`  ${workouts.length} workouts, 3 planned sets per exercise`);
 
+  // A plan holding both workouts. Without one, Manage Workouts shows its empty
+  // state and the plan editor -- the screen with most of the gym half's
+  // buttons -- has nothing to open, so no browser check could ever reach it.
+  // The cycle is workout names and "Rest Day", as CreateWorkoutView writes it.
+  const workoutPlan = await call('/api/WorkoutPlan', {
+    method: 'POST', token,
+    body: {
+      name: 'Upper / Lower',
+      description: 'Four days a week, alternating upper and lower',
+      startDate: daysAgo(12),
+      cyclePatternJson: JSON.stringify(['Upper A', 'Lower B', 'Rest Day']),
+      isFreeChoice: false,
+      durationDays: 84,
+      isActive: true,
+    },
+  });
+  await call(`/api/WorkoutPlan/${workoutPlan.id ?? workoutPlan.Id}/workouts/batch`, {
+    method: 'POST', token, body: workoutIds,
+  });
+  log('  1 workout plan');
+
   // Fifteen scheduled sessions with one completed, matching the "1/15" the
   // dashboard stat tile shows.
   let completed = 0;
@@ -274,6 +300,10 @@ async function seedTrainee(token) {
       method: 'POST', token,
       body: {
         workoutId: workoutIds[i % workoutIds.length],
+        // Linked to the plan, as CreateWorkoutView schedules them: with a plan
+        // active the Gym tab lists that plan's sessions, and unlinked ones
+        // left every day reading "No scheduled workouts".
+        workoutPlanId: workoutPlan.id ?? workoutPlan.Id,
         scheduledDate: daysAgo(i - 2),
         isCompleted,
         isSkipped: false,

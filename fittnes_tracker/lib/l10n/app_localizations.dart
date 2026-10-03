@@ -182,6 +182,12 @@ abstract class AppLocalizations {
   /// **'Gym'**
   String get gym;
 
+  /// The Gym tab in the bottom navigation bar. On a 360dp phone each of the five destinations has about 72dp, so this must stay one short word: the German "Fitnessstudio" wrapped onto two lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym'**
+  String get navGymShort;
+
   /// No description provided for @progress.
   ///
   /// In en, this message translates to:
@@ -458,11 +464,11 @@ abstract class AppLocalizations {
   /// **'Amount'**
   String get foodAmountLabel;
 
-  /// No description provided for @gramsUnitOption.
+  /// The grams option in the food detail unit dropdown. The dropdown gets about 110dp on a 360dp phone, which "Quantity in grams" did not fit.
   ///
   /// In en, this message translates to:
-  /// **'Grams (g)'**
-  String get gramsUnitOption;
+  /// **'Grams'**
+  String get portionUnitGrams;
 
   /// No description provided for @foodAmountMinError.
   ///
@@ -1843,6 +1849,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cycle'**
   String get stepCycle;
+
+  /// No description provided for @stepName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get stepName;
 
   /// No description provided for @whenToBeginProgram.
   ///
@@ -4423,11 +4435,17 @@ abstract class AppLocalizations {
   /// **'Lowest fat'**
   String get sortLowestFat;
 
-  /// No description provided for @sortHighestFibre.
+  /// No description provided for @sortLowestFirst.
   ///
   /// In en, this message translates to:
-  /// **'Highest fibre'**
-  String get sortHighestFibre;
+  /// **'Lowest first'**
+  String get sortLowestFirst;
+
+  /// No description provided for @sortHighestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest first'**
+  String get sortHighestFirst;
 
   /// No description provided for @tooManyRequests.
   ///
@@ -5068,7 +5086,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountTypeTrainer.
   ///
   /// In en, this message translates to:
-  /// **'Coaching clients'**
+  /// **'For clients'**
   String get accountTypeTrainer;
 
   /// No description provided for @accountTypeLockedNote.

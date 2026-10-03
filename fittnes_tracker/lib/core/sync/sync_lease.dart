@@ -53,13 +53,16 @@ class SyncLease {
 
   static final _random = Random();
 
-  /// The bound is spelled out, not `1 << 32`. On the VM that is 2^32; compiled
-  /// to JavaScript a shift is 32-bit, so it is 0, `nextInt(0)` throws, and
-  /// every sync run on the web died here before its first request — the web
-  /// trainee app never pushed or pulled anything (`docs/food-details-ui.md`
-  /// §8). `test/core/web_int_portability_test.dart` refuses the shift.
+  /// Not `1 << 32`: on the web that is a 32-bit JavaScript shift, which
+  /// yields 0, and `nextInt(0)` throws -- so every sync run in a browser
+  /// failed here before it sent a request, silently, because ForegroundPull
+  /// swallows failures to retry later. A literal means 2^32 on both.
+  /// `test/core/web_int_portability_test.dart` refuses the shift anywhere in
+  /// `lib/` (`docs/food-details-ui.md` §8a).
+  static const _tokenRange = 0x100000000;
+
   static String _newToken() =>
-      '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(0xFFFFFFFF)}';
+      '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(_tokenRange)}';
 
   static final _zoneKey = Object();
 

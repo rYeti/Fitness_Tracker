@@ -626,7 +626,10 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
       FoodSortField.calories:  l10n.calories,
       FoodSortField.carbs:     l10n.carbs,
       FoodSortField.fat:       l10n.fat,
-      FoodSortField.fibre:     l10n.sortHighestFibre.replaceFirst('Highest ', '').replaceFirst('Höchste ', ''),
+      // Its own key, not "Highest fibre" with the adjective cut off: the
+      // German is "Höchster …", which the cut never matched, so the option
+      // read as a whole sentence and wrapped.
+      FoodSortField.fibre:     l10n.nutrientFiber,
     };
 
     var currentField = _sortField;
@@ -644,6 +647,9 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
               final isSelected = currentField == field;
               // ignore: deprecated_member_use
               return RadioListTile<FoodSortField>(
+                // 8 rather than the default 16 a side: with the direction
+                // button beside it, "Kohlenhydrate (g)" needed 140px of 136.
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 value: field,
                 // ignore: deprecated_member_use
                 groupValue: currentField,
@@ -656,7 +662,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                               : Icons.arrow_downward,
                           size: 20,
                         ),
-                        tooltip: currentAscending ? '↑ lowest first' : '↓ highest first',
+                        tooltip: currentAscending ? l10n.sortLowestFirst : l10n.sortHighestFirst,
                         onPressed: () =>
                             setDialogState(() => currentAscending = !currentAscending),
                       )

@@ -51,6 +51,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gym => 'Gym';
 
   @override
+  String get navGymShort => 'Gym';
+
+  @override
   String get progress => 'Progress';
 
   @override
@@ -203,7 +206,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foodAmountLabel => 'Amount';
 
   @override
-  String get gramsUnitOption => 'Grams (g)';
+  String get portionUnitGrams => 'Grams';
 
   @override
   String get foodAmountMinError => 'Amount must be at least 1 g';
@@ -969,6 +972,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepCycle => 'Cycle';
+
+  @override
+  String get stepName => 'Name';
 
   @override
   String get whenToBeginProgram => 'When to Begin Program';
@@ -2422,7 +2428,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortLowestFat => 'Lowest fat';
 
   @override
-  String get sortHighestFibre => 'Highest fibre';
+  String get sortLowestFirst => 'Lowest first';
+
+  @override
+  String get sortHighestFirst => 'Highest first';
 
   @override
   String get tooManyRequests =>
@@ -2770,7 +2779,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountTypeTrainee => 'For myself';
 
   @override
-  String get accountTypeTrainer => 'Coaching clients';
+  String get accountTypeTrainer => 'For clients';
 
   @override
   String get accountTypeLockedNote =>

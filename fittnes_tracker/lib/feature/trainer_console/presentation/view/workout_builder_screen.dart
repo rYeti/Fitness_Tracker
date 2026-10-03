@@ -378,7 +378,13 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : Text(l10n.assignTo(widget.clientName)),
+                              // A client's name is any length, so this
+                              // ellipsises rather than wrapping the button.
+                              : Text(
+                                  l10n.assignTo(widget.clientName),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                         ),
                       ),
                     ],
