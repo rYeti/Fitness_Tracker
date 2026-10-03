@@ -618,8 +618,8 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   ///
   /// The phone's day editor leaves this way. [closeDayEditor] would do for
   /// the phone's list, which shows no draft — but a window widened past the
-  /// desktop breakpoint afterwards would then show the inline editor's
-  /// "no days yet" beside a plan that has days.
+  /// desktop breakpoint afterwards would then open on no day at all, rather
+  /// than on the day the trainer was just looking at.
   void discardDraftEdits() {
     final selectedId = _selectedWorkoutId;
     final saved = selectedId == null
@@ -783,6 +783,11 @@ class WorkoutBuilderProvider extends ChangeNotifier {
             if (w.id != saved.id) w,
           saved,
         ];
+        // The trainer may have left this draft while it was being sent —
+        // discarded it, or opened another day. The save still happened, so
+        // the day is in the list; but the editor is theirs, and is not moved
+        // back onto a draft they walked away from.
+        if (!identical(_draft, draft)) return true;
         _selectedWorkoutId = saved.id;
         _draft = WorkoutDraft.fromExisting(saved);
         _savedSnapshot = WorkoutDraft.fromExisting(saved);

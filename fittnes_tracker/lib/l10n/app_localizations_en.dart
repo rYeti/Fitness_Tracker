@@ -3953,6 +3953,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get builderDayDetails => 'Day details';
 
   @override
+  String get builderChooseDayTitle => 'Choose a day';
+
+  @override
+  String get builderChooseDayBody =>
+      'Pick a day on the left to edit it, or add a new one.';
+
+  @override
   String builderDayNoLongerInPlan(String name) {
     return '$name is no longer in this plan.';
   }

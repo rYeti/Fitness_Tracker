@@ -3996,6 +3996,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get builderDayDetails => 'Tagesdetails';
 
   @override
+  String get builderChooseDayTitle => 'Tag auswählen';
+
+  @override
+  String get builderChooseDayBody =>
+      'Wähle links einen Tag zum Bearbeiten oder lege einen neuen an.';
+
+  @override
   String builderDayNoLongerInPlan(String name) {
     return '$name ist nicht mehr in diesem Plan.';
   }

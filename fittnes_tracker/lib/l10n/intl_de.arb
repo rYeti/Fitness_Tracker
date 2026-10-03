@@ -2012,6 +2012,10 @@
   },
   "builderDayDetails": "Tagesdetails",
   "@builderDayDetails": {},
+  "builderChooseDayTitle": "Tag auswählen",
+  "@builderChooseDayTitle": {},
+  "builderChooseDayBody": "Wähle links einen Tag zum Bearbeiten oder lege einen neuen an.",
+  "@builderChooseDayBody": {},
   "builderDayNoLongerInPlan": "{name} ist nicht mehr in diesem Plan.",
   "@builderDayNoLongerInPlan": {
     "placeholders": {

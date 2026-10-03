@@ -1018,21 +1018,34 @@ class _DaysEditor extends StatelessWidget {
       onSelect: (w) => _selectDay(context, w),
     );
 
-    final editor = builder.draft == null
-        ? _NoDaySelected(
-            clientName: clientName,
-            onAddFirstDay: () => _selectDay(context, null),
-          )
-        : _DayEditorForm(
-            // The revision too: a refresh that gives a clean day the
-            // server's copy has to rebuild the fields built from the old one.
-            key: ValueKey(
-              '${builder.selectedWorkoutId ?? 'new-day'}'
-              '@${builder.draftRevision}',
-            ),
-            builder: builder,
-            clientId: clientId,
-          );
+    // No day open is not the same as no days: a delete, a refresh that
+    // removed the open day, or a discarded new day all leave the plan's other
+    // days in the list beside this, and "No days yet" would contradict it.
+    final Widget editor;
+    if (builder.draft == null && builder.planWorkouts.isNotEmpty) {
+      editor = EmptyStateView(
+        icon: Icons.event_note_rounded,
+        title: AppLocalizations.of(context)!.builderChooseDayTitle,
+        message: AppLocalizations.of(context)!.builderChooseDayBody,
+        inCard: true,
+      );
+    } else if (builder.draft == null) {
+      editor = _NoDaySelected(
+        clientName: clientName,
+        onAddFirstDay: () => _selectDay(context, null),
+      );
+    } else {
+      editor = _DayEditorForm(
+        // The revision too: a refresh that gives a clean day the server's
+        // copy has to rebuild the fields built from the old one.
+        key: ValueKey(
+          '${builder.selectedWorkoutId ?? 'new-day'}'
+          '@${builder.draftRevision}',
+        ),
+        builder: builder,
+        clientId: clientId,
+      );
+    }
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1180,9 +1193,18 @@ class _DayCard extends StatelessWidget {
         .map((e) => e.exerciseName)
         .join(' · ');
 
+    // One node for the whole card: the AppCard's InkWell and the texts below
+    // would otherwise each be read, the day's name twice.
     return Semantics(
       button: true,
+      excludeSemantics: true,
       label: l10n.builderEditDay(name),
+      value: [
+        meta,
+        if (preview.isNotEmpty) preview,
+        if (hasUnsavedChanges) l10n.builderUnsavedChangesBadge,
+      ].join('. '),
+      onTap: onTap,
       child: AppCard(
         onTap: onTap,
         child: Row(
@@ -1226,7 +1248,11 @@ class _DayCard extends StatelessWidget {
                   ],
                   if (hasUnsavedChanges) ...[
                     const SizedBox(height: 8),
-                    const _UnsavedChangesPill(),
+                    StatusBadge(
+                      tone: StatusTone.warn,
+                      label: l10n.builderUnsavedChangesBadge,
+                      compact: true,
+                    ),
                   ],
                 ],
               ),
@@ -1237,33 +1263,6 @@ class _DayCard extends StatelessWidget {
               color: colors.onSurface.withValues(alpha: 0.6),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The warn-toned "Unsaved changes" badge — a label as well as a colour,
-/// toned like a status badge and so coloured by one.
-class _UnsavedChangesPill extends StatelessWidget {
-  const _UnsavedChangesPill();
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: StatusBadge.tintOf(StatusTone.warn, brightness),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        AppLocalizations.of(context)!.builderUnsavedChangesBadge,
-        style: TextStyle(
-          fontFamily: 'Exo 2',
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: StatusBadge.foregroundOf(StatusTone.warn, brightness),
         ),
       ),
     );
@@ -1311,6 +1310,11 @@ Future<void> _openDayEditor(
   required String clientName,
   required ClientWorkout? workout,
 }) async {
+  // A second tap before the first has pushed would open the day twice. Once
+  // the page — or the discard prompt — is up, the list's route is no longer
+  // the current one, so that is the guard; there is no flag to reset.
+  bool listShown() => ModalRoute.of(context)?.isCurrent ?? false;
+  if (!listShown()) return;
   final draft = builder.draft;
   final carriesOn =
       draft != null &&
@@ -1319,7 +1323,7 @@ Future<void> _openDayEditor(
           : workout.id == builder.selectedWorkoutId);
   if (!carriesOn) {
     if (!await _confirmDiscardIfDirty(context, builder)) return;
-    if (!context.mounted) return;
+    if (!context.mounted || !listShown()) return;
     builder.selectDay(workout);
   }
   await Navigator.of(context).push(
@@ -1426,6 +1430,14 @@ class _DayEditorPageState extends State<_DayEditorPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Widened past the breakpoint: the desktop layout shows this same draft
+    // inline, so the page steps aside and leaves it open.
+    if (Breakpoints.isDesktop(context) && !_closing) _close();
+  }
+
+  @override
   void dispose() {
     _builder.removeListener(_onBuilderChanged);
     super.dispose();
@@ -1486,6 +1498,7 @@ class _DayEditorPageState extends State<_DayEditorPage> {
       _closing = true;
       return;
     }
+    if (_builder.isSavingDay) return;
     if (!await _confirmDiscardIfDirty(context, _builder)) return;
     if (!mounted || _closing) return;
     _closing = true;
@@ -1507,16 +1520,14 @@ class _DayEditorPageState extends State<_DayEditorPage> {
     final l10n = AppLocalizations.of(context)!;
     final draft = _builder.draft;
 
-    // Widened past the breakpoint: the desktop layout shows this same draft
-    // inline, so the page steps aside and leaves it open.
-    if (Breakpoints.isDesktop(context) && !_closing) _close();
-
     final title = draft == null || draft.name.trim().isEmpty
         ? l10n.builderNewDay
         : draft.name.trim();
 
     return PopScope(
-      canPop: _closing || !_builder.isDraftDirty,
+      // While a save is in flight there is nothing to discard: it is already
+      // on its way. Back waits for it to settle.
+      canPop: _closing || (!_builder.isDraftDirty && !_builder.isSavingDay),
       onPopInvokedWithResult: _onPopInvoked,
       child: Scaffold(
         appBar: ForgeAppBar(
@@ -1524,12 +1535,15 @@ class _DayEditorPageState extends State<_DayEditorPage> {
           actions: [
             if (draft != null && !draft.isNew)
               _builder.isDeletingDay
-                  ? const Padding(
-                      padding: EdgeInsets.all(14),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                  ? const SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       ),
                     )
                   : IconButton(
@@ -1553,14 +1567,30 @@ class _DayEditorPageState extends State<_DayEditorPage> {
                 child: draft == null
                     // Only while the page animates away.
                     ? const SizedBox.shrink()
-                    : _DayEditorForm(
-                        key: ValueKey(
-                          '${_builder.selectedWorkoutId ?? 'new-day'}'
-                          '@${_builder.draftRevision}',
-                        ),
-                        builder: _builder,
-                        clientId: widget.clientId,
-                        clientName: widget.clientName,
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // The page covers the builder's header, where this
+                          // notice otherwise lives: a trainer editing here
+                          // must still see that what they edit may be stale.
+                          RefreshFailedNotice(
+                            failed: _builder.refreshFailed,
+                            onRetry: () => _builder.refresh(widget.clientId),
+                            padding: const EdgeInsets.only(bottom: 12),
+                          ),
+                          Expanded(
+                            child: _DayEditorForm(
+                              key: ValueKey(
+                                '${_builder.selectedWorkoutId ?? 'new-day'}'
+                                '@${_builder.draftRevision}',
+                              ),
+                              builder: _builder,
+                              clientId: widget.clientId,
+                              onPage: true,
+                              clientName: widget.clientName,
+                            ),
+                          ),
+                        ],
                       ),
               ),
             ),
@@ -1577,23 +1607,28 @@ class _DayEditorPageState extends State<_DayEditorPage> {
 /// reused across different drafts — and by the draft revision, so it does the
 /// same when a refresh replaces a clean day with the server's copy.
 ///
-/// Inline beside the day list on desktop; in [_DayEditorPage] elsewhere, which
-/// passes [clientName] — the page hides the console's client switcher, so the
-/// form names the client and plan itself, and Delete lives in the page's app
-/// bar.
+/// Inline beside the day list on desktop; in [_DayEditorPage] elsewhere
+/// ([onPage]) — the page hides the console's client switcher, so the form
+/// names the client and plan itself, and Delete lives in the page's app bar.
 class _DayEditorForm extends StatefulWidget {
   final WorkoutBuilderProvider builder;
   final String clientId;
 
-  /// Set when the form fills [_DayEditorPage].
+  /// Whether the form fills [_DayEditorPage] rather than sitting beside the
+  /// day list on desktop: its padding, collapsible details, the line naming
+  /// the client and plan, and Delete living in the page's app bar.
+  final bool onPage;
+
+  /// Named on the page, which hides the console's client switcher.
   final String? clientName;
 
   const _DayEditorForm({
     super.key,
     required this.builder,
     required this.clientId,
+    this.onPage = false,
     this.clientName,
-  });
+  }) : assert(!onPage || clientName != null);
 
   @override
   State<_DayEditorForm> createState() => _DayEditorFormState();
@@ -1607,9 +1642,7 @@ class _DayEditorFormState extends State<_DayEditorForm> {
 
   WorkoutBuilderProvider get _builder => widget.builder;
 
-  /// Whether the form fills the day editor page, rather than sitting beside
-  /// the day list on desktop.
-  bool get _onPage => widget.clientName != null;
+  bool get _onPage => widget.onPage;
 
   /// Whether the day's name/description/difficulty/duration fields are shown
   /// on the page — desktop always shows them. Starts open for a new day
@@ -1696,9 +1729,13 @@ class _DayEditorFormState extends State<_DayEditorForm> {
     final muted = colors.onSurface.withValues(alpha: 0.65);
 
     final dirtyBadge = _builder.isDraftDirty
-        ? const Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: _UnsavedChangesPill(),
+        ? Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: StatusBadge(
+              tone: StatusTone.warn,
+              label: l10n.builderUnsavedChangesBadge,
+              compact: true,
+            ),
           )
         : const SizedBox.shrink();
 
@@ -1873,7 +1910,7 @@ class _DayEditorFormState extends State<_DayEditorForm> {
     // client's plan is the mistake that costs the most — so it says whose.
     final planName = _builder.currentPlan?.name;
     final clientName = widget.clientName;
-    final contextLine = clientName == null
+    final contextLine = !onPage || clientName == null
         ? null
         : Padding(
             padding: const EdgeInsets.only(bottom: 12),

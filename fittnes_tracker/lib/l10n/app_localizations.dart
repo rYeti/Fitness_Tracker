@@ -7003,6 +7003,18 @@ abstract class AppLocalizations {
   /// **'Day details'**
   String get builderDayDetails;
 
+  /// No description provided for @builderChooseDayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a day'**
+  String get builderChooseDayTitle;
+
+  /// No description provided for @builderChooseDayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a day on the left to edit it, or add a new one.'**
+  String get builderChooseDayBody;
+
   /// No description provided for @builderDayNoLongerInPlan.
   ///
   /// In en, this message translates to:

@@ -2821,6 +2821,10 @@
   },
   "builderDayDetails": "Day details",
   "@builderDayDetails": {},
+  "builderChooseDayTitle": "Choose a day",
+  "@builderChooseDayTitle": {},
+  "builderChooseDayBody": "Pick a day on the left to edit it, or add a new one.",
+  "@builderChooseDayBody": {},
   "builderDayNoLongerInPlan": "{name} is no longer in this plan.",
   "@builderDayNoLongerInPlan": {
     "placeholders": {

@@ -1057,12 +1057,12 @@ Two smaller decisions follow from the same fact.
   edit.
 
 Leaving on purpose is the remaining case. The back arrow, Android's back
-gesture and iOS's swipe all go through `PopScope(canPop: !isDraftDirty)`,
-which asks the existing "Discard changes?" question. A discard calls the
-new `WorkoutBuilderProvider.discardDraftEdits`, which puts the day back to
-its last saved copy rather than closing it: `closeDayEditor` would have
-done for the phone's list, but a window widened afterwards would then have
-shown the inline editor's "No days yet" beside a plan that has days.
+gesture and iOS's swipe all go through `PopScope`, which lets the page go
+when nothing is unsaved and otherwise asks the existing "Discard changes?"
+question — except while a save is in flight, when back simply waits (§10.6).
+A discard calls the new `WorkoutBuilderProvider.discardDraftEdits`, which
+puts the day back to its last saved copy rather than closing it, so a window
+widened afterwards opens on the day the trainer was just looking at.
 
 ### 10.5 The general lesson
 
@@ -1083,3 +1083,68 @@ then, after the redesign, was a finder away from passing on the wrong
 screen entirely. When a test guards a layout complaint, render what the
 user sees, find the element by where it should be rather than by text that
 can appear anywhere, and assert the property the complaint was about.
+
+### 10.6 What review found
+
+A review of the first version of this change, by another session reading
+the diff cold, found three bugs and a handful of rule breaks. The bugs are
+worth recording, because each is a general shape and none of them was
+visible to the tests that shipped with the change.
+
+**A write's answer applied to whatever draft is open.** `saveDraft` sends the
+draft, and its `applied` callback, when the answer arrives, makes the saved
+day the open one — `_selectedWorkoutId`, `_draft`, `_savedSnapshot`, all
+replaced. `_write` already refuses to apply an answer once the trainer has
+switched *client* (the generation check, written after a delete of one
+client's plan landed on another's). It never asked whether the trainer was
+still on the same *draft*. On the phone: tap Save on a new day, press back
+before the answer, choose Discard — and a moment later the "discarded" day
+is saved and open again. On desktop the same thing happened by tapping
+another day's chip mid-save. The fix is one check, one level below the
+generation one: `applied` always puts the saved day in the list (it *was*
+saved — pretending otherwise would hide a row the server holds), but moves
+the editor onto it only if `identical(_draft, draft)`. And the page no
+longer offers to discard while `isSavingDay`: back waits, because "discard"
+is a promise the app can't keep for an edit already on the wire.
+
+The tests didn't see it because every test that saved let the save finish
+before doing anything else. The fake repository has had a `writeGate` for
+exactly this — a completer that holds writes open — and the new tests use
+it: one on the phone (back during a held save shows no prompt) and one on
+desktop (switch day during a held save, release it, the editor stays where
+the trainer went). The desktop test fails against the old `applied`.
+
+**A route opened twice.** `_openDayEditor` pushed on every tap. With a clean
+draft nothing awaits for long, so two quick taps pushed two editors on the
+same draft: back had to be pressed twice, and a self-close ran twice. The
+guard needs no flag: once the page — or the discard prompt — is pushed, the
+list's route is no longer `ModalRoute.isCurrent`, so the second tap returns.
+It is checked again after the discard prompt's await, since that is the one
+gap where a second tap could slip in.
+
+**Two states folded into one.** Desktop's editor area showed
+`_NoDaySelected` — "No days yet, add the first day" — whenever there was no
+open draft. That conflated *no day open* with *no days*. Deleting one of two
+days on desktop (before this change, too), a refresh that removed the open
+day, and a discarded new day all reached "no day open" with days still in
+the list beside it, which the empty state then contradicted. Rather than
+make every path that ends a draft land on some other day — three paths
+today, and nothing stops a fourth — the view now tells the two apart: no
+draft with days in the plan says "Choose a day". A state the screen can be
+in should have its own picture, not borrow the nearest one.
+
+The rule breaks were smaller and are simply fixed: the page covered the
+builder's header, which is where `RefreshFailedNotice` lives, so a failed
+refresh was invisible while editing — the page now shows its own; a
+hand-made "Unsaved changes" pill is now `StatusBadge(compact: true)`; the
+day card is one semantics node (`excludeSemantics`, with its details in the
+node's value) instead of reading the day's name twice; the form's page
+layout is an explicit `onPage` flag rather than inferred from whether a
+client name was passed; the close-on-widen moved out of `build` into
+`didChangeDependencies`; and a 14 px inset became a 48 px slot.
+
+One finding was left: the page rebuilds on every provider notification,
+which is every keystroke. So does the desktop editor, through the same
+`Consumer2` — the page adds one small subtree to work the screen already
+did, and a selector layer to save it would be machinery without a measured
+cost behind it.
