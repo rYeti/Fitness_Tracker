@@ -612,6 +612,32 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     }
   }
 
+  /// Throws away the open day's unsaved edits without opening another day:
+  /// an existing day goes back to what was last saved, and a new one gives
+  /// way to the plan's first day, as [load] would land, or to none.
+  ///
+  /// The phone's day editor leaves this way. [closeDayEditor] would do for
+  /// the phone's list, which shows no draft — but a window widened past the
+  /// desktop breakpoint afterwards would then open on no day at all, rather
+  /// than on the day the trainer was just looking at.
+  void discardDraftEdits() {
+    final selectedId = _selectedWorkoutId;
+    final saved = selectedId == null
+        ? null
+        : planWorkouts.where((w) => w.id == selectedId).firstOrNull;
+    final landing = saved ?? planWorkouts.firstOrNull;
+    if (landing != null) {
+      _open(landing);
+    } else {
+      _selectedWorkoutId = null;
+      _draft = null;
+      _savedSnapshot = null;
+      _dayError = null;
+    }
+    _draftRevision++;
+    notifyListeners();
+  }
+
   void closeDayEditor() {
     _selectedWorkoutId = null;
     _draft = null;
@@ -757,6 +783,11 @@ class WorkoutBuilderProvider extends ChangeNotifier {
             if (w.id != saved.id) w,
           saved,
         ];
+        // The trainer may have left this draft while it was being sent —
+        // discarded it, or opened another day. The save still happened, so
+        // the day is in the list; but the editor is theirs, and is not moved
+        // back onto a draft they walked away from.
+        if (!identical(_draft, draft)) return true;
         _selectedWorkoutId = saved.id;
         _draft = WorkoutDraft.fromExisting(saved);
         _savedSnapshot = WorkoutDraft.fromExisting(saved);

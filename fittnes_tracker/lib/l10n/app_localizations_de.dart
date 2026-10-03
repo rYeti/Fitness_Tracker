@@ -3976,6 +3976,37 @@ class AppLocalizationsDe extends AppLocalizations {
   String get builderUnsavedChangesBadge => 'Ungespeicherte Änderungen';
 
   @override
+  String builderDayExerciseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Übungen',
+      one: '1 Übung',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String builderEditDay(String name) {
+    return '$name bearbeiten';
+  }
+
+  @override
+  String get builderDayDetails => 'Tagesdetails';
+
+  @override
+  String get builderChooseDayTitle => 'Tag auswählen';
+
+  @override
+  String get builderChooseDayBody =>
+      'Wähle links einen Tag zum Bearbeiten oder lege einen neuen an.';
+
+  @override
+  String builderDayNoLongerInPlan(String name) {
+    return '$name ist nicht mehr in diesem Plan.';
+  }
+
+  @override
   String get builderCreateExercise => 'Erstellen';
 
   @override

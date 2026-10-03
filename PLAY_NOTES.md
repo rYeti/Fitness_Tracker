@@ -24,9 +24,9 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-Food details: the amount field, its unit and its error message are no longer cut off, numbers follow your language (2,6 g), and the add button stays above the keyboard and names the meal. A double tap no longer logs a food twice.
+Trainer Console: on phones, each day of a client's plan now opens on its own full screen, so there is room to see and edit its exercises. Days are listed as cards showing their exercises at a glance.
 
-The top bar keeps its colour while you scroll. The Food tab shows dates and numbers in your language.
+Food: amounts, units and errors are no longer cut off, numbers and dates follow your language, and the add button stays above the keyboard. A double tap no longer logs a food twice. The top bar keeps its colour while you scroll.
 
 ## 1.0.2+32
 

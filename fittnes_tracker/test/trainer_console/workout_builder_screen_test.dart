@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/workout_builder_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
@@ -96,6 +99,24 @@ ClientWorkout _pushDay() => ClientWorkout(
       sets: const [
         ClientWorkoutSet(id: 'set-1', setNumber: 1, targetReps: '8-12'),
         ClientWorkoutSet(id: 'set-2', setNumber: 2, targetReps: '8-12'),
+      ],
+    ),
+  ],
+);
+
+ClientWorkout _pullDay() => ClientWorkout(
+  id: 'workout-7',
+  name: 'Pull Day',
+  difficulty: 1,
+  estimatedDurationMinutes: 50,
+  planIds: const ['plan-1'],
+  exercises: [
+    ClientWorkoutExercise(
+      id: 'we-7',
+      exerciseId: 'ex-row',
+      exerciseName: 'Barbell Row',
+      sets: const [
+        ClientWorkoutSet(id: 'set-7', setNumber: 1, targetReps: '8'),
       ],
     ),
   ],
@@ -333,6 +354,74 @@ void main() {
     expect(repository.deletedWorkoutIds, ['workout-1']);
   });
 
+  testWidgets('a save that lands after the trainer moved on leaves them there', (
+    tester,
+  ) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      workoutSummary: _summaryWithPlan(),
+      clientWorkouts: [_pullDay()],
+    );
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ActionChip, 'New day'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Day name'),
+      'Arms',
+    );
+    final write = Completer<void>();
+    repository.writeGate = write;
+    await tester.tap(find.widgetWithText(FilledButton, 'Save day'));
+    await tester.pump();
+
+    // While it is in flight, the trainer opens another day and discards.
+    // (Fixed pumps: the save's spinner never settles while it is held.)
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Pull Day'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.widgetWithText(FilledButton, 'Discard'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    write.complete();
+    await tester.pumpAndSettle();
+
+    // Saved, so it is in the list — but the editor stays on Pull Day.
+    expect(repository.savedWorkouts.single.name, 'Arms');
+    expect(find.widgetWithText(ChoiceChip, 'Arms'), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Pull Day'))
+          .selected,
+      isTrue,
+    );
+    expect(find.text('Barbell Row'), findsOneWidget);
+  });
+
+  testWidgets('deleting one of two days says to choose one, not "no days"', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        workoutSummary: _summaryWithPlan(),
+        clientWorkouts: [_pushDay(), _pullDay()],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(TextButton, 'Delete day'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete day'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No days yet'), findsNothing);
+    expect(find.text('Choose a day'), findsOneWidget);
+  });
+
   testWidgets('switching to a new day with unsaved edits asks to discard', (
     tester,
   ) async {
@@ -568,8 +657,29 @@ void main() {
   });
 
   group('phone width (390x844)', () {
+    testWidgets('the plan\'s days are cards, not an inline editor', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: _summaryWithPlan(),
+          clientWorkouts: [_pushDay()],
+        ),
+        size: _phone,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Push Day'), findsOneWidget);
+      expect(find.text('1 exercise · 60 min · Intermediate'), findsOneWidget);
+      // Days are named in shorthand, so the card says what is in one.
+      expect(find.text('Bench Press'), findsOneWidget);
+      expect(find.text('Save day'), findsNothing);
+    });
+
     testWidgets(
-      'the first exercise of an existing day is visible without scrolling',
+      'a day opens on its own screen, with room for its exercises',
       (tester) async {
         await _pump(
           tester,
@@ -578,35 +688,36 @@ void main() {
             workoutSummary: _summaryWithPlan(),
             clientWorkouts: [_pushDay()],
           ),
-          size: const Size(390, 844),
+          size: _phone,
         );
         await tester.pumpAndSettle();
+        await _openDay(tester, 'Push Day');
 
-        // The complaint, stated directly: the exercise editor is the reason the
-        // screen exists, and the trainer should not have to scroll past the
-        // plan summary and the day's own metadata to reach it.
-        final position = tester.getTopLeft(find.text('Bench Press'));
-        expect(position.dy, lessThan(844));
+        expect(find.widgetWithText(AppBar, 'Push Day'), findsOneWidget);
+        // The console's client switcher is out of sight, so the editor says
+        // whose plan this is.
+        expect(
+          find.text('Robert Meyer · Push / Pull / Legs'),
+          findsOneWidget,
+        );
+
+        // Room, not mere presence: the old version of this test asked only
+        // that the exercise's name start somewhere above the bottom edge,
+        // and passed with 30 dp left for the list. The whole exercise — its
+        // last control included — has to fit above Save, and start in the
+        // top half.
+        final save = tester.getRect(find.widgetWithText(FilledButton, 'Save day'));
+        expect(save.bottom, lessThanOrEqualTo(_phone.height));
+        expect(
+          tester.getTopLeft(find.text('Bench Press')).dy,
+          lessThan(_phone.height / 2),
+        );
+        expect(
+          tester.getRect(find.text('Add set')).bottom,
+          lessThanOrEqualTo(save.top),
+        );
       },
     );
-
-    testWidgets('Save day is reachable without scrolling', (tester) async {
-      await _pump(
-        tester,
-        FakeTrainerConsoleRepository(
-          rosterWithStats: [fakeRosterEntry()],
-          workoutSummary: _summaryWithPlan(),
-          clientWorkouts: [_pushDay()],
-        ),
-        size: const Size(390, 844),
-      );
-      await tester.pumpAndSettle();
-
-      final saveButton = tester.getBottomLeft(
-        find.widgetWithText(FilledButton, 'Save day'),
-      );
-      expect(saveButton.dy, lessThanOrEqualTo(844));
-    });
 
     testWidgets(
       'day details start collapsed for an existing day, expanded for a new one',
@@ -618,17 +729,22 @@ void main() {
             workoutSummary: _summaryWithPlan(),
             clientWorkouts: [_pushDay()],
           ),
-          size: const Size(390, 844),
+          size: _phone,
         );
         await tester.pumpAndSettle();
+        await _openDay(tester, 'Push Day');
 
         // Collapsed: the trainer opened an existing day to work on its
-        // exercises, not to rename it.
+        // exercises, not to rename it. The summary says what is folded away.
         expect(find.widgetWithText(TextFormField, 'Day name'), findsNothing);
+        expect(find.text('Intermediate · 60 min'), findsOneWidget);
+
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
 
         // A new day has nothing else to show yet, so its name field is the
         // first thing the trainer needs.
-        await tester.tap(find.widgetWithText(ActionChip, 'New day'));
+        await tester.tap(find.widgetWithText(OutlinedButton, 'New day'));
         await tester.pumpAndSettle();
         expect(find.widgetWithText(TextFormField, 'Day name'), findsOneWidget);
       },
@@ -644,9 +760,10 @@ void main() {
           workoutSummary: _summaryWithPlan(),
           clientWorkouts: [_legDayWithThreeSets()],
         ),
-        size: const Size(390, 844),
+        size: _phone,
       );
       await tester.pumpAndSettle();
+      await _openDay(tester, 'Leg Day');
 
       // IconButton's own accessible name comes through as a semantics
       // *tooltip*, not a *label* — `find.byTooltip` is the finder for those;
@@ -655,6 +772,7 @@ void main() {
         'Remove exercise',
         'Move up',
         'Move down',
+        'Delete day',
       ];
       for (final tooltip in tooltipControls) {
         final finder = find.byTooltip(tooltip);
@@ -685,8 +803,9 @@ void main() {
           workoutSummary: _summaryWithPlan(),
           clientWorkouts: [_legDayWithThreeSets()],
         );
-        await _pump(tester, repository, size: const Size(390, 844));
+        await _pump(tester, repository, size: _phone);
         await tester.pumpAndSettle();
+        await _openDay(tester, 'Leg Day');
 
         // Invoke the InkWell's onTap directly rather than simulating a
         // coordinate tap: this environment's hit-testing for a Semantics
@@ -724,7 +843,297 @@ void main() {
           repository.savedWorkouts.single.exercises.single.targetReps,
           ['10', '6'],
         );
+        // Saving keeps the trainer on the day.
+        expect(find.widgetWithText(AppBar, 'Leg Day'), findsOneWidget);
+        expect(find.text('Leg Day saved'), findsOneWidget);
       },
     );
+
+    testWidgets('leaving with unsaved edits asks first', (tester) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: _summaryWithPlan(),
+          clientWorkouts: [_pushDay()],
+        ),
+        size: _phone,
+      );
+      await tester.pumpAndSettle();
+      await _openDay(tester, 'Push Day');
+
+      await tester.tap(find.byTooltip('Remove exercise'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bench Press'), findsNothing);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Push Day'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Discard'));
+      await tester.pumpAndSettle();
+
+      // Back on the list, and the edit is gone: the day opens as saved.
+      expect(find.text('Save day'), findsNothing);
+      await _openDay(tester, 'Push Day');
+      expect(find.text('Bench Press'), findsOneWidget);
+      expect(find.text('Unsaved changes'), findsNothing);
+    });
+
+    testWidgets('a discarded edit leaves the saved day open, not none', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: _summaryWithPlan(),
+          clientWorkouts: [_pushDay()],
+        ),
+        size: _phone,
+      );
+      await tester.pumpAndSettle();
+      await _openDay(tester, 'Push Day');
+      await tester.tap(find.byTooltip('Remove exercise'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Discard'));
+      await tester.pumpAndSettle();
+
+      // Closing the editor outright would leave a desktop-width window
+      // saying "No days yet" beside a plan with a day in it.
+      tester.view.physicalSize = const Size(1400, 1200);
+      await tester.pumpAndSettle();
+      expect(find.text('No days yet'), findsNothing);
+      expect(find.text('Bench Press'), findsOneWidget);
+      expect(find.text('Unsaved changes'), findsNothing);
+    });
+
+    testWidgets('deleting a day from its editor returns to the list', (
+      tester,
+    ) async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        workoutSummary: _summaryWithPlan(),
+        clientWorkouts: [_pushDay()],
+      );
+      await _pump(tester, repository, size: _phone);
+      await tester.pumpAndSettle();
+      await _openDay(tester, 'Push Day');
+
+      await tester.tap(find.byTooltip('Delete day'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete day'));
+      await tester.pumpAndSettle();
+
+      expect(repository.deletedWorkoutIds, ['workout-1']);
+      expect(find.text('Save day'), findsNothing);
+      expect(find.text('Push Day deleted'), findsOneWidget);
+      // Its own delete, so no notice that it vanished.
+      expect(find.textContaining('no longer in this plan'), findsNothing);
+      expect(find.text('No days yet'), findsOneWidget);
+    });
+
+    testWidgets('a refresh that removes the open day closes its editor', (
+      tester,
+    ) async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        workoutSummary: _summaryWithPlan(),
+        clientWorkouts: [_pushDay()],
+      );
+      await _pump(tester, repository, size: _phone);
+      await tester.pumpAndSettle();
+      await _openDay(tester, 'Push Day');
+
+      // Deleted on another device; the console hears and re-reads.
+      repository.clientWorkouts.clear();
+      final pane = tester.state(
+        find.byType(WorkoutBuilderScreen, skipOffstage: false),
+      ) as LiveRefreshPane;
+      pane.refreshLive();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Save day'), findsNothing);
+      expect(
+        find.text('Push Day is no longer in this plan.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'widening the window hands an unsaved edit to the desktop editor',
+      (tester) async {
+        await _pump(
+          tester,
+          FakeTrainerConsoleRepository(
+            rosterWithStats: [fakeRosterEntry()],
+            workoutSummary: _summaryWithPlan(),
+            clientWorkouts: [_pushDay()],
+          ),
+          size: _phone,
+        );
+        await tester.pumpAndSettle();
+        await _openDay(tester, 'Push Day');
+        await tester.tap(find.byTooltip('Remove exercise'));
+        await tester.pumpAndSettle();
+
+        tester.view.physicalSize = const Size(1400, 1200);
+        await tester.pumpAndSettle();
+
+        // No discard prompt: the edit isn't being left, only moved.
+        expect(find.text('Discard changes?'), findsNothing);
+        expect(find.byType(BackButton), findsNothing);
+        expect(find.text('Unsaved changes'), findsOneWidget);
+        expect(find.text('Bench Press'), findsNothing);
+        expect(find.widgetWithText(FilledButton, 'Save day'), findsOneWidget);
+      },
+    );
+
+    testWidgets('back while a save is in flight waits for it, offering no discard', (
+      tester,
+    ) async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        workoutSummary: _summaryWithPlan(),
+        clientWorkouts: [_pushDay()],
+      );
+      await _pump(tester, repository, size: _phone);
+      await tester.pumpAndSettle();
+      await _openDay(tester, 'Push Day');
+      await tester.tap(find.byTooltip('Remove exercise'));
+      await tester.pumpAndSettle();
+
+      final write = Completer<void>();
+      repository.writeGate = write;
+      await tester.tap(find.widgetWithText(FilledButton, 'Save day'));
+      await tester.pump();
+
+      // The edit is already on its way; "discard" would be a promise the
+      // app couldn't keep.
+      await tester.tap(find.byType(BackButton));
+      await tester.pump();
+      expect(find.text('Discard changes?'), findsNothing);
+      expect(find.widgetWithText(AppBar, 'Push Day'), findsOneWidget);
+
+      write.complete();
+      await tester.pumpAndSettle();
+      expect(repository.savedWorkouts, hasLength(1));
+      expect(find.text('Push Day saved'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Push Day'), findsOneWidget);
+    });
+
+    testWidgets('a double tap opens the day once', (tester) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: _summaryWithPlan(),
+          clientWorkouts: [_pushDay()],
+        ),
+        size: _phone,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Push Day'));
+      await tester.tap(find.text('Push Day'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(BackButton), findsNothing);
+      expect(find.text('Save day'), findsNothing);
+    });
+
+    testWidgets(
+      'deleting one of two days, then widening, offers the other day',
+      (tester) async {
+        await _pump(
+          tester,
+          FakeTrainerConsoleRepository(
+            rosterWithStats: [fakeRosterEntry()],
+            workoutSummary: _summaryWithPlan(),
+            clientWorkouts: [_pushDay(), _pullDay()],
+          ),
+          size: _phone,
+        );
+        await tester.pumpAndSettle();
+        await _openDay(tester, 'Push Day');
+        await tester.tap(find.byTooltip('Delete day'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete day'));
+        await tester.pumpAndSettle();
+
+        tester.view.physicalSize = const Size(1400, 1200);
+        await tester.pumpAndSettle();
+        expect(find.text('No days yet'), findsNothing);
+        expect(find.text('Choose a day'), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'Pull Day'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a failed refresh shows on the day editor too', (tester) async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        workoutSummary: _summaryWithPlan(),
+        clientWorkouts: [_pushDay()],
+      );
+      await _pump(tester, repository, size: _phone);
+      await tester.pumpAndSettle();
+      await _openDay(tester, 'Push Day');
+
+      repository.throwOnWorkoutSummary = true;
+      (tester.state(find.byType(WorkoutBuilderScreen, skipOffstage: false))
+              as LiveRefreshPane)
+          .refreshLive();
+      await tester.pumpAndSettle();
+
+      // The builder's own notice is under the page; this one is on it.
+      expect(find.byKey(const ValueKey('refresh-failed')), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Push Day'), findsOneWidget);
+      expect(find.text('Bench Press'), findsOneWidget);
+    });
+
+    testWidgets('a day card is one button to a screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [fakeRosterEntry()],
+          workoutSummary: _summaryWithPlan(),
+          clientWorkouts: [_pushDay()],
+        ),
+        size: _phone,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('Edit Push Day'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Edit Push Day')),
+        isSemantics(
+          label: 'Edit Push Day',
+          value: '1 exercise · 60 min · Intermediate. Bench Press',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      // Not read a second time from the card's own text.
+      expect(find.bySemanticsLabel('Push Day'), findsNothing);
+      semantics.dispose();
+    });
   });
+}
+
+const _phone = Size(390, 844);
+
+/// Opens [dayName] from the phone's day list in its full-screen editor.
+Future<void> _openDay(WidgetTester tester, String dayName) async {
+  await tester.tap(find.text(dayName));
+  await tester.pumpAndSettle();
 }
