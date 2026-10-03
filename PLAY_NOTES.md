@@ -22,6 +22,12 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+Food details: the amount field, its unit and its error message are no longer cut off, numbers follow your language (2,6 g), and the add button stays above the keyboard and names the meal. A double tap no longer logs a food twice.
+
+The top bar keeps its colour while you scroll.
+
 ## 1.0.2+32
 
 Opening the app uses much less mobile data: requests share a connection instead of each opening a new one, and the Trainer Console loads once per start instead of twice.

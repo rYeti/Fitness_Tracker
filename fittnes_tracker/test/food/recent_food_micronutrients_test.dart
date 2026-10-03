@@ -141,9 +141,8 @@ void main() {
       await pumpFoodAdd(tester);
       await openRecentFood(tester);
 
-      await tester.ensureVisible(find.text('Add to log'));
-      await settle(tester);
-      await tester.tap(find.text('Add to log'));
+      // Pinned under the content, and named for the meal it adds to.
+      await tester.tap(find.textContaining('Add to log · '));
       await settle(tester);
 
       // The logged row is a *new* FoodItem, not the library entry it came

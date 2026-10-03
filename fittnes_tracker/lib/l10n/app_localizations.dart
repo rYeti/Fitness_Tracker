@@ -452,11 +452,17 @@ abstract class AppLocalizations {
   /// **'Portion size'**
   String get portionSize;
 
-  /// No description provided for @quantityInGrams.
+  /// No description provided for @foodAmountLabel.
   ///
   /// In en, this message translates to:
-  /// **'Quantity in grams'**
-  String get quantityInGrams;
+  /// **'Amount'**
+  String get foodAmountLabel;
+
+  /// No description provided for @gramsUnitOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Grams (g)'**
+  String get gramsUnitOption;
 
   /// No description provided for @foodAmountMinError.
   ///
@@ -482,17 +488,17 @@ abstract class AppLocalizations {
   /// **'Must be at most {max}'**
   String valueAtMost(int max);
 
-  /// No description provided for @addToTodayLog.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to today\'s log'**
-  String get addToTodayLog;
-
   /// No description provided for @mealCategory.
   ///
   /// In en, this message translates to:
   /// **'Category'**
   String get mealCategory;
+
+  /// No description provided for @addToLogMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to log · {meal}'**
+  String addToLogMeal(String meal);
 
   /// No description provided for @addToLog.
   ///
@@ -1334,12 +1340,6 @@ abstract class AppLocalizations {
   /// **'Portion (g)'**
   String get portionGrams;
 
-  /// No description provided for @portionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Portion'**
-  String get portionLabel;
-
   /// No description provided for @updatePortion.
   ///
   /// In en, this message translates to:
@@ -1387,12 +1387,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
-
-  /// No description provided for @addToMealTemplate.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to Meal Template'**
-  String get addToMealTemplate;
 
   /// No description provided for @mealTemplates.
   ///

@@ -195,6 +195,11 @@ class ThemeProvider with ChangeNotifier {
       ),
       appBarTheme: AppBarTheme(
         elevation: 0,
+        // Material 3 lifts a bar to elevation 3 once content scrolls under
+        // it and tints it with the primary colour, which over charcoal is
+        // Forge Orange turned brown. The bar is charcoal, scrolled or not.
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         backgroundColor: ForgeColors.charcoal,
         foregroundColor: Colors.white,
         iconTheme: IconThemeData(color: Colors.white),
@@ -400,6 +405,11 @@ class ThemeProvider with ChangeNotifier {
       ),
       appBarTheme: AppBarTheme(
         elevation: 0,
+        // Material 3 lifts a bar to elevation 3 once content scrolls under
+        // it and tints it with the primary colour, which over charcoal is
+        // Forge Orange turned brown. The bar is charcoal, scrolled or not.
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         backgroundColor: ForgeColors.charcoal,
         foregroundColor: Colors.white,
         iconTheme: IconThemeData(color: Colors.white),

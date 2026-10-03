@@ -104,7 +104,8 @@
   "addFailed": "Failed to add",
   "nutritionInformation": "Nutrition Information",
   "portionSize": "Portion size",
-  "quantityInGrams": "Quantity in grams",
+  "foodAmountLabel": "Amount",
+  "gramsUnitOption": "Grams (g)",
   "foodAmountMinError": "Amount must be at least 1 g",
   "foodEntryTooLarge": "Too much for one entry — log it as two",
   "textAtMost": "At most {max} characters",
@@ -123,8 +124,15 @@
       }
     }
   },
-  "addToTodayLog": "Add to today's log",
   "mealCategory": "Category",
+  "addToLogMeal": "Add to log · {meal}",
+  "@addToLogMeal": {
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
   "addToLog": "Add to log",
   "mealBreakfast": "Breakfast",
   "mealLunch": "Lunch",
@@ -383,7 +391,6 @@
   "onlineResults": "Online Results",
   "editPortion": "Edit Portion",
   "portionGrams": "Portion (g)",
-  "portionLabel": "Portion",
   "updatePortion": "Update",
   "updateButton": "Update",
   "today": "Today",
@@ -399,7 +406,6 @@
   "barcodeNotSupportedOnWeb": "Barcode scanning not supported on web",
   "scan": "Scan",
   "retry": "Retry",
-  "addToMealTemplate": "Add to Meal Template",
   "mealTemplates": "Meal Templates",
   "createTemplate": "Create Template",
   "createMealTemplate": "Create Meal Template",

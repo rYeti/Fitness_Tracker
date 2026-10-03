@@ -200,7 +200,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get portionSize => 'Portionsgröße';
 
   @override
-  String get quantityInGrams => 'Menge in Gramm';
+  String get foodAmountLabel => 'Menge';
+
+  @override
+  String get gramsUnitOption => 'Gramm (g)';
 
   @override
   String get foodAmountMinError => 'Die Menge muss mindestens 1 g betragen';
@@ -220,10 +223,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get addToTodayLog => 'Zum heutigen Protokoll hinzufügen';
+  String get mealCategory => 'Kategorie';
 
   @override
-  String get mealCategory => 'Kategorie';
+  String addToLogMeal(String meal) {
+    return 'Eintragen · $meal';
+  }
 
   @override
   String get addToLog => 'Zum Protokoll hinzufügen';
@@ -690,9 +695,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get portionGrams => 'Portion (g)';
 
   @override
-  String get portionLabel => 'Portion';
-
-  @override
   String get updatePortion => 'Aktualisieren';
 
   @override
@@ -718,9 +720,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get retry => 'Erneut versuchen';
-
-  @override
-  String get addToMealTemplate => 'Zur Mahlzeitvorlage hinzufügen';
 
   @override
   String get mealTemplates => 'Mahlzeitvorlagen';
