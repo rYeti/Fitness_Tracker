@@ -362,8 +362,11 @@ across the whole column, and nothing short of laying the actual screen out
 at phone width and asking "how far down is the first exercise" would catch
 it — which is why the regression test for this
 (`the first exercise of an existing day is visible without scrolling`,
-`workout_builder_screen_test.dart`) asserts exactly that number, in pixels,
-rather than anything about an individual widget.
+`workout_builder_screen_test.dart`) measured that number, in pixels,
+rather than anything about an individual widget. (Correction, §10: it
+measured only that the exercise's name *began* above the bottom edge of a
+viewport without the console's app bar and bottom bar in it — presence, not
+room — and so went on passing while a real phone had 30 dp left.)
 
 Three changes bought the space back, all gated to `!Breakpoints.isDesktop`
 so the desktop layout is untouched: the plan card collapses to one line
@@ -889,3 +892,259 @@ inherits the same gap on day one: every row created before the rule
 shipped is grandfathered into whatever shape it already had, and a reader
 that assumes the rule already holds needs to say what it does when it
 doesn't, not just what it does when it's true.
+
+## 10. A screen that only had room for its chrome
+
+§7.2 made the phone layout fit by trimming blocks: a one-line plan card, a
+collapsible day-details card, Save pinned below the scroll view. A trainer's
+screenshot from a real phone, a few releases later, showed what was left
+for the exercise list after all of that: about 30 dp — the top edge of the
+"Exercises" card and nothing in it. The fix this time changes the shape of
+the screen instead of the size of its blocks: below the desktop breakpoint
+a day is edited on a screen of its own.
+
+### 10.1 What was wrong: one scroll region under a stack of fixed things
+
+Measured off the screenshot, in logical pixels, at 390 dp wide:
+
+| Block | Height | Scrolls? |
+|---|---|---|
+| Console app bar ("Trainer-Konsole") | ~60 | no |
+| Page title and subtitle, with gaps | ~80 | no |
+| Client switcher and "Neuer Plan" | ~105 | no |
+| Plan card and gap | ~115 | no |
+| Day chips and gaps | ~80 | no |
+| **Day details card + exercises** | **~115** | yes |
+| Save/Delete row and gaps | ~70 | no |
+| Bottom navigation | ~85 | no |
+
+The builder was a `Column` of fixed children with one `Expanded` at the
+bottom, nested three deep (`WorkoutBuilderScreen` → `_PlanWithDaysView` →
+`_DaysEditor` → `_DayEditorForm`), and only the innermost
+`SingleChildScrollView` scrolled. Every block above it cost the exercise
+list its full height, permanently — scrolling the list could never move the
+plan card out of the way, because the plan card wasn't in the thing that
+scrolled. And the collapsed day-details card, which §7.2 introduced to save
+space, sat *inside* that last 115 dp and took about 84 of them to repeat
+the name already written on the selected chip.
+
+This is the shape of mistake worth remembering: **a layout of fixed blocks
+over one flexible region spends the flexible region's budget on every
+block it adds.** Each block is reasonable. The phone's height is not
+negotiable. The flexible region is whatever is left, and nothing in the
+code says how small it is allowed to get.
+
+### 10.2 Why the test had nothing to say
+
+The regression test §7.2 left behind asked one question:
+
+```dart
+final position = tester.getTopLeft(find.text('Bench Press'));
+expect(position.dy, lessThan(844));
+```
+
+Two things made it pass on a layout a trainer couldn't use.
+
+**It rendered a different screen from the one on the phone.** `_pump`
+puts `WorkoutBuilderScreen` straight into a `MaterialApp`. On the phone it
+sits inside `TrainerConsoleShell`, whose `Scaffold` adds a `ForgeAppBar`
+above and a `ForgeNavBar` below — about 145 dp the test viewport never had
+to give up. The test's 844 dp was the whole window; the phone's was the
+window less two bars, less the status bar and the system navigation.
+
+**It asked about presence, not room.** `dy < 844` is true of a text whose
+first pixel is on screen. A list with one visible pixel passes it. The test
+was written to catch "the exercise is scrolled off the bottom", and that is
+exactly the failure it catches; it was never able to see "the exercise is
+on screen in a slot too small to use", which is the failure that happened.
+
+The new version of this check came close to repeating the second mistake.
+Once days became cards on the phone, each card previews its first
+exercises — so `find.text('Bench Press')` found the *card's* preview on the
+day list and the old test passed again without ever opening the editor. A
+finder that matches text anywhere on screen is evidence that the text is
+somewhere, not that it is where you meant. The replacement opens the day
+first and then measures what matters: the exercise's name starts in the
+top half, its last control ("Add set") ends above Save, and Save ends on
+screen. And because the editor is now a full-screen route that covers the
+shell, a test without the shell's bars is finally measuring the same
+screen the phone shows.
+
+### 10.3 The fix, and why a route
+
+Below `Breakpoints.desktop` the builder now shows the plan's days as a list
+of cards (`_MobileDayList`, `_DayCard`), and tapping one pushes
+`_DayEditorPage` (`_openDayEditor` in `workout_builder_screen.dart`). The
+page has its own `ForgeAppBar` — the day's name, and Delete as an icon
+action — then one scroll view holding a line naming the client and plan,
+the day-details card and the exercises, and a single full-width
+"Save day" pinned under it. Desktop is unchanged: the chips beside the
+inline editor.
+
+Three alternatives were weighed.
+
+- **Make the whole builder one scroll view** (header, plan card and chips
+  as slivers that scroll away). Cheaper, and it fixes the arithmetic. But
+  the exercise list would still share its screen with the console's two
+  bars and a pinned Save row, and a trainer editing reps would scroll the
+  plan card back into view every time they went up.
+- **Messages' drill-in** (`messages_screen.dart`, `_threadOpenOnMobile`):
+  swap the pane's content in place and keep the shell around it. That is
+  the design handoff's pattern for chat — but it keeps both bars, which is
+  the problem being fixed.
+- **A pushed route**, as `ClientDetailScreen` and `MealDetailScreen`
+  already are. It covers the console's app bar and bottom navigation, so
+  the editor's budget is the whole window less one app bar and one button.
+  This is what shipped.
+
+The card list replaced the chips because trainers name days in shorthand —
+"UK A", "OK B" in the screenshot that started this — and a chip carries
+only the name. A card has room for "6 exercises · 60 min · Intermediate"
+and the first three exercise names, which is usually enough to tell two
+days apart without opening either. The editor names the client because it
+hides the console's client switcher, and editing the wrong client's plan is
+the one mistake here that costs more than a tap to undo.
+
+On tablets (600–1024) the list and the editor are capped at 720 dp
+(`_compactMaxWidth`), so a wide window gets a readable column rather than a
+phone layout stretched across it.
+
+### 10.4 A route outlives the state it was opened on
+
+This is the part the diff doesn't make obvious. The draft the page edits
+does not belong to the page. It lives in `WorkoutBuilderProvider`, which
+the console keeps live (`docs/sync-architecture.md`, part four): a refresh
+can arrive at any moment, from any device. An inline editor never had to
+think about that — it is rebuilt from whatever the provider says, every
+frame. A pushed route is different: it was opened *on* a particular day,
+and the provider can stop being on that day while the route is still on
+screen.
+
+`_DayEditorPage._onBuilderChanged` lists every way that happens and what
+the page does about it:
+
+| The provider… | Because | The page |
+|---|---|---|
+| gives the clean day the server's copy | a refresh (`_openServerDay`) | stays; the form rebuilds from the new copy (its key carries `draftRevision`) |
+| has no draft any more | the trainer's own delete | closes; the delete's own snackbar confirms it |
+| has no draft any more | a refresh found the day gone | closes, with "*UK B* is no longer in this plan." |
+| is on another day | a refresh landed on a new plan | closes, with the same notice |
+| is on another client | the active client changed | closes |
+| gives a new day an id | its own first save | stays, and adopts the id |
+
+The last row is the only id change that isn't a reason to leave, and it is
+safe to recognise without any flag: a new day is always dirty
+(`isDraftDirty` returns true while there is no saved snapshot), and a
+refresh never touches a dirty draft, so the only thing that can give a new
+day an id is its own save.
+
+Closing is done in a post-frame callback, and it pops whatever is above the
+page first (`popUntil` the page's own route, then `pop`), guarded by
+`route.isActive`. A refresh can land while the exercise picker or a
+confirmation dialog is open; a bare `Navigator.pop` would have closed the
+dialog and left the trainer on an editor for a day that no longer exists.
+
+Two smaller decisions follow from the same fact.
+
+- **The snackbars are taken before the await.** `_save` and the delete
+  capture `ScaffoldMessenger.of(context)` before calling the provider. The
+  delete's answer arrives after its page has closed, and a `mounted` check
+  — the usual pattern — would have silently dropped the confirmation.
+- **Widening the window hands the draft back instead of discarding it.**
+  If the window crosses the desktop breakpoint with the page open, the
+  page closes without asking: the desktop layout shows the same draft
+  inline, unsaved edits included. Leaving the page is not leaving the
+  edit.
+
+Leaving on purpose is the remaining case. The back arrow, Android's back
+gesture and iOS's swipe all go through `PopScope`, which lets the page go
+when nothing is unsaved and otherwise asks the existing "Discard changes?"
+question — except while a save is in flight, when back simply waits (§10.6).
+A discard calls the new `WorkoutBuilderProvider.discardDraftEdits`, which
+puts the day back to its last saved copy rather than closing it, so a window
+widened afterwards opens on the day the trainer was just looking at.
+
+### 10.5 The general lesson
+
+Two lessons, one about layout and one about tests.
+
+A screen's primary content should be the thing that gets *whatever is
+left over* only if something guarantees how much is left over. When the
+budget is a phone's height, nothing does; every block added above the
+flexible region is paid for by it, and no individual block ever looks like
+the problem. Before adding a fixed block to a screen like this, the
+question is not "does this fit" but "what does the thing this screen is
+for have left".
+
+A test is only as good as the screen it renders and the question it asks.
+This one rendered a screen without the chrome that caused the bug, and
+asked whether text existed rather than whether there was room to use it —
+then, after the redesign, was a finder away from passing on the wrong
+screen entirely. When a test guards a layout complaint, render what the
+user sees, find the element by where it should be rather than by text that
+can appear anywhere, and assert the property the complaint was about.
+
+### 10.6 What review found
+
+A review of the first version of this change, by another session reading
+the diff cold, found three bugs and a handful of rule breaks. The bugs are
+worth recording, because each is a general shape and none of them was
+visible to the tests that shipped with the change.
+
+**A write's answer applied to whatever draft is open.** `saveDraft` sends the
+draft, and its `applied` callback, when the answer arrives, makes the saved
+day the open one — `_selectedWorkoutId`, `_draft`, `_savedSnapshot`, all
+replaced. `_write` already refuses to apply an answer once the trainer has
+switched *client* (the generation check, written after a delete of one
+client's plan landed on another's). It never asked whether the trainer was
+still on the same *draft*. On the phone: tap Save on a new day, press back
+before the answer, choose Discard — and a moment later the "discarded" day
+is saved and open again. On desktop the same thing happened by tapping
+another day's chip mid-save. The fix is one check, one level below the
+generation one: `applied` always puts the saved day in the list (it *was*
+saved — pretending otherwise would hide a row the server holds), but moves
+the editor onto it only if `identical(_draft, draft)`. And the page no
+longer offers to discard while `isSavingDay`: back waits, because "discard"
+is a promise the app can't keep for an edit already on the wire.
+
+The tests didn't see it because every test that saved let the save finish
+before doing anything else. The fake repository has had a `writeGate` for
+exactly this — a completer that holds writes open — and the new tests use
+it: one on the phone (back during a held save shows no prompt) and one on
+desktop (switch day during a held save, release it, the editor stays where
+the trainer went). The desktop test fails against the old `applied`.
+
+**A route opened twice.** `_openDayEditor` pushed on every tap. With a clean
+draft nothing awaits for long, so two quick taps pushed two editors on the
+same draft: back had to be pressed twice, and a self-close ran twice. The
+guard needs no flag: once the page — or the discard prompt — is pushed, the
+list's route is no longer `ModalRoute.isCurrent`, so the second tap returns.
+It is checked again after the discard prompt's await, since that is the one
+gap where a second tap could slip in.
+
+**Two states folded into one.** Desktop's editor area showed
+`_NoDaySelected` — "No days yet, add the first day" — whenever there was no
+open draft. That conflated *no day open* with *no days*. Deleting one of two
+days on desktop (before this change, too), a refresh that removed the open
+day, and a discarded new day all reached "no day open" with days still in
+the list beside it, which the empty state then contradicted. Rather than
+make every path that ends a draft land on some other day — three paths
+today, and nothing stops a fourth — the view now tells the two apart: no
+draft with days in the plan says "Choose a day". A state the screen can be
+in should have its own picture, not borrow the nearest one.
+
+The rule breaks were smaller and are simply fixed: the page covered the
+builder's header, which is where `RefreshFailedNotice` lives, so a failed
+refresh was invisible while editing — the page now shows its own; a
+hand-made "Unsaved changes" pill is now `StatusBadge(compact: true)`; the
+day card is one semantics node (`excludeSemantics`, with its details in the
+node's value) instead of reading the day's name twice; the form's page
+layout is an explicit `onPage` flag rather than inferred from whether a
+client name was passed; the close-on-widen moved out of `build` into
+`didChangeDependencies`; and a 14 px inset became a 48 px slot.
+
+One finding was left: the page rebuilds on every provider notification,
+which is every keystroke. So does the desktop editor, through the same
+`Consumer2` — the page adds one small subtree to work the screen already
+did, and a selector layer to save it would be machinery without a measured
+cost behind it.
