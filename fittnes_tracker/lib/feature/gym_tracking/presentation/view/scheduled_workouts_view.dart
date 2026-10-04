@@ -219,14 +219,15 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                         children: [
                           const Icon(Icons.calendar_today, size: 18),
                           const SizedBox(width: 10),
-                          // The same date the Food tab's bar shows ("Sa.,
-                          // 3. Okt. 2026"); it was ISO ("2026-10-03") in
-                          // every language.
+                          // "Sa., 3.10." in German; it was ISO ("2026-10-03")
+                          // in every language. The compact form, because the
+                          // Food tab's "Sa., 3. Okt. 2026" was cut to
+                          // "Sa., 3. Ok…" beside this row's four controls.
                           Flexible(
                             child: Text(
                               DisplayFormat.of(
                                 context,
-                              ).shortWeekdayDate(selectedDate),
+                              ).shortWeekdayNumeric(selectedDate),
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.titleSmall
                                   ?.copyWith(fontWeight: FontWeight.bold),
@@ -637,11 +638,18 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                     isCompleted
                         ? Row(
                           children: [
+                            // Each label scales down rather than wrapping:
+                            // half a 360 dp card is narrower than the icon,
+                            // the padding and "Bearbeiten", which broke into
+                            // "Bearbeit/en".
                             Expanded(
                               child: OutlinedButton.icon(
                                 onPressed: () => _viewCompletedWorkout(item),
                                 icon: const Icon(Icons.visibility),
-                                label: Text(l10n.viewLabel),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(l10n.viewLabel),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -649,9 +657,16 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                               child: FilledButton.icon(
                                 onPressed: () => _editCompletedWorkout(item),
                                 icon: const Icon(Icons.edit),
-                                label: Text(l10n.edit),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(l10n.edit),
+                                ),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: theme.colorScheme.primary,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
+                                  ),
                                 ),
                               ),
                             ),

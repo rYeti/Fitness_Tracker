@@ -47,6 +47,7 @@ void main() {
     expect(de.weekdayDayMonth(day), 'Samstag, 3. Oktober');
     expect(de.fullDate(day), 'Samstag, 3. Oktober 2026');
     expect(de.numericDayMonth(day), '3.10.');
+    expect(de.shortWeekdayNumeric(day), 'Sa., 3.10.');
   });
 
   // The app's English is British, and the licence banner's own test refuses
@@ -56,5 +57,6 @@ void main() {
     expect(en.shortWeekdayDate(day), 'Sat, 3 Oct 2026');
     expect(en.fullDate(day), 'Saturday, 3 October 2026');
     expect(en.numericDayMonth(day), '3/10');
+    expect(en.shortWeekdayNumeric(day), 'Sat 3/10');
   });
 }

@@ -85,6 +85,11 @@ class DisplayFormat {
   String shortWeekdayDate(DateTime d) =>
       _date(d, 'EEE, d MMM y', DateFormat.yMMMEd);
 
+  /// "Sat 3/10" / "Sa., 3.10." — a date bar with little room beside its
+  /// arrows (the Gym tab's, at 360 dp).
+  String shortWeekdayNumeric(DateTime d) =>
+      _date(d, 'EEE d/M', DateFormat.MEd);
+
   /// "3/10" / "3.10." — a chart axis.
   String numericDayMonth(DateTime d) =>
       DateFormat(_english ? 'd/M' : 'd.M.', locale).format(d);

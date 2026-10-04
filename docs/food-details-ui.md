@@ -469,11 +469,18 @@ A"); the three that weren't are fixed above.
 - **"Zuweisen an R…"**: the plan form's Cancel sat beside the assign
   button and left it room for one letter of the client's name. Below 400 dp,
   Cancel now goes underneath.
+- **The Gym tab's date** went from ISO to "Sa., 3.10.", the compact form:
+  the Food tab's longer "Sa., 3. Okt. 2026" was cut to "Sa., 3. Ok…" beside
+  the row's four controls in the verification run.
 - **"Kohlenhydrat/e"**: §8c gave each macro a third of the Food tab's row,
   which fixed the overflow but broke the word mid-way at 360 dp. The label
   scales down instead of wrapping.
 - **Weight goals** headed each field with its own label a second time.
 - **The workout builder's day chips** had no spacing and touched.
+- **A finished workout's "Bearbeiten" button** broke into "Bearbeit/en" on
+  the Gym tab. Only the verification run reached it, because only that run's
+  date landed on the seeded completed session. Both labels on that card now
+  scale down instead.
 
 ### 9e. Smaller things the screenshots showed
 
@@ -497,6 +504,7 @@ A"); the three that weren't are fixed above.
 | Dark theme buttons | The dark theme's `FilledButton` is white on raw Forge Orange, the same 2.83:1 §9c fixed in three places | A theme-level colour decision for dark mode |
 | Food tab rows | Edit and delete still measure 48×40 in a dense `ListTile` | As in §8d |
 | Licence tiers | "Tarif Free" | Tier names may be product names; a naming call |
+| Active workout inputs | A logged weight is prefilled with `toString()`, so German shows "0.0" and "62.5" in the field | Typing a comma already works (`replaceAll(',', '.')`); prefilling in the locale touches every set field's controller, so it is its own change |
 
 ### 9g. What the general lesson adds
 
