@@ -800,6 +800,18 @@ abstract class AppLocalizations {
   /// **'Remove Set'**
   String get removeSet;
 
+  /// No description provided for @noSetsAddedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No sets added yet'**
+  String get noSetsAddedYet;
+
+  /// No description provided for @weightChartNotEnoughData.
+  ///
+  /// In en, this message translates to:
+  /// **'Log at least two weights to see the chart'**
+  String get weightChartNotEnoughData;
+
   /// No description provided for @setLabel.
   ///
   /// In en, this message translates to:
@@ -815,7 +827,7 @@ abstract class AppLocalizations {
   /// No description provided for @kg.
   ///
   /// In en, this message translates to:
-  /// **'KG'**
+  /// **'kg'**
   String get kg;
 
   /// No description provided for @weight.
@@ -1868,6 +1880,12 @@ abstract class AppLocalizations {
   /// **'Choose a start date'**
   String get chooseStartDate;
 
+  /// No description provided for @weightEntryDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get weightEntryDateLabel;
+
   /// No description provided for @startDateLabel.
   ///
   /// In en, this message translates to:
@@ -2291,7 +2309,7 @@ abstract class AppLocalizations {
   /// No description provided for @verifiedFoodBadge.
   ///
   /// In en, this message translates to:
-  /// **'Verified ✓'**
+  /// **'Verified'**
   String get verifiedFoodBadge;
 
   /// No description provided for @adaptiveTdeeTitle.
@@ -2501,19 +2519,19 @@ abstract class AppLocalizations {
   /// No description provided for @exerciseCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} exercise(s)'**
+  /// **'{n, plural, =1{1 exercise} other{{n} exercises}}'**
   String exerciseCount(int n);
 
   /// No description provided for @setCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} set(s)'**
+  /// **'{n, plural, =1{1 set} other{{n} sets}}'**
   String setCount(int n);
 
   /// No description provided for @exercisesAndSets.
   ///
   /// In en, this message translates to:
-  /// **'{exercises} exercise(s), {sets} set(s)'**
+  /// **'{exercises, plural, =1{1 exercise} other{{exercises} exercises}}, {sets, plural, =1{1 set} other{{sets} sets}}'**
   String exercisesAndSets(int exercises, int sets);
 
   /// No description provided for @exerciseAddedToWorkout.
@@ -2561,7 +2579,7 @@ abstract class AppLocalizations {
   /// No description provided for @createdExercises.
   ///
   /// In en, this message translates to:
-  /// **'{n} exercise(s) created'**
+  /// **'{n, plural, =1{1 exercise created} other{{n} exercises created}}'**
   String createdExercises(int n);
 
   /// No description provided for @importedSessions.
@@ -2573,7 +2591,7 @@ abstract class AppLocalizations {
   /// No description provided for @importedSets.
   ///
   /// In en, this message translates to:
-  /// **'{n} set(s) imported'**
+  /// **'{n, plural, =1{1 set imported} other{{n} sets imported}}'**
   String importedSets(int n);
 
   /// No description provided for @importedWorkoutsCreated.
@@ -2585,7 +2603,7 @@ abstract class AppLocalizations {
   /// No description provided for @newExercisesWillBeCreated.
   ///
   /// In en, this message translates to:
-  /// **'{n} new exercise(s) will be created'**
+  /// **'{n, plural, =1{1 new exercise will be created} other{{n} new exercises will be created}}'**
   String newExercisesWillBeCreated(int n);
 
   /// No description provided for @sessionsCount.
@@ -2597,7 +2615,7 @@ abstract class AppLocalizations {
   /// No description provided for @setsCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} set(s)'**
+  /// **'{n, plural, =1{1 set} other{{n} sets}}'**
   String setsCount(int n);
 
   /// No description provided for @importFailed.
@@ -2609,13 +2627,13 @@ abstract class AppLocalizations {
   /// No description provided for @csvExercisesAdded.
   ///
   /// In en, this message translates to:
-  /// **'{n} exercise(s) added'**
+  /// **'{n, plural, =1{1 exercise added} other{{n} exercises added}}'**
   String csvExercisesAdded(int n);
 
   /// No description provided for @csvExercisesSkipped.
   ///
   /// In en, this message translates to:
-  /// **'{n} exercise(s) skipped'**
+  /// **'{n, plural, =1{1 exercise skipped} other{{n} exercises skipped}}'**
   String csvExercisesSkipped(int n);
 
   /// No description provided for @nameLabel.
@@ -4555,10 +4573,16 @@ abstract class AppLocalizations {
   /// **'e.g. weigh your full pot / tray after cooking'**
   String get templateBatchWeightHint;
 
+  /// No description provided for @templateBatchBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} g batch'**
+  String templateBatchBadge(int weight);
+
   /// No description provided for @templateFullBatch.
   ///
   /// In en, this message translates to:
-  /// **'Full batch: {weight}g • {calories} kcal'**
+  /// **'Full batch: {weight} g • {calories} kcal'**
   String templateFullBatch(String weight, String calories);
 
   /// No description provided for @templatePortionLabel.
@@ -4668,6 +4692,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline'**
   String get chatOffline;
+
+  /// No description provided for @chatLastMessageSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'last message: {preview}'**
+  String chatLastMessageSemantics(String preview);
 
   /// No description provided for @chatUnreadCount.
   ///
@@ -5374,7 +5404,7 @@ abstract class AppLocalizations {
   /// No description provided for @seatMeterRemaining.
   ///
   /// In en, this message translates to:
-  /// **'{seats} seats left'**
+  /// **'{seats, plural, =1{1 seat left} other{{seats} seats left}}'**
   String seatMeterRemaining(int seats);
 
   /// No description provided for @seatMeterSemantics.

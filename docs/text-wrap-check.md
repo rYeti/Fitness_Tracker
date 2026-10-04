@@ -247,7 +247,10 @@ node tools/label-widths.mjs     # audit-out/label-widths.md
 ```
 
 `WRAP_LOCALES`, `WRAP_PHONE_WIDTH`, `WRAP_DEPTH` and `WRAP_BUDGET` narrow or
-widen a run. A new language is an ARB file and an entry in the spec's `arb`
+widen a run. `WRAP_SHOTS=1` also keeps a screenshot of every screen it finds,
+at three scroll positions, in `audit-out/wrap/shots/` with an `index.tsv` of
+what each one is; that is how the design review in `docs/food-details-ui.md`
+§9 saw every screen. A new language is an ARB file and an entry in the spec's `arb`
 map; a new screen that needs input to reach is a root in `ROOTS`.
 
 ---

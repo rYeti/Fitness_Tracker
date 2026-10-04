@@ -1,4 +1,5 @@
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/food_item_model.dart';
@@ -170,7 +171,7 @@ class _CreateMealTemplateScreenState extends State<CreateMealTemplateScreen> {
         child: ListTile(
           title: Text(food.foodName),
           subtitle: Text(
-            '${food.quantity} ${food.unit} • ${food.calories.toStringAsFixed(0)} cal',
+            '${food.quantity} ${food.unit} • ${DisplayFormat.of(context).kcal(food.calories)}',
           ),
           trailing: IconButton(
             icon: const Icon(Icons.delete),

@@ -245,9 +245,11 @@
   "sets": "sets",
   "reps": "Reps",
   "removeSet": "Remove Set",
+  "noSetsAddedYet": "No sets added yet",
+  "weightChartNotEnoughData": "Log at least two weights to see the chart",
   "setLabel": "Set",
   "previous": "Previous",
-  "kg": "KG",
+  "kg": "kg",
   "weight": "Weight",
   "noExercisesForWorkout": "No exercises configured for this workout",
   "errorLoadingExercises": "Error loading exercises: {error}",
@@ -574,6 +576,7 @@
   "stepName": "Name",
   "whenToBeginProgram": "When to Begin Program",
   "chooseStartDate": "Choose a start date",
+  "weightEntryDateLabel": "Date",
   "startDateLabel": "Start Date",
   "scheduledWorkoutLabel": "Scheduled Workout",
   "scheduledForNextDays": "Scheduled for next days",
@@ -651,7 +654,7 @@
   "importOptions": "Import Options",
   "importFitNotes": "Import FitNotes",
   "importFitNotesHint": "Import from FitNotes CSV export",
-  "verifiedFoodBadge": "Verified ✓",
+  "verifiedFoodBadge": "Verified",
   "adaptiveTdeeTitle": "Adaptive calorie target",
   "adaptiveTdeeEstimate": "Estimated daily expenditure",
   "adaptiveTdeeRecommended": "Recommended daily target",
@@ -710,7 +713,7 @@
       }
     }
   },
-  "exerciseCount": "{n} exercise(s)",
+  "exerciseCount": "{n, plural, =1{1 exercise} other{{n} exercises}}",
   "@exerciseCount": {
     "placeholders": {
       "n": {
@@ -718,7 +721,7 @@
       }
     }
   },
-  "setCount": "{n} set(s)",
+  "setCount": "{n, plural, =1{1 set} other{{n} sets}}",
   "@setCount": {
     "placeholders": {
       "n": {
@@ -726,7 +729,7 @@
       }
     }
   },
-  "exercisesAndSets": "{exercises} exercise(s), {sets} set(s)",
+  "exercisesAndSets": "{exercises, plural, =1{1 exercise} other{{exercises} exercises}}, {sets, plural, =1{1 set} other{{sets} sets}}",
   "@exercisesAndSets": {
     "placeholders": {
       "exercises": {
@@ -793,7 +796,7 @@
       }
     }
   },
-  "createdExercises": "{n} exercise(s) created",
+  "createdExercises": "{n, plural, =1{1 exercise created} other{{n} exercises created}}",
   "@createdExercises": {
     "placeholders": {
       "n": {
@@ -809,7 +812,7 @@
       }
     }
   },
-  "importedSets": "{n} set(s) imported",
+  "importedSets": "{n, plural, =1{1 set imported} other{{n} sets imported}}",
   "@importedSets": {
     "placeholders": {
       "n": {
@@ -825,7 +828,7 @@
       }
     }
   },
-  "newExercisesWillBeCreated": "{n} new exercise(s) will be created",
+  "newExercisesWillBeCreated": "{n, plural, =1{1 new exercise will be created} other{{n} new exercises will be created}}",
   "@newExercisesWillBeCreated": {
     "placeholders": {
       "n": {
@@ -841,7 +844,7 @@
       }
     }
   },
-  "setsCount": "{n} set(s)",
+  "setsCount": "{n, plural, =1{1 set} other{{n} sets}}",
   "@setsCount": {
     "placeholders": {
       "n": {
@@ -857,7 +860,7 @@
       }
     }
   },
-  "csvExercisesAdded": "{n} exercise(s) added",
+  "csvExercisesAdded": "{n, plural, =1{1 exercise added} other{{n} exercises added}}",
   "@csvExercisesAdded": {
     "placeholders": {
       "n": {
@@ -865,7 +868,7 @@
       }
     }
   },
-  "csvExercisesSkipped": "{n} exercise(s) skipped",
+  "csvExercisesSkipped": "{n, plural, =1{1 exercise skipped} other{{n} exercises skipped}}",
   "@csvExercisesSkipped": {
     "placeholders": {
       "n": {
@@ -1482,7 +1485,15 @@
   "passwordResetExpired": "This link has expired or has already been used.",
   "templateBatchWeight": "Total batch weight (g)",
   "templateBatchWeightHint": "e.g. weigh your full pot / tray after cooking",
-  "templateFullBatch": "Full batch: {weight}g • {calories} kcal",
+  "templateBatchBadge": "{weight} g batch",
+  "@templateBatchBadge": {
+    "placeholders": {
+      "weight": {
+        "type": "int"
+      }
+    }
+  },
+  "templateFullBatch": "Full batch: {weight} g • {calories} kcal",
   "@templateFullBatch": {
     "placeholders": {
       "weight": {
@@ -1526,6 +1537,14 @@
   "@chatReconnecting": {},
   "chatOffline": "Offline",
   "@chatOffline": {},
+  "chatLastMessageSemantics": "last message: {preview}",
+  "@chatLastMessageSemantics": {
+    "placeholders": {
+      "preview": {
+        "type": "String"
+      }
+    }
+  },
   "chatUnreadCount": "{count} unread",
   "@chatUnreadCount": {
     "placeholders": {
@@ -1827,7 +1846,7 @@
   "@seatMeterOverLimit": {},
   "seatMeterFull": "Plan full. Free a seat or upgrade to add more.",
   "@seatMeterFull": {},
-  "seatMeterRemaining": "{seats} seats left",
+  "seatMeterRemaining": "{seats, plural, =1{1 seat left} other{{seats} seats left}}",
   "@seatMeterRemaining": {
     "placeholders": {
       "seats": {

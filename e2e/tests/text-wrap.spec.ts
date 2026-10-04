@@ -1,10 +1,10 @@
 import { test, waitForFlutterBoot, enableFlutterSemantics, typeReliably } from '../fixtures/flutter';
 import { TRAINEE_CREDENTIALS, TRAINER_CREDENTIALS, UNLINKED_TRAINEE_CREDENTIALS } from '../fixtures/flutter';
 import type { Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { appendFile, mkdir, open, unlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { AUDIT_DIR, waitForSync } from '../tools/audit';
 
 /**
@@ -40,6 +40,7 @@ const LOCALES = (process.env.WRAP_LOCALES ?? 'en-US,de-DE').split(',') as Locale
 const PHONE = Number(process.env.WRAP_PHONE_WIDTH ?? 360);
 const DEPTH = Number(process.env.WRAP_DEPTH ?? 3);
 const BUDGET = Number(process.env.WRAP_BUDGET ?? 120);
+const SHOTS = !!process.env.WRAP_SHOTS;
 const OUT = join(AUDIT_DIR, 'wrap');
 
 const ARB_DIR = '../fittnes_tracker/lib/l10n';
@@ -351,6 +352,16 @@ async function explore(page: Page, locale: Locale, width: number, root: Root) {
 
   async function record(screen: string) {
     for (let i = 0; i < 3; i++) {
+      // WRAP_SHOTS=1 keeps a picture of every screen at each scroll position,
+      // for a design review by eye: the probe only knows about wrapping.
+      if (SHOTS) {
+        const file = join(OUT, 'shots', `${locale}-${width}-${root.surface}-${hash(screen)}-${i}.png`);
+        if (!existsSync(file)) {
+          await mkdir(join(OUT, 'shots'), { recursive: true });
+          await page.screenshot({ path: file });
+          await appendFile(join(OUT, 'shots', 'index.tsv'), `${basename(file)}\t${screen}\n`);
+        }
+      }
       for (const f of await probe(page)) {
         if (!found.some((x) => x.text === f.text && x.width === f.width)) found.push({ ...f, screen });
       }

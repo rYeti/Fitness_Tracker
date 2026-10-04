@@ -1,15 +1,18 @@
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
-import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_licence.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// A one-line notice with an icon, a tone, and an action. Colour is paired with
 /// an icon and explicit copy so it carries without being seen as colour.
 class ConsoleBanner extends StatelessWidget {
   final IconData icon;
-  final Color tone;
+  /// The banner's status. Its wash and its foreground come from
+  /// [StatusBadge.tintOf]/[StatusBadge.foregroundOf]: the raw tone as text on
+  /// its own wash put the amber "Upgrade" at about 1.8:1.
+  final StatusTone tone;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -26,19 +29,21 @@ class ConsoleBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final foreground = StatusBadge.foregroundOf(tone, brightness);
     return Semantics(
       container: true,
       label: message,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: tone.withValues(alpha: 0.12),
+          color: StatusBadge.tintOf(tone, brightness),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: tone.withValues(alpha: 0.4)),
+          border: Border.all(color: foreground.withValues(alpha: 0.4)),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: tone),
+            Icon(icon, size: 20, color: foreground),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -55,7 +60,7 @@ class ConsoleBanner extends StatelessWidget {
               TextButton(
                 onPressed: onAction,
                 style: TextButton.styleFrom(
-                  foregroundColor: tone,
+                  foregroundColor: foreground,
                   minimumSize: const Size(44, 44),
                 ),
                 child: Text(actionLabel!),
@@ -89,7 +94,7 @@ class LicenceBanner extends StatelessWidget {
     if (licence.isReadOnly) {
       return ConsoleBanner(
         icon: Icons.lock_outline,
-        tone: ForgeColors.statusBad,
+        tone: StatusTone.bad,
         message: l10n.licenceLapsedBanner,
         actionLabel: l10n.licenceRenew,
         onAction: onManage,
@@ -99,7 +104,7 @@ class LicenceBanner extends StatelessWidget {
     if (licence.isInGrace) {
       return ConsoleBanner(
         icon: Icons.warning_amber_outlined,
-        tone: ForgeColors.statusWarn,
+        tone: StatusTone.warn,
         message: l10n.licenceGraceBanner(
           _formatDate(context, licence.graceEndsAt!),
         ),
@@ -111,7 +116,7 @@ class LicenceBanner extends StatelessWidget {
     if (licence.isOverLimit) {
       return ConsoleBanner(
         icon: Icons.people_outline,
-        tone: ForgeColors.statusBad,
+        tone: StatusTone.bad,
         message: l10n.licenceOverLimitBanner(
           licence.seatsUsed,
           licence.seatLimit,
@@ -124,7 +129,7 @@ class LicenceBanner extends StatelessWidget {
     if (licence.isFull) {
       return ConsoleBanner(
         icon: Icons.people_outline,
-        tone: ForgeColors.statusWarn,
+        tone: StatusTone.warn,
         message: l10n.licenceFullBanner(
           licence.seatLimit,
           licence.tier.localizedLabel(l10n),
@@ -156,7 +161,7 @@ class TraineeProLapsingBanner extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return ConsoleBanner(
       icon: Icons.info_outline,
-      tone: ForgeColors.statusWarn,
+      tone: StatusTone.warn,
       message: l10n.traineeProLapsingBanner(_formatDate(context, endsAt)),
       actionLabel: l10n.traineeKeepPro,
       onAction: onSeePlans,
@@ -167,6 +172,5 @@ class TraineeProLapsingBanner extends StatelessWidget {
 /// Day + abbreviated month in the active locale — the previous month-first
 /// format printed "Sep 3" and broke the contract for grace warnings.
 String _formatDate(BuildContext context, DateTime date) {
-  final locale = Localizations.localeOf(context).toString();
-  return DateFormat('d MMM', locale).format(date);
+  return DisplayFormat.of(context).dayMonth(date);
 }

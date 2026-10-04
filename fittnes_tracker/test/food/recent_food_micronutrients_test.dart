@@ -190,7 +190,8 @@ void main() {
         '700',
       );
       await settle(tester);
-      await tester.tap(find.text('Update'));
+      // Quick-add logs a new entry, so its button says so (it said "Update").
+      await tester.tap(find.text('Add to log'));
       await settle(tester);
 
       final rows = await db.foodItemDao.getAllFoodItems();
@@ -233,7 +234,8 @@ void main() {
         '10000',
       );
       await settle(tester);
-      await tester.tap(find.text('Update'));
+      // Quick-add logs a new entry, so its button says so (it said "Update").
+      await tester.tap(find.text('Add to log'));
       await settle(tester);
 
       expect(find.text('Too much for one entry — log it as two'), findsOneWidget);

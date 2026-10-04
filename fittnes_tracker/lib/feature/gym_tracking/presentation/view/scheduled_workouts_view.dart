@@ -10,6 +10,7 @@ import 'package:ForgeForm/feature/workout_planning/data/models/workout.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_plan.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:drift/drift.dart' as drift;
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -218,12 +219,18 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                         children: [
                           const Icon(Icons.calendar_today, size: 18),
                           const SizedBox(width: 10),
-                          Text(
-                            '${selectedDate.year}-'
-                            '${selectedDate.month.toString().padLeft(2, '0')}-'
-                            '${selectedDate.day.toString().padLeft(2, '0')}',
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.bold),
+                          // The same date the Food tab's bar shows ("Sa.,
+                          // 3. Okt. 2026"); it was ISO ("2026-10-03") in
+                          // every language.
+                          Flexible(
+                            child: Text(
+                              DisplayFormat.of(
+                                context,
+                              ).shortWeekdayDate(selectedDate),
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
                           ),
                           const Spacer(),
                           IconButton(

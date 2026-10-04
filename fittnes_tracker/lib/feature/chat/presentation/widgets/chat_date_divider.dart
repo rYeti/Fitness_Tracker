@@ -28,7 +28,7 @@ class ChatDateDivider extends StatelessWidget {
                 fontFamily: 'Exo 2',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: colors.onSurface.withValues(alpha: 0.6),
+                color: colors.onSurfaceVariant,
               ),
             ),
           ),

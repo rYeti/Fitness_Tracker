@@ -74,9 +74,9 @@ void main() {
       find.bySemanticsLabel('1850 of 2200 kcal, 350 remaining'),
       findsOneWidget,
     );
-    expect(find.text('Protein 140g'), findsOneWidget);
-    expect(find.text('Carbs 190g'), findsOneWidget);
-    expect(find.text('Fat 60g'), findsOneWidget);
+    expect(find.text('Protein 140 g'), findsOneWidget);
+    expect(find.text('Carbs 190 g'), findsOneWidget);
+    expect(find.text('Fat 60 g'), findsOneWidget);
   });
 
   testWidgets('going over the goal is announced as over, not remaining', (
@@ -304,7 +304,7 @@ void main() {
     // its own only matches the detail screen's per-food row.
     expect(find.text('Porridge oats'), findsOneWidget);
     expect(find.text('Greek yoghurt'), findsOneWidget);
-    expect(find.text('80 g · 300 kcal · P 10g · C 50g · F 6g'), findsOneWidget);
+    expect(find.text('80 g · 300 kcal · P 10 g · C 50 g · F 6 g'), findsOneWidget);
   });
 
   testWidgets('a food row is announced as one label, not six fragments', (

@@ -272,7 +272,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get calculateAndSave => 'Kalorienziel berechnet und gespeichert';
 
   @override
-  String get workoutName => 'Workout Name';
+  String get workoutName => 'Name des Trainings';
 
   @override
   String get createWorkout => 'Training erstellen';
@@ -403,13 +403,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get removeSet => 'Satz entfernen';
 
   @override
-  String get setLabel => 'Set';
+  String get noSetsAddedYet => 'Noch keine Sätze hinzugefügt';
+
+  @override
+  String get weightChartNotEnoughData =>
+      'Trag mindestens zwei Gewichte ein, um das Diagramm zu sehen';
+
+  @override
+  String get setLabel => 'Satz';
 
   @override
   String get previous => 'Vorheriges';
 
   @override
-  String get kg => 'KG';
+  String get kg => 'kg';
 
   @override
   String get weight => 'Gewicht';
@@ -427,7 +434,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get target => 'Ziel';
 
   @override
-  String get saveWorkout => 'Workout Speichern';
+  String get saveWorkout => 'Training speichern';
 
   @override
   String get workoutSaved => 'Training wurde gespeichert.';
@@ -500,7 +507,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get exercises => 'Übungen';
 
   @override
-  String get noWorkoutsFound => 'Kein Workout gefunden.';
+  String get noWorkoutsFound => 'Kein Training gefunden.';
 
   @override
   String get createFirstWorkoutHint =>
@@ -987,6 +994,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chooseStartDate => 'Startdatum wählen';
 
   @override
+  String get weightEntryDateLabel => 'Datum';
+
+  @override
   String get startDateLabel => 'Startdatum';
 
   @override
@@ -1200,7 +1210,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get importFitNotesHint => 'Aus FitNotes CSV-Export importieren';
 
   @override
-  String get verifiedFoodBadge => 'Verifiziert ✓';
+  String get verifiedFoodBadge => 'Verifiziert';
 
   @override
   String get adaptiveTdeeTitle => 'Adaptives Kalorienziel';
@@ -1315,17 +1325,41 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String exerciseCount(int n) {
-    return '$n Übung(en)';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Übungen',
+      one: '1 Übung',
+    );
+    return '$_temp0';
   }
 
   @override
   String setCount(int n) {
-    return '$n Satz/Sätze';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Sätze',
+      one: '1 Satz',
+    );
+    return '$_temp0';
   }
 
   @override
   String exercisesAndSets(int exercises, int sets) {
-    return '$exercises Übung(en), $sets Satz/Sätze';
+    String _temp0 = intl.Intl.pluralLogic(
+      exercises,
+      locale: localeName,
+      other: '$exercises Übungen',
+      one: '1 Übung',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets Sätze',
+      one: '1 Satz',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override
@@ -1365,7 +1399,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String createdExercises(int n) {
-    return '$n Übung(en) erstellt';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Übungen erstellt',
+      one: '1 Übung erstellt',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1375,7 +1415,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String importedSets(int n) {
-    return '$n Satz/Sätze importiert';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Sätze importiert',
+      one: '1 Satz importiert',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1385,7 +1431,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String newExercisesWillBeCreated(int n) {
-    return '$n neue Übung(en) werden erstellt';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n neue Übungen werden erstellt',
+      one: '1 neue Übung wird erstellt',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1395,7 +1447,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String setsCount(int n) {
-    return '$n Satz/Sätze';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Sätze',
+      one: '1 Satz',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1405,12 +1463,24 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String csvExercisesAdded(int n) {
-    return '$n Übung(en) hinzugefügt';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Übungen hinzugefügt',
+      one: '1 Übung hinzugefügt',
+    );
+    return '$_temp0';
   }
 
   @override
   String csvExercisesSkipped(int n) {
-    return '$n Übung(en) übersprungen';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Übungen übersprungen',
+      one: '1 Übung übersprungen',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2516,8 +2586,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'z. B. Gesamtgewicht des gekochten Gerichts abwiegen';
 
   @override
+  String templateBatchBadge(int weight) {
+    return '$weight g gesamt';
+  }
+
+  @override
   String templateFullBatch(String weight, String calories) {
-    return 'Gesamt: ${weight}g • $calories kcal';
+    return 'Gesamt: $weight g • $calories kcal';
   }
 
   @override
@@ -2577,6 +2652,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get chatOffline => 'Offline';
+
+  @override
+  String chatLastMessageSemantics(String preview) {
+    return 'letzte Nachricht: $preview';
+  }
 
   @override
   String chatUnreadCount(Object count) {
@@ -2977,7 +3057,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String seatMeterRemaining(int seats) {
-    return 'Noch $seats Plätze frei';
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other: 'Noch $seats Plätze frei',
+      one: 'Noch 1 Platz frei',
+    );
+    return '$_temp0';
   }
 
   @override

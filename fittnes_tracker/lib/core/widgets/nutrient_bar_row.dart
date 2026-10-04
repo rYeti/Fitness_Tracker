@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
@@ -74,13 +75,17 @@ class NutrientBarRow extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Exo 2',
                   fontSize: 11,
-                  color: colors.onSurface.withValues(alpha: 0.55),
+                  color: colors.onSurfaceVariant,
                 ),
               ),
               const Spacer(),
               if (value != null)
                 Text(
-                  formatValue(value, def.displayUnit(l10n)),
+                  formatValue(
+                    value,
+                    def.displayUnit(l10n),
+                    Localizations.localeOf(context).toString(),
+                  ),
                   style: TextStyle(
                     fontFamily: 'Montserrat',
                     fontWeight: FontWeight.w800,
@@ -98,7 +103,7 @@ class NutrientBarRow extends StatelessWidget {
                 fontFamily: 'Exo 2',
                 fontSize: 11,
                 fontStyle: FontStyle.italic,
-                color: colors.onSurface.withValues(alpha: 0.5),
+                color: colors.onSurfaceVariant,
               ),
             )
           else ...[
@@ -112,7 +117,7 @@ class NutrientBarRow extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'Exo 2',
                     fontSize: 11,
-                    color: colors.onSurface.withValues(alpha: 0.55),
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
                 const Spacer(),
@@ -178,7 +183,7 @@ class NutrientBarRow extends StatelessWidget {
   String _semanticsLabel(AppLocalizations l10n, double value) {
     final base = l10n.nutrientBarSemantics(
       def.label(l10n),
-      formatValue(value, def.displayUnit(l10n)),
+      formatValue(value, def.displayUnit(l10n), l10n.localeName),
       l10n.nutrientOfTarget(formatTarget(def.target), def.displayUnit(l10n)),
       _isOver
           ? l10n.nutrientBarSemanticsOver
@@ -194,11 +199,15 @@ class NutrientBarRow extends StatelessWidget {
           ? '${def.label(l10n)}, ${l10n.micronutrientsNoData}'
           : _semanticsLabel(l10n, value);
 
-  static String formatValue(double value, String unit) =>
-      '${formatNumber(value)} $unit';
+  static String formatValue(double value, String unit, [String? locale]) =>
+      '${formatNumber(value, locale)} $unit';
 
-  static String formatNumber(double value) =>
-      value >= 10 ? value.toStringAsFixed(1) : value.toStringAsFixed(2);
+  /// One decimal from 10 up, two below, in the reader's separator.
+  static String formatNumber(double value, [String? locale]) =>
+      NumberFormat.decimalPatternDigits(
+        locale: locale,
+        decimalDigits: value >= 10 ? 1 : 2,
+      ).format(value);
 
   /// Targets are curated reference constants (30 g, 8 mg, 2.5 µg — see
   /// nutrient_defs.dart), not measured quantities, so [formatNumber]'s

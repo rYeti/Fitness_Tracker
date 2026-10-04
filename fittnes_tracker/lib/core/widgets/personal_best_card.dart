@@ -1,4 +1,6 @@
+import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 /// How a [PersonalBestCard] is dressed. The three forms exist because a PB is
 /// rendered in three different surroundings, not because the widget wants
@@ -49,18 +51,30 @@ class PersonalBestCard extends StatelessWidget {
   });
 
   /// `100 kg`, not `100.0 kg` — but `102.5 kg` keeps its half-plate.
-  static String formatWeight(double weight) =>
-      weight.truncateToDouble() == weight
-          ? weight.toStringAsFixed(0)
-          : weight.toStringAsFixed(1);
+  /// In the reader's separator: "102,5" in German.
+  static String formatWeight(double weight, [String? locale]) =>
+      NumberFormat.decimalPatternDigits(
+        locale: locale,
+        decimalDigits: weight.truncateToDouble() == weight ? 0 : 1,
+      ).format(weight);
 
-  static String formatSet(({double weight, int reps}) best) =>
-      '${formatWeight(best.weight)} kg × ${best.reps} reps';
+  /// "102,5 kg × 8 Wdh." — the reps word used to be English in every
+  /// language.
+  static String formatSet(
+    ({double weight, int reps}) best,
+    AppLocalizations l10n, [
+    String? locale,
+  ]) =>
+      '${formatWeight(best.weight, locale)} kg × ${l10n.repsCount(best.reps)}';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final valueText = formatSet(best);
+    final valueText = formatSet(
+      best,
+      AppLocalizations.of(context)!,
+      Localizations.localeOf(context).toString(),
+    );
 
     // The icon is decoration on top of a label that already says what this is
     // — per CLAUDE.md a status is never carried by colour or glyph alone — so

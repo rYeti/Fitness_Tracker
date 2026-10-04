@@ -485,7 +485,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
           (p) {
             // Avoid "30g (30g)" — only append gram info when not already in label
             final alreadyHasGrams = RegExp(r'\d+\s*g', caseSensitive: false).hasMatch(p.label);
-            final displayLabel = alreadyHasGrams ? p.label : '${p.label} (${p.grams}g)';
+            final displayLabel = alreadyHasGrams ? p.label : '${p.label} (${loc.gramsShort(p.grams)})';
             return DropdownMenuItem<PortionOption?>(
               value: p,
               child: Text(displayLabel, overflow: TextOverflow.ellipsis),
@@ -717,6 +717,8 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
   Widget _buildAddToLogButton(AppLocalizations loc) {
     final label = widget.isEditing
         ? loc.updatePortion
+        : widget.category.isEmpty
+        ? loc.addToLog
         : loc.addToLogMeal(mealCategoryLabel(loc, widget.category));
     return FilledButton(
       style: FilledButton.styleFrom(
@@ -810,7 +812,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '${widget.foodItem.name} (${grams.round()}g) ${loc.addedSuccessfully}',
+          '${widget.foodItem.name} (${loc.gramsShort(grams.round())}) ${loc.addedSuccessfully}',
         ),
         backgroundColor: ForgeColors.statusOkFor(Theme.of(context).brightness),
       ),

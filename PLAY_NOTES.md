@@ -24,9 +24,9 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-Trainer Console: on phones, each day of a client's plan opens on its own screen, with its exercises shown as cards.
+Trainer Console: on phones, each day of a client's plan opens on its own screen.
 
-Labels no longer break onto two lines on smaller phones; the Gym tab now reads "Training". Food: amounts and errors are no longer cut off, numbers and dates follow your language, the add button stays above the keyboard, and a double tap no longer logs a food twice. The top bar keeps its colour while you scroll.
+Labels and messages are no longer cut off or broken onto two lines, dates and numbers follow your language on every screen, the last English text is translated, and grey text is easier to read. Food: the add button stays above the keyboard, and a double tap no longer logs a food twice.
 
 The web version now syncs your workouts and meals.
 

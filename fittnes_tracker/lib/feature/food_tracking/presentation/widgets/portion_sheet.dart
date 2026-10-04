@@ -16,10 +16,16 @@ Future<int?> showPortionSheet(
   required FoodItemData food,
   required String title,
   String? subtitle,
+  String? confirmLabel,
 }) => showModalBottomSheet<int>(
   context: context,
   isScrollControlled: true,
-  builder: (_) => PortionSheet(food: food, title: title, subtitle: subtitle),
+  builder: (_) => PortionSheet(
+    food: food,
+    title: title,
+    subtitle: subtitle,
+    confirmLabel: confirmLabel,
+  ),
 );
 
 class PortionSheet extends StatefulWidget {
@@ -28,11 +34,17 @@ class PortionSheet extends StatefulWidget {
     required this.food,
     required this.title,
     this.subtitle,
+    this.confirmLabel,
   });
 
   final FoodItemData food;
   final String title;
   final String? subtitle;
+
+  /// What the confirm button says. Null is "Update", for editing a logged
+  /// portion. The recent list's quick-add logs a new entry, and said
+  /// "Update" too.
+  final String? confirmLabel;
 
   @override
   State<PortionSheet> createState() => _PortionSheetState();
@@ -99,7 +111,7 @@ class _PortionSheetState extends State<PortionSheet> {
                 fontSize: 12,
                 color: Theme.of(
                   context,
-                ).colorScheme.onSurface.withValues(alpha: 0.55),
+                ).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -129,7 +141,7 @@ class _PortionSheetState extends State<PortionSheet> {
                     error == null
                         ? () => Navigator.pop(context, _gramm)
                         : null,
-                child: Text(l10n.updatePortion),
+                child: Text(widget.confirmLabel ?? l10n.updatePortion),
               ),
             ],
           ),

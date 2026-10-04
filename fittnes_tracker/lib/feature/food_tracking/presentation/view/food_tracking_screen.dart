@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/core/nutrition/nutrient_pins_api.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
@@ -244,10 +245,9 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
   }
 
   Widget _buildDateNav() {
-    final locale = Localizations.localeOf(context).toString();
-    // The locale's own pattern: "Sa., 3. Okt. 2026" — a fixed
-    // 'EEE, d MMM yyyy' dropped the German day's full stop.
-    final dateFormat = DateFormat.yMMMEd(locale);
+    // "Sa., 3. Okt. 2026" in German — a fixed 'EEE, d MMM yyyy' dropped the
+    // day's full stop — and still "Sat, 3 Oct 2026" in English.
+    final dateFormat = DisplayFormat.of(context).shortWeekdayDate;
     final l10n = AppLocalizations.of(context)!;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -263,11 +263,11 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
           child: TextButton(
             onPressed: _pickDate,
             child: Text(
-              dateFormat.format(_selectedDate),
+              dateFormat(_selectedDate),
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               semanticsLabel:
-                  '${dateFormat.format(_selectedDate)}. ${l10n.pickDate}',
+                  '${dateFormat(_selectedDate)}. ${l10n.pickDate}',
             ),
           ),
         ),
@@ -340,9 +340,9 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
 
   Widget _buildDailySummary() {
     final locale = Localizations.localeOf(context).toString();
-    // The locale's own order: "Samstag, 3. Oktober", not "Samstag, Oktober 3",
-    // which a fixed 'EEEE, MMMM d' pattern printed in every language.
-    final dateFormat = DateFormat.MMMMEEEEd(locale);
+    // "Samstag, 3. Oktober", not "Samstag, Oktober 3", which a fixed
+    // 'EEEE, MMMM d' pattern printed in every language.
+    final dateFormat = DisplayFormat.of(context).weekdayDayMonth;
     final calorieGoal = Provider.of<UserGoalsProvider>(context).calorieGoal;
     // Calculate daily totals from _mealFoods
     int totalCalories = 0;
@@ -379,7 +379,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  dateFormat.format(_selectedDate),
+                  dateFormat(_selectedDate),
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -458,7 +458,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     String percentage,
   ) {
     // Each takes a third of the row, so a long label ("Kohlenhydrate") at a
-    // large text size wraps in its own column instead of overflowing the card.
+    // large text size stays in its own column instead of overflowing the card.
     return Expanded(
       child: Column(
         children: [
@@ -472,10 +472,11 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14),
+          // Scaled down, not wrapped: a third of a 360 dp row is narrower than
+          // "Kohlenhydrate", and wrapping broke the word ("Kohlenhydrat/e").
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label, style: const TextStyle(fontSize: 14)),
           ),
           // bodySmall's grey clears AA at 12px; onSurface at 55% did not.
           Text(percentage, style: Theme.of(context).textTheme.bodySmall),
@@ -602,9 +603,13 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                               contentPadding: EdgeInsets.zero,
                               title: Text(food.name),
                               subtitle: Builder(builder: (ctx) {
-                                final l = AppLocalizations.of(ctx)!;
                                 return Text(
-                                  '${food.calories} kcal · ${l.proteinLabel}: ${l.gramsShort(food.protein)} · ${l.carbsLabel}: ${l.gramsShort(food.carbs)} · ${l.fatLabel}: ${l.gramsShort(food.fat)}',
+                                  DisplayFormat.of(ctx).macroLine(
+                                    calories: food.calories,
+                                    protein: food.protein,
+                                    carbs: food.carbs,
+                                    fat: food.fat,
+                                  ),
                                 );
                               }),
                               onTap: () async {

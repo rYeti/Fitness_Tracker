@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -467,7 +468,7 @@ class _HistoryRow extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: 'Exo 2',
                           fontSize: 12,
-                          color: colors.onSurface.withValues(alpha: 0.55),
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -550,7 +551,7 @@ class _SessionTabs extends StatelessWidget {
                           fontSize: 10,
                           color: selected
                               ? Colors.white.withValues(alpha: 0.85)
-                              : colors.onSurface.withValues(alpha: 0.55),
+                              : colors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -665,7 +666,7 @@ class _SessionHeroCard extends StatelessWidget {
               _StatChip(
                 value: session.avgRpe == null
                     ? '—'
-                    : session.avgRpe!.toStringAsFixed(1),
+                    : DisplayFormat.of(context).decimal(session.avgRpe!),
                 label: l10n.avgRpe,
                 accent: true,
               ),
@@ -723,7 +724,7 @@ class _ClientNote extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
-                    color: colors.onSurface.withValues(alpha: 0.55),
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -796,7 +797,7 @@ class _ExerciseCard extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: 'Exo 2',
                           fontSize: 12,
-                          color: colors.onSurface.withValues(alpha: 0.55),
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -840,7 +841,7 @@ class _SetTableHeader extends StatelessWidget {
       fontSize: 10,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.5,
-      color: colors.onSurface.withValues(alpha: 0.55),
+      color: colors.onSurfaceVariant,
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -934,7 +935,7 @@ class _SetRow extends StatelessWidget {
                     weight: FontWeight.w600,
                   ),
                 ),
-                Expanded(child: cell(_formatWeight(set))),
+                Expanded(child: cell(_formatWeight(set, l10n.localeName))),
                 Expanded(
                   child: cell(
                     set.rpe?.toString() ?? '—',
@@ -989,7 +990,7 @@ class _SetRow extends StatelessWidget {
     final parts = <String>[
       l10n.setNumber(set.setNumber),
       if (set.reps != null) l10n.repsCount(set.reps!),
-      _formatWeight(set) == 'BW' ? l10n.bodyweight : _formatWeight(set),
+      _formatWeight(set) == 'BW' ? l10n.bodyweight : _formatWeight(set, l10n.localeName),
       if (set.rpe != null) l10n.rpeValue('${set.rpe}'),
       ..._tags(set, l10n),
       if (missedTarget) l10n.underTarget,
@@ -997,14 +998,15 @@ class _SetRow extends StatelessWidget {
     return parts.join(', ');
   }
 
-  static String _formatWeight(SessionSetLog set) {
+  static String _formatWeight(SessionSetLog set, [String? locale]) {
     final weight = set.weight;
     if (weight == null || weight <= 0) return 'BW';
     final unit = set.weightUnit?.isNotEmpty == true ? set.weightUnit! : 'kg';
     // Trim a trailing .0 so 82.5 stays 82.5 but 80.0 reads 80.
-    final text = weight == weight.roundToDouble()
-        ? weight.round().toString()
-        : weight.toString();
+    final text = NumberFormat.decimalPatternDigits(
+      locale: locale,
+      decimalDigits: weight == weight.roundToDouble() ? 0 : 1,
+    ).format(weight);
     return '$text $unit';
   }
 }
@@ -1110,7 +1112,7 @@ class _StatChip extends StatelessWidget {
               fontFamily: 'Exo 2',
               fontSize: 10,
               fontWeight: FontWeight.w600,
-              color: colors.onSurface.withValues(alpha: 0.55),
+              color: colors.onSurfaceVariant,
             ),
           ),
         ],

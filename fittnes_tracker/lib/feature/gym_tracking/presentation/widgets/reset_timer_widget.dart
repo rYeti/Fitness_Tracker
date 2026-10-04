@@ -141,7 +141,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Rest Timer',
+            l10n.restTimer,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),

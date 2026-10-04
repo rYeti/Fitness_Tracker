@@ -221,13 +221,20 @@ class _InviteCodeCard extends StatelessWidget {
             container: true,
             excludeSemantics: true,
             label: l10n.inviteCodeSemantics(code.split('').join(' ')),
-            child: SelectableText(
-              code,
-              style: const TextStyle(
-                fontFamily: 'Montserrat',
-                fontWeight: FontWeight.w800,
-                fontSize: 28,
-                letterSpacing: 4,
+            // Scaled down, never wrapped: at 28 px with wide tracking a
+            // 12-character code did not fit a 360 dp phone and broke onto
+            // a second line ("377FDDCADE2 / F"), which reads as two codes.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SelectableText(
+                code,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 28,
+                  letterSpacing: 4,
+                ),
               ),
             ),
           ),

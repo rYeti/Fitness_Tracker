@@ -71,7 +71,7 @@ class CalorieRing extends StatelessWidget {
                     fontFamily: 'Exo 2',
                     fontSize: size * 0.085,
                     fontWeight: FontWeight.w600,
-                    color: colors.onSurface.withValues(alpha: 0.55),
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
                 if (hasGoal) ...[

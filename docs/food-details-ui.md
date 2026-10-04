@@ -330,6 +330,13 @@ because it could not be shown working while the first problem hides it.
 
 ### 8d. Found, and left for a decision
 
+*Since resolved:* the "Fitnessstudio" wrap (the text-wrap session's
+`navGymShort`, "Training", merged into this branch); the Gym tab's ISO date, the
+Dashboard's and Progress's decimal points, and the Profile tab's Upgrade button
+(§9). The settings-sync row did not reproduce in the §9 run on a fresh database
+with the text-wrap session's paced sign-in, so it looks timing-dependent; it is
+left in the table because nothing was changed that would explain it going away.
+
 These are real but bigger than this change, or not clearly the app's to fix:
 
 | Where | What | Why not here |
@@ -344,3 +351,161 @@ These are real but bigger than this change, or not clearly the app's to fix:
 | Add-food screen | The search field sits mid-screen above a blank area, and the screen is white against `#F5F5F5` everywhere else | Needs its own layout pass |
 | Settings sync | A fresh sign-in keeps the device's default goals instead of the account's (§8b) | Sync design: the settings pull is deliberately skipped when any local row exists |
 | Seed data | Each seeded meal is missing the food passed when it was created. `POST api/Meal` stores the legacy `FoodItemId` but makes no meal-food entry | The app adds foods through the entries endpoint. The seed script should too, unless a shipped client relies on the legacy field |
+
+---
+
+## 9. Every screen, the same check
+
+The owner then asked for every screen to get the treatment the food detail
+screen got. The text-wrap session (`docs/text-wrap-check.md`) had already
+built the tool for reaching them: a crawler that taps every control on every
+screen, up to three taps deep, in English and German. It knew about one fault,
+wrapping. This pass added one thing to it: with `WRAP_SHOTS=1` it keeps a
+screenshot of each screen it finds, at the top and at two scroll positions
+(`e2e/tests/text-wrap.spec.ts`, `record`). The German run produced about 170
+distinct phone screens at 360 dp and 36 Trainer Console screens at 1440 px.
+Every one was looked at by eye against the checklist the food detail screen
+was held to: cut-off or wrapped text, fields out of line, units said twice,
+numbers and dates in the wrong language's shape, buttons off the theme, colours
+that don't clear contrast, English on a German screen.
+
+The screenshots found the faults on screens. A plain-text search of `lib/` found
+the same patterns on screens the crawler cannot reach (an error message, a
+finished import, a chart with one point). Both lists are below.
+
+### 9a. One place that formats a number, a weight, a macro line or a date
+
+The biggest group of faults had one shape: every screen built its own numbers.
+
+| What the screens did | What it printed in German |
+|---|---|
+| `toStringAsFixed(1)` | "96.1 kg", "0.0", "-3.9 kg", "1.5 MB" |
+| `'${grams}g'` | "42g", beside "42 g" on the next screen |
+| `'P: ${p}g · C: ${c}g · F: ${f}g'` | the English letters, under "Kohlenhydrate" |
+| `'$cal cal • ${p}g protein …'` | English words |
+| `DateFormat('MMMM d, y')` (no locale) | "October 1, 2026" |
+| `DateFormat('d/M')`, `'d.M'` | "3/10" in German, and "3.10" in English |
+| `'${year}-${month}-${day}'` | "2026-10-03" |
+
+`DisplayFormat` (`lib/core/utils/display_format.dart`) is now the one place
+those strings are made. `DisplayFormat.of(context)` gives `decimal`, `kg`,
+`grams`, `kcal`, `macroLine` (with the language's own short letters, so German
+says "K" for Kohlenhydrate), and seven date shapes. Weight tracking, the weight
+chart and card, Progress, the Food tab and its rows, food search, the
+quick-add sheet, meal templates, the Gym tab, account settings, registration,
+and the console's client detail, dashboard, licence banner, session review and
+meal detail all print through it. `NutrientBarRow`, `PersonalBestCard` and the
+chat attachment sizes take the locale as an argument instead, because they are
+static helpers called from places with no `BuildContext`. `AppLocalizations`
+carries `localeName` for exactly that.
+
+**The dates have one decision in them that isn't obvious.** For German the
+formatter uses `intl`'s own skeletons ("3. Okt.", "Samstag, 3. Oktober"). For
+English it spells day-first patterns out ("3 Oct", "Sat, 3 Oct 2026"), because
+the app's English is British ("Fibre", "recognised") and `DateFormat.MMMd('en')`
+is the American "Oct 3". The licence banner's test already refused "Sep 3";
+the first version of this formatter used the skeletons everywhere and would
+have failed it.
+
+### 9b. English on German screens
+
+`gen-l10n` checks that every key has a translation, not that the translation
+isn't the English left in place, so these all passed:
+
+- Strings never translated: `workoutName` ("Workout Name"), `saveWorkout`
+  ("Workout Speichern"), `noWorkoutsFound`, `setLabel` (the active workout's
+  "Set 1"), and `kg`, which was "KG" in both languages. That made "Aktuelles
+  Gewicht (KG)" and a "KG" field suffix next to every other screen's "kg".
+- Strings that never reached the translations: the rest timer's
+  "Rest Timer", the plan editor's "No sets added yet", the weight chart's "Not
+  enough data to show chart", the console chat list's "No messages yet" (and
+  its screen-reader ", 2 unread, last message: …"), food search's "Generic"
+  fallback, and the workout editor's difficulty, which printed the enum's own
+  name ("beginner").
+- "Übung(en)", "Satz/Sätze" and "exercise(s)" in nine messages are now ICU
+  plurals ("1 Übung", "4 Übungen"). So is the seat meter, which said "Noch 1
+  Plätze frei".
+- The "Verified ✓" badge ended in a character Exo 2 has no glyph for. On
+  the web build, which loads no fallback fonts, it drew a box. The badge
+  already has a verified icon, so the character is gone.
+
+A search for German values identical to their English ones lists 51 keys.
+Almost all are words German shares ("Protein", "Start", "Pause", "Vitamin
+A"); the three that weren't are fixed above.
+
+### 9c. Contrast
+
+- **Muted text.** 60 lines in 25 files drew secondary text as `onSurface`
+  dimmed to 50–60%. At 55% on white that is about 3.3:1, under the 4.5 small
+  text needs. Captions, field hints and stat labels on nearly every screen
+  used it. The theme now sets `onSurfaceVariant` to the greys `bodySmall`
+  already used (`ForgeColors.mutedTextLight` #666, 5.74:1 on white;
+  `mutedTextDark` #B0B0B0, 6.94:1 on the dark card), and those lines use it.
+  Icons were left alone: they need 3:1, which 55% clears. `contrast_test.dart`
+  now measures `onSurfaceVariant` on every surface, and also that the dimmed
+  colour it replaced really failed, so the reason for the token is pinned
+  as well as the token.
+- **Raw Forge Orange under white.** "Trainer beitreten", the chat send
+  button and the Settings "Upgraden" button were white on #FF6B3E, 2.83:1,
+  which is the reason `forgeOrangeOnLight` exists. The first two take the
+  theme's primary. Upgrade sits on a charcoal card in both themes, where the
+  darker orange would barely stand apart from the card, so it keeps the brand
+  orange with a black label instead.
+- **The console's banners** drew their action ("Upgrade") and icon in the raw
+  status colour on that colour's own 12% wash, about 1.8:1 for amber.
+  `ConsoleBanner` now takes a `StatusTone` and gets both colours from
+  `StatusBadge.tintOf`/`foregroundOf`, as CLAUDE.md asks of anything toned
+  like a status badge.
+
+### 9d. Layout
+
+- **`ContentPane` centred vertically.** It wrapped its child in `Center`, and
+  a scroll view handed loose constraints sized itself to its content and was
+  centred. That left Weight goals' form and the add-food screen's empty search
+  floating halfway down an empty page. It is `Align(topCenter)` now; the pane's
+  job is horizontal.
+- **The invite code** (28 px, wide tracking) broke onto a second line at
+  360 dp ("377FDDCADE2 / F"), which reads as two codes. It scales down now.
+- **"Zuweisen an R…"**: the plan form's Cancel sat beside the assign
+  button and left it room for one letter of the client's name. Below 400 dp,
+  Cancel now goes underneath.
+- **"Kohlenhydrat/e"**: §8c gave each macro a third of the Food tab's row,
+  which fixed the overflow but broke the word mid-way at 360 dp. The label
+  scales down instead of wrapping.
+- **Weight goals** headed each field with its own label a second time.
+- **The workout builder's day chips** had no spacing and touched.
+
+### 9e. Smaller things the screenshots showed
+
+- Food search's quick-add sheet confirmed with "Aktualisieren" ("Update")
+  when it adds a new entry. `PortionSheet` takes a `confirmLabel`.
+- The weight dialogs labelled the entry's date "Startdatum" (start date) and
+  set their buttons in capitals (`toUpperCase()`), unlike every other button.
+  The dashboard's weight card did the same.
+- Adding a workout to a plan showed a debug snackbar to the user: "Found 12
+  workouts in database".
+- `/add-food` reached without a meal had an empty app bar and a button
+  reading "Eintragen ·".
+- The sort dialog listed "Protein (g)" beside plain "Kalorien".
+
+### 9f. Found, and left for a decision
+
+| Where | What | Why not here |
+|---|---|---|
+| Built-in exercises, German | The German descriptions are machine word swaps inside English sentences: "Lie down on the Boden and secure your feet… behind your Kopf" ("Boden" alone appears 225 times in `seed_exercises_data.dart`) | Hundreds of descriptions need translating, or the German ones dropped so English shows until they are |
+| Trainee device, workouts | The active workout, its jump-to list and the plan editor show no exercise names for the seeded plan, while the console shows "Back Squat" for the same exercises | Sync or seed data, not layout; needs its own trace |
+| Dark theme buttons | The dark theme's `FilledButton` is white on raw Forge Orange, the same 2.83:1 §9c fixed in three places | A theme-level colour decision for dark mode |
+| Food tab rows | Edit and delete still measure 48×40 in a dense `ListTile` | As in §8d |
+| Licence tiers | "Tarif Free" | Tier names may be product names; a naming call |
+
+### 9g. What the general lesson adds
+
+The food detail screen's lesson was to test layout where it breaks. Across the
+whole app, the lesson is that **a repeated pattern is a pattern to remove, not
+to fix in each place.** Twenty `toStringAsFixed` calls were twenty chances to
+forget the locale, and every one of them took it. Sixty dimmed `onSurface`
+lines were each a reasonable reading of "muted". Each had been reviewed on its
+own, and nothing was wrong with any one of them that a reviewer could see in a
+diff. Once there is one formatter and one muted-text role, the next screen has
+to go out of its way to get it wrong.
+

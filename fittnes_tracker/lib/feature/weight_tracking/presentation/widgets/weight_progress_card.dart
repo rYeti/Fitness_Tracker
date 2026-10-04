@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -62,7 +63,7 @@ class WeightProgressCard extends StatelessWidget {
                 text: TextSpan(
                   children: [
                     TextSpan(
-                      text: currentWeight.toStringAsFixed(1),
+                      text: DisplayFormat.of(context).decimal(currentWeight),
                       style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
@@ -74,7 +75,7 @@ class WeightProgressCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 18,
                         color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                            theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -92,7 +93,7 @@ class WeightProgressCard extends StatelessWidget {
                     Icon(trendIcon, size: 16, color: badgeTextColor),
                     const SizedBox(width: 4),
                     Text(
-                      '$changeSign${weightChange.toStringAsFixed(1)} kg',
+                      '$changeSign${DisplayFormat.of(context).kg(weightChange)}',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -122,15 +123,15 @@ class WeightProgressCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${l10n.weightStarting} ${startingWeight.toStringAsFixed(0)}',
+                '${l10n.weightStarting} ${DisplayFormat.of(context).decimal(startingWeight, digits: 0)}',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               Text(
-                '${l10n.weightGoalLabel} ${goalWeight.toStringAsFixed(0)}',
+                '${l10n.weightGoalLabel} ${DisplayFormat.of(context).decimal(goalWeight, digits: 0)}',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

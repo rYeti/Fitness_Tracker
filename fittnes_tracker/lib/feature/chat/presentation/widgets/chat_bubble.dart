@@ -427,7 +427,7 @@ class _MessageTime extends StatelessWidget {
             // 0.6 on the surface colour clears WCAG AA for this size against
             // both themes' card backgrounds; the bubble's own colour is not
             // behind it, so the orange/white pairing is not in play here.
-            color: colors.onSurface.withValues(alpha: 0.6),
+            color: colors.onSurfaceVariant,
           ),
         ),
       ),
