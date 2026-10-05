@@ -52,8 +52,16 @@ class SyncLease {
   bool _lost = false;
 
   static final _random = Random();
+
+  /// Not `nextInt(1 << 32)`. On the web an int is a JavaScript number and
+  /// `<<` works on 32 bits, so `1 << 32` is 0 there, and `nextInt(0)` throws.
+  /// That threw in this constructor on every sync a browser ever started,
+  /// and the callers' silent `catch` hid it: the web trainee app never pushed
+  /// or pulled anything, while every test, which runs on the Dart VM where
+  /// `1 << 32` is 2^32, passed. docs/test-phone-findings-2026-10.md §7.
+  static const _tokenRange = 0x7fffffff;
   static String _newToken() =>
-      '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}';
+      '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(_tokenRange)}';
 
   static final _zoneKey = Object();
 

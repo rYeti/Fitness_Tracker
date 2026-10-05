@@ -1,6 +1,7 @@
 # Six findings from a test phone, and what each was really about
 
-A test-phone pass in October 2026 turned up six small-looking problems:
+A test-phone pass in October 2026 turned up six small-looking problems.
+Checking the fixes in a browser turned up a seventh (§7). The six:
 
 1. Some German exercise descriptions read like machine translations.
 2. The test data's workouts showed with no exercise names.
@@ -341,6 +342,103 @@ hint, and the "Last time" card use them, and the card's "reps" is now
 
 ---
 
+## 7. Checking the six in a browser found a seventh: the web app never synced
+
+### How it surfaced
+
+After the six fixes, every one of them was checked in a real browser:
+`e2e/tests/test-phone-findings.spec.ts` runs the release web bundle against a
+local API seeded by `tools/seed-review-data.mjs`, with a German browser. The
+first sign-in went wrong in a way that had nothing to do with the six. The
+dashboard showed the defaults (0 of 2,000 kcal, 85.0 kg), the Food tab was
+empty, and the Gym tab said no workouts were planned. The API's log showed
+the login, the trainer-link check and the chat key, and **no sync request at
+all**. Neither `PUT` nor `GET api/Sync/changes` was made, in either language,
+and waiting a minute didn't change that.
+
+### The cause
+
+`SyncLease` (`lib/core/sync/sync_lease.dart`) gives each run a token:
+
+```dart
+'${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}'
+```
+
+On the Dart VM, which runs phones and every test, an `int` is 64-bit and
+`1 << 32` is 4,294,967,296. On the web, an `int` is a JavaScript number, and
+Dart's shift operators work on 32 bits there, so **`1 << 32` is 0**.
+`Random().nextInt(0)` throws a `RangeError`. Compiled with `dart compile js`,
+the same two lines print:
+
+| | `1 << 32` | `Random().nextInt(1 << 32)` |
+|---|---|---|
+| Dart VM | 4294967296 | a number |
+| JavaScript | 0 | `RangeError: max must be in range 0 < max ≤ 2^32, was 0` |
+
+The token is made in the lease's constructor, so every sync a browser started
+threw before it sent anything. Both callers catch everything on purpose:
+`SyncScheduler.pushNow` retries later, and `ForegroundPull.run` treats a
+throw as "offline, try next time". So the exception never surfaced anywhere.
+The line arrived with the sync rework on 2026-09-24 (`06ebdbd`), and from then
+on the trainee app in a browser never pushed or pulled anything. The Trainer
+Console was unaffected, because it reads the API directly and never goes
+through `SyncService`.
+
+### Why nothing caught it
+
+The type system has nothing to say: `1 << 32` is a perfectly good `int` on
+both platforms. `flutter test` runs on the VM, so all 157 sync tests,
+including the lease's own, passed with the bug in place. `flutter analyze`
+has no rule for "a shift that means something else on the web". The
+existing Playwright suite booted the app but stayed on screens that never
+needed synced data. And the silent `catch` in the callers, correct for an
+offline phone, was exactly what turned a crash into nothing at all.
+
+### What changed
+
+The range is `0x7fffffff` (`sync_lease.dart`): any non-zero bound up to
+2^32 works for a token, and this one means the same on both platforms. Check
+7 in the new spec signs in and fails unless `GET api/Sync/changes` answers
+and the seeded diary appears. With the old line put back and the bundle
+rebuilt, it failed: no `Sync/changes` request in 90 seconds. With the fix,
+it passes. That is the only test in the repo that can see this bug, because
+it is the only one that runs compiled JavaScript.
+
+`lib/` has no other shift of 32 or more.
+
+### The general point
+
+An `int` is not one type across Flutter's targets. Anything that depends on
+64-bit integer behaviour (a shift past 31, a bit mask over 32 bits, an exact
+integer above 2^53) is a platform question, and only a test on that
+platform answers it. A swallowing `catch` makes the question worse: it
+turns "throws on web" into "quietly does nothing on web".
+
+### What the browser check also turned up
+
+These are outside the six, not changed here, and recorded so they aren't
+rediscovered:
+
+- **A fresh install overwrites the account's theme.** The settings pull
+  leaves a device that already has a local settings row alone
+  (`_pullUserSettings`: "already populated, let syncUserSettings handle
+  updates"), and a fresh install creates one with defaults before its first
+  pull. Its first push therefore sent `themeMode: light` over the seeded
+  `dark`, and the dashboard kept the default 2,000 kcal goal on screen while
+  the server held 2,900. This is the documented rule for settings, which have
+  no sync status, but a first sign-in is exactly when the server's copy is
+  the right one.
+- **Reps typed just before "Nächster Satz" were not saved.** The set's
+  weight reached the server (82.5, so the comma was parsed correctly) but
+  its reps arrived empty.
+- **Untranslated German labels**, all on screens the six checks passed
+  through: "Set 1" and the rest timer's "Rest Timer"/"Start" in the active
+  workout, "Lebensmittel zu Breakfast hinzufügen" (the meal category is
+  English inside the German sentence), "85.0 kg" on the dashboard's weight
+  card, and "8.4%" in the Food tab's macro split.
+- **Tap targets under 44 px elsewhere:** "Übung bearbeiten" in the exercise
+  list, and the Gym tab's day buttons, measure 40 px tall.
+
 ## The shape they share
 
 | # | What looked wrong | What was actually wrong | Why nothing flagged it |
@@ -351,6 +449,7 @@ hint, and the "Last time" card use them, and the card's "reps" is now
 | 4 | Small buttons | The parent's slot, not the button | The test built its theme on the wrong platform |
 | 5 | English word | An adjective standing in for a product name | Strings are opaque to the compiler |
 | 6 | "0.0" | A debugging representation shown to users | `toString()` always returns *something* |
+| 7 | (found while checking) No sync in a browser | `1 << 32` is 0 in JavaScript | Every test runs on the VM, and a silent `catch` hid the throw |
 
 Most of these are a check that looked at the right *thing* in the wrong
 *context*. Contrast was measured on the wrong background. The tap target was
