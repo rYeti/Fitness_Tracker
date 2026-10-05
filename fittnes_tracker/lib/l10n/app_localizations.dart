@@ -182,6 +182,12 @@ abstract class AppLocalizations {
   /// **'Gym'**
   String get gym;
 
+  /// The Gym tab in the bottom navigation bar. On a 360dp phone each of the five destinations has about 72dp, so this must stay one short word: the German "Fitnessstudio" wrapped onto two lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym'**
+  String get navGymShort;
+
   /// No description provided for @progress.
   ///
   /// In en, this message translates to:
@@ -452,11 +458,17 @@ abstract class AppLocalizations {
   /// **'Portion size'**
   String get portionSize;
 
-  /// No description provided for @quantityInGrams.
+  /// No description provided for @foodAmountLabel.
   ///
   /// In en, this message translates to:
-  /// **'Quantity in grams'**
-  String get quantityInGrams;
+  /// **'Amount'**
+  String get foodAmountLabel;
+
+  /// The grams option in the food detail unit dropdown. The dropdown gets about 110dp on a 360dp phone, which "Quantity in grams" did not fit.
+  ///
+  /// In en, this message translates to:
+  /// **'Grams'**
+  String get portionUnitGrams;
 
   /// No description provided for @foodAmountMinError.
   ///
@@ -482,17 +494,17 @@ abstract class AppLocalizations {
   /// **'Must be at most {max}'**
   String valueAtMost(int max);
 
-  /// No description provided for @addToTodayLog.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to today\'s log'**
-  String get addToTodayLog;
-
   /// No description provided for @mealCategory.
   ///
   /// In en, this message translates to:
   /// **'Category'**
   String get mealCategory;
+
+  /// No description provided for @addToLogMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to log · {meal}'**
+  String addToLogMeal(String meal);
 
   /// No description provided for @addToLog.
   ///
@@ -788,6 +800,18 @@ abstract class AppLocalizations {
   /// **'Remove Set'**
   String get removeSet;
 
+  /// No description provided for @noSetsAddedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No sets added yet'**
+  String get noSetsAddedYet;
+
+  /// No description provided for @weightChartNotEnoughData.
+  ///
+  /// In en, this message translates to:
+  /// **'Log at least two weights to see the chart'**
+  String get weightChartNotEnoughData;
+
   /// No description provided for @setLabel.
   ///
   /// In en, this message translates to:
@@ -803,7 +827,7 @@ abstract class AppLocalizations {
   /// No description provided for @kg.
   ///
   /// In en, this message translates to:
-  /// **'KG'**
+  /// **'kg'**
   String get kg;
 
   /// No description provided for @weight.
@@ -1334,12 +1358,6 @@ abstract class AppLocalizations {
   /// **'Portion (g)'**
   String get portionGrams;
 
-  /// No description provided for @portionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Portion'**
-  String get portionLabel;
-
   /// No description provided for @updatePortion.
   ///
   /// In en, this message translates to:
@@ -1387,12 +1405,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
-
-  /// No description provided for @addToMealTemplate.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to Meal Template'**
-  String get addToMealTemplate;
 
   /// No description provided for @mealTemplates.
   ///
@@ -1850,6 +1862,12 @@ abstract class AppLocalizations {
   /// **'Cycle'**
   String get stepCycle;
 
+  /// No description provided for @stepName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get stepName;
+
   /// No description provided for @whenToBeginProgram.
   ///
   /// In en, this message translates to:
@@ -1861,6 +1879,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a start date'**
   String get chooseStartDate;
+
+  /// No description provided for @weightEntryDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get weightEntryDateLabel;
 
   /// No description provided for @startDateLabel.
   ///
@@ -2285,7 +2309,7 @@ abstract class AppLocalizations {
   /// No description provided for @verifiedFoodBadge.
   ///
   /// In en, this message translates to:
-  /// **'Verified ✓'**
+  /// **'Verified'**
   String get verifiedFoodBadge;
 
   /// No description provided for @adaptiveTdeeTitle.
@@ -2495,19 +2519,19 @@ abstract class AppLocalizations {
   /// No description provided for @exerciseCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} exercise(s)'**
+  /// **'{n, plural, =1{1 exercise} other{{n} exercises}}'**
   String exerciseCount(int n);
 
   /// No description provided for @setCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} set(s)'**
+  /// **'{n, plural, =1{1 set} other{{n} sets}}'**
   String setCount(int n);
 
   /// No description provided for @exercisesAndSets.
   ///
   /// In en, this message translates to:
-  /// **'{exercises} exercise(s), {sets} set(s)'**
+  /// **'{exercises, plural, =1{1 exercise} other{{exercises} exercises}}, {sets, plural, =1{1 set} other{{sets} sets}}'**
   String exercisesAndSets(int exercises, int sets);
 
   /// No description provided for @exerciseAddedToWorkout.
@@ -2555,7 +2579,7 @@ abstract class AppLocalizations {
   /// No description provided for @createdExercises.
   ///
   /// In en, this message translates to:
-  /// **'{n} exercise(s) created'**
+  /// **'{n, plural, =1{1 exercise created} other{{n} exercises created}}'**
   String createdExercises(int n);
 
   /// No description provided for @importedSessions.
@@ -2567,7 +2591,7 @@ abstract class AppLocalizations {
   /// No description provided for @importedSets.
   ///
   /// In en, this message translates to:
-  /// **'{n} set(s) imported'**
+  /// **'{n, plural, =1{1 set imported} other{{n} sets imported}}'**
   String importedSets(int n);
 
   /// No description provided for @importedWorkoutsCreated.
@@ -2579,7 +2603,7 @@ abstract class AppLocalizations {
   /// No description provided for @newExercisesWillBeCreated.
   ///
   /// In en, this message translates to:
-  /// **'{n} new exercise(s) will be created'**
+  /// **'{n, plural, =1{1 new exercise will be created} other{{n} new exercises will be created}}'**
   String newExercisesWillBeCreated(int n);
 
   /// No description provided for @sessionsCount.
@@ -2591,7 +2615,7 @@ abstract class AppLocalizations {
   /// No description provided for @setsCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} set(s)'**
+  /// **'{n, plural, =1{1 set} other{{n} sets}}'**
   String setsCount(int n);
 
   /// No description provided for @importFailed.
@@ -2603,13 +2627,13 @@ abstract class AppLocalizations {
   /// No description provided for @csvExercisesAdded.
   ///
   /// In en, this message translates to:
-  /// **'{n} exercise(s) added'**
+  /// **'{n, plural, =1{1 exercise added} other{{n} exercises added}}'**
   String csvExercisesAdded(int n);
 
   /// No description provided for @csvExercisesSkipped.
   ///
   /// In en, this message translates to:
-  /// **'{n} exercise(s) skipped'**
+  /// **'{n, plural, =1{1 exercise skipped} other{{n} exercises skipped}}'**
   String csvExercisesSkipped(int n);
 
   /// No description provided for @nameLabel.
@@ -4429,11 +4453,17 @@ abstract class AppLocalizations {
   /// **'Lowest fat'**
   String get sortLowestFat;
 
-  /// No description provided for @sortHighestFibre.
+  /// No description provided for @sortLowestFirst.
   ///
   /// In en, this message translates to:
-  /// **'Highest fibre'**
-  String get sortHighestFibre;
+  /// **'Lowest first'**
+  String get sortLowestFirst;
+
+  /// No description provided for @sortHighestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest first'**
+  String get sortHighestFirst;
 
   /// No description provided for @tooManyRequests.
   ///
@@ -4543,10 +4573,16 @@ abstract class AppLocalizations {
   /// **'e.g. weigh your full pot / tray after cooking'**
   String get templateBatchWeightHint;
 
+  /// No description provided for @templateBatchBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} g batch'**
+  String templateBatchBadge(int weight);
+
   /// No description provided for @templateFullBatch.
   ///
   /// In en, this message translates to:
-  /// **'Full batch: {weight}g • {calories} kcal'**
+  /// **'Full batch: {weight} g • {calories} kcal'**
   String templateFullBatch(String weight, String calories);
 
   /// No description provided for @templatePortionLabel.
@@ -4656,6 +4692,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline'**
   String get chatOffline;
+
+  /// No description provided for @chatLastMessageSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'last message: {preview}'**
+  String chatLastMessageSemantics(String preview);
 
   /// No description provided for @chatUnreadCount.
   ///
@@ -5074,7 +5116,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountTypeTrainer.
   ///
   /// In en, this message translates to:
-  /// **'Coaching clients'**
+  /// **'For clients'**
   String get accountTypeTrainer;
 
   /// No description provided for @accountTypeLockedNote.
@@ -5362,7 +5404,7 @@ abstract class AppLocalizations {
   /// No description provided for @seatMeterRemaining.
   ///
   /// In en, this message translates to:
-  /// **'{seats} seats left'**
+  /// **'{seats, plural, =1{1 seat left} other{{seats} seats left}}'**
   String seatMeterRemaining(int seats);
 
   /// No description provided for @seatMeterSemantics.

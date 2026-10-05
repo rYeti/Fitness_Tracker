@@ -474,7 +474,7 @@ class _MealsCard extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Exo 2',
                 fontSize: 11.5,
-                color: colors.onSurface.withValues(alpha: 0.55),
+                color: colors.onSurfaceVariant,
               ),
             ),
           ),
@@ -593,7 +593,7 @@ class _MealRow extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: 'Exo 2',
                       fontSize: 12,
-                      color: colors.onSurface.withValues(alpha: 0.55),
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -732,7 +732,7 @@ class _TrendCard extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Exo 2',
                   fontSize: 12,
-                  color: colors.onSurface.withValues(alpha: 0.55),
+                  color: colors.onSurfaceVariant,
                 ),
               ),
             ],
@@ -788,7 +788,7 @@ class _TrendBar extends StatelessWidget {
                 fontFamily: 'Exo 2',
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: colors.onSurface.withValues(alpha: 0.55),
+                color: colors.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 4),

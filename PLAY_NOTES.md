@@ -24,7 +24,11 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-Trainer Console: on phones, each day of a client's plan now opens on its own full screen, so there is room to see and edit its exercises. Days are listed as cards showing their exercises at a glance.
+Trainer Console: on phones, each day of a client's plan opens on its own screen.
+
+Labels and messages are no longer cut off or broken onto two lines, dates and numbers follow your language on every screen, the last English text is translated, and grey text is easier to read. Food: the add button stays above the keyboard, and a double tap no longer logs a food twice.
+
+The web version now syncs your workouts and meals.
 
 ## 1.0.2+32
 

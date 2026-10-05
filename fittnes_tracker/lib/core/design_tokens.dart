@@ -58,6 +58,14 @@ abstract final class ForgeColors {
   /// field is filled with [surfaceLight].
   static const inputFillLight = Color(0xFFE8E8E8);
 
+  /// Secondary text — `colorScheme.onSurfaceVariant` and `bodySmall`.
+  /// [mutedTextLight] is 5.74:1 on [surfaceLight] and 5.28:1 on
+  /// [backgroundLight]; [mutedTextDark] is 6.94:1 on [cardDark]. They replace
+  /// `onSurface` dimmed to 50-60% opacity, which measured about 3.3:1 on
+  /// white at 55% and failed AA for the small text it was used on.
+  static const mutedTextLight = Color(0xFF666666);
+  static const mutedTextDark = Color(0xFFB0B0B0);
+
   static const proteinColor = Color(0xFFE53935);
   static const carbsColor = Color(0xFF1E88E5);
   static const fatColor = Color(0xFF43A047);

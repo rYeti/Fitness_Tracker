@@ -15,9 +15,9 @@ import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
     show onboardingFieldDecoration;
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/main.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -362,7 +362,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         controller: TextEditingController(
                           text:
                               _selectedDate != null
-                                  ? DateFormat.yMMMd().format(_selectedDate!)
+                                  ? DisplayFormat.of(context).dayMonthYear(_selectedDate!)
                                   : '',
                         ),
                       ),

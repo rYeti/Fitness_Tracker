@@ -120,7 +120,7 @@ class _Legend extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          '$label ${grams}g',
+          '$label ${AppLocalizations.of(context)!.gramsShort(grams.round())}',
           style: TextStyle(
             fontFamily: 'Exo 2',
             fontSize: 12,

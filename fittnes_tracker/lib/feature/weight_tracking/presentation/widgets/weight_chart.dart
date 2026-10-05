@@ -2,7 +2,8 @@ import 'dart:math';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
+import 'package:ForgeForm/l10n/app_localizations.dart';
 
 class WeightChart extends StatelessWidget {
   final List<WeightRecordData> weightRecords;
@@ -11,13 +12,14 @@ class WeightChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fmt = DisplayFormat.of(context);
     final theme = Theme.of(context);
 
     // Need at least 2 points to draw a chart
     if (weightRecords.length < 2) {
       return Center(
         child: Text(
-          'Not enough data to show chart',
+          AppLocalizations.of(context)!.weightChartNotEnoughData,
           style: theme.textTheme.bodyMedium,
         ),
       );
@@ -80,7 +82,7 @@ class WeightChart extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.only(top: 8.0),
                   child: Text(
-                    DateFormat('MMM d').format(date),
+                    fmt.dayMonth(date),
                     style: theme.textTheme.bodySmall,
                   ),
                 );
@@ -98,7 +100,7 @@ class WeightChart extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.only(right: 8.0),
                   child: Text(
-                    value.toStringAsFixed(1),
+                    fmt.decimal(value),
                     style: theme.textTheme.bodySmall,
                   ),
                 );
@@ -126,7 +128,7 @@ class WeightChart extends StatelessWidget {
               return touchedSpots.map((touchedSpot) {
                 final record = sortedRecords[touchedSpot.x.toInt()];
                 return LineTooltipItem(
-                  '${record.weight.toStringAsFixed(1)} kg\n${DateFormat('MMM d, y').format(record.date)}',
+                  '${fmt.kg(record.weight)}\n${fmt.dayMonthYear(record.date)}',
                   TextStyle(
                     color: theme.colorScheme.onSurface,
                     fontWeight: FontWeight.bold,

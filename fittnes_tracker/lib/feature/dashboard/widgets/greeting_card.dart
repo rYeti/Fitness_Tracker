@@ -167,7 +167,7 @@ class _CaloriesProgress extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Exo 2',
                 fontSize: 12,
-                color: colorScheme.onSurface.withValues(alpha: 0.55),
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
           ],

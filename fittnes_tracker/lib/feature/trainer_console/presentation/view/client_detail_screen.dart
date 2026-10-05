@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -195,7 +196,7 @@ class _StatsRow extends StatelessWidget {
       StatTile(
         icon: Icons.monitor_weight_outlined,
         accentColor: ForgeColors.carbsColor,
-        value: latest == null ? '—' : '${_trim(latest)} kg',
+        value: latest == null ? '—' : '${_trim(context, latest)} kg',
         label: l10n.clientCurrentWeight,
       ),
       StatTile(
@@ -203,7 +204,7 @@ class _StatsRow extends StatelessWidget {
             ? Icons.south_rounded
             : Icons.north_rounded,
         accentColor: ForgeColors.forgeOrange,
-        value: delta == null ? '—' : '${delta > 0 ? '+' : ''}${_trim(delta)} kg',
+        value: delta == null ? '—' : '${delta > 0 ? '+' : ''}${_trim(context, delta)} kg',
         label: l10n.change,
       ),
     ];
@@ -218,9 +219,13 @@ class _StatsRow extends StatelessWidget {
     );
   }
 
-  static String _trim(double value) => value == value.roundToDouble()
-      ? value.round().toString()
-      : value.toStringAsFixed(1);
+  /// Whole numbers without a decimal, the rest with one, in the locale's
+  /// separator ("82,5 kg").
+  static String _trim(BuildContext context, double value) =>
+      DisplayFormat.of(context).decimal(
+        value,
+        digits: value == value.roundToDouble() ? 0 : 1,
+      );
 }
 
 class _PlanCard extends StatelessWidget {
@@ -272,7 +277,7 @@ class _PlanCard extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'Exo 2',
                     fontSize: 12,
-                    color: colors.onSurface.withValues(alpha: 0.55),
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -295,7 +300,6 @@ class _WeightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     if (history.length < 2) {
       return EmptyStateView(
         icon: Icons.show_chart_rounded,
@@ -318,7 +322,7 @@ class _WeightCard extends StatelessWidget {
                 fontSize: 12,
                 color: Theme.of(
                   context,
-                ).colorScheme.onSurface.withValues(alpha: 0.55),
+                ).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -343,10 +347,10 @@ class _WeightCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _AxisLabel(
-                DateFormat('d MMM', locale).format(history.first.date),
+                DisplayFormat.of(context).dayMonth(history.first.date),
               ),
               _AxisLabel(
-                DateFormat('d MMM', locale).format(history.last.date),
+                DisplayFormat.of(context).dayMonth(history.last.date),
               ),
             ],
           ),
@@ -367,7 +371,7 @@ class _AxisLabel extends StatelessWidget {
     style: TextStyle(
       fontFamily: 'Exo 2',
       fontSize: 10,
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
     ),
   );
 }
@@ -454,11 +458,11 @@ class _AttendanceCard extends StatelessWidget {
     final labelStyle = TextStyle(
       fontFamily: 'Exo 2',
       fontSize: 10,
-      color: colors.onSurface.withValues(alpha: 0.6),
+      color: colors.onSurfaceVariant,
     );
     final labels = [
       for (final week in ordered)
-        DateFormat('d/M', locale).format(week.weekStart),
+        DisplayFormat.of(context).numericDayMonth(week.weekStart),
     ];
 
     return AppCard(
@@ -638,7 +642,7 @@ class _StrengthCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${_trim(item.bestWeight)} kg',
+                    '${_trim(context, item.bestWeight)} kg',
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       fontWeight: FontWeight.w700,
@@ -656,9 +660,13 @@ class _StrengthCard extends StatelessWidget {
     );
   }
 
-  static String _trim(double value) => value == value.roundToDouble()
-      ? value.round().toString()
-      : value.toStringAsFixed(1);
+  /// Whole numbers without a decimal, the rest with one, in the locale's
+  /// separator ("82,5 kg").
+  static String _trim(BuildContext context, double value) =>
+      DisplayFormat.of(context).decimal(
+        value,
+        digits: value == value.roundToDouble() ? 0 : 1,
+      );
 }
 
 class _DeltaChip extends StatelessWidget {
@@ -692,7 +700,7 @@ class _DeltaChip extends StatelessWidget {
           ),
           const SizedBox(width: 2),
           Text(
-            flat ? '—' : delta.abs().toStringAsFixed(1),
+            flat ? '—' : DisplayFormat.of(context).decimal(delta.abs()),
             style: TextStyle(
               fontFamily: 'Exo 2',
               fontSize: 12,

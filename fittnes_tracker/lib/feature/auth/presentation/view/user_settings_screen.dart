@@ -4,9 +4,9 @@ import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
     show onboardingFieldDecoration;
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/client_avatar.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
@@ -267,7 +267,7 @@ class _UserSettingsScreenState extends ConsumerState<UserSettingsScreen> {
                       ),
                       controller: TextEditingController(
                         text: _dateOfBirth != null
-                            ? DateFormat.yMMMd().format(_dateOfBirth!)
+                            ? DisplayFormat.of(context).dayMonthYear(_dateOfBirth!)
                             : '',
                       ),
                     ),

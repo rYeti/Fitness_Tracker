@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:ForgeForm/core/app_database.dart';
+import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/core/nutrition/nutrient_pins_api.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
@@ -11,6 +13,7 @@ import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 import 'package:ForgeForm/core/widgets/tracked_nutrients_card.dart';
 import 'package:ForgeForm/feature/dashboard/view/dashboard_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/feature/food_tracking/presentation/meal_category_label.dart';
 import 'package:ForgeForm/feature/progress_dashboard_view.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -63,21 +66,6 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     return _selectedDate.year == now.year &&
         _selectedDate.month == now.month &&
         _selectedDate.day == now.day;
-  }
-
-  // Map stored category keys to AppLocalizations getters so we can present
-  // translated labels without changing storage or DB values.
-  final Map<String, String Function(AppLocalizations)> _mealLabelGetters = {
-    'Breakfast': (loc) => loc.mealBreakfast,
-    'Lunch': (loc) => loc.mealLunch,
-    'Dinner': (loc) => loc.mealDinner,
-    'Snacks': (loc) => loc.mealSnacks,
-  };
-
-  String _localizedMealLabel(String category, BuildContext ctx) {
-    final loc = AppLocalizations.of(ctx)!;
-    final getter = _mealLabelGetters[category];
-    return getter?.call(loc) ?? category;
   }
 
   @override
@@ -257,8 +245,9 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
   }
 
   Widget _buildDateNav() {
-    final locale = Localizations.localeOf(context).toString();
-    final dateFormat = DateFormat('EEE, d MMM yyyy', locale);
+    // "Sa., 3. Okt. 2026" in German — a fixed 'EEE, d MMM yyyy' dropped the
+    // day's full stop — and still "Sat, 3 Oct 2026" in English.
+    final dateFormat = DisplayFormat.of(context).shortWeekdayDate;
     final l10n = AppLocalizations.of(context)!;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -268,13 +257,18 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
           tooltip: l10n.previousDay,
           onPressed: _prevDay,
         ),
-        TextButton(
-          onPressed: _pickDate,
-          child: Text(
-            dateFormat.format(_selectedDate),
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-            semanticsLabel:
-                '${dateFormat.format(_selectedDate)}. ${l10n.pickDate}',
+        // Flexible, so a long date at a large text size is shortened rather
+        // than pushing the arrows off the row.
+        Flexible(
+          child: TextButton(
+            onPressed: _pickDate,
+            child: Text(
+              dateFormat(_selectedDate),
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              semanticsLabel:
+                  '${dateFormat(_selectedDate)}. ${l10n.pickDate}',
+            ),
           ),
         ),
         IconButton(
@@ -346,7 +340,9 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
 
   Widget _buildDailySummary() {
     final locale = Localizations.localeOf(context).toString();
-    final dateFormat = DateFormat('EEEE, MMMM d', locale);
+    // "Samstag, 3. Oktober", not "Samstag, Oktober 3", which a fixed
+    // 'EEEE, MMMM d' pattern printed in every language.
+    final dateFormat = DisplayFormat.of(context).weekdayDayMonth;
     final calorieGoal = Provider.of<UserGoalsProvider>(context).calorieGoal;
     // Calculate daily totals from _mealFoods
     int totalCalories = 0;
@@ -363,8 +359,16 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     });
     final progress = calorieGoal > 0 ? totalCalories / calorieGoal : 0.0;
 
+    final loc = AppLocalizations.of(context)!;
+    final percent = NumberFormat.decimalPercentPattern(
+      locale: locale,
+      decimalDigits: 1,
+    );
+    String shareOf(int kcal) =>
+        percent.format(calorieGoal > 0 ? kcal / calorieGoal : 0);
+
+    // Flat like every other card (the theme's), keeping the 16px hero radius.
     return Card(
-      elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -375,7 +379,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  dateFormat.format(_selectedDate),
+                  dateFormat(_selectedDate),
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -414,32 +418,29 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
+                // The fixed macro colours on the icon; the numbers in the
+                // text colour. They were pastel tints of the macro colours as
+                // text, which measured 2.0-3.0:1 on a white card.
                 _buildNutrientSummary(
-                  AppLocalizations.of(context)!.proteinLabel,
-                  '${totalProtein}g',
+                  loc.proteinLabel,
+                  loc.gramsShort(totalProtein),
                   Icons.egg_outlined,
-                  const Color(0xFFE57373),
-                  calorieGoal > 0
-                      ? '${(totalProtein * 4 / calorieGoal * 100).toStringAsFixed(1)}%'
-                      : '0%',
+                  ForgeColors.proteinColor,
+                  shareOf(totalProtein * 4),
                 ),
                 _buildNutrientSummary(
-                  AppLocalizations.of(context)!.carbsLabel,
-                  '${totalCarbs}g',
+                  loc.carbsLabel,
+                  loc.gramsShort(totalCarbs),
                   Icons.grain,
-                  const Color(0xFF64B5F6),
-                  calorieGoal > 0
-                      ? '${(totalCarbs * 4 / calorieGoal * 100).toStringAsFixed(1)}%'
-                      : '0%',
+                  ForgeColors.carbsColor,
+                  shareOf(totalCarbs * 4),
                 ),
                 _buildNutrientSummary(
-                  AppLocalizations.of(context)!.fatLabel,
-                  '${totalFat}g',
+                  loc.fatLabel,
+                  loc.gramsShort(totalFat),
                   Icons.water_drop_outlined,
-                  const Color(0xFF81C784),
-                  calorieGoal > 0
-                      ? '${(totalFat * 9 / calorieGoal * 100).toStringAsFixed(1)}%'
-                      : '0%',
+                  ForgeColors.fatColor,
+                  shareOf(totalFat * 9),
                 ),
               ],
             ),
@@ -456,27 +457,31 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     Color color,
     String percentage,
   ) {
-    return Column(
-      children: [
-        Icon(icon, color: color, size: 18),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: color,
+    // Each takes a third of the row, so a long label ("Kohlenhydrate") at a
+    // large text size stays in its own column instead of overflowing the card.
+    return Expanded(
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(
+              fontFamily: 'Montserrat',
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
-        Text(label, style: const TextStyle(fontSize: 14)),
-        Text(
-          percentage,
-          style: TextStyle(
-            fontSize: 12,
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
+          // Scaled down, not wrapped: a third of a 360 dp row is narrower than
+          // "Kohlenhydrate", and wrapping broke the word ("Kohlenhydrat/e").
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label, style: const TextStyle(fontSize: 14)),
           ),
-        ),
-      ],
+          // bodySmall's grey clears AA at 12px; onSurface at 55% did not.
+          Text(percentage, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
     );
   }
 
@@ -502,7 +507,6 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     return Builder(
       builder:
           (localContext) => Card(
-            elevation: 4,
             margin: const EdgeInsets.symmetric(vertical: 8),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -517,7 +521,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        _localizedMealLabel(category, localContext),
+                        mealCategoryLabel(AppLocalizations.of(localContext)!, category),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -560,7 +564,12 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                           child: Tooltip(
                             message: AppLocalizations.of(
                               context,
-                            )!.addFoodToCategory(category),
+                            )!.addFoodToCategory(
+                              mealCategoryLabel(
+                                AppLocalizations.of(context)!,
+                                category,
+                              ),
+                            ),
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(
                                 minWidth: 44,
@@ -594,9 +603,13 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                               contentPadding: EdgeInsets.zero,
                               title: Text(food.name),
                               subtitle: Builder(builder: (ctx) {
-                                final l = AppLocalizations.of(ctx)!;
                                 return Text(
-                                  '${food.calories} kcal · ${l.proteinLabel}: ${food.protein}g · ${l.carbsLabel}: ${food.carbs}g · ${l.fatLabel}: ${food.fat}g',
+                                  DisplayFormat.of(ctx).macroLine(
+                                    calories: food.calories,
+                                    protein: food.protein,
+                                    carbs: food.carbs,
+                                    fat: food.fat,
+                                  ),
                                 );
                               }),
                               onTap: () async {

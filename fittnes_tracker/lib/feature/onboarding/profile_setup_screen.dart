@@ -698,7 +698,7 @@ class _OnboardingPageHeader extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Exo 2',
               fontSize: 14,
-              color: cs.onSurface.withValues(alpha: 0.55),
+              color: cs.onSurfaceVariant,
             ),
           ),
         ],

@@ -84,7 +84,7 @@ class ConversationRow extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: 'Exo 2',
                                 fontSize: 11,
-                                color: colors.onSurface.withValues(alpha: 0.55),
+                                color: colors.onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -131,20 +131,22 @@ class ConversationRow extends StatelessWidget {
     if (preview != null) return preview;
 
     return conversation.lastMessageAt == null
-        ? 'No messages yet'
+        ? AppLocalizations.of(context)!.coachChatEmpty
         : AppLocalizations.of(context)!.chatNewMessage;
   }
 
   String _semanticsLabel(BuildContext context) {
     final unread =
-        conversation.hasUnread ? ', ${conversation.unreadCount} unread' : '';
+        conversation.hasUnread
+            ? ', ${AppLocalizations.of(context)!.chatUnreadCount(conversation.unreadCount)}'
+            : '';
     // Reads out whatever the row draws, including the unreadable fallback: a
     // screen reader user must not be told a conversation is empty when the
     // sighted one beside them can see it is not.
     final preview =
         conversation.lastMessageAt == null ? null : _preview(context);
     return '${conversation.clientName}$unread'
-        '${preview == null ? '' : ', last message: $preview'}';
+        '${preview == null ? '' : ', ${AppLocalizations.of(context)!.chatLastMessageSemantics(preview)}'}';
   }
 
   /// Time for today, weekday inside the last week, date beyond that — the

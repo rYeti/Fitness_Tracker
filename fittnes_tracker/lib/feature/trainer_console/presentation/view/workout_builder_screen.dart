@@ -357,31 +357,60 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
                     maxLines: 2,
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      if (builder.currentPlan != null) ...[
-                        TextButton(
-                          onPressed:
-                              builder.isSaving ? null : builder.cancelNewPlan,
-                          child: Text(l10n.cancel),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: builder.isSaving ? null : _submit,
-                          child: builder.isSaving
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(l10n.assignTo(widget.clientName)),
-                        ),
-                      ),
-                    ],
+                  // On a phone, Cancel goes under the button rather than
+                  // beside it: side by side, a 360 dp row left the button
+                  // room for "Zuweisen an R…" and the client's name, the one
+                  // thing it is there to confirm, was cut.
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final assign = FilledButton(
+                        onPressed: builder.isSaving ? null : _submit,
+                        child: builder.isSaving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            // A client's name is any length, so this
+                            // ellipsises rather than wrapping the button.
+                            : Text(
+                                l10n.assignTo(widget.clientName),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                      );
+                      final cancel = builder.currentPlan == null
+                          ? null
+                          : TextButton(
+                              onPressed: builder.isSaving
+                                  ? null
+                                  : builder.cancelNewPlan,
+                              child: Text(l10n.cancel),
+                            );
+                      if (constraints.maxWidth < 400) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            assign,
+                            if (cancel != null) ...[
+                              const SizedBox(height: 8),
+                              cancel,
+                            ],
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          if (cancel != null) ...[
+                            cancel,
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(child: assign),
+                        ],
+                      );
+                    },
                   ),
                   if (builder.error != null) ...[
                     const SizedBox(height: 12),
@@ -489,7 +518,7 @@ class _TemplateRow extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: 'Exo 2',
                         fontSize: 12,
-                        color: colors.onSurface.withValues(alpha: 0.55),
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -836,7 +865,7 @@ class _PlanNameButton extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'Exo 2',
                               fontSize: 11,
-                              color: colors.onSurface.withValues(alpha: 0.6),
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -1075,7 +1104,10 @@ class _DayList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionTitle(title: l10n.builderDays),
+        // 8 between chips, as the difficulty chips below have: with none, two
+        // day chips touched and read as one control.
         Wrap(
+          spacing: 8,
           children: [
             for (final day in days)
               Padding(
@@ -2165,7 +2197,7 @@ class _ExerciseEditorCard extends StatelessWidget {
               fontWeight: FontWeight.w700,
               fontSize: 11,
               letterSpacing: 0.4,
-              color: colors.onSurface.withValues(alpha: 0.6),
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 6),
@@ -2287,7 +2319,7 @@ class _SetChipState extends State<_SetChip> {
                 style: TextStyle(
                   fontFamily: 'Exo 2',
                   fontSize: 13,
-                  color: colors.onSurface.withValues(alpha: 0.55),
+                  color: colors.onSurfaceVariant,
                 ),
               ),
             ),
@@ -2314,7 +2346,7 @@ class _SetChipState extends State<_SetChip> {
             style: TextStyle(
               fontFamily: 'Exo 2',
               fontSize: 12,
-              color: colors.onSurface.withValues(alpha: 0.55),
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(width: 4),
@@ -2491,7 +2523,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                             style: TextStyle(
                               fontFamily: 'Exo 2',
                               fontSize: 13,
-                              color: colors.onSurface.withValues(alpha: 0.6),
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
                         ),

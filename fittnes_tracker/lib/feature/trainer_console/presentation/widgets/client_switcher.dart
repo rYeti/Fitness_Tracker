@@ -96,7 +96,7 @@ class ClientSwitcher extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: 'Exo 2',
                             fontSize: 10,
-                            color: colors.onSurface.withValues(alpha: 0.55),
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                     ],
@@ -143,7 +143,7 @@ class _ClientPickerSheet extends StatelessWidget {
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.2,
-                color: colors.onSurface.withValues(alpha: 0.55),
+                color: colors.onSurfaceVariant,
               ),
             ),
           ),

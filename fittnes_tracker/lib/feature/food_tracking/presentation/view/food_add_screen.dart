@@ -2,7 +2,9 @@
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/feature/food_tracking/presentation/meal_category_label.dart';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/foundation.dart';
@@ -61,20 +63,6 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
   /// recently logged first — what puts breakfast foods at the top of the
   /// breakfast screen. See `docs/recent-foods-by-meal.md`.
   late final Stream<List<String>> _mealFoodNames;
-
-  // Reuse the same meal localization approach as food_tracking_screen
-  final Map<String, String Function(AppLocalizations)> _mealLabelGetters = {
-    'Breakfast': (loc) => loc.mealBreakfast,
-    'Lunch': (loc) => loc.mealLunch,
-    'Dinner': (loc) => loc.mealDinner,
-    'Snacks': (loc) => loc.mealSnacks,
-  };
-
-  String _localizedMealLabel(String category, BuildContext ctx) {
-    final loc = AppLocalizations.of(ctx)!;
-    final getter = _mealLabelGetters[category];
-    return getter?.call(loc) ?? category;
-  }
 
   @override
   void initState() {
@@ -366,7 +354,13 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
       food: item,
       title: item.name,
       subtitle:
-          '${item.calories} kcal · P: ${item.protein}g · C: ${item.carbs}g · F: ${item.fat}g',
+          DisplayFormat.of(context).macroLine(
+            calories: item.calories,
+            protein: item.protein,
+            carbs: item.carbs,
+            fat: item.fat,
+          ),
+      confirmLabel: l10n.addToLog,
     );
 
     if (newGramm == null || !mounted) return;
@@ -429,7 +423,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${item.name} (${newGramm}g) ${l10n.addedSuccessfully}'),
+        content: Text('${item.name} (${l10n.gramsShort(newGramm)}) ${l10n.addedSuccessfully}'),
         backgroundColor: ForgeColors.statusOkOnLight,
       ),
     );
@@ -531,11 +525,11 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
     final arrow = _sortAscending ? ' ↑' : ' ↓';
     return switch (_sortField) {
       FoodSortField.relevance => l10n.sortRelevance,
-      FoodSortField.protein   => '${l10n.protein}$arrow',
+      FoodSortField.protein   => '${l10n.proteinLabel}$arrow',
       FoodSortField.calories  => '${l10n.calories}$arrow',
-      FoodSortField.carbs     => '${l10n.carbs}$arrow',
-      FoodSortField.fat       => '${l10n.fat}$arrow',
-      FoodSortField.fibre     => 'Fibre$arrow',
+      FoodSortField.carbs     => '${l10n.carbsLabel}$arrow',
+      FoodSortField.fat       => '${l10n.fatLabel}$arrow',
+      FoodSortField.fibre     => '${l10n.nutrientFiber}$arrow',
     };
   }
 
@@ -546,9 +540,14 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
     final carbs = (n['carbohydrates_100g'] as num?)?.toInt() ?? 0;
     final fat = (n['fat_100g'] as num?)?.toInt() ?? 0;
     if (kcal == 0 && pro == 0 && carbs == 0 && fat == 0) {
-      return result['brands']?.toString() ?? 'Generic';
+      return result['brands']?.toString() ?? AppLocalizations.of(context)!.unknown;
     }
-    return '$kcal kcal | P: ${pro}g | C: ${carbs}g | F: ${fat}g';
+    return DisplayFormat.of(context).macroLine(
+      calories: kcal,
+      protein: pro,
+      carbs: carbs,
+      fat: fat,
+    );
   }
 
   Widget _verifiedBadge(BuildContext context) {
@@ -635,11 +634,16 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
     final l10n = AppLocalizations.of(context)!;
     final fieldLabels = {
       FoodSortField.relevance: l10n.sortRelevance,
-      FoodSortField.protein:   l10n.protein,
+      // The bare names: "Protein (g)" is an input label, and sat beside
+      // "Kalorien" and "Ballaststoffe", which had no unit.
+      FoodSortField.protein:   l10n.proteinLabel,
       FoodSortField.calories:  l10n.calories,
-      FoodSortField.carbs:     l10n.carbs,
-      FoodSortField.fat:       l10n.fat,
-      FoodSortField.fibre:     l10n.sortHighestFibre.replaceFirst('Highest ', '').replaceFirst('Höchste ', ''),
+      FoodSortField.carbs:     l10n.carbsLabel,
+      FoodSortField.fat:       l10n.fatLabel,
+      // Its own key, not "Highest fibre" with the adjective cut off: the
+      // German is "Höchster …", which the cut never matched, so the option
+      // read as a whole sentence and wrapped.
+      FoodSortField.fibre:     l10n.nutrientFiber,
     };
 
     var currentField = _sortField;
@@ -657,6 +661,9 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
               final isSelected = currentField == field;
               // ignore: deprecated_member_use
               return RadioListTile<FoodSortField>(
+                // 8 rather than the default 16 a side: with the direction
+                // button beside it, "Kohlenhydrate (g)" needed 140px of 136.
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 value: field,
                 // ignore: deprecated_member_use
                 groupValue: currentField,
@@ -669,7 +676,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                               : Icons.arrow_downward,
                           size: 20,
                         ),
-                        tooltip: currentAscending ? '↑ lowest first' : '↓ highest first',
+                        tooltip: currentAscending ? l10n.sortLowestFirst : l10n.sortHighestFirst,
                         onPressed: () =>
                             setDialogState(() => currentAscending = !currentAscending),
                       )
@@ -813,7 +820,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
               style: TextButton.styleFrom(
                 foregroundColor: Theme.of(
                   dialogContext,
-                ).colorScheme.onSurface.withValues(alpha: 0.55),
+                ).colorScheme.onSurfaceVariant,
               ),
               child: Text(AppLocalizations.of(dialogContext)!.cancel),
             ),
@@ -949,9 +956,13 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
     return Scaffold(
       backgroundColor: colorScheme.surface,
       appBar: ForgeAppBar(
-        title: AppLocalizations.of(
-            context,
-          )!.addFood(_localizedMealLabel(widget.category, context)),
+        // `/add-food` reached without a meal (a link, not the app's own
+        // routes) had no title at all.
+        title: widget.category.isEmpty
+            ? AppLocalizations.of(context)!.searchFoods
+            : AppLocalizations.of(context)!.addFood(
+                mealCategoryLabel(AppLocalizations.of(context)!, widget.category),
+              ),
       ),
       body: ContentPane(
         child: SingleChildScrollView(
@@ -1328,7 +1339,12 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
     return _foodListTile(
       title: item.name,
       subtitle:
-          '${item.calories} kcal | P: ${item.protein}g | C: ${item.carbs}g | F: ${item.fat}g',
+          DisplayFormat.of(context).macroLine(
+            calories: item.calories,
+            protein: item.protein,
+            carbs: item.carbs,
+            fat: item.fat,
+          ),
       onTap: () async {
         // `isTemplate` has to travel with every push of the detail screen, not
         // just the ones reached by searching: this tile is what the screen
@@ -1450,7 +1466,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                       style: TextStyle(
                         fontFamily: 'Exo 2',
                         fontSize: 11,
-                        color: colorScheme.onSurface.withValues(alpha: 0.55),
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],

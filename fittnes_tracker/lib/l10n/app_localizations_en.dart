@@ -51,6 +51,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gym => 'Gym';
 
   @override
+  String get navGymShort => 'Gym';
+
+  @override
   String get progress => 'Progress';
 
   @override
@@ -200,7 +203,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get portionSize => 'Portion size';
 
   @override
-  String get quantityInGrams => 'Quantity in grams';
+  String get foodAmountLabel => 'Amount';
+
+  @override
+  String get portionUnitGrams => 'Grams';
 
   @override
   String get foodAmountMinError => 'Amount must be at least 1 g';
@@ -219,10 +225,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addToTodayLog => 'Add to today\'s log';
+  String get mealCategory => 'Category';
 
   @override
-  String get mealCategory => 'Category';
+  String addToLogMeal(String meal) {
+    return 'Add to log · $meal';
+  }
 
   @override
   String get addToLog => 'Add to log';
@@ -393,13 +401,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeSet => 'Remove Set';
 
   @override
+  String get noSetsAddedYet => 'No sets added yet';
+
+  @override
+  String get weightChartNotEnoughData =>
+      'Log at least two weights to see the chart';
+
+  @override
   String get setLabel => 'Set';
 
   @override
   String get previous => 'Previous';
 
   @override
-  String get kg => 'KG';
+  String get kg => 'kg';
 
   @override
   String get weight => 'Weight';
@@ -688,9 +703,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get portionGrams => 'Portion (g)';
 
   @override
-  String get portionLabel => 'Portion';
-
-  @override
   String get updatePortion => 'Update';
 
   @override
@@ -716,9 +728,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Retry';
-
-  @override
-  String get addToMealTemplate => 'Add to Meal Template';
 
   @override
   String get mealTemplates => 'Meal Templates';
@@ -972,10 +981,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepCycle => 'Cycle';
 
   @override
+  String get stepName => 'Name';
+
+  @override
   String get whenToBeginProgram => 'When to Begin Program';
 
   @override
   String get chooseStartDate => 'Choose a start date';
+
+  @override
+  String get weightEntryDateLabel => 'Date';
 
   @override
   String get startDateLabel => 'Start Date';
@@ -1191,7 +1206,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importFitNotesHint => 'Import from FitNotes CSV export';
 
   @override
-  String get verifiedFoodBadge => 'Verified ✓';
+  String get verifiedFoodBadge => 'Verified';
 
   @override
   String get adaptiveTdeeTitle => 'Adaptive calorie target';
@@ -1305,17 +1320,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String exerciseCount(int n) {
-    return '$n exercise(s)';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n exercises',
+      one: '1 exercise',
+    );
+    return '$_temp0';
   }
 
   @override
   String setCount(int n) {
-    return '$n set(s)';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n sets',
+      one: '1 set',
+    );
+    return '$_temp0';
   }
 
   @override
   String exercisesAndSets(int exercises, int sets) {
-    return '$exercises exercise(s), $sets set(s)';
+    String _temp0 = intl.Intl.pluralLogic(
+      exercises,
+      locale: localeName,
+      other: '$exercises exercises',
+      one: '1 exercise',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets sets',
+      one: '1 set',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override
@@ -1355,7 +1394,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String createdExercises(int n) {
-    return '$n exercise(s) created';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n exercises created',
+      one: '1 exercise created',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1365,7 +1410,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String importedSets(int n) {
-    return '$n set(s) imported';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n sets imported',
+      one: '1 set imported',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1375,7 +1426,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String newExercisesWillBeCreated(int n) {
-    return '$n new exercise(s) will be created';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n new exercises will be created',
+      one: '1 new exercise will be created',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1385,7 +1442,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String setsCount(int n) {
-    return '$n set(s)';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n sets',
+      one: '1 set',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1395,12 +1458,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String csvExercisesAdded(int n) {
-    return '$n exercise(s) added';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n exercises added',
+      one: '1 exercise added',
+    );
+    return '$_temp0';
   }
 
   @override
   String csvExercisesSkipped(int n) {
-    return '$n exercise(s) skipped';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n exercises skipped',
+      one: '1 exercise skipped',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2423,7 +2498,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortLowestFat => 'Lowest fat';
 
   @override
-  String get sortHighestFibre => 'Highest fibre';
+  String get sortLowestFirst => 'Lowest first';
+
+  @override
+  String get sortHighestFirst => 'Highest first';
 
   @override
   String get tooManyRequests =>
@@ -2491,8 +2569,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'e.g. weigh your full pot / tray after cooking';
 
   @override
+  String templateBatchBadge(int weight) {
+    return '$weight g batch';
+  }
+
+  @override
   String templateFullBatch(String weight, String calories) {
-    return 'Full batch: ${weight}g • $calories kcal';
+    return 'Full batch: $weight g • $calories kcal';
   }
 
   @override
@@ -2550,6 +2633,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatOffline => 'Offline';
+
+  @override
+  String chatLastMessageSemantics(String preview) {
+    return 'last message: $preview';
+  }
 
   @override
   String chatUnreadCount(Object count) {
@@ -2771,7 +2859,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountTypeTrainee => 'For myself';
 
   @override
-  String get accountTypeTrainer => 'Coaching clients';
+  String get accountTypeTrainer => 'For clients';
 
   @override
   String get accountTypeLockedNote =>
@@ -2944,7 +3032,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String seatMeterRemaining(int seats) {
-    return '$seats seats left';
+    String _temp0 = intl.Intl.pluralLogic(
+      seats,
+      locale: localeName,
+      other: '$seats seats left',
+      one: '1 seat left',
+    );
+    return '$_temp0';
   }
 
   @override

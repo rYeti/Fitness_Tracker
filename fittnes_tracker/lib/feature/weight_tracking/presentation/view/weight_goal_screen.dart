@@ -51,7 +51,6 @@ class _WeightGoalScreenState extends State<WeightGoalScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: ForgeAppBar(
@@ -65,13 +64,6 @@ class _WeightGoalScreenState extends State<WeightGoalScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    l10n.startingWeight,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                   TextField(
                     controller: _startingWeightController,
                     decoration: InputDecoration(
@@ -85,13 +77,6 @@ class _WeightGoalScreenState extends State<WeightGoalScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Text(
-                    l10n.goalWeight,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                   TextField(
                     controller: _goalWeightController,
                     decoration: InputDecoration(

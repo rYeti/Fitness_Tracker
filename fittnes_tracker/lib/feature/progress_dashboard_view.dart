@@ -6,9 +6,9 @@ import 'package:ForgeForm/feature/progress/domain/progress_ranges.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:intl/intl.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/feature/food_tracking/data/adaptive_tdee_service.dart';
@@ -415,7 +415,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   child: _buildStatCard(
                     theme,
                     AppLocalizations.of(context)!.avgPerWeek,
-                    _frequencyData!.averagePerWeek.toStringAsFixed(1),
+                    DisplayFormat.of(context).decimal(_frequencyData!.averagePerWeek),
                     Icons.bar_chart,
                     ForgeColors.statusOkFor(Theme.of(context).brightness),
                   ),
@@ -532,7 +532,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                                               weightRange /
                                               repsRange;
                               return Text(
-                                '${actualWeight.toStringAsFixed(1)}kg',
+                                DisplayFormat.of(context).kg(actualWeight),
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: ForgeColors.statusWarnFor(Theme.of(context).brightness),
@@ -553,7 +553,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                               return Padding(
                                 padding: const EdgeInsets.only(top: 8),
                                 child: Text(
-                                  DateFormat('d/M').format(date),
+                                  DisplayFormat.of(context).numericDayMonth(date),
                                   style: const TextStyle(fontSize: 10),
                                 ),
                               );
@@ -621,16 +621,17 @@ class _ProgressScreenState extends State<ProgressScreen>
                   children: [
                     _buildQuickStat(
                       AppLocalizations.of(context)!.maxWeight,
-                      '${data.sessions.map((s) => s.maxWeight).reduce((a, b) => a > b ? a : b).toStringAsFixed(1)} kg',
+                      DisplayFormat.of(context).kg(data.sessions.map((s) => s.maxWeight).reduce((a, b) => a > b ? a : b)),
                       theme,
                     ),
                     _buildQuickStat(
                       AppLocalizations.of(context)!.avgSets,
-                      (data.sessions
-                                  .map((s) => s.setCount)
-                                  .reduce((a, b) => a + b) /
-                              data.sessions.length)
-                          .toStringAsFixed(1),
+                      DisplayFormat.of(context).decimal(
+                        data.sessions
+                                .map((s) => s.setCount)
+                                .reduce((a, b) => a + b) /
+                            data.sessions.length,
+                      ),
                       theme,
                     ),
                   ],
@@ -835,12 +836,12 @@ class _ProgressScreenState extends State<ProgressScreen>
             ? 0.0
             : logged.map((d) => d.calories).reduce((a, b) => a + b) /
                 logged.length;
-        final label = DateFormat('d.M').format(days.first.date);
+        final label = DisplayFormat.of(context).numericDayMonth(days.first.date);
         return (label: label, calories: avg);
       }).toList();
     } else {
       points = _dailyData
-          .map((d) => (label: DateFormat('d.M').format(d.date), calories: d.calories.toDouble()))
+          .map((d) => (label: DisplayFormat.of(context).numericDayMonth(d.date), calories: d.calories.toDouble()))
           .toList();
     }
 
@@ -1090,7 +1091,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                         reservedSize: 50,
                         getTitlesWidget: (value, meta) {
                           return Text(
-                            '${value.toStringAsFixed(1)} kg',
+                            DisplayFormat.of(context).kg(value),
                             style: const TextStyle(fontSize: 10),
                           );
                         },
@@ -1102,7 +1103,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                         reservedSize: 50,
                         getTitlesWidget: (value, meta) {
                           return Text(
-                            '${value.toInt()} cal',
+                            DisplayFormat.of(context).kcal(value),
                             style: const TextStyle(fontSize: 10),
                           );
                         },
@@ -1119,9 +1120,9 @@ class _ProgressScreenState extends State<ProgressScreen>
                           return Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
-                              DateFormat(
-                                'M/d',
-                              ).format(correlationData[index].date),
+                              DisplayFormat.of(
+                                context,
+                              ).numericDayMonth(correlationData[index].date),
                               style: const TextStyle(fontSize: 10),
                             ),
                           );
@@ -1234,13 +1235,13 @@ class _ProgressScreenState extends State<ProgressScreen>
                     Expanded(
                       flex: 2,
                       child: Text(
-                        '${DateFormat('MMM d').format(firstDay)} - ${DateFormat('MMM d').format(lastDay)}',
+                        '${DisplayFormat.of(context).dayMonth(firstDay)} – ${DisplayFormat.of(context).dayMonth(lastDay)}',
                         style: theme.textTheme.bodyMedium,
                       ),
                     ),
                     Expanded(
                       child: Text(
-                        '${avgCal.toStringAsFixed(0)} ${AppLocalizations.of(context)!.calPerDay}',
+                        '${DisplayFormat.of(context).decimal(avgCal, digits: 0)} ${AppLocalizations.of(context)!.calPerDay}',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.primary,
@@ -1361,7 +1362,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                 customEnd != null) ...[
               const SizedBox(height: 8),
               Text(
-                '${DateFormat('MMM d, y').format(customStart)} - ${DateFormat('MMM d, y').format(customEnd)}',
+                '${DisplayFormat.of(context).dayMonthYear(customStart)} – ${DisplayFormat.of(context).dayMonthYear(customEnd)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.primary,
                 ),
@@ -1424,7 +1425,7 @@ class _ProgressScreenState extends State<ProgressScreen>
         ),
         const SizedBox(height: 4),
         Text(
-          '${value}g',
+          '$value g',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),

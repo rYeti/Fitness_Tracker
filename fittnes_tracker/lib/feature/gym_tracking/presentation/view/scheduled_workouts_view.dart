@@ -10,6 +10,7 @@ import 'package:ForgeForm/feature/workout_planning/data/models/workout.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_plan.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:drift/drift.dart' as drift;
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -218,12 +219,19 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                         children: [
                           const Icon(Icons.calendar_today, size: 18),
                           const SizedBox(width: 10),
-                          Text(
-                            '${selectedDate.year}-'
-                            '${selectedDate.month.toString().padLeft(2, '0')}-'
-                            '${selectedDate.day.toString().padLeft(2, '0')}',
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.bold),
+                          // "Sa., 3.10." in German; it was ISO ("2026-10-03")
+                          // in every language. The compact form, because the
+                          // Food tab's "Sa., 3. Okt. 2026" was cut to
+                          // "Sa., 3. Ok…" beside this row's four controls.
+                          Flexible(
+                            child: Text(
+                              DisplayFormat.of(
+                                context,
+                              ).shortWeekdayNumeric(selectedDate),
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
                           ),
                           const Spacer(),
                           IconButton(
@@ -630,11 +638,18 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                     isCompleted
                         ? Row(
                           children: [
+                            // Each label scales down rather than wrapping:
+                            // half a 360 dp card is narrower than the icon,
+                            // the padding and "Bearbeiten", which broke into
+                            // "Bearbeit/en".
                             Expanded(
                               child: OutlinedButton.icon(
                                 onPressed: () => _viewCompletedWorkout(item),
                                 icon: const Icon(Icons.visibility),
-                                label: Text(l10n.viewLabel),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(l10n.viewLabel),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -642,9 +657,16 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                               child: FilledButton.icon(
                                 onPressed: () => _editCompletedWorkout(item),
                                 icon: const Icon(Icons.edit),
-                                label: Text(l10n.edit),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(l10n.edit),
+                                ),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: theme.colorScheme.primary,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
+                                  ),
                                 ),
                               ),
                             ),
