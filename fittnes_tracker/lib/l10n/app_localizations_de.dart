@@ -2979,7 +2979,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String seatChipSemantics(int used, int limit, String tier) {
-    return '$used von $limit Kundenplätzen belegt. Tarif $tier. Tarifeinstellungen öffnen.';
+    return '$used von $limit Kundenplätzen belegt. Tarif: $tier. Tarifeinstellungen öffnen.';
   }
 
   @override
@@ -2988,7 +2988,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get licenceTierFree => 'Free';
+  String get licenceTierFree => 'Kostenlos';
 
   @override
   String get licenceTierSolo => 'Solo';
@@ -3033,7 +3033,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String tierPlanTitle(String tier) {
-    return 'Tarif $tier';
+    return 'Tarif: $tier';
   }
 
   @override
@@ -3084,7 +3084,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String licenceFullBanner(int limit, String tier) {
-    return 'Alle $limit Plätze deines Tarifs $tier sind belegt.';
+    return 'Alle $limit Plätze deines Tarifs ($tier) sind belegt.';
   }
 
   @override

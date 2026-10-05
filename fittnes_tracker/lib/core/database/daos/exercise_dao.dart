@@ -28,16 +28,13 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
     MuscleGroup muscleGroup,
   ) async {
     final allExercises = await getAllExercises();
-    return allExercises.where((exercise) {
-      final muscleGroups =
-          exercise.targetMuscleGroups
-              .split(',')
-              .map((e) => int.tryParse(e.trim()))
-              .where((e) => e != null)
-              .cast<int>()
-              .toList();
-      return muscleGroups.contains(muscleGroup.index);
-    }).toList();
+    return allExercises
+        .where(
+          (exercise) => parseMuscleGroups(
+            exercise.targetMuscleGroups,
+          ).contains(muscleGroup),
+        )
+        .toList();
   }
 
   // Search exercises by name (matches English and German)
@@ -90,12 +87,7 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
 
   // Convert database entity to model
   Exercise entityToModel(ExerciseTableData data) {
-    List<MuscleGroup> muscleGroups =
-        data.targetMuscleGroups
-            .split(',')
-            .map((e) => int.parse(e.trim()))
-            .map((index) => MuscleGroup.values[index])
-            .toList();
+    final muscleGroups = parseMuscleGroups(data.targetMuscleGroups);
 
     return Exercise(
       id: data.id,
@@ -165,10 +157,8 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
 /// falling back to English when no translation is available.
 extension ExerciseTableDataLocalization on ExerciseTableData {
   String localizedName(String languageCode) =>
-      languageCode == 'de' && nameDe != null ? nameDe! : name;
+      localizedExerciseText(languageCode, en: name, de: nameDe)!;
 
   String? localizedDescription(String languageCode) =>
-      languageCode == 'de' && descriptionDe != null
-          ? descriptionDe
-          : description;
+      localizedExerciseText(languageCode, en: description, de: descriptionDe);
 }

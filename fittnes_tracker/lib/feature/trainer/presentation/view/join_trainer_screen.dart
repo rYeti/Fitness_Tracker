@@ -137,9 +137,6 @@ class _JoinTrainerScreenState extends State<JoinTrainerScreen> {
             SizedBox(
               height: 48,
               child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: ForgeColors.forgeOrange,
-                ),
                 onPressed: _isLoading ? null : _submit,
                 child: _isLoading
                     ? const SizedBox(

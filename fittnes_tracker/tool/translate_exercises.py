@@ -3,7 +3,13 @@
 Translates exercise names and descriptions from English to German using Claude.
 
 Usage:
-    ANTHROPIC_API_KEY=sk-... python3 tool/translate_exercises.py
+    ANTHROPIC_API_KEY=sk-... python3 tool/translate_exercises.py [--force]
+
+Exercises already in the cache are skipped. Pass --force to translate every
+exercise again and overwrite the cache: the skip is what kept a word-swap
+"translation" (the deleted tool/translate_local.py) in place, because once it
+had filled the cache this script found nothing to do. See
+docs/test-phone-findings-2026-10.md §1.
 
 Outputs: tool/translations_de.json
 Then run: python3 tool/generate_seeds.py  (to bake them into seed_exercises.dart)
@@ -53,6 +59,8 @@ SYSTEM_PROMPT = """\
 You are a professional fitness translator specialising in German gym terminology.
 Translate the given exercise names and descriptions from English to German.
 Use standard German gym/fitness vocabulary (e.g. Langhantel, Kurzhantel, Kniebeuge).
+Write natural German sentences addressed to the reader with "du", as the app does.
+Keep a trailing "..." where the English description is cut off.
 Keep brand names and proper nouns (Arnold, Smith) unchanged.
 Return ONLY a JSON array matching the input order, each element:
 {"nameDe": "...", "descriptionDe": "..."}
@@ -87,6 +95,7 @@ def main():
     root = os.path.join(script_dir, '..')
     csv_path = os.path.join(root, 'exercises', 'exercises.csv')
 
+    force = '--force' in sys.argv[1:]
     client = anthropic.Anthropic(api_key=api_key)
     rows = load_csv(csv_path)
     cache = load_cache()
@@ -94,7 +103,7 @@ def main():
     pending = [
         {'name': r['name'].strip(), 'description': build_description(r.get('instructions', '[]'))}
         for r in rows
-        if r['name'].strip() not in cache
+        if force or r['name'].strip() not in cache
     ]
 
     print(f'Cached: {len(cache)}  |  To translate: {len(pending)}')

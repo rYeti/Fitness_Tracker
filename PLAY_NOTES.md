@@ -26,6 +26,8 @@ See `docs/android-release.md`.
 
 Trainer Console: on phones, each day of a client's plan now opens on its own full screen, so there is room to see and edit its exercises. Days are listed as cards showing their exercises at a glance.
 
+Exercise names and instructions are now properly translated into German. Fixed exercises showing without a name, and orange buttons that were hard to read in dark mode.
+
 ## 1.0.2+32
 
 Opening the app uses much less mobile data: requests share a connection instead of each opening a new one, and the Trainer Console loads once per start instead of twice.

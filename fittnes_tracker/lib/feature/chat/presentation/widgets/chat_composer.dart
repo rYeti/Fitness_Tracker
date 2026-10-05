@@ -563,17 +563,17 @@ class _TrailingButton extends StatelessWidget {
       action = onStopRecording;
       icon = Icons.send_rounded;
       label = l10n.chatSendVoiceNote;
-      color = ForgeColors.forgeOrange;
+      color = ForgeColors.forgeOrangeFill;
     } else if (showMic) {
       action = onStartRecording;
       icon = Icons.mic_none_rounded;
       label = l10n.chatAttachVoiceNote;
-      color = ForgeColors.forgeOrange;
+      color = ForgeColors.forgeOrangeFill;
     } else {
       action = onSend;
       icon = Icons.send_rounded;
       label = l10n.chatSendMessage;
-      color = ForgeColors.forgeOrange;
+      color = ForgeColors.forgeOrangeFill;
     }
 
     return Tooltip(

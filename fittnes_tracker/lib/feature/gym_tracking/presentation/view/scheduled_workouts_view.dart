@@ -643,9 +643,6 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                                 onPressed: () => _editCompletedWorkout(item),
                                 icon: const Icon(Icons.edit),
                                 label: Text(l10n.edit),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: theme.colorScheme.primary,
-                                ),
                               ),
                             ),
                           ],
@@ -656,7 +653,6 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                           label: Text(l10n.startWorkout),
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(double.infinity, 48),
-                            backgroundColor: theme.colorScheme.primary,
                           ),
                         ),
                   ],

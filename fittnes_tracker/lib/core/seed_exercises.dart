@@ -35,7 +35,7 @@ Future<void> seedExercisesIfEmpty(AppDatabase db) async {
       await _insertAll(db);
     } else {
       final existing = await db.exerciseDao.getAllExercises();
-      await _backfillTranslations(db, existing);
+      await _refreshTranslations(db, existing);
       await _insertMissing(db, existing.map((e) => e.name).toSet());
     }
 
@@ -49,7 +49,6 @@ Future<void> seedExercisesIfEmpty(AppDatabase db) async {
 Future<void> _insertAll(AppDatabase db) => _insert(db, kSeedExercises);
 
 /// Inserts any seed exercise that is not yet present in the local DB.
-/// Runs after the backfill so new exercises also get their German name.
 Future<void> _insertMissing(AppDatabase db, Set<String> existingNames) {
   final missing =
       kSeedExercises.where((e) => !existingNames.contains(e.name)).toList();
@@ -84,48 +83,53 @@ Future<void> _insert(AppDatabase db, List<Exercise> exercises) async {
   });
 }
 
-/// Updates any pre-existing exercise that is missing translations or
-/// description, matched by English name. Custom exercises are never touched.
+/// Brings every pre-existing built-in exercise's text up to the bundled seed,
+/// matched by English name. Custom exercises are never touched.
+///
+/// This used to fill in only what was *missing* (a null `nameDe`,
+/// `descriptionDe` or `description`), which was right while the only thing a
+/// new seed could add was a translation nobody had. It stopped being right
+/// the moment a seed *corrected* one: seed v1's German came from a word-swap
+/// script ("Lie Rücken on a Flachbank Bank…"), and every install that had
+/// already run v1 held non-null German, so a fill-in-the-blanks pass would
+/// have shipped the proper translation to new installs only. Bumping
+/// [kExerciseSeedVersion] is the signal that the bundled text changed; this
+/// runs only then, and writes a row only where its text differs.
+/// docs/test-phone-findings-2026-10.md §1.
+///
+/// Built-in rows have no sync trigger (`sync_triggers.dart` pushes
+/// `exercise_table` only `WHEN is_custom = 1`), so these updates don't dirty
+/// anything and push nothing.
 ///
 /// Takes the rows the caller already fetched — re-querying them here was the
 /// second full table scan.
-Future<void> _backfillTranslations(
+Future<void> _refreshTranslations(
   AppDatabase db,
   List<ExerciseTableData> all,
 ) async {
-  final needsUpdate =
-      all
-          .where(
-            (e) =>
-                (e.nameDe == null ||
-                    e.descriptionDe == null ||
-                    e.description == null) &&
-                !e.isCustom,
-          )
-          .toList();
-  if (needsUpdate.isEmpty) return;
+  final seedByName = {for (final ex in kSeedExercises) ex.name: ex};
 
-  final translationMap = {
-    for (final ex in kSeedExercises)
-      ex.name: (
-        nameDe: ex.nameDe,
-        descriptionDe: ex.descriptionDe,
-        description: ex.description,
-      ),
-  };
+  final stale = [
+    for (final row in all)
+      if (!row.isCustom)
+        if (seedByName[row.name] case final seed?
+            when row.nameDe != seed.nameDe ||
+                row.descriptionDe != seed.descriptionDe ||
+                row.description != seed.description)
+          (id: row.id, seed: seed),
+  ];
+  if (stale.isEmpty) return;
 
   await db.batch((batch) {
-    for (final row in needsUpdate) {
-      final t = translationMap[row.name];
-      if (t == null) continue;
+    for (final (:id, :seed) in stale) {
       batch.update(
         db.exerciseTable,
         ExerciseTableCompanion(
-          nameDe: Value(t.nameDe),
-          descriptionDe: Value(t.descriptionDe),
-          description: Value(t.description),
+          nameDe: Value(seed.nameDe),
+          descriptionDe: Value(seed.descriptionDe),
+          description: Value(seed.description),
         ),
-        where: (e) => e.id.equals(row.id),
+        where: (e) => e.id.equals(id),
       );
     }
   });

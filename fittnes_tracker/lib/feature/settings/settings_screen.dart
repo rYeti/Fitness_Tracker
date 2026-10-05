@@ -1327,7 +1327,7 @@ class _GoPremiumBanner extends StatelessWidget {
           FilledButton(
             onPressed: () => openPaywall(context),
             style: FilledButton.styleFrom(
-              backgroundColor: ForgeColors.forgeOrange,
+              backgroundColor: ForgeColors.forgeOrangeFill,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),

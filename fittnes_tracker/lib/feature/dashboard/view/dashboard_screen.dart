@@ -225,8 +225,6 @@ class _DashboardScreenState extends State<DashboardScreen>
           FloatingActionButton(
             onPressed: _toggleQuickAdd,
             tooltip: _quickAddOpen ? l10n.close : l10n.quickAdd,
-            backgroundColor: colorScheme.primary,
-            foregroundColor: Colors.white,
             child: AnimatedRotation(
               turns: _quickAddOpen ? 0.125 : 0,
               duration: ForgeMotion.of(context),

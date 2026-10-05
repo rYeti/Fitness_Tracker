@@ -82,4 +82,56 @@ void main() {
     expect(custom.isCustom, isTrue);
     expect(custom.nameDe, null);
   });
+
+  test('a new seed version replaces the German an older seed left behind', () async {
+    // Seed v1's German was a word swap ("Lie Rücken on a Flachbank Bank…").
+    // An install that ran v1 holds it as non-null text, so a pass that only
+    // fills in nulls would never replace it.
+    // docs/test-phone-findings-2026-10.md §1.
+    SharedPreferences.setMockInitialValues({'exercise_seed_version': 1});
+    final seed = kSeedExercises.firstWhere(
+      (e) => e.name == 'Barbell Bench Press - Medium Grip',
+    );
+    const stale = 'Lie Rücken on a Flachbank Bank.';
+    await db
+        .into(db.exerciseTable)
+        .insert(
+          ExerciseTableCompanion.insert(
+            name: seed.name,
+            type: seed.type.index,
+            targetMuscleGroups: '0',
+            nameDe: const Value('Langhantel Bank Drücken - Medium Grip'),
+            descriptionDe: const Value(stale),
+            description: Value(seed.description),
+          ),
+        );
+    // A user's own exercise that happens to share the name keeps its text.
+    await db
+        .into(db.exerciseTable)
+        .insert(
+          ExerciseTableCompanion.insert(
+            name: seed.name,
+            type: seed.type.index,
+            targetMuscleGroups: '0',
+            descriptionDe: const Value('Meine Notiz'),
+            isCustom: const Value(true),
+          ),
+        );
+
+    await seedExercisesIfEmpty(db);
+
+    final rows = (await db.exerciseDao.getAllExercises())
+        .where((e) => e.name == seed.name);
+    final builtIn = rows.singleWhere((e) => !e.isCustom);
+    expect(builtIn.nameDe, seed.nameDe);
+    expect(builtIn.descriptionDe, seed.descriptionDe);
+    expect(builtIn.descriptionDe, isNot(stale));
+    expect(rows.singleWhere((e) => e.isCustom).descriptionDe, 'Meine Notiz');
+  });
+
+  test('every bundled exercise has a German name, and no two share one', () {
+    final names = [for (final e in kSeedExercises) e.nameDe];
+    expect(names.where((n) => n == null || n.trim().isEmpty), isEmpty);
+    expect(names.toSet(), hasLength(names.length));
+  });
 }

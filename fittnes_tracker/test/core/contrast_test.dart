@@ -38,6 +38,44 @@ void main() {
       );
     });
 
+    test('every filled button and FAB carries its label, both themes', () {
+      // The light-theme test above checks the scheme's onPrimary/primary
+      // *pair*, and the dark theme's pair was never checked at all — but a
+      // pair is not what gets drawn. The button draws whatever its own
+      // style resolves to, so this reads the colours back from the styles.
+      // The dark theme's buttons were white on the raw brand orange (2.83:1)
+      // because nothing ever looked here; see ForgeColors.forgeOrangeFill.
+      for (final (name, theme) in [
+        ('light', themeProvider.lightTheme),
+        ('dark', themeProvider.darkTheme),
+      ]) {
+        final button = theme.filledButtonTheme.style!;
+        expectContrast(
+          button.foregroundColor!.resolve(const {})!,
+          button.backgroundColor!.resolve(const {})!,
+          atLeast: 4.5,
+          because: '$name FilledButton',
+        );
+        final fab = theme.floatingActionButtonTheme;
+        expectContrast(
+          fab.foregroundColor!,
+          fab.backgroundColor!,
+          atLeast: 4.5,
+          because: '$name FAB',
+        );
+      }
+    });
+
+    test('white on forgeOrangeFill clears AA body text', () {
+      // Sent chat bubbles, the unread badge and the send button fill with
+      // this outside any button theme, in both themes.
+      expectContrast(
+        const Color(0xFFFFFFFF),
+        ForgeColors.forgeOrangeFill,
+        atLeast: 4.5,
+      );
+    });
+
     test('the raw brand orange still passes on dark surfaces', () {
       // The point of forgeOrangeOnLight is that dark keeps the real brand
       // colour. If this ever fails, the dark theme was darkened needlessly.

@@ -201,21 +201,38 @@ async function seedTrainee(token) {
   });
   log('  1 meal template');
 
+  // targetMuscleGroups is the app's MuscleGroup indices, comma-separated —
+  // chest 0, back 1, shoulders 2, biceps 3, triceps 4, legs 5, abs 6,
+  // fullBody 7. Names here once made the app's int.parse throw. And every
+  // exercise carries its German name: without one the API stores "", and a
+  // German phone showed these workouts with blank exercise names.
+  // docs/test-phone-findings-2026-10.md §2.
   const exercises = [
-    ['Back Squat', 'Barbell squat to depth', 'Quads, Glutes'],
-    ['Romanian Deadlift', 'Hip hinge, controlled eccentric', 'Hamstrings, Glutes'],
-    ['Bench Press', 'Flat barbell press', 'Chest, Triceps'],
-    ['Pull-Up', 'Full hang to chin over bar', 'Lats, Biceps'],
-    ['Overhead Press', 'Standing barbell press', 'Shoulders, Triceps'],
-    ['Barbell Row', 'Bent-over row, braced', 'Back, Biceps'],
-    ['Leg Press', 'Machine press, full range', 'Quads'],
-    ['Walking Lunge', 'Alternating, dumbbells at side', 'Quads, Glutes'],
+    ['Back Squat', 'Barbell squat to depth', '5',
+      'Kniebeuge mit Langhantel', 'Langhantel-Kniebeuge bis in die volle Tiefe'],
+    ['Romanian Deadlift', 'Hip hinge, controlled eccentric', '5,1',
+      'Rumänisches Kreuzheben', 'Hüftbeuge mit kontrollierter Absenkphase'],
+    ['Bench Press', 'Flat barbell press', '0,4',
+      'Bankdrücken', 'Langhantel-Drücken auf der Flachbank'],
+    ['Pull-Up', 'Full hang to chin over bar', '1,3',
+      'Klimmzug', 'Aus dem vollen Hang, bis das Kinn über der Stange ist'],
+    ['Overhead Press', 'Standing barbell press', '2,4',
+      'Schulterdrücken', 'Langhantel-Drücken im Stehen'],
+    ['Barbell Row', 'Bent-over row, braced', '1,3',
+      'Langhantelrudern', 'Vorgebeugtes Rudern mit festem Rumpf'],
+    ['Leg Press', 'Machine press, full range', '5',
+      'Beinpresse', 'An der Maschine, volle Bewegungsweite'],
+    ['Walking Lunge', 'Alternating, dumbbells at side', '5',
+      'Ausfallschritte im Gehen', 'Im Wechsel, Kurzhanteln seitlich am Körper'],
   ];
   const exerciseIds = [];
-  for (const [name, description, targetMuscleGroups] of exercises) {
+  for (const [name, description, targetMuscleGroups, nameDe, descriptionDe] of exercises) {
     const created = await call('/api/Exercise/UserExercise', {
       method: 'POST', token,
-      body: { name, description, type: 0, targetMuscleGroups, imageUrl: '', isCustom: true },
+      body: {
+        name, description, nameDe, descriptionDe, type: 0, targetMuscleGroups,
+        imageUrl: '', isCustom: true,
+      },
     });
     exerciseIds.push(created.id ?? created.Id);
   }

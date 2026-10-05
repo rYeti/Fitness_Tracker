@@ -18,6 +18,43 @@ enum MuscleGroup {
   fullBody,
 }
 
+/// The text to show for an exercise in [languageCode]: the German column
+/// when it says something, the English one otherwise.
+///
+/// "Says something" is the whole point. The API stores a missing German name
+/// as `""`, not null — a custom exercise is uploaded with `nameDe ?? ''`, and
+/// a trainer-made one with `'nameDe': ''` — and the pull writes that `""`
+/// straight into the device's column. Asking `nameDe != null` therefore
+/// answered "yes, there is a German name" for every exercise a user or a
+/// trainer had made, and a German phone drew those exercises with no name at
+/// all. Empty and blank are missing data here, exactly as null is.
+///
+/// Both [Exercise] and the `ExerciseTableData` extension in `exercise_dao.dart`
+/// go through this one function, so the two can't drift apart again.
+String? localizedExerciseText(
+  String languageCode, {
+  required String? en,
+  required String? de,
+}) =>
+    languageCode == 'de' && de != null && de.trim().isNotEmpty ? de : en;
+
+/// Reads the `target_muscle_groups` column — comma-separated [MuscleGroup]
+/// indices, e.g. `"0,4"` — keeping every part it understands and skipping the
+/// rest.
+///
+/// The column arrives from the server as free text: the trainer console
+/// creates exercises with `''`, and the review seed used to send names
+/// (`'Quads, Glutes'`). An `int.parse` here threw on both, and because every
+/// workout is built through this, one bad exercise took its whole workout —
+/// and the exercise list — down with it. A muscle group is a label; losing
+/// one is better than losing the screen.
+List<MuscleGroup> parseMuscleGroups(String raw) => [
+  for (final part in raw.split(','))
+    if (int.tryParse(part.trim()) case final index?
+        when index >= 0 && index < MuscleGroup.values.length)
+      MuscleGroup.values[index],
+];
+
 /// Represents a single exercise that can be included in workouts
 class Exercise {
   final int? id;
@@ -44,11 +81,11 @@ class Exercise {
 
   /// Returns the exercise name in the given language, falling back to English.
   String localizedName(String languageCode) =>
-      languageCode == 'de' && nameDe != null ? nameDe! : name;
+      localizedExerciseText(languageCode, en: name, de: nameDe)!;
 
   /// Returns the exercise description in the given language, falling back to English.
   String? localizedDescription(String languageCode) =>
-      languageCode == 'de' && descriptionDe != null ? descriptionDe : description;
+      localizedExerciseText(languageCode, en: description, de: descriptionDe);
 
   // Convert to Map for database operations
   Map<String, dynamic> toMap() {
@@ -65,22 +102,22 @@ class Exercise {
 
   // Create from Map (e.g., from database)
   factory Exercise.fromMap(Map<String, dynamic> map) {
-    List<dynamic> muscleGroupIndices =
-        map['targetMuscleGroups'] is String
-            ? List<int>.from(
-              map['targetMuscleGroups']
-                  .split(',')
-                  .map((e) => int.parse(e.trim())),
-            )
-            : List<int>.from(map['targetMuscleGroups'] ?? []);
+    final raw = map['targetMuscleGroups'];
+    final muscleGroups =
+        raw is String
+            ? parseMuscleGroups(raw)
+            : [
+              for (final index in List<int>.from(raw ?? const []))
+                if (index >= 0 && index < MuscleGroup.values.length)
+                  MuscleGroup.values[index],
+            ];
 
     return Exercise(
       id: map['id'],
       name: map['name'],
       description: map['description'],
       type: ExerciseType.values[map['type'] ?? 0],
-      targetMuscleGroups:
-          muscleGroupIndices.map((index) => MuscleGroup.values[index]).toList(),
+      targetMuscleGroups: muscleGroups,
       imageUrl: map['imageUrl'],
       isCustom: map['isCustom'] == 1,
     );

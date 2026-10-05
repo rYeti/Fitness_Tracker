@@ -508,7 +508,7 @@ class _SessionTabs extends StatelessWidget {
             selected: selected,
             button: true,
             child: Material(
-              color: selected ? ForgeColors.forgeOrange : colors.surface,
+              color: selected ? ForgeColors.forgeOrangeFill : colors.surface,
               borderRadius: BorderRadius.circular(11),
               child: InkWell(
                 borderRadius: BorderRadius.circular(11),

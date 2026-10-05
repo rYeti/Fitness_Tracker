@@ -627,12 +627,11 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                                     tooltip: AppLocalizations.of(
                                       context,
                                     )!.editFoodEntry(food.name),
-                                    // Sizing comes from iconButtonTheme. It
-                                    // used to be a local `constraints:` here,
-                                    // which measured 44x40 in a browser --
-                                    // `constraints` overrides the theme's
-                                    // minimumSize, so the local fix was the
-                                    // thing keeping the real one out.
+                                    // Sizing comes from iconButtonTheme, and
+                                    // the room for it from listTileTheme: a
+                                    // dense tile caps its trailing slot at
+                                    // 48px less the density, which was 40 on
+                                    // web. docs/test-phone-findings-2026-10.md §4.
                                     onPressed: () => _editPortion(category, food),
                                   ),
                                   // Destructive and non-destructive actions

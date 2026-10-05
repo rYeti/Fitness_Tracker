@@ -172,6 +172,18 @@ class ThemeProvider with ChangeNotifier {
           visualDensity: VisualDensity.standard,
         ),
       ),
+      // The 44x44 above is a minimum, and a ListTile's leading and trailing
+      // slots have a *maximum*: 48px tall when dense, plus the tile's
+      // density adjustment. With the adaptive density — compact on web and
+      // desktop, -8 — that maximum is 40, so every icon button in a dense
+      // tile's trailing slot was squeezed to 40 however the button itself
+      // was themed. That is what the Food tab's edit/delete buttons measured
+      // (48x40), and the weight log's are in the same slot. Standard density
+      // here makes the cap 48, which the 44 fits under.
+      // docs/test-phone-findings-2026-10.md §4.
+      listTileTheme: const ListTileThemeData(
+        visualDensity: VisualDensity.standard,
+      ),
       navigationBarTheme: NavigationBarThemeData(
         // The M3 default indicator derives from `secondaryContainer`, which
         // with Forge Orange as `secondary` comes out solid orange — leaving
@@ -330,7 +342,9 @@ class ThemeProvider with ChangeNotifier {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: ForgeColors.forgeOrange,
+          // Not [ForgeColors.forgeOrange]: white on it is 2.83:1 here exactly
+          // as on the light theme. See [ForgeColors.forgeOrangeFill].
+          backgroundColor: ForgeColors.forgeOrangeFill,
           foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size(0, 44),
@@ -377,6 +391,18 @@ class ThemeProvider with ChangeNotifier {
           visualDensity: VisualDensity.standard,
         ),
       ),
+      // The 44x44 above is a minimum, and a ListTile's leading and trailing
+      // slots have a *maximum*: 48px tall when dense, plus the tile's
+      // density adjustment. With the adaptive density — compact on web and
+      // desktop, -8 — that maximum is 40, so every icon button in a dense
+      // tile's trailing slot was squeezed to 40 however the button itself
+      // was themed. That is what the Food tab's edit/delete buttons measured
+      // (48x40), and the weight log's are in the same slot. Standard density
+      // here makes the cap 48, which the 44 fits under.
+      // docs/test-phone-findings-2026-10.md §4.
+      listTileTheme: const ListTileThemeData(
+        visualDensity: VisualDensity.standard,
+      ),
       navigationBarTheme: NavigationBarThemeData(
         // The M3 default indicator derives from `secondaryContainer`, which
         // with Forge Orange as `secondary` comes out solid orange — leaving
@@ -417,7 +443,7 @@ class ThemeProvider with ChangeNotifier {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: ForgeColors.forgeOrange,
+        backgroundColor: ForgeColors.forgeOrangeFill,
         foregroundColor: Colors.white,
         elevation: 2,
       ),
