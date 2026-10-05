@@ -11,3 +11,4 @@ Recorded from the repository, not estimates. One fact per line: date · recorded
 - 2026-10-05 · pricing-strategy · Trainer trial: 14 days, card required, one per customer; lapse gives 14 days grace then read-only.
 - 2026-10-05 · pricing-strategy · Founder judged a trainer ladder of €29 / €69 / €179 too cheap.
 - 2026-10-05 · pricing-strategy · Founder judged a trainee price of €6.99/month and €49.99/year a bit high.
+- 2026-10-05 · go-to-market · Founder chose to launch to German personal trainers and online coaches first, the trainee app second.
