@@ -63,7 +63,7 @@ What German users pay for comparable apps, checked 2026-10-05 (search results on
 
 You're right, for three reasons:
 
-1. **€6.99 a month is the market leader's list price.** YAZIO has recipes, fasting plans and an iPhone app. ForgeForm Pro unlocks history, personal bests, unlimited plans, micronutrients and export, on Android only.
+1. **€6.99 a month is the market leader's list price.** YAZIO has recipes, fasting plans and an iPhone app. ForgeForm Pro adds history, personal bests, unlimited plans, micronutrients and export, on Android only.
 2. **€49.99 a year is above what YAZIO users actually pay** (€30 to €67 after its constant promotions) and above every training-only tracker (€21 to €34).
 3. **Trainers are where the money is.** One Pro-tier trainer brings in as much as 46 annual subscribers.
 
