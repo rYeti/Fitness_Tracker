@@ -66,7 +66,13 @@ void main() {
     final meta = await db.select(db.syncMeta).getSingle();
     expect(meta.changesCursor, '2026-09-30T10:00:00Z');
     expect(meta.catalogueFetchedAt, fetchedAt);
-    expect(await db.select(db.syncRefetch).get(), hasLength(1));
+    // Beside the meal, the settings schema 48 asks to be read once, for
+    // trainer targets an older build skipped past
+    // (docs/trainer-nutrition-targets.md).
+    expect(
+      [for (final r in await db.select(db.syncRefetch).get()) r.entityType],
+      unorderedEquals(['meal', 'settings']),
+    );
   });
 
   test('schemaVersion stays ahead of the last version without them', () async {

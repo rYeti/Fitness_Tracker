@@ -5,6 +5,7 @@ import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/feature/food_tracking/data/repositories/nutrition_repository.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/active_workout_view.dart';
+import 'package:ForgeForm/core/widgets/trainer_targets_note.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/user_goals_provider.dart';
@@ -35,6 +36,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   int _weekTotal = 0;
   int _allTimeCompleted = 0;
   int _todayCalories = 0;
+
+  /// Whether today is a training day, for trainer targets that differ on
+  /// rest days. True until known, which picks the every-day targets.
+  bool _todayIsTrainingDay = true;
 
   // The FAB used package:flutter_speed_dial, which renders its children and
   // scrim through a separately-inserted OverlayEntry rather than as part of
@@ -167,10 +172,22 @@ class _DashboardScreenState extends State<DashboardScreen>
                   GreetingCard(
                     name: goalsProvider.name,
                     todayCalories: _todayCalories,
-                    calorieGoal: goalsProvider.dailyCalorieGoal,
+                    calorieGoal: goalsProvider
+                        .targetFor(trainingDay: _todayIsTrainingDay)
+                        .calories
+                        .toDouble(),
                     weekCompleted: _weekCompleted,
                     weekTotal: _weekTotal,
                     allTimeCompleted: _allTimeCompleted,
+                    goalNote: goalsProvider.targetsSetByTrainer
+                        ? TrainerTargetsNote(
+                            dayKind: goalsProvider.trainerTargets!.hasRestDay
+                                ? (_todayIsTrainingDay
+                                    ? l10n.trainingDay
+                                    : l10n.restDay)
+                                : null,
+                          )
+                        : null,
                   ),
                   const SizedBox(height: 8),
                   _todayWorkout(),
@@ -308,11 +325,18 @@ class _DashboardScreenState extends State<DashboardScreen>
 
     // Counted in SQL and run together: this used to pull every scheduled
     // workout ever recorded and filter three times in Dart, on the first frame.
-    final (weekTotal, weekCompleted, allTimeCompleted, todayNutrition) = await (
+    final (
+      weekTotal,
+      weekCompleted,
+      allTimeCompleted,
+      todayNutrition,
+      todayIsTrainingDay,
+    ) = await (
       dao.countInRange(start: weekStart, end: weekEnd),
       dao.countInRange(start: weekStart, end: weekEnd, completed: true),
       dao.countCompleted(),
       NutritionRepository(db).getNutritionHistoryForToday(),
+      dao.isTrainingDay(now),
     ).wait;
 
     if (mounted) {
@@ -321,6 +345,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         _weekTotal = weekTotal;
         _allTimeCompleted = allTimeCompleted;
         _todayCalories = todayNutrition.firstOrNull?.totalCalories ?? 0;
+        _todayIsTrainingDay = todayIsTrainingDay;
       });
     }
   }

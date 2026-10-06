@@ -1507,6 +1507,17 @@ class $UserSettingsTable extends UserSettings
     requiredDuringInsert: false,
     defaultValue: const Constant(70.0),
   );
+  static const VerificationMeta _trainerTargetsJsonMeta =
+      const VerificationMeta('trainerTargetsJson');
+  @override
+  late final GeneratedColumn<String> trainerTargetsJson =
+      GeneratedColumn<String>(
+        'trainer_targets_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _syncStatusMeta = const VerificationMeta(
     'syncStatus',
   );
@@ -1544,6 +1555,7 @@ class $UserSettingsTable extends UserSettings
     goalType,
     startingWeight,
     goalWeight,
+    trainerTargetsJson,
     syncStatus,
     localRev,
   ];
@@ -1631,6 +1643,15 @@ class $UserSettingsTable extends UserSettings
         goalWeight.isAcceptableOrUnknown(data['goal_weight']!, _goalWeightMeta),
       );
     }
+    if (data.containsKey('trainer_targets_json')) {
+      context.handle(
+        _trainerTargetsJsonMeta,
+        trainerTargetsJson.isAcceptableOrUnknown(
+          data['trainer_targets_json']!,
+          _trainerTargetsJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('sync_status')) {
       context.handle(
         _syncStatusMeta,
@@ -1707,6 +1728,10 @@ class $UserSettingsTable extends UserSettings
             DriftSqlType.double,
             data['${effectivePrefix}goal_weight'],
           )!,
+      trainerTargetsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trainer_targets_json'],
+      ),
       syncStatus:
           attachedDatabase.typeMapping.read(
             DriftSqlType.int,
@@ -1739,6 +1764,19 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
   final double startingWeight;
   final double goalWeight;
 
+  /// The nutrition targets the user's trainer set, exactly as the server's
+  /// `trainerTargets` sent them (`NutritionTargets.encode`), or null for none.
+  /// While set they replace [dailyCalorieGoal], which stays the user's own
+  /// goal underneath.
+  ///
+  /// Server-owned: not one of the pushed columns in `sync_triggers.dart`, so
+  /// writing it never marks the row dirty and the push never sends it, and the
+  /// pull writes it even over a row with an unsent edit
+  /// (`BodySync._pullUserSettings`). One JSON column rather than eight: it is
+  /// only ever replaced whole. Added in schema 48; see
+  /// docs/trainer-nutrition-targets.md.
+  final String? trainerTargetsJson;
+
   /// Maps to [SyncStatus] by index. Defaults to [SyncStatus.pending]: a row
   /// this device made holds values the server has not seen.
   ///
@@ -1766,6 +1804,7 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
     required this.goalType,
     required this.startingWeight,
     required this.goalWeight,
+    this.trainerTargetsJson,
     required this.syncStatus,
     required this.localRev,
   });
@@ -1783,6 +1822,9 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
     map['goal_type'] = Variable<int>(goalType);
     map['starting_weight'] = Variable<double>(startingWeight);
     map['goal_weight'] = Variable<double>(goalWeight);
+    if (!nullToAbsent || trainerTargetsJson != null) {
+      map['trainer_targets_json'] = Variable<String>(trainerTargetsJson);
+    }
     map['sync_status'] = Variable<int>(syncStatus);
     map['local_rev'] = Variable<int>(localRev);
     return map;
@@ -1801,6 +1843,10 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
       goalType: Value(goalType),
       startingWeight: Value(startingWeight),
       goalWeight: Value(goalWeight),
+      trainerTargetsJson:
+          trainerTargetsJson == null && nullToAbsent
+              ? const Value.absent()
+              : Value(trainerTargetsJson),
       syncStatus: Value(syncStatus),
       localRev: Value(localRev),
     );
@@ -1823,6 +1869,9 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
       goalType: serializer.fromJson<int>(json['goalType']),
       startingWeight: serializer.fromJson<double>(json['startingWeight']),
       goalWeight: serializer.fromJson<double>(json['goalWeight']),
+      trainerTargetsJson: serializer.fromJson<String?>(
+        json['trainerTargetsJson'],
+      ),
       syncStatus: serializer.fromJson<int>(json['syncStatus']),
       localRev: serializer.fromJson<int>(json['localRev']),
     );
@@ -1842,6 +1891,7 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
       'goalType': serializer.toJson<int>(goalType),
       'startingWeight': serializer.toJson<double>(startingWeight),
       'goalWeight': serializer.toJson<double>(goalWeight),
+      'trainerTargetsJson': serializer.toJson<String?>(trainerTargetsJson),
       'syncStatus': serializer.toJson<int>(syncStatus),
       'localRev': serializer.toJson<int>(localRev),
     };
@@ -1859,6 +1909,7 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
     int? goalType,
     double? startingWeight,
     double? goalWeight,
+    Value<String?> trainerTargetsJson = const Value.absent(),
     int? syncStatus,
     int? localRev,
   }) => UserSetting(
@@ -1873,6 +1924,10 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
     goalType: goalType ?? this.goalType,
     startingWeight: startingWeight ?? this.startingWeight,
     goalWeight: goalWeight ?? this.goalWeight,
+    trainerTargetsJson:
+        trainerTargetsJson.present
+            ? trainerTargetsJson.value
+            : this.trainerTargetsJson,
     syncStatus: syncStatus ?? this.syncStatus,
     localRev: localRev ?? this.localRev,
   );
@@ -1899,6 +1954,10 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
               : this.startingWeight,
       goalWeight:
           data.goalWeight.present ? data.goalWeight.value : this.goalWeight,
+      trainerTargetsJson:
+          data.trainerTargetsJson.present
+              ? data.trainerTargetsJson.value
+              : this.trainerTargetsJson,
       syncStatus:
           data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
       localRev: data.localRev.present ? data.localRev.value : this.localRev,
@@ -1919,6 +1978,7 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
           ..write('goalType: $goalType, ')
           ..write('startingWeight: $startingWeight, ')
           ..write('goalWeight: $goalWeight, ')
+          ..write('trainerTargetsJson: $trainerTargetsJson, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('localRev: $localRev')
           ..write(')'))
@@ -1938,6 +1998,7 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
     goalType,
     startingWeight,
     goalWeight,
+    trainerTargetsJson,
     syncStatus,
     localRev,
   );
@@ -1956,6 +2017,7 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
           other.goalType == this.goalType &&
           other.startingWeight == this.startingWeight &&
           other.goalWeight == this.goalWeight &&
+          other.trainerTargetsJson == this.trainerTargetsJson &&
           other.syncStatus == this.syncStatus &&
           other.localRev == this.localRev);
 }
@@ -1972,6 +2034,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
   final Value<int> goalType;
   final Value<double> startingWeight;
   final Value<double> goalWeight;
+  final Value<String?> trainerTargetsJson;
   final Value<int> syncStatus;
   final Value<int> localRev;
   const UserSettingsCompanion({
@@ -1986,6 +2049,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
     this.goalType = const Value.absent(),
     this.startingWeight = const Value.absent(),
     this.goalWeight = const Value.absent(),
+    this.trainerTargetsJson = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.localRev = const Value.absent(),
   });
@@ -2001,6 +2065,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
     this.goalType = const Value.absent(),
     this.startingWeight = const Value.absent(),
     this.goalWeight = const Value.absent(),
+    this.trainerTargetsJson = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.localRev = const Value.absent(),
   });
@@ -2016,6 +2081,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
     Expression<int>? goalType,
     Expression<double>? startingWeight,
     Expression<double>? goalWeight,
+    Expression<String>? trainerTargetsJson,
     Expression<int>? syncStatus,
     Expression<int>? localRev,
   }) {
@@ -2031,6 +2097,8 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
       if (goalType != null) 'goal_type': goalType,
       if (startingWeight != null) 'starting_weight': startingWeight,
       if (goalWeight != null) 'goal_weight': goalWeight,
+      if (trainerTargetsJson != null)
+        'trainer_targets_json': trainerTargetsJson,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (localRev != null) 'local_rev': localRev,
     });
@@ -2048,6 +2116,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
     Value<int>? goalType,
     Value<double>? startingWeight,
     Value<double>? goalWeight,
+    Value<String?>? trainerTargetsJson,
     Value<int>? syncStatus,
     Value<int>? localRev,
   }) {
@@ -2063,6 +2132,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
       goalType: goalType ?? this.goalType,
       startingWeight: startingWeight ?? this.startingWeight,
       goalWeight: goalWeight ?? this.goalWeight,
+      trainerTargetsJson: trainerTargetsJson ?? this.trainerTargetsJson,
       syncStatus: syncStatus ?? this.syncStatus,
       localRev: localRev ?? this.localRev,
     );
@@ -2104,6 +2174,9 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
     if (goalWeight.present) {
       map['goal_weight'] = Variable<double>(goalWeight.value);
     }
+    if (trainerTargetsJson.present) {
+      map['trainer_targets_json'] = Variable<String>(trainerTargetsJson.value);
+    }
     if (syncStatus.present) {
       map['sync_status'] = Variable<int>(syncStatus.value);
     }
@@ -2127,6 +2200,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
           ..write('goalType: $goalType, ')
           ..write('startingWeight: $startingWeight, ')
           ..write('goalWeight: $goalWeight, ')
+          ..write('trainerTargetsJson: $trainerTargetsJson, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('localRev: $localRev')
           ..write(')'))
@@ -12402,6 +12476,7 @@ typedef $$UserSettingsTableCreateCompanionBuilder =
       Value<int> goalType,
       Value<double> startingWeight,
       Value<double> goalWeight,
+      Value<String?> trainerTargetsJson,
       Value<int> syncStatus,
       Value<int> localRev,
     });
@@ -12418,6 +12493,7 @@ typedef $$UserSettingsTableUpdateCompanionBuilder =
       Value<int> goalType,
       Value<double> startingWeight,
       Value<double> goalWeight,
+      Value<String?> trainerTargetsJson,
       Value<int> syncStatus,
       Value<int> localRev,
     });
@@ -12483,6 +12559,11 @@ class $$UserSettingsTableFilterComposer
 
   ColumnFilters<double> get goalWeight => $composableBuilder(
     column: $table.goalWeight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trainerTargetsJson => $composableBuilder(
+    column: $table.trainerTargetsJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12561,6 +12642,11 @@ class $$UserSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get trainerTargetsJson => $composableBuilder(
+    column: $table.trainerTargetsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => ColumnOrderings(column),
@@ -12622,6 +12708,11 @@ class $$UserSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get trainerTargetsJson => $composableBuilder(
+    column: $table.trainerTargetsJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => column,
@@ -12674,6 +12765,7 @@ class $$UserSettingsTableTableManager
                 Value<int> goalType = const Value.absent(),
                 Value<double> startingWeight = const Value.absent(),
                 Value<double> goalWeight = const Value.absent(),
+                Value<String?> trainerTargetsJson = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
                 Value<int> localRev = const Value.absent(),
               }) => UserSettingsCompanion(
@@ -12688,6 +12780,7 @@ class $$UserSettingsTableTableManager
                 goalType: goalType,
                 startingWeight: startingWeight,
                 goalWeight: goalWeight,
+                trainerTargetsJson: trainerTargetsJson,
                 syncStatus: syncStatus,
                 localRev: localRev,
               ),
@@ -12704,6 +12797,7 @@ class $$UserSettingsTableTableManager
                 Value<int> goalType = const Value.absent(),
                 Value<double> startingWeight = const Value.absent(),
                 Value<double> goalWeight = const Value.absent(),
+                Value<String?> trainerTargetsJson = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
                 Value<int> localRev = const Value.absent(),
               }) => UserSettingsCompanion.insert(
@@ -12718,6 +12812,7 @@ class $$UserSettingsTableTableManager
                 goalType: goalType,
                 startingWeight: startingWeight,
                 goalWeight: goalWeight,
+                trainerTargetsJson: trainerTargetsJson,
                 syncStatus: syncStatus,
                 localRev: localRev,
               ),

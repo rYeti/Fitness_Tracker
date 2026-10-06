@@ -20,6 +20,12 @@ class MacroSummary extends StatelessWidget {
   /// Hides the gram labels for tight spaces (e.g. a roster row).
   final bool showLabels;
 
+  /// The day's target for each macro in grams, when the trainer set one: its
+  /// legend then reads "120 / 160 g". Null for a macro without a target.
+  final int? proteinTarget;
+  final int? carbsTarget;
+  final int? fatTarget;
+
   const MacroSummary({
     super.key,
     required this.protein,
@@ -27,6 +33,9 @@ class MacroSummary extends StatelessWidget {
     required this.fat,
     required this.calorieGoal,
     this.showLabels = true,
+    this.proteinTarget,
+    this.carbsTarget,
+    this.fatTarget,
   });
 
   @override
@@ -35,10 +44,25 @@ class MacroSummary extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final total = protein + carbs + fat;
 
-    final segments = <({Color color, int grams, String label})>[
-      (color: ForgeColors.proteinColor, grams: protein, label: l10n.proteinLabel),
-      (color: ForgeColors.carbsColor, grams: carbs, label: l10n.carbsLabel),
-      (color: ForgeColors.fatColor, grams: fat, label: l10n.fatLabel),
+    final segments = <({Color color, int grams, String label, int? target})>[
+      (
+        color: ForgeColors.proteinColor,
+        grams: protein,
+        label: l10n.proteinLabel,
+        target: proteinTarget,
+      ),
+      (
+        color: ForgeColors.carbsColor,
+        grams: carbs,
+        label: l10n.carbsLabel,
+        target: carbsTarget,
+      ),
+      (
+        color: ForgeColors.fatColor,
+        grams: fat,
+        label: l10n.fatLabel,
+        target: fatTarget,
+      ),
     ];
 
     return Column(
@@ -87,6 +111,7 @@ class MacroSummary extends StatelessWidget {
                   color: segment.color,
                   label: segment.label,
                   grams: segment.grams,
+                  target: segment.target,
                 ),
             ],
           ),
@@ -100,11 +125,13 @@ class _Legend extends StatelessWidget {
   final Color color;
   final String label;
   final int grams;
+  final int? target;
 
   const _Legend({
     required this.color,
     required this.label,
     required this.grams,
+    this.target,
   });
 
   @override
@@ -120,7 +147,9 @@ class _Legend extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          '$label ${AppLocalizations.of(context)!.gramsShort(grams.round())}',
+          target == null
+              ? '$label ${AppLocalizations.of(context)!.gramsShort(grams.round())}'
+              : '$label ${AppLocalizations.of(context)!.gramsOfTarget(grams, target!)}',
           style: TextStyle(
             fontFamily: 'Exo 2',
             fontSize: 12,

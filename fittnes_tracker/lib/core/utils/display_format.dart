@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// Numbers, weights, macros and dates the way the reader's language writes
@@ -79,6 +80,16 @@ class DisplayFormat {
   }) =>
       '${kcal(calories)} · ${loc.proteinShort} ${grams(protein)} · '
       '${loc.carbsShort} ${grams(carbs)} · ${loc.fatShort} ${grams(fat)}';
+
+  /// One day's targets on one line, in [macroLine]'s spelling, leaving out a
+  /// macro nobody set: "2.600 kcal · P 180 g · K 300 g".
+  String dayTargets(DayTargets targets) => [
+    kcal(targets.calories),
+    if (targets.proteinG != null)
+      '${loc.proteinShort} ${grams(targets.proteinG!)}',
+    if (targets.carbsG != null) '${loc.carbsShort} ${grams(targets.carbsG!)}',
+    if (targets.fatG != null) '${loc.fatShort} ${grams(targets.fatG!)}',
+  ].join(' · ');
 
   // Dates. German takes the locale's own patterns ("3. Okt.", "Samstag,
   // 3. Oktober"). English takes day-first patterns spelled out, because the

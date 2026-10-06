@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_api.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 
@@ -47,6 +48,40 @@ class TrainerConsoleRepository {
 
   Future<void> setClientNutrientPins(String clientId, List<String> nutrientKeys) =>
       _api.setClientNutrientPins(clientId, nutrientKeys);
+
+  /// Sets [clientId]'s nutrition targets and returns them as the server
+  /// stored them.
+  Future<NutritionTargets> setClientNutritionTargets(
+    String clientId,
+    NutritionTargets targets,
+  ) async {
+    final stored = NutritionTargets.fromJson(
+      await _api.setClientNutritionTargets(clientId, targets.toJson()),
+    );
+    // A 200 always carries the targets; an answer that doesn't parse is
+    // reported as what it is rather than shown as "no targets".
+    if (stored == null) throw const FormatException('nutrition targets');
+    return stored;
+  }
+
+  Future<void> clearClientNutritionTargets(String clientId) =>
+      _api.clearClientNutritionTargets(clientId);
+
+  /// The trainer's own meal templates, by name.
+  Future<List<TrainerMealTemplate>> getOwnMealTemplates() async {
+    final raw = await _api.fetchOwnMealTemplates();
+    return raw.map(TrainerMealTemplate.fromJson).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+
+  /// Sends [clientId] a copy of [templateId]. [copyId] is the id the copy is
+  /// stored under: the same one for a retry of a send that failed, so a send
+  /// whose answer was lost can't leave the client two copies.
+  Future<void> sendMealTemplate(
+    String clientId, {
+    required String templateId,
+    required String copyId,
+  }) => _api.sendMealTemplate(clientId, templateId: templateId, copyId: copyId);
 
   Future<List<WorkoutPlanTemplateSummary>> getWorkoutPlanTemplates() async {
     final raw = await _api.fetchWorkoutPlanTemplates();

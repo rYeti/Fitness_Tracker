@@ -1,5 +1,6 @@
 import 'dart:math' show min, max;
 import 'package:drift/drift.dart' hide Column;
+import 'package:ForgeForm/core/widgets/trainer_targets_note.dart';
 import 'package:flutter/material.dart';
 
 import 'package:ForgeForm/feature/progress/domain/progress_ranges.dart';
@@ -656,7 +657,13 @@ class _ProgressScreenState extends State<ProgressScreen>
         onRetry: _loadNutritionData,
       );
     }
-    final calorieGoal = context.watch<UserGoalsProvider>().calorieGoal;
+    // The goal the user is held to: a trainer's target when set. A trend over
+    // several days takes the every-day (training-day) target as its one line;
+    // which of the days were rest days isn't looked up here.
+    final calorieGoal = context
+        .watch<UserGoalsProvider>()
+        .targetFor(trainingDay: true)
+        .calories;
 
     return RefreshIndicator(
       onRefresh: _loadNutritionData,
@@ -1007,23 +1014,32 @@ class _ProgressScreenState extends State<ProgressScreen>
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () async {
-                        final kcal = result.recommendedTarget!.round();
-                        final goals = context.read<UserGoalsProvider>();
-                        final messenger = ScaffoldMessenger.of(context);
-                        final appliedMsg = l10n.adaptiveTdeeApplied(kcal);
-                        await goals.saveCalorieGoal(kcal);
-                        messenger.showSnackBar(
-                          SnackBar(content: Text(appliedMsg)),
-                        );
-                      },
-                      child: Text(l10n.adaptiveTdeeApply),
+                  // A trainer's targets replace the user's own goal, so applying
+                  // the estimate to it would change nothing the user sees.
+                  if (context
+                      .watch<UserGoalsProvider>()
+                      .targetsSetByTrainer) ...[
+                    const SizedBox(height: 12),
+                    const TrainerTargetsNote(),
+                  ] else ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () async {
+                          final kcal = result.recommendedTarget!.round();
+                          final goals = context.read<UserGoalsProvider>();
+                          final messenger = ScaffoldMessenger.of(context);
+                          final appliedMsg = l10n.adaptiveTdeeApplied(kcal);
+                          await goals.saveCalorieGoal(kcal);
+                          messenger.showSnackBar(
+                            SnackBar(content: Text(appliedMsg)),
+                          );
+                        },
+                        child: Text(l10n.adaptiveTdeeApply),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ],
             );

@@ -850,6 +850,9 @@ extension NutritionSync on SyncService {
         'category': t['category'] ?? '',
         if (t['totalWeightGrams'] != null)
           'total_weight_grams': (t['totalWeightGrams'] as num).toDouble(),
+        // Always present, true or false, so the merge in applyFromServer
+        // replaces it rather than keeping a stale one.
+        'sent_by_trainer': t['sentByTrainer'] == true,
         'items': items,
       };
 

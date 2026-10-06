@@ -119,8 +119,20 @@ class MealTemplateRepository {
         category: map['category'],
         items: items,
         totalWeightGrams: (map['total_weight_grams'] as num?)?.toDouble(),
+        sentByTrainer: map['sent_by_trainer'] == true,
       );
     }).toList();
+  }
+
+  /// The free plan's limit on templates. It counts only the templates the
+  /// user made: one their trainer sent can't use up the room for their own.
+  static const freeTemplateLimit = 3;
+
+  /// Whether a user without premium may create another template. The one
+  /// check both "create" buttons on the templates screen use.
+  Future<bool> canCreateOnFreePlan() async {
+    final own = (await getAllTemplates()).where((t) => !t.sentByTrainer);
+    return own.length < freeTemplateLimit;
   }
 
   // Update an existing template

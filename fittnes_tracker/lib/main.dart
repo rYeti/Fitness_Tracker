@@ -945,6 +945,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     globalFoodTrackingKey.currentState?.loadNutritionData();
     globalProgressKey.currentState?.reloadGymData();
+    // Today's target can change with a pulled session (training or rest day).
+    unawaited(globalDashboardKey.currentState?.refresh());
   }
 }
 

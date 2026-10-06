@@ -3,6 +3,7 @@ import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import 'package:ForgeForm/core/nutrition/meal_template_limits.dart';
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_triggers.dart';
@@ -572,6 +573,9 @@ class SyncService {
     'workoutPlan': ('api/WorkoutPlan/', 'workout_plan_table'),
     'scheduledWorkout': ('api/ScheduledWorkout/', 'scheduled_workout_table'),
     'mealTemplate': ('api/MealTemplate/', null),
+    // Remembered by schema 48 with an empty id: there is one settings row,
+    // read at the bare route. Never held back — see [_stillUnsent].
+    'settings': ('api/UserSettings', 'user_settings'),
   };
 
   /// Reads, one at a time, the roots an earlier pull held back and this
@@ -622,6 +626,10 @@ class SyncService {
   /// until the child is sent. A meal's foods and a plan's workouts have no
   /// status of their own: a change to one marks the meal or the plan.
   Future<bool> _stillUnsent(String serverId, String? table) async {
+    // The settings pull applies the trainer's targets whatever state the row
+    // is in, and leaves an unsent edit of the user's own fields alone, so the
+    // settings can be read at any time — and they have no `server_id`.
+    if (table == 'user_settings') return false;
     if (table == null) {
       return (await _mealTemplateDao.getEditedTemplates()).any(
         (t) => t['serverId'] == serverId,
@@ -668,6 +676,7 @@ class SyncService {
           'workout' => _pullWorkouts([r.root]),
           'workoutPlan' => _pullWorkoutPlans([r.root]),
           'scheduledWorkout' => _pullScheduledWorkouts([r.root]),
+          'settings' => _pullUserSettings(r.root),
           _ => _pullMealTemplates([r.root]),
         };
         if (!_heldRoots.contains((r.type, r.id))) {

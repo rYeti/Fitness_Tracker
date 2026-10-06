@@ -26,6 +26,53 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
     )).get();
   }
 
+  /// Whether [day] (local) is a training day, for the nutrition targets a
+  /// trainer can set separately for training and rest days.
+  ///
+  /// A training day has a session in the user's current programme whose
+  /// workout has at least one exercise it hasn't retired. A rest day has
+  /// none: a cycle plan schedules a "Rest Day" workout with no exercises
+  /// (never matched by its name — a name is not an identity), a trainer's
+  /// plan schedules nothing, and a plan the user left keeps its dates
+  /// without them being the user's programme. Completed or skipped makes no
+  /// difference: the plan sets the day's target, not how the day went.
+  ///
+  /// "Current programme" is the server's `InCurrentProgramme`
+  /// (ScheduledWorkoutRepository.cs) in SQL, and the whole rule is the
+  /// server's `GetTrainingDaysAsync`, which decides what the trainer's
+  /// console measures the same day against. Change both or neither. See
+  /// docs/trainer-nutrition-targets.md.
+  Future<bool> isTrainingDay(DateTime day) async {
+    final start = DateTime(day.year, day.month, day.day);
+    final end = DateTime(day.year, day.month, day.day + 1);
+    final row = await customSelect(
+      '''
+      SELECT 1 FROM scheduled_workout_table sw
+      LEFT JOIN workout_plan_table wp ON wp.id = sw.workout_plan_id
+      WHERE sw.scheduled_date >= ? AND sw.scheduled_date < ?
+        AND sw.sync_status != 3
+        AND (sw.workout_plan_id IS NULL OR wp.id IS NULL OR wp.is_active = 1
+          OR sw.is_completed = 1 OR sw.is_skipped = 1
+          OR EXISTS (SELECT 1 FROM workout_set_table ws
+            JOIN scheduled_workout_exercise_table se
+              ON se.id = ws.scheduled_workout_exercise_id
+            WHERE se.scheduled_workout_id = sw.id))
+        AND EXISTS (SELECT 1 FROM workout_exercise_table we
+          WHERE we.workout_id = sw.workout_id AND we.sync_status NOT IN (3, 4))
+      LIMIT 1
+      ''',
+      variables: [Variable.withDateTime(start), Variable.withDateTime(end)],
+      readsFrom: {
+        scheduledWorkoutTable,
+        attachedDatabase.workoutPlanTable,
+        attachedDatabase.workoutExerciseTable,
+        attachedDatabase.workoutSetTable,
+        attachedDatabase.scheduledWorkoutExerciseTable,
+      },
+    ).getSingleOrNull();
+    return row != null;
+  }
+
   Stream<List<ScheduledWorkoutTableData>> watchForDate(DateTime date) {
     return (select(scheduledWorkoutTable)..where(
       (t) => t.scheduledDate.equals(date) & t.syncStatus.isNotValue(3),

@@ -3,6 +3,7 @@
 // fromJson bodies are left as stubs since the backend endpoints themselves
 // are still NotImplementedException stubs.
 
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
 
@@ -386,9 +387,26 @@ class ClientNutritionSummary {
   /// design's defaults, if they never chose. Never empty.
   final List<String> pinnedNutrients;
 
+  /// The targets the client is held to on [date] — [calorieGoal] and each
+  /// macro target, null for a macro without one. Resolved by the server
+  /// (`NutritionTargets.EffectiveFor`): the trainer's for that kind of day, or
+  /// the client's own calorie goal.
+  DayTargets get dayTargets => _dayTargets ?? DayTargets(calories: calorieGoal);
+  final DayTargets? _dayTargets;
+
+  /// The nutrition targets this trainer set for the client, or null for none.
+  final NutritionTargets? targets;
+
+  /// Whether [date] is a training day. Null when no separate rest-day
+  /// targets are set, so the server didn't look.
+  final bool? isTrainingDay;
+
   const ClientNutritionSummary({
     required this.date,
     required this.calorieGoal,
+    DayTargets? dayTargets,
+    this.targets,
+    this.isTrainingDay,
     required this.totalCalories,
     required this.macros,
     required this.loggedMeals,
@@ -396,14 +414,22 @@ class ClientNutritionSummary {
     this.micronutrients,
     this.micronutrientsLocked = false,
     this.pinnedNutrients = const [],
-  });
+  }) : _dayTargets = dayTargets;
 
   factory ClientNutritionSummary.fromJson(Map<String, dynamic> json) {
     final macros = json['macros'] as Map<String, dynamic>?;
     final micronutrients = json['micronutrients'] as Map<String, dynamic>?;
+    final calorieGoal = json['calorieGoal'] as int? ?? 0;
     return ClientNutritionSummary(
       date: DateTime.parse(json['date'] as String),
-      calorieGoal: json['calorieGoal'] as int? ?? 0,
+      calorieGoal: calorieGoal,
+      // An older API sends only the calorie goal; that is all a day's targets
+      // were then.
+      dayTargets:
+          DayTargets.fromJson(json['dayTargets']) ??
+          DayTargets(calories: calorieGoal),
+      targets: NutritionTargets.fromJson(json['targets']),
+      isTrainingDay: json['isTrainingDay'] as bool?,
       totalCalories: json['totalCalories'] as int? ?? 0,
       macros: macros == null ? const MacroTotals() : MacroTotals.fromJson(macros),
       loggedMeals: ((json['loggedMeals'] as List?) ?? const [])
@@ -423,6 +449,48 @@ class ClientNutritionSummary {
   /// Negative when over budget — the ring shows "over by" instead of
   /// "remaining" in that case.
   int get remaining => calorieGoal - totalCalories;
+}
+
+/// One of the trainer's own meal templates, as the console lists them to
+/// send to a client: the trainer made it in the trainee app, as a ForgeForm
+/// user. Totals are summed from the items, which carry their own values.
+class TrainerMealTemplate {
+  final String id;
+  final String name;
+  final String category;
+  final int itemCount;
+  final double calories;
+  final double protein;
+  final double carbs;
+  final double fat;
+
+  const TrainerMealTemplate({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.itemCount,
+    required this.calories,
+    required this.protein,
+    required this.carbs,
+    required this.fat,
+  });
+
+  factory TrainerMealTemplate.fromJson(Map<String, dynamic> json) {
+    final items = ((json['items'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>();
+    double sum(String key) =>
+        items.fold(0.0, (total, i) => total + ((i[key] as num?) ?? 0));
+    return TrainerMealTemplate(
+      id: json['id'] as String,
+      name: json['name'] as String? ?? '',
+      category: json['category'] as String? ?? '',
+      itemCount: items.length,
+      calories: sum('calories'),
+      protein: sum('protein'),
+      carbs: sum('carbs'),
+      fat: sum('fat'),
+    );
+  }
 }
 
 class ClientWeightEntry {

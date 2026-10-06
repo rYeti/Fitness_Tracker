@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
+import 'package:uuid/uuid.dart';
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
@@ -104,6 +107,14 @@ class NutritionProvider extends ChangeNotifier {
       // Drop the old client's numbers immediately — showing one client's
       // intake under another's name is worse than a skeleton.
       _summary = null;
+      if (_loadedClientId != clientId) {
+        // A new visit: a targets or template write still in flight was made
+        // in the last one, and its answer must not land in this one.
+        _clientGeneration++;
+        _savingTargets = false;
+        _targetsError = null;
+        _sendingTemplateIds.clear();
+      }
       _loadedClientId = clientId;
       notifyListeners();
     }
@@ -252,12 +263,142 @@ class NutritionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ── Nutrition targets and meal templates ─────────────────────────────────
+
+  /// Bumped when the pane moves to another client. A write captures it when
+  /// it starts and applies its answer only if it is unchanged — the visit,
+  /// not the client id, because coming back to the same client is a new
+  /// visit too (as in the Workout Builder's `_write`).
+  int _clientGeneration = 0;
+
+  bool _savingTargets = false;
+  ConsoleError? _targetsError;
+
+  /// Whether a targets write is in flight. Each one carries the whole state,
+  /// so only one goes at a time: the editor's buttons wait on this.
+  bool get savingTargets => _savingTargets;
+
+  /// Why the last targets write failed; null once another is attempted.
+  ConsoleError? get targetsError => _targetsError;
+
+  /// Sets [clientId]'s targets, or clears them when [targets] is null.
+  ///
+  /// Nothing changes on screen until the server has answered: the targets
+  /// card keeps showing what the server last confirmed, and a failure leaves
+  /// it that way with [targetsError] set, so there is nothing to put back.
+  /// On success the summary is read again (kept on screen), because the
+  /// day's goal, its macro targets and the week's bars all follow from them.
+  /// Returns whether the write succeeded in this visit.
+  Future<bool> saveTargets(String clientId, NutritionTargets? targets) async {
+    if (_savingTargets) return false;
+    final generation = _clientGeneration;
+    _savingTargets = true;
+    _targetsError = null;
+    notifyListeners();
+
+    ConsoleError? failure;
+    await _reads.write(() async {
+      try {
+        if (targets == null) {
+          await _repository.clearClientNutritionTargets(clientId);
+        } else {
+          await _repository.setClientNutritionTargets(clientId, targets);
+        }
+      } catch (e, stackTrace) {
+        _logger.e(
+          'Failed to save nutrition targets for client $clientId',
+          error: e,
+          stackTrace: stackTrace,
+        );
+        failure = _licenceLapsed(e)
+            ? ConsoleError.licenceLapsed
+            : (targets == null
+                  ? ConsoleError.clearNutritionTargets
+                  : ConsoleError.saveNutritionTargets);
+      }
+    });
+
+    // Moved to another client meanwhile: their pane has its own state, and
+    // the load that started it already cleared this write's flags.
+    if (generation != _clientGeneration) return false;
+    _savingTargets = false;
+    _targetsError = failure;
+    notifyListeners();
+    if (failure != null) return false;
+    unawaited(load(clientId, keepShown: true));
+    return true;
+  }
+
+  /// The templates being sent right now, by template id, so each row's
+  /// button can wait on its own send.
+  final Set<String> _sendingTemplateIds = {};
+
+  /// The id each template's copy is sent under, kept from a failed send so
+  /// its retry names the same copy, and dropped once one succeeds — a send
+  /// whose answer was lost then can't leave the client two copies.
+  final Map<String, String> _copyIds = {};
+
+  /// The trainer's own meal templates, to send from. Read when the sheet
+  /// that lists them opens; not part of the pane's live state.
+  Future<List<TrainerMealTemplate>> ownMealTemplates() =>
+      _repository.getOwnMealTemplates();
+
+  bool isSendingTemplate(String templateId) =>
+      _sendingTemplateIds.contains(templateId);
+
+  /// Sends [clientId] a copy of the trainer's template [templateId]. Returns
+  /// null on success, otherwise why it failed. Guarded per template before
+  /// its first await, so a double tap sends once.
+  Future<ConsoleError?> sendMealTemplate(
+    String clientId,
+    String templateId,
+  ) async {
+    if (!_sendingTemplateIds.add(templateId)) return null;
+    final generation = _clientGeneration;
+    final key = '$clientId/$templateId';
+    final copyId = _copyIds.putIfAbsent(key, () => const Uuid().v4());
+    notifyListeners();
+
+    ConsoleError? failure;
+    try {
+      await _repository.sendMealTemplate(
+        clientId,
+        templateId: templateId,
+        copyId: copyId,
+      );
+      _copyIds.remove(key);
+    } catch (e, stackTrace) {
+      _logger.e(
+        'Failed to send meal template $templateId to client $clientId',
+        error: e,
+        stackTrace: stackTrace,
+      );
+      failure = _licenceLapsed(e)
+          ? ConsoleError.licenceLapsed
+          : ConsoleError.sendMealTemplate;
+    }
+    if (generation == _clientGeneration) {
+      _sendingTemplateIds.remove(templateId);
+      notifyListeners();
+    }
+    return failure;
+  }
+
+  /// A write the server refused because the trainer's licence has lapsed
+  /// (`RequireEntitledLicenceFilter`'s 402) — worth saying, since retrying
+  /// can't help.
+  static bool _licenceLapsed(Object e) =>
+      e is DioException && e.response?.statusCode == 402;
+
   static ClientNutritionSummary _withPins(
     ClientNutritionSummary summary,
     List<String> pins,
   ) => ClientNutritionSummary(
     date: summary.date,
     calorieGoal: summary.calorieGoal,
+    dayTargets: summary.dayTargets,
+    targets: summary.targets,
+    isTrainingDay: summary.isTrainingDay,
     totalCalories: summary.totalCalories,
     macros: summary.macros,
     loggedMeals: summary.loggedMeals,

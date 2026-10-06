@@ -11,6 +11,7 @@ import 'package:ForgeForm/core/nutrition/nutrient_pins_api.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 import 'package:ForgeForm/core/widgets/tracked_nutrients_card.dart';
+import 'package:ForgeForm/core/widgets/trainer_targets_note.dart';
 import 'package:ForgeForm/feature/dashboard/view/dashboard_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/feature/food_tracking/presentation/meal_category_label.dart';
@@ -45,6 +46,10 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
   Map<String, List<FoodItemData>> _mealFoods = {};
   bool _isLoading = false;
   DateTime _selectedDate = DateTime.now();
+
+  /// Whether [_selectedDate] is a training day, which picks between a
+  /// trainer's training- and rest-day targets. True until known.
+  bool _isTrainingDay = true;
 
   /// Not day-specific — a coach's pin selection applies to every day, so this
   /// is fetched once rather than re-fetched on every date change.
@@ -169,16 +174,25 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
       const mealCategories = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
       final mealFoods = <String, List<FoodItemData>>{};
 
+      final date = _selectedDate;
       for (final category in mealCategories) {
         mealFoods[category] = await _repository.getFoodItemsForCategory(
           category,
-          date: _selectedDate,
+          date: date,
         );
       }
+      // Asked whatever the targets are: after a pull this runs before the
+      // goals provider has reloaded, so the targets it holds may be the ones
+      // from before the pull — and a rest-day target that just arrived would
+      // otherwise find the day's kind never looked up.
+      final isTrainingDay = await db.scheduledWorkoutDao.isTrainingDay(date);
 
-      if (mounted) {
+      // A day switched to while this was loading starts a load of its own;
+      // this one's answer is for a day no longer on screen.
+      if (mounted && date == _selectedDate) {
         setState(() {
           _mealFoods = mealFoods;
+          _isTrainingDay = isTrainingDay;
           _isLoading = false;
         });
       }
@@ -345,7 +359,9 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     // "Samstag, 3. Oktober", not "Samstag, Oktober 3", which a fixed
     // 'EEEE, MMMM d' pattern printed in every language.
     final dateFormat = DisplayFormat.of(context).weekdayDayMonth;
-    final calorieGoal = Provider.of<UserGoalsProvider>(context).calorieGoal;
+    final goals = Provider.of<UserGoalsProvider>(context);
+    final target = goals.targetFor(trainingDay: _isTrainingDay);
+    final calorieGoal = target.calories;
     // Calculate daily totals from _mealFoods
     int totalCalories = 0;
     int totalProtein = 0;
@@ -368,6 +384,11 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     );
     String shareOf(int kcal) =>
         percent.format(calorieGoal > 0 ? kcal / calorieGoal : 0);
+    // A macro the trainer set a target for reads against it ("of 160 g");
+    // one without stays a share of the day's calories.
+    String subline(int? targetGrams, int kcal) => targetGrams == null
+        ? shareOf(kcal)
+        : loc.ofTargetGrams(targetGrams);
 
     // Flat like every other card (the theme's), keeping the 16px hero radius.
     return Card(
@@ -406,6 +427,14 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                     ),
                   ),
                 ),
+                if (goals.targetsSetByTrainer) ...[
+                  const SizedBox(height: 8),
+                  TrainerTargetsNote(
+                    dayKind: goals.trainerTargets!.hasRestDay
+                        ? (_isTrainingDay ? loc.trainingDay : loc.restDay)
+                        : null,
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 16),
@@ -428,21 +457,21 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                   loc.gramsShort(totalProtein),
                   Icons.egg_outlined,
                   ForgeColors.proteinColor,
-                  shareOf(totalProtein * 4),
+                  subline(target.proteinG, totalProtein * 4),
                 ),
                 _buildNutrientSummary(
                   loc.carbsLabel,
                   loc.gramsShort(totalCarbs),
                   Icons.grain,
                   ForgeColors.carbsColor,
-                  shareOf(totalCarbs * 4),
+                  subline(target.carbsG, totalCarbs * 4),
                 ),
                 _buildNutrientSummary(
                   loc.fatLabel,
                   loc.gramsShort(totalFat),
                   Icons.water_drop_outlined,
                   ForgeColors.fatColor,
-                  shareOf(totalFat * 9),
+                  subline(target.fatG, totalFat * 9),
                 ),
               ],
             ),

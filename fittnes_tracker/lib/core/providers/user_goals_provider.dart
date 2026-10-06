@@ -1,4 +1,5 @@
 import 'package:ForgeForm/core/app_database.dart';
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +15,39 @@ class UserGoalsProvider with ChangeNotifier {
   double _currentWeight = 85.0;
   String _name = '';
 
+  NutritionTargets? _trainerTargets;
+
+  /// The user's own calorie goal — what the settings field edits. While a
+  /// trainer has set targets ([trainerTargets]) it is not what the user is
+  /// held to: ask [targetFor] or [targetForDay] for that.
   int get calorieGoal => _calorieGoal;
+
+  /// The nutrition targets the user's trainer set, or null when none are.
+  NutritionTargets? get trainerTargets => _trainerTargets;
+
+  /// Whether the user's goal is their trainer's to set right now. The screens
+  /// that edit the calorie goal show it read-only while this is true; the
+  /// user's own value is kept underneath for when the trainer clears it.
+  bool get targetsSetByTrainer => _trainerTargets != null;
+
+  /// The targets the user is held to on a training day or a rest day: the
+  /// trainer's when set, otherwise their own calorie goal with no macro
+  /// targets. The app's half of the server's `NutritionTargets.EffectiveFor`.
+  DayTargets targetFor({required bool trainingDay}) =>
+      _trainerTargets?.forDay(trainingDay: trainingDay) ??
+      DayTargets(calories: _calorieGoal);
+
+  /// The targets for [day]. Asks whether it is a training day only when the
+  /// answer changes the target — the trainer set separate rest-day targets.
+  Future<DayTargets> targetForDay(DateTime day) async {
+    final targets = _trainerTargets;
+    if (targets == null || !targets.hasRestDay) {
+      return targetFor(trainingDay: true);
+    }
+    final training = await db.scheduledWorkoutDao.isTrainingDay(day);
+    return targetFor(trainingDay: training);
+  }
+
   double get dailyCalorieGoal => _calorieGoal.toDouble();
   double get goalWeight => _goalWeight;
   double get startingWeight => _startingWeight;
@@ -35,6 +68,9 @@ class UserGoalsProvider with ChangeNotifier {
     weightRepo = WeightRepository(db);
     if (initialSettings != null) {
       _calorieGoal = initialSettings.dailyCalorieGoal;
+      _trainerTargets = NutritionTargets.decode(
+        initialSettings.trainerTargetsJson,
+      );
       _name = initialSettings.name;
       _startingWeight = initialSettings.startingWeight;
       _goalWeight = initialSettings.goalWeight;
@@ -87,6 +123,7 @@ class UserGoalsProvider with ChangeNotifier {
       if (settings != null) {
         _calorieGoal = settings.dailyCalorieGoal;
         _name = settings.name;
+        _trainerTargets = NutritionTargets.decode(settings.trainerTargetsJson);
       }
       _loadedFromDb = true;
     } catch (_) {

@@ -75,9 +75,9 @@ class _MealTemplatesScreenState extends State<MealTemplatesScreen> {
             final hasPremium = context.read<AccessProvider>().hasPremiumAccess;
             if (!hasPremium) {
               final repo = context.read<MealTemplateRepository>();
-              final all = await repo.getAllTemplates();
+              final canCreate = await repo.canCreateOnFreePlan();
               if (!context.mounted) return;
-              if (all.length >= 3) {
+              if (!canCreate) {
                 openPaywall(context);
                 return;
               }
@@ -156,9 +156,9 @@ class _TemplateListTabState extends State<TemplateListTab>
                       .hasPremiumAccess;
                   if (!hasPremium) {
                     final repo = context.read<MealTemplateRepository>();
-                    final all = await repo.getAllTemplates();
+                    final canCreate = await repo.canCreateOnFreePlan();
                     if (!context.mounted) return;
-                    if (all.length >= 3) {
+                    if (!canCreate) {
                       openPaywall(context);
                       return;
                     }
@@ -286,6 +286,15 @@ class TemplateCard extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 4,
                 children: [
+                  // Who it came from, in words and an icon — not a colour.
+                  if (template.sentByTrainer)
+                    _infoBadge(
+                      context,
+                      AppLocalizations.of(context)!.fromYourTrainer,
+                      mutedBg,
+                      muted,
+                      icon: Icons.sports_outlined,
+                    ),
                   _infoBadge(context, AppLocalizations.of(context)!.itemsCount(template.items.length), mutedBg, muted),
                   _infoBadge(
                     context,
@@ -311,21 +320,37 @@ class TemplateCard extends StatelessWidget {
     );
   }
 
-  Widget _infoBadge(BuildContext context, String text, Color bg, Color textColor) {
+  Widget _infoBadge(
+    BuildContext context,
+    String text,
+    Color bg,
+    Color textColor, {
+    IconData? icon,
+  }) {
+    final label = Text(
+      text,
+      style: TextStyle(
+        fontFamily: 'Exo 2',
+        fontSize: 11,
+        color: textColor,
+      ),
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(99),
       ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontFamily: 'Exo 2',
-          fontSize: 11,
-          color: textColor,
-        ),
-      ),
+      child: icon == null
+          ? label
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 12, color: textColor),
+                const SizedBox(width: 4),
+                label,
+              ],
+            ),
     );
   }
 
