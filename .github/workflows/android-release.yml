@@ -218,6 +218,35 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Ready to build $version (publish to Play: $publish)"
 
+      # ubuntu-latest ships about 14 GB free, and this job needs most of it:
+      # the Flutter SDK and pub cache, webcrypto's BoringSSL build for the
+      # tests, then Gradle with an NDK, CMake and media_kit's libmpv for four
+      # ABIs. Run 41 died in mergeReleaseNativeLibs with 81 MB left, a build
+      # that had passed four days earlier on the same code paths. The image
+      # also carries toolchains nothing here uses; removing them gives back
+      # well over 10 GB. The Android SDK, Java and Flutter are left alone.
+      # Placed after the preflight so a misconfigured release still fails in
+      # seconds. See docs/android-release.md, "Out of disk space".
+      - name: Free disk space
+        working-directory: .
+        run: |
+          echo "Before:"; df -h /
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/.ghcup /opt/ghc \
+            /usr/share/swift \
+            /usr/local/share/boost \
+            /usr/local/share/powershell \
+            /usr/local/share/chromium \
+            /usr/local/julia* \
+            /opt/hostedtoolcache/CodeQL \
+            /opt/hostedtoolcache/PyPy \
+            /opt/hostedtoolcache/go \
+            /opt/hostedtoolcache/Ruby \
+            || true
+          docker image prune --all --force > /dev/null 2>&1 || true
+          echo "After:"; df -h /
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -276,9 +305,11 @@ jobs:
       # --build-number is the computed versionCode; the version name still
       # comes from pubspec.yaml.
       - name: Build app bundle
+        id: build
         run: flutter build appbundle --release --build-number "${{ steps.preflight.outputs.build }}"
 
       - name: Publish to Google Play
+        id: publish
         if: steps.preflight.outputs.publish == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
@@ -377,13 +408,33 @@ jobs:
           retention-days: 30
 
       # A tag push that quietly builds instead of publishing would otherwise
-      # look identical to one that shipped, so spell out which happened.
+      # look identical to one that shipped, so spell out which happened —
+      # from what each step did, not from what the run meant to do. Reading
+      # only the `publish` flag, run 41 failed its build and still reported
+      # "Published 1.0.2+33".
       - name: Summary
         if: always() && steps.preflight.outputs.version != ''
         run: |
           version="${{ steps.preflight.outputs.version }}"
-          if [ "${{ steps.preflight.outputs.publish }}" = "true" ]; then
+          build="${{ steps.preflight.outputs.build }}"
+          if [ "${{ steps.build.outcome }}" != "success" ]; then
+            {
+              echo "### $version was not built"
+              echo
+              echo "The build failed (or never ran), so nothing was uploaded to Play and versionCode"
+              echo "\`$build\` is not used. Fix the failure and run the workflow again; it will compute the"
+              echo "same number."
+            } >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.publish.outcome }}" = "success" ]; then
             echo "Published **$version** to the \`${{ inputs.track || env.DEFAULT_TRACK }}\` track." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.preflight.outputs.publish }}" = "true" ]; then
+            {
+              echo "### Built $version — the upload to Play failed"
+              echo
+              echo "The bundle is attached as **app-release-aab**. Check the Play Console before running"
+              echo "again: if Play shows versionCode \`$build\`, it is used, and the release has to be"
+              echo "recorded by hand (see \`docs/android-release.md\`); if not, a re-run uses the same number."
+            } >> "$GITHUB_STEP_SUMMARY"
           else
             {
               echo "### Built $version — not published"

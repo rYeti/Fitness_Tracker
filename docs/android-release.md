@@ -235,6 +235,15 @@ Check the run summary. With no `PLAY_SERVICE_ACCOUNT_JSON` secret the workflow
 builds and signs but does not upload, which is a warning rather than a failure
 — the signed bundle is waiting in the run's artifacts.
 
+### Out of disk space (`No space left on device`, `Failed to create parent directory`)
+
+The runner's disk filled up during the build. Nothing was uploaded and no
+`versionCode` was used, so fix it and run the workflow again; it computes the
+same number. The **Free disk space** step logs `df -h /` before and after it
+runs. If a build still runs out, compare those figures with the previous green
+run, and add the next-largest unused toolchain to that step's list. See
+"Running out of disk, and a summary that said it published", below.
+
 ## Why the build number is CI's job
 
 Written after three release runs built the same bundle and Play rejected two of
@@ -366,6 +375,69 @@ but the stamp-back fails, the run goes **red with a message that begins by
 saying the release shipped**. A green run that published and a red run that
 published look nothing alike in a person's memory a week later, so the error
 text carries the fact, not the exit code.
+
+## Running out of disk, and a summary that said it published
+
+Written after run 41 (1.0.2+33, the release of PR #125) went red in
+`:app:mergeReleaseNativeLibs` with `No space left on device`, and its summary
+said it had shipped.
+
+### Out of disk
+
+A GitHub-hosted `ubuntu-latest` runner starts with about 14 GB free on `/`, and
+this job uses nearly all of it:
+- the Flutter SDK and the pub cache;
+- webcrypto's BoringSSL build, which `flutter test` needs on the host;
+- Gradle's caches;
+- the NDK and CMake that the native plugins pull in;
+- media_kit's `libmpv` for four ABIs, unpacked and transformed once per ABI.
+
+The runner's warning in the log said 81 MB were left when Gradle tried to
+create one more transform directory.
+
+The run four days earlier, on the same workflow and the same native plugins,
+went green. Nothing in the merged change added gigabytes. The free space on
+the image moves with every image update, and the job had been running close
+enough to the edge that an ordinary week's drift tipped it over. That kind of
+failure gives no warning: every run passes until one doesn't, and the one that
+doesn't is not the one that changed.
+
+The image also carries toolchains this job never touches: .NET, GHC, Swift,
+Boost, PowerShell, Chromium, Julia, and the CodeQL, PyPy, Go and Ruby tool
+caches, along with pre-pulled Docker images. Together they are well over 10 GB.
+The **Free disk space** step removes them before Java and Flutter are set up.
+What it deliberately keeps: the Android SDK (with the NDK and CMake the build
+needs), Java and the Flutter tool cache, all of which the steps after it
+install into or read from. It prints `df -h /` before and after, so the next
+time the margin shrinks, the log shows by how much rather than leaving it to
+be inferred from a stack trace.
+
+It sits after the preflight on purpose. A release with a missing secret should
+still fail in seconds, not after a cleanup.
+
+### A summary that read the plan, not the result
+
+The Summary step decided what to write from `steps.preflight.outputs.publish`,
+which says whether the run *intends* to publish, because it has a service
+account. It runs `if: always()`, so it also ran after the failed build, saw
+`publish == 'true'`, and wrote "Published **1.0.2+33** to the `internal`
+track." Nothing had been published. The summary is what a person reads a week
+later to answer "did 33 go out?", so a wrong answer there costs more than no
+summary at all.
+
+The step now reads what each step did:
+
+| Build | Publish | Summary says |
+| --- | --- | --- |
+| failed or never ran | — | *not built*: nothing uploaded, versionCode unused, run it again |
+| success | success | *Published* to the track |
+| success | failed | *built, upload failed*: check the Console before re-running, since Play may have taken it |
+| success | skipped (no service account) | *built, not published*, as before |
+
+Both mistakes have the same shape. A step that runs `if: always()` runs after
+failures as well, so anything it reports has to come from the outcomes of the
+steps before it (`steps.<id>.outcome`), never from inputs that only describe
+what the run set out to do.
 
 ## Not covered
 
