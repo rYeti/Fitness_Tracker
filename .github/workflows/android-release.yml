@@ -302,11 +302,54 @@ jobs:
             -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
           echo "Keystore OK (alias $KEY_ALIAS)"
 
+      # The repository is private, so ubuntu-latest is the small runner: about
+      # 7 GB of RAM and 2 cores. android/gradle.properties gives the Gradle
+      # daemon an 8 GB heap, sized for a developer's machine, and the Kotlin
+      # daemon inherits the same limits. A JVM with an 8 GB ceiling grows
+      # toward it before collecting, so two of them plus clang building
+      # webcrypto's BoringSSL for four ABIs swapped the runner to a standstill:
+      # run 43 was shut down and run 44 sat silent for 50+ minutes, both just
+      # after "Installing CMake". Properties in ~/.gradle override the
+      # project's, so this sizes CI only; local builds keep their settings.
+      # The heap-dump flag is dropped too: on an OOM it would write gigabytes
+      # to the disk the step above freed.
+      # See docs/android-release.md, "A heap bigger than the machine".
+      - name: Size Gradle for the runner
+        working-directory: .
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'PROPS'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m
+          kotlin.daemon.jvmargs=-Xmx1536m
+          org.gradle.workers.max=2
+          PROPS
+          cat ~/.gradle/gradle.properties
+
       # --build-number is the computed versionCode; the version name still
       # comes from pubspec.yaml.
+      #
+      # A green build takes about 11 minutes. Without a limit, a hung build
+      # holds the job for GitHub's default 6 hours. With one, the step fails,
+      # and the always() steps below still remove the signing material and
+      # say the version wasn't built.
+      #
+      # The sampler logs memory, swap and free disk every 30 s while Gradle
+      # runs, so a build that stalls again shows what ran out and when,
+      # rather than going quiet after "Installing CMake".
       - name: Build app bundle
         id: build
-        run: flutter build appbundle --release --build-number "${{ steps.preflight.outputs.build }}"
+        timeout-minutes: 45
+        run: |
+          echo "Runner: $(nproc) cores"; free -m; df -h /
+          (
+            while true; do
+              sleep 30
+              echo "[resources $(date -u +%H:%M:%S)] $(free -m | awk '/^Mem:/ {printf "mem %s/%s MB used, %s available", $3, $2, $7} /^Swap:/ {printf "; swap %s/%s MB", $3, $2}'); disk $(df -h / | awk 'NR==2 {print $4}') free"
+            done
+          ) &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true' EXIT
+          flutter build appbundle --release --build-number "${{ steps.preflight.outputs.build }}"
 
       - name: Publish to Google Play
         id: publish
