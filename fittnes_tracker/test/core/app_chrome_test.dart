@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ForgeForm/core/app_database.dart';
+import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/providers/theme_provider.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/forge_nav_bar.dart';
@@ -76,6 +77,47 @@ void main() {
         kToolbarHeight + 40,
       );
     });
+
+    for (final dark in [false, true]) {
+      testWidgets(
+        'stays charcoal once content scrolls under it '
+        '(${dark ? 'dark' : 'light'})',
+        (tester) async {
+          await tester.pumpWidget(
+            host(
+              dark ? themeProvider.darkTheme : themeProvider.lightTheme,
+              Scaffold(
+                appBar: const ForgeAppBar(title: 'Food details'),
+                body: ListView(
+                  children: [
+                    for (var i = 0; i < 40; i++)
+                      SizedBox(height: 48, child: Text('Row $i')),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.drag(find.byType(ListView), const Offset(0, -400));
+          await tester.pumpAndSettle();
+
+          // Material 3 raises a scrolled-under bar to elevation 3 and washes
+          // it with the primary colour: over charcoal, Forge Orange came out
+          // as a brown bar (and a brown status bar behind it) on every screen
+          // that scrolls, and as charcoal on every screen that doesn't.
+          final material = tester.widget<Material>(
+            find
+                .descendant(
+                  of: find.byType(AppBar),
+                  matching: find.byType(Material),
+                )
+                .first,
+          );
+          expect(material.color, ForgeColors.charcoal);
+          expect(material.elevation, 0);
+          expect(material.surfaceTintColor, Colors.transparent);
+        },
+      );
+    }
   });
 
   group('ForgeNavBar', () {

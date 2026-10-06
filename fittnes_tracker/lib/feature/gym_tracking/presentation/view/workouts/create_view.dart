@@ -81,8 +81,8 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
           final isCompleted = index < _currentStep;
           final isCurrent = index == _currentStep;
           final stepLabels = _isFreeChoice
-              ? [l10n.workoutName, l10n.stepCycle]
-              : [l10n.workoutName, l10n.stepCycle, l10n.stepStart];
+              ? [l10n.stepName, l10n.stepCycle]
+              : [l10n.stepName, l10n.stepCycle, l10n.stepStart];
           final totalSteps = stepLabels.length;
 
           return Expanded(
@@ -1727,7 +1727,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Text(
-                            'No sets added yet',
+                            AppLocalizations.of(context)!.noSetsAddedYet,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                               fontStyle: FontStyle.italic,

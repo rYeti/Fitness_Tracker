@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_store.dart';
@@ -166,13 +167,18 @@ class _ChatStorageScreenState extends State<ChatStorageScreen> {
     onConfirm: _store.clearAll,
   );
 
-  static String _formatBytes(int bytes) {
+  /// In the reader's separator: "1,5 MB" in German.
+  static String _formatBytes(int bytes, String locale) {
+    String n(double v, int digits) => NumberFormat.decimalPatternDigits(
+      locale: locale,
+      decimalDigits: digits,
+    ).format(v);
     if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    if (bytes < 1024 * 1024) return '${n(bytes / 1024, 0)} KB';
     if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+      return '${n(bytes / (1024 * 1024), 1)} MB';
     }
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+    return '${n(bytes / (1024 * 1024 * 1024), 2)} GB';
   }
 
   @override
@@ -219,7 +225,7 @@ class _ChatStorageScreenState extends State<ChatStorageScreen> {
                           color: colors.primary,
                         ),
                         title: Text(l10n.chatStorageTotalUsed),
-                        subtitle: Text(_formatBytes(_totalBytes)),
+                        subtitle: Text(_formatBytes(_totalBytes, Localizations.localeOf(context).toString())),
                         trailing: TextButton(
                           onPressed: _clearing ? null : _clearAll,
                           child: Text(l10n.chatStorageClearAll),
@@ -233,7 +239,7 @@ class _ChatStorageScreenState extends State<ChatStorageScreen> {
                         fontFamily: 'Exo 2',
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: colors.onSurface.withValues(alpha: 0.6),
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -248,7 +254,7 @@ class _ChatStorageScreenState extends State<ChatStorageScreen> {
                         child: ListTile(
                           title: Text(thread.label),
                           subtitle: Text(
-                            '${_formatBytes(thread.byteSize)} · ${thread.count}',
+                            '${_formatBytes(thread.byteSize, Localizations.localeOf(context).toString())} · ${thread.count}',
                           ),
                           trailing: IconButton(
                             tooltip: l10n.chatStorageClearThreadTitle,

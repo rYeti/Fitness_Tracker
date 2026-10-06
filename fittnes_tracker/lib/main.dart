@@ -27,6 +27,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:provider/provider.dart' as provider;
 import 'package:workmanager/workmanager.dart';
+import 'core/debug/text_wrap_probe.dart';
 import 'core/di/service_locator.dart';
 import 'core/widgets/forge_nav_bar.dart';
 import 'core/widgets/lazy_indexed_stack.dart';
@@ -275,6 +276,7 @@ void main() async {
     unawaited(sl<PushService>().registerForCurrentUser());
   }
 
+  installTextWrapProbe();
   runApp(
     UncontrolledProviderScope(
       container: container,
@@ -877,9 +879,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             activeIcon: Icons.restaurant_rounded,
           ),
           ForgeNavDestination(
-            // Its own key: "Fitnessstudio", the screen's title, is wider
-            // than a fifth of a phone and wrapped onto a second line.
-            label: AppLocalizations.of(context)!.gymTab,
+            label: AppLocalizations.of(context)!.navGymShort,
             icon: Icons.fitness_center_outlined,
             activeIcon: Icons.fitness_center_rounded,
           ),

@@ -352,6 +352,13 @@ treat a number it produces the way you would treat a number from any other
 untested program: change the thing it measures, and check that the number
 moves.
 
+### The text-wrap sweep
+
+`WRAP_CHECK=1 npx playwright test text-wrap.spec.ts` needs a build made with
+`--dart-define=FORGE_TEXT_WRAP_PROBE=true` and explores the app by tapping
+rather than by a list of screens. Its setup also fixed `waitForSync`, which had
+been timing out silently on every audit because the web build never synced.
+See `docs/text-wrap-check.md`.
 ---
 
 ## Checking the test-phone findings, in German

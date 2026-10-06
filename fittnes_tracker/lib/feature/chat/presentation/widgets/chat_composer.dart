@@ -557,23 +557,23 @@ class _TrailingButton extends StatelessWidget {
     final VoidCallback action;
     final IconData icon;
     final String label;
-    final Color color;
+    // forgeOrangeFill, not raw Forge Orange or the scheme's primary: a white
+    // icon on #FF6B3E is 2.83:1, and the dark scheme's primary is that
+    // orange. White on forgeOrangeFill is 5.32:1 in either theme.
+    const Color color = ForgeColors.forgeOrangeFill;
 
     if (recording) {
       action = onStopRecording;
       icon = Icons.send_rounded;
       label = l10n.chatSendVoiceNote;
-      color = ForgeColors.forgeOrangeFill;
     } else if (showMic) {
       action = onStartRecording;
       icon = Icons.mic_none_rounded;
       label = l10n.chatAttachVoiceNote;
-      color = ForgeColors.forgeOrangeFill;
     } else {
       action = onSend;
       icon = Icons.send_rounded;
       label = l10n.chatSendMessage;
-      color = ForgeColors.forgeOrangeFill;
     }
 
     return Tooltip(

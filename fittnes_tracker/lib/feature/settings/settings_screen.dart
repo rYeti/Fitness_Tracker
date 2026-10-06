@@ -1328,9 +1328,12 @@ class _GoPremiumBanner extends StatelessWidget {
           const SizedBox(width: 10),
           FilledButton(
             onPressed: () => openPaywall(context),
+            // Black on Forge Orange: white on it is 2.83:1, and the card
+            // behind is charcoal in both themes, so the darker
+            // forgeOrangeOnLight would barely stand out from it.
             style: FilledButton.styleFrom(
-              backgroundColor: ForgeColors.forgeOrangeFill,
-              foregroundColor: Colors.white,
+              backgroundColor: ForgeColors.forgeOrange,
+              foregroundColor: Colors.black,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               shape: RoundedRectangleBorder(

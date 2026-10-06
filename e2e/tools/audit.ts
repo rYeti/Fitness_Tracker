@@ -135,14 +135,18 @@ export async function detectTheme(page: Page): Promise<'light' | 'dark'> {
 export async function waitForSync(page: Page, timeoutMs = 30_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const settled = await page.evaluate(() => {
-      const text = document.body.innerText;
-      // The seeded goal, which only exists once user settings have pulled.
-      return text.includes('2900') || text.includes('96.1');
-    });
+    // ForegroundPull stamps `last_pull_timestamp` only when a pull finished
+    // every step, and shared_preferences keeps it in localStorage on the web.
+    // The old signal -- "2900" or "96.1" in the page text -- was never in the
+    // semantics text at all, so this always ran to its timeout.
+    const settled = await page.evaluate(() => localStorage.getItem('flutter.last_pull_timestamp') !== null);
     if (settled) return;
     await page.waitForTimeout(1000);
   }
+  // Thrown, not returned. This used to fall through silently, and a web build
+  // whose every pull failed (SyncLease's `1 << 32` is 0 under dart2js) was
+  // audited for weeks as a trainee with no workouts and no meals.
+  throw new Error(`the first sync did not land within ${timeoutMs} ms`);
 }
 
 export async function auditScreen(

@@ -409,7 +409,7 @@ class NutritionRepository {
 
     final suffix =
         portionGrams != null
-            ? ' (${portionGrams.toStringAsFixed(0)}g)'
+            ? ' (${portionGrams.toStringAsFixed(0)} g)'
             : '';
 
     final foodId = await db.foodItemDao.insertFoodItem(

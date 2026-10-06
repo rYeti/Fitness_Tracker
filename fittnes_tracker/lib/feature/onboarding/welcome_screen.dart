@@ -125,7 +125,7 @@ class _WelcomeBody extends StatelessWidget {
               fontFamily: 'Exo 2',
               fontSize: 15,
               height: 1.6,
-              color: cs.onSurface.withValues(alpha: 0.55),
+              color: cs.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 32),

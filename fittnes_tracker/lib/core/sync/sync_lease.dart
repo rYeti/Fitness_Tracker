@@ -53,13 +53,14 @@ class SyncLease {
 
   static final _random = Random();
 
-  /// Not `nextInt(1 << 32)`. On the web an int is a JavaScript number and
-  /// `<<` works on 32 bits, so `1 << 32` is 0 there, and `nextInt(0)` throws.
-  /// That threw in this constructor on every sync a browser ever started,
-  /// and the callers' silent `catch` hid it: the web trainee app never pushed
-  /// or pulled anything, while every test, which runs on the Dart VM where
-  /// `1 << 32` is 2^32, passed. docs/test-phone-findings-2026-10.md §7.
-  static const _tokenRange = 0x7fffffff;
+  /// Not `1 << 32`: on the web that is a 32-bit JavaScript shift, which
+  /// yields 0, and `nextInt(0)` throws -- so every sync run in a browser
+  /// failed here before it sent a request, silently, because ForegroundPull
+  /// swallows failures to retry later. A literal means 2^32 on both.
+  /// `test/core/web_int_portability_test.dart` refuses the shift anywhere in
+  /// `lib/` (`docs/food-details-ui.md` §8a).
+  static const _tokenRange = 0x100000000;
+
   static String _newToken() =>
       '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(_tokenRange)}';
 

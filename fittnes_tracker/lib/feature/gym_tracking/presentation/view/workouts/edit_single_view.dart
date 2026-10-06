@@ -504,7 +504,17 @@ class _EditSingleWorkoutViewState extends State<EditSingleWorkoutView> {
                   items: WorkoutDifficulty.values.map((difficulty) {
                     return DropdownMenuItem(
                       value: difficulty,
-                      child: Text(difficulty.name),
+                      // The enum's own name ("beginner") was the label, in
+                      // English whatever the language; these are the
+                      // Workout Builder's strings for the same three levels.
+                      child: Text(switch (difficulty) {
+                        WorkoutDifficulty.beginner =>
+                          AppLocalizations.of(context)!.builderDifficultyBeginner,
+                        WorkoutDifficulty.intermediate =>
+                          AppLocalizations.of(context)!.builderDifficultyIntermediate,
+                        WorkoutDifficulty.advanced =>
+                          AppLocalizations.of(context)!.builderDifficultyAdvanced,
+                      }),
                     );
                   }).toList(),
                   onChanged: (value) {

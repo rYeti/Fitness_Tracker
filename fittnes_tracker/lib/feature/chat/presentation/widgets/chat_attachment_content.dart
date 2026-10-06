@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart' as mk_video;
 import 'package:path_provider/path_provider.dart';
@@ -490,7 +491,7 @@ class _DocumentTile extends StatelessWidget {
       AttachmentPhase.uploadFailed => l10n.chatAttachmentUploadFailed,
       AttachmentPhase.expired => l10n.chatAttachmentExpired,
       AttachmentPhase.stored => l10n.chatAttachmentOpen,
-      AttachmentPhase.notDownloaded => _formatBytes(ref.size),
+      AttachmentPhase.notDownloaded => _formatBytes(ref.size, Localizations.localeOf(context).toString()),
     };
 
     return InkWell(
@@ -536,10 +537,15 @@ class _DocumentTile extends StatelessWidget {
     );
   }
 
-  static String _formatBytes(int bytes) {
+  /// In the reader's separator: "1,5 MB" in German.
+  static String _formatBytes(int bytes, String locale) {
+    String n(double v, int digits) => NumberFormat.decimalPatternDigits(
+      locale: locale,
+      decimalDigits: digits,
+    ).format(v);
     if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    if (bytes < 1024 * 1024) return '${n(bytes / 1024, 0)} KB';
+    return '${n(bytes / (1024 * 1024), 1)} MB';
   }
 }
 

@@ -63,7 +63,7 @@ void main() {
     await pump(tester, isTemplate: true);
 
     expect(find.widgetWithText(FilledButton, 'Add to Template'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Add to log'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Add to log · Breakfast'), findsNothing);
 
     final button = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Add to Template'),
@@ -74,11 +74,11 @@ void main() {
   testWidgets('log mode offers only "Add to log"', (tester) async {
     await pump(tester, isTemplate: false);
 
-    expect(find.widgetWithText(FilledButton, 'Add to log'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Add to log · Breakfast'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Add to Template'), findsNothing);
 
     final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Add to log'),
+      find.widgetWithText(FilledButton, 'Add to log · Breakfast'),
     );
     expect(button.onPressed, isNotNull);
   });
@@ -135,6 +135,9 @@ void main() {
     // not the raw library row.
     await tester.enterText(find.byType(TextField).first, '50');
     await tester.pumpAndSettle();
+    // An amount error is shown once the field is left, not while typing.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     final action = find.widgetWithText(FilledButton, 'Add to Template');
     await tester.ensureVisible(action);
     await tester.pumpAndSettle();
@@ -151,12 +154,18 @@ void main() {
   // which held the whole sync back (docs/mobile-data-usage.md). Typing "0" is
   // not an error the compiler can see, so the screen has to say so.
   for (final isTemplate in [false, true]) {
-    final action = isTemplate ? 'Add to Template' : 'Add to log';
+    final action = isTemplate ? 'Add to Template' : 'Add to log · Breakfast';
 
     testWidgets('an amount under 1 g is refused ($action)', (tester) async {
       await pump(tester, isTemplate: isTemplate);
 
       await tester.enterText(find.byType(TextField).first, '0');
+      await tester.pumpAndSettle();
+
+      // An amount error is shown once the field is left, not while typing.
+
+      FocusManager.instance.primaryFocus?.unfocus();
+
       await tester.pumpAndSettle();
 
       expect(find.text('Amount must be at least 1 g'), findsOneWidget);
@@ -172,6 +181,12 @@ void main() {
       await pump(tester, isTemplate: isTemplate);
 
       await tester.enterText(find.byType(TextField).first, '1');
+      await tester.pumpAndSettle();
+
+      // An amount error is shown once the field is left, not while typing.
+
+      FocusManager.instance.primaryFocus?.unfocus();
+
       await tester.pumpAndSettle();
 
       expect(find.text('Amount must be at least 1 g'), findsNothing);
@@ -190,6 +205,12 @@ void main() {
       await pump(tester, isTemplate: isTemplate);
 
       await tester.enterText(find.byType(TextField).first, '6000');
+      await tester.pumpAndSettle();
+
+      // An amount error is shown once the field is left, not while typing.
+
+      FocusManager.instance.primaryFocus?.unfocus();
+
       await tester.pumpAndSettle();
 
       expect(
@@ -251,6 +272,12 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, '12,5');
+    await tester.pumpAndSettle();
+
+    // An amount error is shown once the field is left, not while typing.
+
+    FocusManager.instance.primaryFocus?.unfocus();
+
     await tester.pumpAndSettle();
     final action = find.widgetWithText(FilledButton, 'Add to Template');
     await tester.ensureVisible(action);

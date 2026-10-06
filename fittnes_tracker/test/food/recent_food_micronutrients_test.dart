@@ -141,9 +141,8 @@ void main() {
       await pumpFoodAdd(tester);
       await openRecentFood(tester);
 
-      await tester.ensureVisible(find.text('Add to log'));
-      await settle(tester);
-      await tester.tap(find.text('Add to log'));
+      // Pinned under the content, and named for the meal it adds to.
+      await tester.tap(find.textContaining('Add to log · '));
       await settle(tester);
 
       // The logged row is a *new* FoodItem, not the library entry it came
@@ -191,7 +190,8 @@ void main() {
         '700',
       );
       await settle(tester);
-      await tester.tap(find.text('Update'));
+      // Quick-add logs a new entry, so its button says so (it said "Update").
+      await tester.tap(find.text('Add to log'));
       await settle(tester);
 
       final rows = await db.foodItemDao.getAllFoodItems();
@@ -234,7 +234,8 @@ void main() {
         '10000',
       );
       await settle(tester);
-      await tester.tap(find.text('Update'));
+      // Quick-add logs a new entry, so its button says so (it said "Update").
+      await tester.tap(find.text('Add to log'));
       await settle(tester);
 
       expect(find.text('Too much for one entry — log it as two'), findsOneWidget);

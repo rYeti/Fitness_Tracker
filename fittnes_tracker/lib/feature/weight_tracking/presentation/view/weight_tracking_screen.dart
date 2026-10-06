@@ -1,11 +1,11 @@
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/providers/weight_provider.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/widgets/weight_chart.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
 import 'package:go_router/go_router.dart';
@@ -102,7 +102,11 @@ class WeightTrackingScreen extends StatelessWidget {
                         Row(
                           children: [
                             Text(
-                              '${weightProvider.latestWeightRecord?.weight.toStringAsFixed(1) ?? '--'} kg',
+                              weightProvider.latestWeightRecord == null
+                                  ? '-- kg'
+                                  : DisplayFormat.of(context).kg(
+                                    weightProvider.latestWeightRecord!.weight,
+                                  ),
                               style: TextStyle(
                                 fontFamily: 'Montserrat',
                                 fontWeight: FontWeight.w800,
@@ -162,7 +166,7 @@ class WeightTrackingScreen extends StatelessWidget {
                           return ListTile(
                             dense: true,
                             title: Text(
-                              '${record.weight.toStringAsFixed(1)} kg',
+                              DisplayFormat.of(context).kg(record.weight),
                               style: TextStyle(
                                 fontFamily: 'Montserrat',
                                 fontWeight: FontWeight.w700,
@@ -171,7 +175,7 @@ class WeightTrackingScreen extends StatelessWidget {
                               ),
                             ),
                             subtitle: Text(
-                              DateFormat('EEEE, MMMM d, y').format(record.date),
+                              DisplayFormat.of(context).fullDate(record.date),
                               style: TextStyle(
                                 fontFamily: 'Exo 2',
                                 fontSize: 11,
@@ -190,7 +194,7 @@ class WeightTrackingScreen extends StatelessWidget {
                                   // about to change.
                                   tooltip:
                                       '${l10n.editWeightRecord}, '
-                                      '${record.weight}kg',
+                                      '${DisplayFormat.of(context).kg(record.weight)}',
                                   icon: Icon(
                                     Icons.edit,
                                     size: 18,
@@ -208,7 +212,7 @@ class WeightTrackingScreen extends StatelessWidget {
                                 IconButton(
                                   tooltip:
                                       '${l10n.deleteWeightRecord}, '
-                                      '${record.weight}kg',
+                                      '${DisplayFormat.of(context).kg(record.weight)}',
                                   icon: Icon(
                                     Icons.delete_outline,
                                     size: 18,
@@ -300,7 +304,7 @@ class WeightTrackingScreen extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Exo 2',
                 fontSize: 14,
-                color: colorScheme.onSurface.withValues(alpha: 0.55),
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
             actions: [
@@ -311,7 +315,7 @@ class WeightTrackingScreen extends StatelessWidget {
                     alpha: 0.55,
                   ),
                 ),
-                child: Text(l10n.cancel.toUpperCase()),
+                child: Text(l10n.cancel),
               ),
               TextButton(
                 onPressed: () {
@@ -319,7 +323,7 @@ class WeightTrackingScreen extends StatelessWidget {
                   Navigator.pop(ctx);
                 },
                 style: TextButton.styleFrom(foregroundColor: ForgeColors.statusBadFor(Theme.of(context).brightness)),
-                child: Text(l10n.delete.toUpperCase()),
+                child: Text(l10n.delete),
               ),
             ],
           ),
@@ -423,11 +427,11 @@ class _AddEditWeightDialogState extends State<AddEditWeightDialog> {
             ),
             const SizedBox(height: 14),
             Text(
-              l10n.startDateLabel,
+              l10n.weightEntryDateLabel,
               style: TextStyle(
                 fontFamily: 'Exo 2',
                 fontSize: 13,
-                color: colorScheme.onSurface.withValues(alpha: 0.55),
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 6),
@@ -450,7 +454,7 @@ class _AddEditWeightDialogState extends State<AddEditWeightDialog> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      DateFormat('MMMM d, y').format(_selectedDate),
+                      DisplayFormat.of(context).longDate(_selectedDate),
                       style: TextStyle(
                         fontFamily: 'Exo 2',
                         fontSize: 13,
@@ -479,9 +483,9 @@ class _AddEditWeightDialogState extends State<AddEditWeightDialog> {
         TextButton(
           onPressed: () => Navigator.pop(context),
           style: TextButton.styleFrom(
-            foregroundColor: colorScheme.onSurface.withValues(alpha: 0.55),
+            foregroundColor: colorScheme.onSurfaceVariant,
           ),
-          child: Text(l10n.cancel.toUpperCase()),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: () => _saveWeight(isEditing, l10n),
@@ -493,8 +497,8 @@ class _AddEditWeightDialogState extends State<AddEditWeightDialog> {
           ),
           child: Text(
             isEditing
-                ? l10n.updateButton.toUpperCase()
-                : l10n.save.toUpperCase(),
+                ? l10n.updateButton
+                : l10n.save,
             style: const TextStyle(
               fontFamily: 'Exo 2',
               fontWeight: FontWeight.w700,

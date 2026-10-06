@@ -338,7 +338,7 @@ class _ContextPanel extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Exo 2',
               fontSize: 12,
-              color: colors.onSurface.withValues(alpha: 0.55),
+              color: colors.onSurfaceVariant,
             ),
           ),
         ],

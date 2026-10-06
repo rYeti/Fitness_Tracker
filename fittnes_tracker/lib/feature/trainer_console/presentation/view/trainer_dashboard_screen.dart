@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -532,7 +533,6 @@ class _RosterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final adherence = entry.adherencePercent;
 
     return AppCard(
@@ -570,7 +570,7 @@ class _RosterCard extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: 'Exo 2',
                         fontSize: 12,
-                        color: colors.onSurface.withValues(alpha: 0.55),
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -591,12 +591,12 @@ class _RosterCard extends StatelessWidget {
             entry.lastSessionDate == null
                 ? l10n.noSessionsYet
                 : l10n.lastSessionOn(
-                    DateFormat('d MMM', locale).format(entry.lastSessionDate!),
+                    DisplayFormat.of(context).dayMonth(entry.lastSessionDate!),
                   ),
             style: TextStyle(
               fontFamily: 'Exo 2',
               fontSize: 11,
-              color: colors.onSurface.withValues(alpha: 0.55),
+              color: colors.onSurfaceVariant,
             ),
           ),
         ],
@@ -669,7 +669,7 @@ class _RosterTable extends StatelessWidget {
       fontSize: 10,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.5,
-      color: colors.onSurface.withValues(alpha: 0.55),
+      color: colors.onSurfaceVariant,
     );
 
     return AppCard(

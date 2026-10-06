@@ -453,7 +453,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       color:
                           hasWorkout
                               ? colorScheme.primary
-                              : colorScheme.onSurface.withValues(alpha: 0.5),
+                              : colorScheme.onSurfaceVariant,
                     ),
                   ),
               ],

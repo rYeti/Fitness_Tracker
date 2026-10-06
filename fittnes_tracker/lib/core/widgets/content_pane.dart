@@ -30,7 +30,12 @@ class ContentPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    // Top, not Center: the pane centres horizontally only. `Center` also
+    // centred a scroll view vertically wherever it was handed loose
+    // constraints, which left Weight goals' form floating halfway down an
+    // empty screen.
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: maxWidth ?? Breakpoints.contentMaxWidth,

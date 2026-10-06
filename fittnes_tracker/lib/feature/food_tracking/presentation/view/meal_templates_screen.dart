@@ -3,6 +3,7 @@ import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -41,6 +42,10 @@ class _MealTemplatesScreenState extends State<MealTemplatesScreen> {
             labelColor: colorScheme.primary,
             unselectedLabelColor: Colors.white54,
             indicatorColor: colorScheme.primary,
+            // Four fixed tabs share the width, and the default 16px padding
+            // either side left 58px of a 360px phone for the label: "Breakfast"
+            // and German "Mittagessen" were cut off. 4px gives them 82px.
+            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
             labelStyle: const TextStyle(
               fontFamily: 'Exo 2',
               fontWeight: FontWeight.w700,
@@ -111,7 +116,7 @@ class _TemplateListTabState extends State<TemplateListTab>
     super.build(context);
     final repository = Provider.of<MealTemplateRepository>(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final muted = colorScheme.onSurface.withValues(alpha: 0.55);
+    final muted = colorScheme.onSurfaceVariant;
 
     return RefreshIndicator(
       color: colorScheme.primary,
@@ -200,7 +205,7 @@ class TemplateCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final card    = colorScheme.surfaceContainerLow;
     final text    = colorScheme.onSurface;
-    final muted   = colorScheme.onSurface.withValues(alpha: 0.55);
+    final muted   = colorScheme.onSurfaceVariant;
     final mutedBg = colorScheme.onSurface.withValues(alpha: 0.07);
     final border  = colorScheme.onSurface.withValues(alpha: 0.10);
 
@@ -284,14 +289,16 @@ class TemplateCard extends StatelessWidget {
                   _infoBadge(context, AppLocalizations.of(context)!.itemsCount(template.items.length), mutedBg, muted),
                   _infoBadge(
                     context,
-                    '${template.totalCalories.toStringAsFixed(0)} kcal',
+                    DisplayFormat.of(context).kcal(template.totalCalories),
                     mutedBg,
                     muted,
                   ),
                   if (template.totalWeightGrams != null)
                     _infoBadge(
                       context,
-                      '${template.totalWeightGrams!.toStringAsFixed(0)}g batch',
+                      AppLocalizations.of(context)!.templateBatchBadge(
+                        template.totalWeightGrams!.round(),
+                      ),
                       colorScheme.primaryContainer,
                       colorScheme.onPrimaryContainer,
                     ),
@@ -355,14 +362,14 @@ class TemplateCard extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Exo 2',
                 fontSize: 14,
-                color: colorScheme.onSurface.withValues(alpha: 0.55),
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 style: TextButton.styleFrom(
-                  foregroundColor: colorScheme.onSurface.withValues(alpha: 0.55),
+                  foregroundColor: colorScheme.onSurfaceVariant,
                 ),
                 child: Text(AppLocalizations.of(context)!.cancel),
               ),
@@ -499,7 +506,7 @@ class _PortionBottomSheetState extends State<_PortionBottomSheet> {
                 style: TextStyle(
                   fontFamily: 'Exo 2',
                   fontSize: 13,
-                  color: colorScheme.onSurface.withValues(alpha: 0.55),
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -538,9 +545,9 @@ class _PortionBottomSheetState extends State<_PortionBottomSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _macroChip('$scaledCal', 'kcal', colorScheme),
-                  _macroChip('${scaledP}g', 'P', colorScheme),
-                  _macroChip('${scaledC}g', 'C', colorScheme),
-                  _macroChip('${scaledF}g', 'F', colorScheme),
+                  _macroChip(loc.gramsShort(scaledP), loc.proteinShort, colorScheme),
+                  _macroChip(loc.gramsShort(scaledC), loc.carbsShort, colorScheme),
+                  _macroChip(loc.gramsShort(scaledF), loc.fatShort, colorScheme),
                 ],
               ),
             ),
@@ -609,7 +616,7 @@ class _PortionBottomSheetState extends State<_PortionBottomSheet> {
           style: TextStyle(
             fontFamily: 'Exo 2',
             fontSize: 11,
-            color: cs.onSurface.withValues(alpha: 0.55),
+            color: cs.onSurfaceVariant,
           ),
         ),
       ],

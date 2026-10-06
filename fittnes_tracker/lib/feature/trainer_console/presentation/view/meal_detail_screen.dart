@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 
 import 'package:ForgeForm/core/design_tokens.dart';
@@ -263,7 +264,7 @@ class _MealTotalCard extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Exo 2',
                   fontSize: 11.5,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -338,7 +339,7 @@ class _MacroStatBox extends StatelessWidget {
               fontFamily: 'Exo 2',
               fontSize: 10,
               fontWeight: FontWeight.w600,
-              color: colors.onSurface.withValues(alpha: 0.55),
+              color: colors.onSurfaceVariant,
             ),
           ),
         ],
@@ -391,7 +392,7 @@ class _FoodRow extends StatelessWidget {
         if (def == null) continue;
         final value = def.displayValue(nutrients);
         if (value == null) continue;
-        pins.add(_PinChip(label: def.label(l10n), valueText: NutrientBarRow.formatValue(value, def.displayUnit(l10n))));
+        pins.add(_PinChip(label: def.label(l10n), valueText: NutrientBarRow.formatValue(value, def.displayUnit(l10n), l10n.localeName)));
       }
     }
 
@@ -423,9 +424,8 @@ class _FoodRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${food.grams > 0 ? '${l10n.gramsShort(food.grams)} · ' : ''}'
-                    '${food.calories} ${l10n.kcal} · ${l10n.proteinShort} ${food.macros.protein}g · '
-                    '${l10n.carbsShort} ${food.macros.carbs}g · ${l10n.fatShort} ${food.macros.fat}g',
-                    style: TextStyle(fontFamily: 'Exo 2', fontSize: 12, color: colors.onSurface.withValues(alpha: 0.6)),
+                    '${DisplayFormat.of(context).macroLine(calories: food.calories, protein: food.macros.protein, carbs: food.macros.carbs, fat: food.macros.fat)}',
+                    style: TextStyle(fontFamily: 'Exo 2', fontSize: 12, color: colors.onSurfaceVariant),
                   ),
                   if (pins.isNotEmpty) ...[
                     const SizedBox(height: 8),
@@ -531,7 +531,7 @@ class _MicronutrientsCard extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             l10n.micronutrientsMealCaption,
-            style: TextStyle(fontFamily: 'Exo 2', fontSize: 12, color: colors.onSurface.withValues(alpha: 0.6)),
+            style: TextStyle(fontFamily: 'Exo 2', fontSize: 12, color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
           for (final def in nutrientDefs)

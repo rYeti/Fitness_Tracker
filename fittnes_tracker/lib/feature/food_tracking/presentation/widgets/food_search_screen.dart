@@ -1,6 +1,7 @@
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/repositories/nutrition_repository.dart';
@@ -341,7 +342,12 @@ class _FoodSearchScreenState extends State<FoodSearchScreen>
                         return ListTile(
                           title: Text(item.name),
                           subtitle: Text(
-                            '${item.calories} cal • ${item.protein}g protein • ${item.carbs}g carbs • ${item.fat}g fat',
+                            DisplayFormat.of(context).macroLine(
+                              calories: item.calories,
+                              protein: item.protein,
+                              carbs: item.carbs,
+                              fat: item.fat,
+                            ),
                           ),
                           trailing:
                               widget.allowMultipleSelection
@@ -435,7 +441,12 @@ class _FoodSearchScreenState extends State<FoodSearchScreen>
                   children: [
                     if (brand.isNotEmpty) Text(l10n.brandLabel(brand)),
                     Text(
-                      '$calories cal • ${protein}g protein • ${carbs}g carbs • ${fat}g fat',
+                      DisplayFormat.of(context).macroLine(
+                        calories: calories,
+                        protein: protein,
+                        carbs: carbs,
+                        fat: fat,
+                      ),
                     ),
                   ],
                 ),

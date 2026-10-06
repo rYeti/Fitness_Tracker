@@ -281,6 +281,27 @@ async function seedTrainee(token) {
   }
   log(`  ${workouts.length} workouts, 3 planned sets per exercise`);
 
+  // A plan holding both workouts. Without one, Manage Workouts shows its empty
+  // state and the plan editor -- the screen with most of the gym half's
+  // buttons -- has nothing to open, so no browser check could ever reach it.
+  // The cycle is workout names and "Rest Day", as CreateWorkoutView writes it.
+  const workoutPlan = await call('/api/WorkoutPlan', {
+    method: 'POST', token,
+    body: {
+      name: 'Upper / Lower',
+      description: 'Four days a week, alternating upper and lower',
+      startDate: daysAgo(12),
+      cyclePatternJson: JSON.stringify(['Upper A', 'Lower B', 'Rest Day']),
+      isFreeChoice: false,
+      durationDays: 84,
+      isActive: true,
+    },
+  });
+  await call(`/api/WorkoutPlan/${workoutPlan.id ?? workoutPlan.Id}/workouts/batch`, {
+    method: 'POST', token, body: workoutIds,
+  });
+  log('  1 workout plan');
+
   // Fifteen scheduled sessions with one completed, matching the "1/15" the
   // dashboard stat tile shows.
   let completed = 0;
@@ -291,6 +312,10 @@ async function seedTrainee(token) {
       method: 'POST', token,
       body: {
         workoutId: workoutIds[i % workoutIds.length],
+        // Linked to the plan, as CreateWorkoutView schedules them: with a plan
+        // active the Gym tab lists that plan's sessions, and unlinked ones
+        // left every day reading "No scheduled workouts".
+        workoutPlanId: workoutPlan.id ?? workoutPlan.Id,
         scheduledDate: daysAgo(i - 2),
         isCompleted,
         isSkipped: false,

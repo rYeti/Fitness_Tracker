@@ -731,15 +731,6 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
     final allWorkouts = await dao.getAllWorkouts();
     if (!mounted) return;
 
-    // Show debug info
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Found ${allWorkouts.length} workouts in database'),
-          duration: const Duration(seconds: 3),
-        ),
-      );
-    }
 
     // Filter out workouts that are already in the plan
     final plan = _plans!.first;

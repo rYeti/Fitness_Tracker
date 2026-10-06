@@ -14,7 +14,7 @@
   "dashboard": "Übersicht",
   "food": "Essen",
   "gym": "Fitnessstudio",
-  "gymTab": "Training",
+  "navGymShort": "Training",
   "progress": "Fortschritt",
   "settings": "Einstellungen",
   "appearance": "Erscheinungsbild",
@@ -104,14 +104,15 @@
   "addFailed": "Hinzufügen fehlgeschlagen",
   "nutritionInformation": "Nährwertinformationen",
   "portionSize": "Portionsgröße",
-  "quantityInGrams": "Menge in Gramm",
+  "foodAmountLabel": "Menge",
+  "portionUnitGrams": "Gramm",
   "foodAmountMinError": "Die Menge muss mindestens 1 g betragen",
   "foodEntryTooLarge": "Zu viel für einen Eintrag – bitte auf zwei aufteilen",
   "textAtMost": "Höchstens {max} Zeichen",
   "valueAtMost": "Darf höchstens {max} sein",
-  "addToTodayLog": "Zum heutigen Protokoll hinzufügen",
   "mealCategory": "Kategorie",
-  "addToLog": "Zum Protokoll hinzufügen",
+  "addToLogMeal": "Eintragen · {meal}",
+  "addToLog": "Eintragen",
   "mealBreakfast": "Frühstück",
   "mealLunch": "Mittagessen",
   "mealDinner": "Abendessen",
@@ -130,7 +131,7 @@
   },
   "noFoodAdded": "Noch nichts hinzugefügt",
   "calculateAndSave": "Kalorienziel berechnet und gespeichert",
-  "workoutName": "Workout Name",
+  "workoutName": "Name des Trainings",
   "createWorkout": "Training erstellen",
   "workoutSavedSuccessfully": "Training erfolgreich gespeichert",
   "pleaseEnterWorkoutName": "Bitte geben Sie einen Trainingsnamen ein",
@@ -210,9 +211,11 @@
   "sets": "Sätze",
   "reps": "Wiederholungen",
   "removeSet": "Satz entfernen",
+  "noSetsAddedYet": "Noch keine Sätze hinzugefügt",
+  "weightChartNotEnoughData": "Trag mindestens zwei Gewichte ein, um das Diagramm zu sehen",
   "setLabel": "Satz",
   "previous": "Vorheriges",
-  "kg": "KG",
+  "kg": "kg",
   "weight": "Gewicht",
   "noExercisesForWorkout": "Keine Übungen für dieses Training konfiguriert",
   "errorLoadingExercises": "Fehler beim Laden der Übungen: {error}",
@@ -224,7 +227,7 @@
     }
   },
   "target": "Ziel",
-  "saveWorkout": "Workout Speichern",
+  "saveWorkout": "Training speichern",
   "restDay": "Ruhetag",
   "editWorkout": "Training bearbeiten",
   "workoutUpdatedSuccessfully": "Training erfolgreich aktualisiert",
@@ -261,7 +264,7 @@
   "addButton": "Hinzufügen",
   "saveButton": "Speichern",
   "workoutSaved": "Training wurde gespeichert.",
-  "noWorkoutsFound": "Kein Workout gefunden.",
+  "noWorkoutsFound": "Kein Training gefunden.",
   "createFirstWorkoutHint": "Erstelle einen Plan einmal und plane ihn so oft ein, wie du möchtest.",
   "@createFirstWorkoutHint": {},
   "setWeightGoal": "Gewichtsziel setzen",
@@ -363,7 +366,6 @@
   "onlineResults": "Online-Ergebnisse",
   "editPortion": "Portion bearbeiten",
   "portionGrams": "Portion (g)",
-  "portionLabel": "Portion",
   "updatePortion": "Aktualisieren",
   "updateButton": "Aktualisieren",
   "today": "Heute",
@@ -379,7 +381,6 @@
   "barcodeNotSupportedOnWeb": "Barcode-Scan im Web nicht verfügbar",
   "scan": "Scannen",
   "retry": "Erneut versuchen",
-  "addToMealTemplate": "Zur Mahlzeitvorlage hinzufügen",
   "mealTemplates": "Mahlzeitvorlagen",
   "createTemplate": "Vorlage erstellen",
   "createMealTemplate": "Mahlzeitvorlage erstellen",
@@ -538,8 +539,10 @@
   "buildYourCycle": "Deinen Zyklus aufbauen",
   "stepStart": "Start",
   "stepCycle": "Zyklus",
+  "stepName": "Name",
   "whenToBeginProgram": "Programmbeginn",
   "chooseStartDate": "Startdatum wählen",
+  "weightEntryDateLabel": "Datum",
   "startDateLabel": "Startdatum",
   "scheduledWorkoutLabel": "Geplantes Training",
   "scheduledForNextDays": "Geplant für die nächsten Tage",
@@ -619,7 +622,7 @@
   "importOptions": "Importoptionen",
   "importFitNotes": "FitNotes importieren",
   "importFitNotesHint": "Aus FitNotes CSV-Export importieren",
-  "verifiedFoodBadge": "Verifiziert ✓",
+  "verifiedFoodBadge": "Verifiziert",
   "adaptiveTdeeTitle": "Adaptives Kalorienziel",
   "adaptiveTdeeEstimate": "Geschätzter Tagesverbrauch",
   "adaptiveTdeeRecommended": "Empfohlenes Tagesziel",
@@ -678,7 +681,7 @@
       }
     }
   },
-  "exerciseCount": "{n} Übung(en)",
+  "exerciseCount": "{n, plural, =1{1 Übung} other{{n} Übungen}}",
   "@exerciseCount": {
     "placeholders": {
       "n": {
@@ -686,7 +689,7 @@
       }
     }
   },
-  "setCount": "{n} Satz/Sätze",
+  "setCount": "{n, plural, =1{1 Satz} other{{n} Sätze}}",
   "@setCount": {
     "placeholders": {
       "n": {
@@ -694,7 +697,7 @@
       }
     }
   },
-  "exercisesAndSets": "{exercises} Übung(en), {sets} Satz/Sätze",
+  "exercisesAndSets": "{exercises, plural, =1{1 Übung} other{{exercises} Übungen}}, {sets, plural, =1{1 Satz} other{{sets} Sätze}}",
   "@exercisesAndSets": {
     "placeholders": {
       "exercises": {
@@ -761,7 +764,7 @@
       }
     }
   },
-  "createdExercises": "{n} Übung(en) erstellt",
+  "createdExercises": "{n, plural, =1{1 Übung erstellt} other{{n} Übungen erstellt}}",
   "@createdExercises": {
     "placeholders": {
       "n": {
@@ -777,7 +780,7 @@
       }
     }
   },
-  "importedSets": "{n} Satz/Sätze importiert",
+  "importedSets": "{n, plural, =1{1 Satz importiert} other{{n} Sätze importiert}}",
   "@importedSets": {
     "placeholders": {
       "n": {
@@ -793,7 +796,7 @@
       }
     }
   },
-  "newExercisesWillBeCreated": "{n} neue Übung(en) werden erstellt",
+  "newExercisesWillBeCreated": "{n, plural, =1{1 neue Übung wird erstellt} other{{n} neue Übungen werden erstellt}}",
   "@newExercisesWillBeCreated": {
     "placeholders": {
       "n": {
@@ -809,7 +812,7 @@
       }
     }
   },
-  "setsCount": "{n} Satz/Sätze",
+  "setsCount": "{n, plural, =1{1 Satz} other{{n} Sätze}}",
   "@setsCount": {
     "placeholders": {
       "n": {
@@ -825,7 +828,7 @@
       }
     }
   },
-  "csvExercisesAdded": "{n} Übung(en) hinzugefügt",
+  "csvExercisesAdded": "{n, plural, =1{1 Übung hinzugefügt} other{{n} Übungen hinzugefügt}}",
   "@csvExercisesAdded": {
     "placeholders": {
       "n": {
@@ -833,7 +836,7 @@
       }
     }
   },
-  "csvExercisesSkipped": "{n} Übung(en) übersprungen",
+  "csvExercisesSkipped": "{n, plural, =1{1 Übung übersprungen} other{{n} Übungen übersprungen}}",
   "@csvExercisesSkipped": {
     "placeholders": {
       "n": {
@@ -882,7 +885,7 @@
   "planNameHint": "z.B. Anfänger-Kraftprogramm",
   "create": "Erstellen",
   "foods": "Lebensmittel",
-  "addFromScheduledWorkouts": "Aus geplanten Trainings hinzufügen",
+  "addFromScheduledWorkouts": "Geplante Trainings übernehmen",
   "importCsvWorkouts": "CSV-Trainings importieren",
   "startTimer": "Starten",
   "pauseTimer": "Pausieren",
@@ -1423,7 +1426,8 @@
   "sortLowestCalories": "Wenigste Kalorien",
   "sortLowestCarbs": "Wenigste Kohlenhydrate",
   "sortLowestFat": "Wenigste Fette",
-  "sortHighestFibre": "Höchster Ballaststoffgehalt",
+  "sortLowestFirst": "Niedrigste zuerst",
+  "sortHighestFirst": "Höchste zuerst",
   "tooManyRequests": "Zu viele Anfragen – bitte warte einen Moment und versuche es erneut.",
   "couldNotFetchProductData": "Produktdaten konnten nicht abgerufen werden. Bitte versuche es erneut.",
   "unknown": "Unbekannt",
@@ -1449,7 +1453,8 @@
   "passwordResetExpired": "Dieser Link ist abgelaufen oder wurde bereits verwendet.",
   "templateBatchWeight": "Gesamtgewicht der Portion (g)",
   "templateBatchWeightHint": "z. B. Gesamtgewicht des gekochten Gerichts abwiegen",
-  "templateFullBatch": "Gesamt: {weight}g • {calories} kcal",
+  "templateBatchBadge": "{weight} g gesamt",
+  "templateFullBatch": "Gesamt: {weight} g • {calories} kcal",
   "@templateFullBatch": {
     "placeholders": {
       "weight": {
@@ -1478,6 +1483,7 @@
   "chatNewMessage": "Neue Nachricht",
   "chatReconnecting": "Verbindung wird wiederhergestellt…",
   "chatOffline": "Offline",
+  "chatLastMessageSemantics": "letzte Nachricht: {preview}",
   "chatUnreadCount": "{count} ungelesen",
   "chatSendFailed": "Nachricht nicht gesendet. Prüfe deine Verbindung und versuche es erneut.",
   "chatDismiss": "Schließen",
@@ -1547,7 +1553,7 @@
   "trainerAccessOnlyBody": "Dieser Bereich ist für Trainer, die Kunden betreuen. Ein Trainerkonto wird bei der Registrierung gewählt — ein bestehendes Konto lässt sich nicht umstellen.",
   "accountType": "Kontotyp",
   "accountTypeTrainee": "Für mich",
-  "accountTypeTrainer": "Ich betreue Kunden",
+  "accountTypeTrainer": "Für Kunden",
   "accountTypeLockedNote": "Ein Trainerkonto öffnet die Trainer-Konsole. Das lässt sich später nicht ändern — ein bestehendes Konto kann nicht umgestellt werden.",
   "dashboardLoading": "Dashboard wird geladen",
   "rosterLoading": "Kunden werden geladen",
@@ -1595,7 +1601,7 @@
   "seatMeterUsage": "{used} von {limit} Kunden",
   "seatMeterOverLimit": "Über deinem Tarif. Bestehende Kunden bleiben aktiv; neue kannst du nicht aufnehmen.",
   "seatMeterFull": "Tarif voll. Mach einen Platz frei oder wechsle den Tarif, um mehr aufzunehmen.",
-  "seatMeterRemaining": "Noch {seats} Plätze frei",
+  "seatMeterRemaining": "{seats, plural, =1{Noch 1 Platz frei} other{Noch {seats} Plätze frei}}",
   "seatMeterSemantics": "{usage}. {caption}",
   "seatChipSemantics": "{used} von {limit} Kundenplätzen belegt. Tarif: {tier}. Tarifeinstellungen öffnen.",
   "seatChipTooltip": "{tier} — {used}/{limit} Kunden",
@@ -1723,7 +1729,7 @@
   "builderPlanNameHint": "z. B. Push / Pull / Beine",
   "planNameRequired": "Gib dem Plan einen Namen",
   "planDescriptionOptional": "Beschreibung (optional)",
-  "assignTo": "{name} zuweisen",
+  "assignTo": "Zuweisen an {name}",
   "startFromTemplate": "Mit einer Vorlage starten",
   "templateDaysAndDescription": "{days} Tage · {description}",
   "noActivePlanTitle": "Kein aktiver Plan",
@@ -1997,7 +2003,7 @@
       }
     }
   },
-  "builderUnsavedChangesBadge": "Ungespeicherte Änderungen",
+  "builderUnsavedChangesBadge": "Nicht gespeichert",
   "@builderUnsavedChangesBadge": {},
   "builderDayExerciseCount": "{count, plural, =1{1 Übung} other{{count} Übungen}}",
   "@builderDayExerciseCount": {

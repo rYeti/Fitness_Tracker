@@ -136,6 +136,8 @@ class _JoinTrainerScreenState extends State<JoinTrainerScreen> {
             const SizedBox(height: 24),
             SizedBox(
               height: 48,
+              // The theme's button: raw Forge Orange under white text is
+              // 2.83:1 (ForgeColors.forgeOrangeOnLight).
               child: FilledButton(
                 onPressed: _isLoading ? null : _submit,
                 child: _isLoading

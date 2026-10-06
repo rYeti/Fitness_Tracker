@@ -149,6 +149,28 @@ void main() {
         expectContrast(s.onSurface, s.surface, atLeast: 4.5);
       }
     });
+
+    // Secondary text. Screens dimmed onSurface to 50-60% for it, which is
+    // about 3.3:1 on white; onSurfaceVariant is what they use now, so it has
+    // to clear the body-text bar on every surface it sits on.
+    test('onSurfaceVariant reads on surface and page, both themes', () {
+      final light = themeProvider.lightTheme;
+      expectContrast(light.colorScheme.onSurfaceVariant, ForgeColors.surfaceLight, atLeast: 4.5);
+      expectContrast(light.colorScheme.onSurfaceVariant, ForgeColors.backgroundLight, atLeast: 4.5);
+      final dark = themeProvider.darkTheme;
+      for (final bg in [ForgeColors.cardDark, ForgeColors.surfaceDark, ForgeColors.backgroundDark]) {
+        expectContrast(dark.colorScheme.onSurfaceVariant, bg, atLeast: 4.5);
+      }
+    });
+
+    test('the dimmed onSurface it replaced did not', () {
+      final s = themeProvider.lightTheme.colorScheme;
+      final dimmed = Color.alphaBlend(
+        s.onSurface.withValues(alpha: 0.55),
+        ForgeColors.surfaceLight,
+      );
+      expect(contrastRatio(dimmed, ForgeColors.surfaceLight), lessThan(4.5));
+    });
   });
 
   group('WCAG 1.4.11 — non-text UI components', () {

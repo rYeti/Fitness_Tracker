@@ -65,6 +65,11 @@ class ThemeProvider with ChangeNotifier {
         onPrimary: Colors.white,
         onSecondary: Colors.white,
         onSurface: ForgeColors.charcoal,
+        // Secondary text: captions, field hints, a stat's label. 5.74:1 on
+        // white and 5.28 on the page background. Screens used to dim
+        // onSurface to 50-60% instead, which is about 3.3:1 at 55%, under
+        // the 4.5 small text needs (`docs/food-details-ui.md` §9).
+        onSurfaceVariant: ForgeColors.mutedTextLight,
       ),
       textTheme: TextTheme(
         displayLarge: TextStyle(
@@ -114,7 +119,7 @@ class ThemeProvider with ChangeNotifier {
         ),
         bodyLarge: TextStyle(fontFamily: 'Exo 2', color: ForgeColors.charcoal),
         bodyMedium: TextStyle(fontFamily: 'Exo 2', color: ForgeColors.charcoal),
-        bodySmall: TextStyle(fontFamily: 'Exo 2', color: Color(0xFF666666)),
+        bodySmall: TextStyle(fontFamily: 'Exo 2', color: ForgeColors.mutedTextLight),
         labelLarge: TextStyle(
           fontFamily: 'Exo 2',
           fontWeight: FontWeight.w600,
@@ -218,6 +223,11 @@ class ThemeProvider with ChangeNotifier {
       ),
       appBarTheme: AppBarTheme(
         elevation: 0,
+        // Material 3 lifts a bar to elevation 3 once content scrolls under
+        // it and tints it with the primary colour, which over charcoal is
+        // Forge Orange turned brown. The bar is charcoal, scrolled or not.
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         backgroundColor: ForgeColors.charcoal,
         foregroundColor: Colors.white,
         iconTheme: IconThemeData(color: Colors.white),
@@ -287,6 +297,7 @@ class ThemeProvider with ChangeNotifier {
         onPrimary: Colors.white,
         onSecondary: Colors.white,
         onSurface: Colors.white,
+        onSurfaceVariant: ForgeColors.mutedTextDark,
       ),
       textTheme: TextTheme(
         displayLarge: TextStyle(
@@ -336,7 +347,7 @@ class ThemeProvider with ChangeNotifier {
         ),
         bodyLarge: TextStyle(fontFamily: 'Exo 2', color: Colors.white),
         bodyMedium: TextStyle(fontFamily: 'Exo 2', color: Colors.white),
-        bodySmall: TextStyle(fontFamily: 'Exo 2', color: Color(0xFFB0B0B0)),
+        bodySmall: TextStyle(fontFamily: 'Exo 2', color: ForgeColors.mutedTextDark),
         labelLarge: TextStyle(
           fontFamily: 'Exo 2',
           fontWeight: FontWeight.w600,
@@ -437,6 +448,11 @@ class ThemeProvider with ChangeNotifier {
       ),
       appBarTheme: AppBarTheme(
         elevation: 0,
+        // Material 3 lifts a bar to elevation 3 once content scrolls under
+        // it and tints it with the primary colour, which over charcoal is
+        // Forge Orange turned brown. The bar is charcoal, scrolled or not.
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         backgroundColor: ForgeColors.charcoal,
         foregroundColor: Colors.white,
         iconTheme: IconThemeData(color: Colors.white),

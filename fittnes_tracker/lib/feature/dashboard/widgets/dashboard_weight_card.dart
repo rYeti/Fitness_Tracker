@@ -109,7 +109,7 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
                     style: TextStyle(
                       fontFamily: 'Exo 2',
                       fontSize: 13,
-                      color: colorScheme.onSurface.withValues(alpha: 0.55),
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -153,7 +153,7 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
                     style: TextStyle(
                       fontFamily: 'Exo 2',
                       fontSize: 13,
-                      color: colorScheme.onSurface.withValues(alpha: 0.55),
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -205,7 +205,7 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
                             alpha: 0.55,
                           ),
                         ),
-                        child: Text(l10n.cancel.toUpperCase()),
+                        child: Text(l10n.cancel),
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
@@ -216,7 +216,7 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
                             borderRadius: BorderRadius.circular(8.0),
                           ),
                         ),
-                        child: Text(l10n.save.toUpperCase()),
+                        child: Text(l10n.save),
                       ),
                     ],
                   ),
