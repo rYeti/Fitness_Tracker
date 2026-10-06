@@ -589,6 +589,17 @@ record what a run *saw* succeed. Only the Play Console can answer, which is
 why the summary for this case has always said to look there before re-running.
 That advice was right, and still is. What was wrong was the sentence above it.
 
+The Console answered: **1.0.2+33 was on the internal track.** The commit had
+gone through and only its answer was lost. So a red run had shipped a release,
+and versionCode 33 was burned with nothing in the repo recording it. Had
+anyone re-run the workflow on the strength of the red X, it would have
+computed 33 again, built for eleven minutes and been rejected with
+`Version code 33 has already been used`. It was recorded by hand, exactly as
+the Record step would have done it: `play/1.0.2+33` on `bec7e2b`, the commit
+the run built, then `version: 1.0.2+33` in `pubspec.yaml` and the two
+`## Unreleased` headings renamed. The CHANGELOG entry for this fix went under
+a new `## Unreleased`, because it wasn't in that build.
+
 **The quota.** The summary said "The bundle is attached as
 **app-release-aab**". It wasn't: the artifact step had just failed. This is
 the mistake the previous section describes, made again in a branch that
@@ -631,16 +642,23 @@ now.
 edit and upload the same versionCode again. If the first commit had in fact
 gone through, Play would reject the retry with `Version code 33 has already
 been used`. That rejection is harmless, but it is also exactly what you get
-from re-running the workflow by hand, minus the eleven-minute build. A retry
-inside the job would make one rare 502 a little cheaper, at the cost of a
-second path through the step that is hard to read when it fails. It wasn't
-worth it.
+from re-running the workflow by hand, minus the eleven-minute build. Run 45 is
+the proof: its commit *had* gone through, so an automatic retry would only
+have added a second, more confusing error. A retry inside the job would make
+one rare 502 a little cheaper, at the cost of a second path through the step
+that is hard to read when it fails. It wasn't worth it.
 
 **The `track` input** is deprecated in favour of `tracks`, according to the
 action's warning. It still works and wasn't part of this failure, so it was
 left as it is.
 
 ### The shape of the mistake
+
+A failed call is not the same as a call that didn't happen. When the answer
+is lost, as with a 502 from a gateway, a timeout or a dropped connection, the
+work behind it may well be done, and only the system that did it can say so.
+Here the red X meant "the answer was lost", not "nothing shipped". A step
+that reports on it has to point at that system, not guess.
 
 An artifact upload looks free, and it is free until storage runs out. Then
 every workflow in the repository fails at once, including ones that have
