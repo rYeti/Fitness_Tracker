@@ -44,11 +44,16 @@ jobs:
       # below, which is how this was found.
       - run: flutter build web --release --no-web-resources-cdn
 
+      # Kept for main only, and briefly: it is what a host would deploy, and
+      # that is the latest main. At 26 MB a copy for every push and PR kept
+      # for 14 days helped fill the repository's artifact storage, after which
+      # this upload failed and every run went red before the E2E tests ran.
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
         with:
           name: trainer-console-web
           path: fittnes_tracker/build/web
-          retention-days: 14
+          retention-days: 3
 
       - uses: actions/setup-node@v4
         with:

@@ -235,6 +235,35 @@ Check the run summary. With no `PLAY_SERVICE_ACCOUNT_JSON` secret the workflow
 builds and signs but does not upload, which is a warning rather than a failure
 — the signed bundle is waiting in the run's artifacts.
 
+### The upload step failed after `Committing the Edit` (`502`, `500`, `503`)
+
+The upload to Play is two calls: the bundle goes into an *edit*, then the edit
+is committed. If the log shows `Successfully uploaded 1 artifacts` and the
+error comes after `Committing the Edit`, the bundle reached Play and the commit
+got an answer nobody can read. Play may have applied the commit or may not.
+Look at the track in the Play Console (or **App bundle explorer**) before you
+do anything else:
+
+- **The versionCode is there.** It shipped and is burned. Record it by hand,
+  exactly as the Record step would have done: push the `play/<version>` tag,
+  set `version:` in `pubspec.yaml`, and rename `## Unreleased` to
+  `## <version>` in both note files.
+- **It isn't there.** Nothing was committed, so a re-run computes the same
+  number and uploads again. If Play then answers `Version code N has already
+  been used`, the first commit went through after all: record it as above.
+
+See "A 502 from Play, and nowhere to put the bundle", below.
+
+### `Artifact storage quota has been hit`
+
+The repository's artifact storage is full, so every workflow's
+`upload-artifact` step fails, `web.yml` included. Lowering a retention period
+doesn't shrink artifacts already stored. Delete old ones (each run's page,
+under **Artifacts**, or `gh api -X DELETE repos/<owner>/<repo>/actions/artifacts/<id>`).
+An `app-release-aab` from a run that published is safe to delete, because Play
+has the bundle. GitHub recalculates usage every 6 to 12 hours, so uploads
+start working again some hours after the delete, not straight away.
+
 ### Out of disk space (`No space left on device`, `Failed to create parent directory`)
 
 The runner's disk filled up during the build. Nothing was uploaded and no
@@ -527,6 +556,115 @@ Both mistakes have the same shape. A step that runs `if: always()` runs after
 failures as well, so anything it reports has to come from the outcomes of the
 steps before it (`steps.<id>.outcome`), never from inputs that only describe
 what the run set out to do.
+
+## A 502 from Play, and nowhere to put the bundle
+
+Written after run 45 (1.0.2+33 again). It was the first run since the disk and
+memory fixes above to get through the build, and it still went red.
+
+### What the log said
+
+```
+Uploading fittnes_tracker/build/app/outputs/bundle/release/app-release.aab
+Successfully uploaded 1 artifacts
+Committing the Edit
+##[error]<!DOCTYPE html> … Error 502 (Server Error)!!1 … Please try again in 30 seconds.
+```
+
+then, from the next step:
+
+```
+##[error]Failed to CreateArtifact: Artifact storage quota has been hit.
+```
+
+These are two separate failures, and neither one is in the build.
+
+**The 502** came from Google, four minutes after the commit call was sent.
+`r0adkll/upload-google-play` uploads the bundle into an *edit*, which is Play's
+draft of a change, and then commits the edit. The upload got a clear yes. The
+commit got a gateway error, and a gateway error says nothing about whether the
+server behind it finished the work. So the run cannot know whether 1.0.2+33 is
+on the internal track. Nothing in the repo can know either: the `play/*` tags
+record what a run *saw* succeed. Only the Play Console can answer, which is
+why the summary for this case has always said to look there before re-running.
+That advice was right, and still is. What was wrong was the sentence above it.
+
+The Console answered: **1.0.2+33 was on the internal track.** The commit had
+gone through and only its answer was lost. So a red run had shipped a release,
+and versionCode 33 was burned with nothing in the repo recording it. Had
+anyone re-run the workflow on the strength of the red X, it would have
+computed 33 again, built for eleven minutes and been rejected with
+`Version code 33 has already been used`. It was recorded by hand, exactly as
+the Record step would have done it: `play/1.0.2+33` on `bec7e2b`, the commit
+the run built, then `version: 1.0.2+33` in `pubspec.yaml` and the two
+`## Unreleased` headings renamed. The CHANGELOG entry for this fix went under
+a new `## Unreleased`, because it wasn't in that build.
+
+**The quota.** The summary said "The bundle is attached as
+**app-release-aab**". It wasn't: the artifact step had just failed. This is
+the mistake the previous section describes, made again in a branch that
+section didn't reach. The publish outcome was read correctly, but the sentence
+about the bundle came from what the step was *meant* to do. Now the Summary
+reads `steps.artifact.outcome` and says the bundle is missing when it is.
+
+### Why storage was full
+
+| Artifact | Size | Kept | Uploaded |
+| --- | --- | --- | --- |
+| `app-release-aab` | 120 MB | 30 days | every release run, `if: always()` |
+| `trainer-console-web` | 26 MB | 14 days | every push to `main` and every PR run |
+
+Five releases between 24 September and 2 October left about 600 MB of bundles,
+on their own. A private repository on GitHub Free gets 500 MB of artifact
+storage, and 1 GB on Pro. The web bundle filled the rest. Once the store was
+full, every upload failed: web CI went red on 5 October and stayed red. The
+web artifact is uploaded *before* the end-to-end tests, so those tests have
+not run since.
+
+None of the stored bundles was needed. A published bundle is on Play, where
+it is kept for good. The run's copy matters only when Play doesn't have it:
+when there is no service account, or when the upload failed. So:
+
+- The release workflow attaches the bundle only when the build succeeded and
+  the publish did not, and keeps it for 7 days. A week is enough to upload it
+  by hand or decide to re-run, and a re-run builds the same thing again.
+- `web.yml` uploads `trainer-console-web` only on pushes to `main`, and keeps
+  it for 3 days. A host would deploy the latest `main`. A PR build was never
+  going to be deployed, and every PR run still builds and tests the bundle.
+
+The bundles already stored stay until they expire, which for the last of them
+is 1 November. Delete them by hand (see Troubleshooting) to free the store
+now.
+
+### What wasn't changed
+
+**No automatic retry of the commit.** Re-running the action would start a new
+edit and upload the same versionCode again. If the first commit had in fact
+gone through, Play would reject the retry with `Version code 33 has already
+been used`. That rejection is harmless, but it is also exactly what you get
+from re-running the workflow by hand, minus the eleven-minute build. Run 45 is
+the proof: its commit *had* gone through, so an automatic retry would only
+have added a second, more confusing error. A retry inside the job would make
+one rare 502 a little cheaper, at the cost of a second path through the step
+that is hard to read when it fails. It wasn't worth it.
+
+**The `track` input** is deprecated in favour of `tracks`, according to the
+action's warning. It still works and wasn't part of this failure, so it was
+left as it is.
+
+### The shape of the mistake
+
+A failed call is not the same as a call that didn't happen. When the answer
+is lost, as with a 502 from a gateway, a timeout or a dropped connection, the
+work behind it may well be done, and only the system that did it can say so.
+Here the red X meant "the answer was lost", not "nothing shipped". A step
+that reports on it has to point at that system, not guess.
+
+An artifact upload looks free, and it is free until storage runs out. Then
+every workflow in the repository fails at once, including ones that have
+nothing to do with the workflow that filled the store. When you upload
+something, ask who will download it and when. If the answer is "only when
+something else failed", the upload's `if:` should say exactly that.
 
 ## Not covered
 
