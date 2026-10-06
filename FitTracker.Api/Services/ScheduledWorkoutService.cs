@@ -60,6 +60,10 @@ public class ScheduledWorkoutService : IScheduledWorkoutService
         _scheduledRepository.GetBestWeightsBeforeAsync(userId, before);
 
     /// <inheritdoc/>
+    public Task<HashSet<DateTime>> GetTrainingDaysAsync(Guid userId, DateTime firstDay, DateTime lastDay) =>
+        _scheduledRepository.GetTrainingDaysAsync(userId, firstDay, lastDay);
+
+    /// <inheritdoc/>
     public async Task<ScheduledWorkoutResponseDto?> GetScheduledWorkoutByIdAsync(Guid id, Guid userId)
     {
         var sw = await _scheduledRepository.GetScheduledWorkoutByIdAsync(id, userId);

@@ -102,6 +102,50 @@ public class TrainerConsoleController(ITrainerConsoleService service) : Controll
         };
     }
 
+    /// <summary>Sets the client's nutrition targets — calories and macros, optionally a
+    /// separate set for rest days — replacing any already set. While set, they replace the
+    /// client's own calorie goal. See docs/trainer-nutrition-targets.md.</summary>
+    [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
+    [HttpPut("{clientId}/nutrition-targets")]
+    public async Task<IActionResult> SetClientNutritionTargets(Guid clientId, [FromBody] NutritionTargetsDto targets)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var result = await _service.SetClientNutritionTargetsAsync(trainerId.Value, clientId, targets);
+        if (result == null) return NotFound();
+        return Ok(result);
+    }
+
+    /// <summary>Clears the client's nutrition targets, handing them back their own goal.</summary>
+    /// <remarks>The one console write without <see cref="RequireEntitledLicenceFilter"/>, on
+    /// purpose. A lapsed licence makes the console read-only so a trainer can't keep running a
+    /// business on it — but these targets lock the client's own goal, and the trainee app has
+    /// no way for the client to end the relationship themselves. Filtered, a lapsed trainer
+    /// could not release a client who did nothing wrong (docs/trainer-licensing.md). Taking
+    /// something away from a client is never what the filter exists to stop.</remarks>
+    [HttpDelete("{clientId}/nutrition-targets")]
+    public async Task<IActionResult> ClearClientNutritionTargets(Guid clientId)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var cleared = await _service.ClearClientNutritionTargetsAsync(trainerId.Value, clientId);
+        return cleared ? NoContent() : NotFound();
+    }
+
+    /// <summary>Sends the client a copy of one of the trainer's own meal templates. 404 when
+    /// the trainer isn't the client's active trainer or has no such template — a trainer can
+    /// only send their own.</summary>
+    [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
+    [HttpPost("{clientId}/meal-templates")]
+    public async Task<IActionResult> SendMealTemplate(Guid clientId, [FromBody] SendMealTemplateRequestDto request)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var result = await _service.SendMealTemplateAsync(trainerId.Value, clientId, request);
+        if (result == null) return NotFound();
+        return Ok(result);
+    }
+
     [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
     [HttpPost("{clientId}/workout-plans")]
     public async Task<IActionResult> CreateClientWorkoutPlan(Guid clientId, [FromBody] WorkoutPlanRequestDto dto)

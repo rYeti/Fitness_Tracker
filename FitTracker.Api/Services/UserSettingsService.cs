@@ -1,5 +1,6 @@
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
+using FitTracker.Api.Nutrition;
 using FitTracker.Api.Repositories.Interfaces;
 using FitTracker.Api.Services.Interfaces;
 
@@ -37,6 +38,12 @@ public class UserSettingsService(IUserSettingsRepository repository) : IUserSett
         return ToDto(upserted);
     }
 
+    /// <inheritdoc/>
+    public async Task<NutritionTargetsDto?> SetTrainerTargetsAsync(Guid userId, Guid trainerId, NutritionTargetsDto? targets) =>
+        await repository.SetTrainerTargetsAsync(userId, trainerId, targets) is { } settings
+            ? NutritionTargets.Read(settings)
+            : null;
+
     private static UserSettingsResponseDto ToDto(UserSettings s) => new()
     {
         Id = s.Id,
@@ -50,5 +57,6 @@ public class UserSettingsService(IUserSettingsRepository repository) : IUserSett
         GoalType = s.GoalType,
         StartingWeight = s.StartingWeight,
         GoalWeight = s.GoalWeight,
+        TrainerTargets = NutritionTargets.Read(s),
     };
 }

@@ -35,4 +35,10 @@ public class UserSettingsResponseDto
 
     /// <summary>The user's target weight in kg.</summary>
     public double GoalWeight { get; set; }
+
+    /// <summary>The nutrition targets the user's trainer set, or null when none are.
+    /// While set they replace <see cref="DailyCalorieGoal"/>, which is kept as the user's
+    /// own goal for when they are cleared. Server-owned: the PUT has no such field. See
+    /// docs/trainer-nutrition-targets.md.</summary>
+    public NutritionTargetsDto? TrainerTargets { get; set; }
 }

@@ -53,7 +53,8 @@ public class TrainerRosterTests : IDisposable
         null!,
         null!,
         null!,
-        new TrainerNutrientPinRepository(_fx.Db));
+        new TrainerNutrientPinRepository(_fx.Db),
+        null!);
 
     public void Dispose() => _fx.Dispose();
 

@@ -1,5 +1,7 @@
 using FitTracker.Api.Data;
+using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
+using FitTracker.Api.Nutrition;
 using FitTracker.Api.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,6 +27,9 @@ public class UserSettingsRepository(AppDbContext context) : IUserSettingsReposit
         }
         else
         {
+            // The user's own fields only. The trainer's targets (TrainerCalorieTarget and the
+            // rest) are server-owned and stay as they are: this is a whole-row replace sent by
+            // every device with an unsent edit, a theme switch included.
             existing.DailyCalorieGoal = settings.DailyCalorieGoal;
             existing.ThemeMode = settings.ThemeMode;
             existing.Name = settings.Name;
@@ -40,5 +45,38 @@ public class UserSettingsRepository(AppDbContext context) : IUserSettingsReposit
 
         await context.SaveChangesAsync();
         return settings;
+    }
+
+    /// <inheritdoc/>
+    public async Task<UserSettings?> SetTrainerTargetsAsync(Guid userId, Guid trainerId, NutritionTargetsDto? targets)
+    {
+        var retried = false;
+        while (true)
+        {
+            var settings = await context.UserSettings.FirstOrDefaultAsync(s => s.UserId == userId);
+            if (settings == null)
+            {
+                // Nothing to clear on a row that doesn't exist.
+                if (targets == null) return null;
+                settings = new UserSettings { Id = Guid.NewGuid(), UserId = userId };
+                context.UserSettings.Add(settings);
+            }
+
+            if (targets == null) NutritionTargets.Clear(settings);
+            else NutritionTargets.Write(settings, trainerId, targets);
+
+            try
+            {
+                await context.SaveNewAsync();
+                return settings;
+            }
+            catch (DbUpdateException) when (!retried)
+            {
+                // The user's own first PUT inserted their row between our read and our
+                // insert (one row per user, enforced by a unique index): read it and apply
+                // the targets to that one instead.
+                retried = true;
+            }
+        }
     }
 }

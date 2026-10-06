@@ -38,6 +38,10 @@ public interface IScheduledWorkoutService
     /// used to seed personal-record detection over a bounded page of sessions.</summary>
     Task<Dictionary<Guid, double>> GetBestWeightsBeforeAsync(Guid userId, DateTime before);
 
+    /// <summary>The user's training days between two days, both inclusive — see
+    /// <c>IScheduledWorkoutRepository.GetTrainingDaysAsync</c>.</summary>
+    Task<HashSet<DateTime>> GetTrainingDaysAsync(Guid userId, DateTime firstDay, DateTime lastDay);
+
     /// <summary>Returns a single scheduled workout owned by the specified user, including its exercises and sets.</summary>
     /// <param name="id">The ID of the scheduled workout to retrieve.</param>
     /// <param name="userId">The ID of the user who must own the underlying workout.</param>

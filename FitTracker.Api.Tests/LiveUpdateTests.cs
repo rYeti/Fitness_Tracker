@@ -172,6 +172,36 @@ public class LiveUpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task ATrainersTargetsReachTheClientsDevices()
+    {
+        // Server-owned fields on the client's settings row: the same tracked write as any
+        // other, so the device pulls the targets and the console refreshes the pane.
+        await Console(_trainer).SetClientNutritionTargetsAsync(_trainer.Id, _client.Id, new NutritionTargetsDto
+        {
+            TrainingDay = new DayTargetsDto { Calories = 2600, ProteinG = 180 },
+        });
+        var sent = await EndRequestAsync(actor: _trainer.Id);
+
+        Assert.Equal([_client.Id], sent.Pulls);
+        Assert.Equal([DataAreas.Nutrition], sent.Only().Areas);
+    }
+
+    [Fact]
+    public async Task ASentMealTemplateReachesTheClientsDevices()
+    {
+        var mine = await Templates.CreateAsync(Template(null, "Oats"), _trainer.Id);
+        await EndRequestAsync(actor: _trainer.Id);
+        _db.ChangeTracker.Clear();
+
+        await Console(_trainer).SendMealTemplateAsync(_trainer.Id, _client.Id,
+            new SendMealTemplateRequestDto { TemplateId = mine.Id, Id = Guid.NewGuid() });
+        var sent = await EndRequestAsync(actor: _trainer.Id);
+
+        Assert.Equal([_client.Id], sent.Pulls);
+        Assert.Equal([DataAreas.Nutrition], sent.Only().Areas);
+    }
+
+    [Fact]
     public async Task AUsersWriteToTheirOwnDataAsksForNoPull()
     {
         var food = _fx.AddFoodItem(_client.Id);
@@ -759,11 +789,12 @@ public class LiveUpdateTests : IDisposable
         Plans,
         Sessions,
         null!,
-        null!,
+        Settings,
         Exercises,
         null!,
         Workouts,
-        null!);
+        null!,
+        Templates);
 
     private static DefaultHttpContext Request(Guid userId, string claimType = ClaimTypes.NameIdentifier) => new()
     {

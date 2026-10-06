@@ -294,6 +294,9 @@ namespace FitTracker.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("SentByTrainerId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal?>("TotalWeightGrams")
                         .HasColumnType("numeric");
 
@@ -825,6 +828,33 @@ namespace FitTracker.Api.Migrations
                     b.Property<string>("ThemeMode")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int?>("TrainerCalorieTarget")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TrainerCarbsTargetG")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TrainerFatTargetG")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TrainerProteinTargetG")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TrainerRestCalorieTarget")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TrainerRestCarbsTargetG")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TrainerRestFatTargetG")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TrainerRestProteinTargetG")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TrainerTargetsSetById")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

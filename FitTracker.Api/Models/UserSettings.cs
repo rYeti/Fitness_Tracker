@@ -50,6 +50,49 @@ public class UserSettings : ISyncRoot
     /// <summary>The user's target weight in kg.</summary>
     public double GoalWeight { get; set; } = 70.0;
 
+    // ── Targets set by the user's trainer ────────────────────────────────────
+    //
+    // Server-owned: the user's own PUT (UserSettingsRepository.UpsertAsync)
+    // never copies them, and the app never sends them. They sit beside
+    // DailyCalorieGoal rather than overwriting it, because that PUT is a
+    // whole-row last-writer-wins upsert — a trainer's value written into the
+    // user's own field would be put back by the client's next theme change.
+    // Kept here, the user's goal survives underneath and is what they get back
+    // when the trainer clears these or the relationship ends. Read and written
+    // only through NutritionTargets. See docs/trainer-nutrition-targets.md.
+
+    /// <summary>The trainer who set the targets below; null when none are set.
+    /// No foreign key, like <see cref="Workout.AssignedByTrainerId"/>: deleting
+    /// the trainer's account clears the targets (UserRepository.DeleteUserAsync)
+    /// rather than leaving the database to null this one column.</summary>
+    public Guid? TrainerTargetsSetById { get; set; }
+
+    /// <summary>The trainer's daily calorie target (kcal) — on every day, or on
+    /// training days when a rest-day target is set too.</summary>
+    public int? TrainerCalorieTarget { get; set; }
+
+    /// <summary>Protein target in grams; null when the trainer set none.</summary>
+    public int? TrainerProteinTargetG { get; set; }
+
+    /// <summary>Carbohydrate target in grams; null when the trainer set none.</summary>
+    public int? TrainerCarbsTargetG { get; set; }
+
+    /// <summary>Fat target in grams; null when the trainer set none.</summary>
+    public int? TrainerFatTargetG { get; set; }
+
+    /// <summary>The rest-day calorie target. Null means the targets above apply
+    /// to every day, and then the rest-day macros are null too.</summary>
+    public int? TrainerRestCalorieTarget { get; set; }
+
+    /// <summary>Rest-day protein target in grams.</summary>
+    public int? TrainerRestProteinTargetG { get; set; }
+
+    /// <summary>Rest-day carbohydrate target in grams.</summary>
+    public int? TrainerRestCarbsTargetG { get; set; }
+
+    /// <summary>Rest-day fat target in grams.</summary>
+    public int? TrainerRestFatTargetG { get; set; }
+
     /// <summary>Navigation property to the owning user.</summary>
     public User User { get; set; } = null!;
 }

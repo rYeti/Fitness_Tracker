@@ -9,4 +9,9 @@ public class MealTemplateResponseDto
     public string Category { get; set; } = string.Empty;
     public decimal? TotalWeightGrams { get; set; }
     public List<MealTemplateItemResponseDto> Items { get; set; } = [];
+
+    /// <summary>True when the user's trainer sent this template (a copy of one of the
+    /// trainer's own). The trainer's id is not sent, as with
+    /// <see cref="WorkoutResponseDto.AssignedByTrainer"/>.</summary>
+    public bool SentByTrainer { get; set; }
 }

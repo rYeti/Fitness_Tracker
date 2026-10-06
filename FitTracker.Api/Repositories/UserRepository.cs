@@ -1,5 +1,6 @@
 using FitTracker.Api.Data;
 using FitTracker.Api.Models;
+using FitTracker.Api.Nutrition;
 using Microsoft.EntityFrameworkCore;
 using FitTracker.Api.Repositories.Interfaces;
 
@@ -62,7 +63,12 @@ public class UserRepository(AppDbContext context) : IUserRepository
             .Where(tc => tc.ClientId == id || tc.TrainerId == id);
         _context.TrainerClients.RemoveRange(trainerClientRows);
 
-        // 4. Delete the user — EF cascades handle the rest
+        // 4. Nutrition targets this user set as someone's trainer. The relationship rows go in
+        // step 3 without RemoveRelationshipAsync, so the clients' targets are cleared here —
+        // tracked, so each client's devices hear of it. See docs/trainer-nutrition-targets.md.
+        await NutritionTargets.ClearWhereAsync(_context, s => s.TrainerTargetsSetById == id && s.UserId != id);
+
+        // 5. Delete the user — EF cascades handle the rest
         var user = await _context.Users.FindAsync(id);
         if (user != null)
             _context.Users.Remove(user);

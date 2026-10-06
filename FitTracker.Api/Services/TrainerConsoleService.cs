@@ -17,7 +17,8 @@ public class TrainerConsoleService(
     IExerciseService exerciseService,
     IFoodItemService foodItemService,
     IWorkoutService workoutService,
-    ITrainerNutrientPinRepository nutrientPins) : ITrainerConsoleService
+    ITrainerNutrientPinRepository nutrientPins,
+    IMealTemplateService mealTemplateService) : ITrainerConsoleService
 {
     private readonly ITrainerClientService _trainerClientService = trainerClientService;
     private readonly IWeightTrackingService _weightTrackingService = weightTrackingService;
@@ -28,6 +29,7 @@ public class TrainerConsoleService(
     private readonly IFoodItemService _foodItemService = foodItemService;
     private readonly IWorkoutService _workoutService = workoutService;
     private readonly ITrainerNutrientPinRepository _nutrientPins = nutrientPins;
+    private readonly IMealTemplateService _mealTemplateService = mealTemplateService;
 
     private readonly IExerciseService _exerciseService = exerciseService;
 
@@ -751,18 +753,24 @@ public class TrainerConsoleService(
         if (pinnedNutrients.Count == 0) pinnedNutrients = [.. NutrientKeys.Defaults];
 
         var settings = await _userSettingsService.GetSettingsAsync(clientId);
-        // Fall back to the same default the model and the Flutter client use,
-        // not to zero. A client who has never opened settings has no row here,
-        // and `?? 0` made the console report "Target 0 kcal" for someone whose
-        // own app was showing a 2000 kcal target. Neither side was wrong on its
-        // own — the disagreement was the defect.
-        var calorieGoal = settings?.DailyCalorieGoal
-            ?? Models.UserSettings.DefaultDailyCalorieGoal;
 
         // One round trip for the whole trend window, bucketed by day here — the
         // seven days used to be seven sequential queries.
         var requestedDay = ClientDayWindow.DayFor(date);
         var trendDays = Enumerable.Range(0, 7).Select(i => requestedDay.AddDays(-i)).ToList();
+
+        // Each day is measured against its own target: the trainer's for a training or a
+        // rest day, or the client's own goal (which falls back to the same default the
+        // model and the Flutter client use — `?? 0` once made the console report "Target
+        // 0 kcal" for someone whose own app showed 2000). Which kind of day it was is only
+        // looked up when the answer changes the target, and then once for the whole window.
+        var hasRestDayTargets = settings?.TrainerTargets?.RestDay != null;
+        var trainingDays = hasRestDayTargets
+            ? await _scheduledWorkoutService.GetTrainingDaysAsync(clientId, trendDays.Last(), requestedDay)
+            : null;
+        DayTargetsDto TargetsOn(DateTime day) =>
+            NutritionTargets.EffectiveFor(settings, trainingDays?.Contains(day) ?? true);
+        var dayTargets = TargetsOn(requestedDay);
         var mealsByDay = (await _mealService.GetMealsInRangeAsync(clientId, trendDays.Last(), requestedDay))
             .GroupBy(meal => ClientDayWindow.DayOf(meal.Date))
             .ToDictionary(group => group.Key, group => group.ToList());
@@ -888,7 +896,7 @@ public class TrainerConsoleService(
         {
             Date = day,
             TotalCalories = TotalCalories(mealsByDay.GetValueOrDefault(day, noMeals)),
-            Goal = calorieGoal,
+            Goal = TargetsOn(day).Calories,
         }).ToList();
 
         // Oldest-first reads naturally as a left-to-right bar chart; trendDays
@@ -907,7 +915,10 @@ public class TrainerConsoleService(
                 Carbs = loggedMeals.Sum(m => m.Macros.Carbs),
                 Fat = loggedMeals.Sum(m => m.Macros.Fat),
             },
-            CalorieGoal = calorieGoal,
+            CalorieGoal = dayTargets.Calories,
+            DayTargets = dayTargets,
+            Targets = settings?.TrainerTargets,
+            IsTrainingDay = trainingDays?.Contains(requestedDay),
             SevenDayTrend = sevenDayTrend,
             Micronutrients = dayNutrients is null ? null : MicronutrientTotalsDto.From(dayNutrients),
             MicronutrientsLocked = micronutrientsLocked,
@@ -940,6 +951,31 @@ public class TrainerConsoleService(
             Status = SetNutrientPinsStatus.Ok,
             PinnedNutrients = nutrientKeys,
         };
+    }
+
+    /// <inheritdoc/>
+    public async Task<NutritionTargetsDto?> SetClientNutritionTargetsAsync(Guid trainerId, Guid clientId, NutritionTargetsDto targets)
+    {
+        var isTrainer = await _trainerClientService.IsActiveTrainerOfAsync(trainerId, clientId);
+        if (!isTrainer) return null;
+        return await _userSettingsService.SetTrainerTargetsAsync(clientId, trainerId, targets);
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> ClearClientNutritionTargetsAsync(Guid trainerId, Guid clientId)
+    {
+        var isTrainer = await _trainerClientService.IsActiveTrainerOfAsync(trainerId, clientId);
+        if (!isTrainer) return false;
+        await _userSettingsService.SetTrainerTargetsAsync(clientId, trainerId, null);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public async Task<MealTemplateResponseDto?> SendMealTemplateAsync(Guid trainerId, Guid clientId, SendMealTemplateRequestDto request)
+    {
+        var isTrainer = await _trainerClientService.IsActiveTrainerOfAsync(trainerId, clientId);
+        if (!isTrainer) return null;
+        return await _mealTemplateService.SendCopyAsync(request.TemplateId, trainerId, clientId, request.Id);
     }
 
     /// <inheritdoc/>

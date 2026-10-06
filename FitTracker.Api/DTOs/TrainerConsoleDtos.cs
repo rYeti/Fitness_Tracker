@@ -95,7 +95,25 @@ public class ClientNutritionSummaryDto
     /// <summary>Day totals for the macro bar, in grams.</summary>
     public MacroTotalsDto Macros { get; set; } = new();
 
+    /// <summary>The calorie target that applies on <see cref="Date"/> — the same number as
+    /// <see cref="DayTargets"/>' calories, kept for the console builds that read only this.</summary>
     public int CalorieGoal { get; set; }
+
+    /// <summary>The targets the client is held to on <see cref="Date"/>: the trainer's for
+    /// that kind of day when set (<see cref="Targets"/>), otherwise the client's own calorie
+    /// goal with no macro targets. Resolved by <c>NutritionTargets.EffectiveFor</c>.</summary>
+    public DayTargetsDto DayTargets { get; set; } = new();
+
+    /// <summary>The nutrition targets the trainer has set for this client, or null for none.</summary>
+    public NutritionTargetsDto? Targets { get; set; }
+
+    /// <summary>Whether <see cref="Date"/> is a training day. Null when it makes no
+    /// difference — no separate rest-day targets are set — so it isn't looked up.</summary>
+    public bool? IsTrainingDay { get; set; }
+
+    /// <summary>Seven days ending on <see cref="Date"/>, oldest first. Each day's
+    /// <see cref="DailyCalorieTotalDto.Goal"/> is that day's own calorie target, so a rest
+    /// day's bar is measured against the rest-day target.</summary>
     public List<DailyCalorieTotalDto> SevenDayTrend { get; set; } = [];
 
     /// <summary>Day totals for every nutrient <see cref="Models.FoodItem.ExtendedNutrientsJson"/>
@@ -367,4 +385,16 @@ public class SetNutrientPinsResult
     /// <summary>The saved set, in order — echoed back so the console doesn't
     /// need a second read to confirm what was actually stored.</summary>
     public List<string> PinnedNutrients { get; set; } = [];
+}
+
+/// <summary>Body of <c>POST api/TrainerConsole/{clientId}/meal-templates</c>.</summary>
+public class SendMealTemplateRequestDto
+{
+    /// <summary>One of the trainer's own meal templates.</summary>
+    public Guid TemplateId { get; set; }
+
+    /// <summary>The id the client's copy is stored under. The console mints one per send and
+    /// sends it again only when retrying that send, so a send whose answer was lost can't
+    /// leave the client two copies (docs/trainer-console-duplicate-rows.md).</summary>
+    public Guid? Id { get; set; }
 }
