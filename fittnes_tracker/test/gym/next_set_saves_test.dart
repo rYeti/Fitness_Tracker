@@ -55,4 +55,40 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
   });
+
+  testWidgets('"Next set" tapped twice in a row logs each set once', (
+    tester,
+  ) async {
+    // Each tap starts a save that deletes the exercise's sets and inserts
+    // them again. Overlapping, they ran delete, delete, insert, insert and
+    // logged set 1 twice; the push sent both. Saves now queue, each inside a
+    // transaction.
+    final scheduled =
+        (await tester.runAsync(() => givenAWorkout(db, sets: 3)))!;
+    await pumpActiveWorkout(tester, db, scheduled);
+
+    final inputs = find.byType(TextField);
+    await tester.enterText(inputs.at(0), '100');
+    await tester.enterText(inputs.at(1), '5');
+    // Two taps inside one frame: both saves wait for that frame, then run
+    // side by side. (With a frame between them, an in-memory database
+    // finishes the first before the second starts, and nothing overlaps.)
+    await tester.tap(find.text('Next Set'));
+    await tester.tap(find.text('Next Set'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+    }
+
+    final sets =
+        (await tester.runAsync(() => db.select(db.workoutSetTable).get()))!;
+    expect(sets.map((s) => s.setNumber), [1]);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+  });
 }

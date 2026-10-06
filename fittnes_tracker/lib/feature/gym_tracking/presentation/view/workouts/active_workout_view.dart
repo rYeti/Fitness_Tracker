@@ -667,9 +667,20 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     return controller;
   }
 
-  Future<void> _saveCurrentExercise({bool flushIme = false}) async {
-    if (_currentExerciseIndex >= _exercises.length) return;
-    if (widget.isReadOnly) return;
+  /// The last save queued; every save runs after it.
+  ///
+  /// A save deletes an exercise's logged sets and inserts them again from
+  /// the controllers. Two of those running at once — "Next set" tapped twice,
+  /// or the debounce firing while a navigation save is in flight — interleave
+  /// as delete, delete, insert, insert, and the exercise is logged twice;
+  /// the push then sends both copies. docs/sync-concurrent-runs.md is about
+  /// exactly that shape. Chained here, a save never starts before the one
+  /// before it has finished, whoever called it and whether they awaited it.
+  Future<void> _saveQueue = Future.value();
+
+  Future<void> _saveCurrentExercise({bool flushIme = false}) {
+    if (_currentExerciseIndex >= _exercises.length) return Future.value();
+    if (widget.isReadOnly) return Future.value();
 
     // Capture both db and exerciseData before any async gap. _currentExerciseIndex
     // can change via setState in _nextExercise (which calls this without await),
@@ -677,16 +688,32 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     final db = context.read<AppDatabase>();
     final exerciseData = _exercises[_currentExerciseIndex];
 
-    // Always wait one frame so any pending IME composition is committed before
-    // reading controller text. On navigation/completion (flushIme: true) we
-    // also unfocus first to flush the Android 16 platform-channel round-trip.
-    // On debounce autosaves we skip unfocus so the keyboard stays open.
+    // On navigation/completion (flushIme: true) take focus away now, before
+    // the caller's setState swaps the inputs' controllers, to flush the
+    // Android 16 platform-channel round-trip. On debounce autosaves we skip
+    // unfocus so the keyboard stays open.
     if (flushIme) {
       FocusManager.instance.primaryFocus?.unfocus();
     }
+
+    final run = _saveQueue.then((_) => _writeExercise(db, exerciseData));
+    _saveQueue = run.catchError((Object _) {});
+    return run;
+  }
+
+  Future<void> _writeExercise(
+    AppDatabase db,
+    _ExerciseWithSets exerciseData,
+  ) async {
+    // Wait one frame so any pending IME composition is committed before
+    // reading controller text.
     await WidgetsBinding.instance.endOfFrame;
 
     try {
+      // One transaction: the delete and the inserts that replace what it
+      // deleted are a replace only together. Between them, the push (or the
+      // background isolate) would read an exercise with no sets.
+      final savedId = await db.transaction(() async {
       final exerciseNoteKey = _getExerciseNoteKey(
         exerciseData.workoutExercise.id,
       );
@@ -741,7 +768,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                 ),
               );
         }
-        exerciseData.scheduledExerciseId = scheduledExerciseId;
       }
 
       await (db.delete(db.workoutSetTable)..where(
@@ -809,6 +835,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
           }
         }
       }
+      return scheduledExerciseId;
+      });
+      // Only once committed: a rolled-back insert's id names no row.
+      exerciseData.scheduledExerciseId = savedId;
     } catch (e) {
       AppLogger.i('Error saving exercise: $e');
     }

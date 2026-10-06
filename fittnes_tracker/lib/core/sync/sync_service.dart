@@ -3,6 +3,7 @@ import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import 'package:ForgeForm/core/nutrition/meal_template_limits.dart';
+import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_triggers.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';

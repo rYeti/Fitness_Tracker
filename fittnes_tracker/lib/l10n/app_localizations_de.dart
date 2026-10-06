@@ -1192,6 +1192,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get completedWorkout => 'Training abgeschlossen!';
 
   @override
+  String ageOutOfRange(int min, int max) {
+    return 'Das Alter muss zwischen $min und $max liegen';
+  }
+
+  @override
+  String heightOutOfRange(int min, int max) {
+    return 'Die Größe muss zwischen $min und $max cm liegen';
+  }
+
+  @override
+  String calorieGoalOutOfRange(int min, int max) {
+    return 'Das Kalorienziel muss zwischen $min und $max kcal liegen';
+  }
+
+  @override
+  String weightOutOfRange(int min, int max) {
+    return 'Das Gewicht muss zwischen $min und $max kg liegen';
+  }
+
+  @override
   String get finishWorkout => 'Training beenden';
 
   @override

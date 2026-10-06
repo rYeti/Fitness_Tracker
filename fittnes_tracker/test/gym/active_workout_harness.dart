@@ -10,9 +10,14 @@ import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/active
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// One exercise (Back Squat) with two planned sets, scheduled for a day.
-Future<ScheduledWorkoutWithDetails> givenAWorkoutOfTwoSets(
-  AppDatabase db,
-) async {
+Future<ScheduledWorkoutWithDetails> givenAWorkoutOfTwoSets(AppDatabase db) =>
+    givenAWorkout(db, sets: 2);
+
+/// One exercise (Back Squat) with [sets] planned sets, scheduled for a day.
+Future<ScheduledWorkoutWithDetails> givenAWorkout(
+  AppDatabase db, {
+  required int sets,
+}) async {
   final exerciseId = await db
       .into(db.exerciseTable)
       .insert(
@@ -34,7 +39,7 @@ Future<ScheduledWorkoutWithDetails> givenAWorkoutOfTwoSets(
           orderPosition: 0,
         ),
       );
-  for (final n in [1, 2]) {
+  for (var n = 1; n <= sets; n++) {
     await db
         .into(db.workoutSetTemplateTable)
         .insert(

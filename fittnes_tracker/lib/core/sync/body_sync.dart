@@ -14,20 +14,11 @@ extension BodySync on SyncService {
     if (SyncStatus.fromDb(settings.syncStatus) == SyncStatus.synced) return;
 
     try {
+      // Inside the API's ranges, or a value it refuses would hold the row,
+      // and every setting with it, on the phone for good.
       await _apiClient.put(
         'api/UserSettings',
-        data: {
-          'dailyCalorieGoal': settings.dailyCalorieGoal,
-          'themeMode': settings.themeMode,
-          'name': settings.name,
-          'age': settings.age,
-          'heightCm': settings.heightCm,
-          'sex': settings.sex,
-          'activityLevel': settings.activityLevel,
-          'goalType': settings.goalType,
-          'startingWeight': settings.startingWeight,
-          'goalWeight': settings.goalWeight,
-        },
+        data: UserSettingsLimits.requestBody(settings),
       );
       await _markSettingsSent(settings.id, settings.localRev);
       _logger.i('Synced user settings');

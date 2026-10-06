@@ -137,6 +137,22 @@ void main() {
     expect(SyncStatus.fromDb(s.syncStatus), isNot(SyncStatus.synced));
   });
 
+  test('a row holding a value the API refuses is still sent, inside its '
+      'range, and leaves the phone', () async {
+    // The questionnaire used to take an age of 5. Sent as stored, the API
+    // answered 400 on every push and the row never left `pendingUpdate`.
+    await db.userSettingsDao.updateProfile(age: 5, heightCm: 300);
+
+    await sync.syncAll();
+
+    final sent = settingsPuts().single as Map;
+    expect(sent['age'], 13);
+    expect(sent['heightCm'], 272);
+    final s = (await db.userSettingsDao.getSettings())!;
+    expect(SyncStatus.fromDb(s.syncStatus), SyncStatus.synced);
+    expect(await db.countUnsyncedChanges(includeChat: false), 0);
+  });
+
   group('upgrade to 46', () {
     late Directory tempDir;
     late File file;
