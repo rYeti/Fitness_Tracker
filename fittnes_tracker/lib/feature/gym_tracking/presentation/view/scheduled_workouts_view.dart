@@ -97,7 +97,8 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
 
     if (!mounted) return;
 
-    final workoutName = workoutData?.name ?? 'Workout';
+    final workoutName =
+        workoutData?.name ?? AppLocalizations.of(context)!.unknownWorkout;
     final date = DateTime.parse(savedDateStr);
 
     final l10n = AppLocalizations.of(context)!;
@@ -163,15 +164,6 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
             title: AppLocalizations.of(context)!.gym,
             actions: [
               IconButton(
-                tooltip: l10n.seedWorkoutTemplates,
-                icon: const Icon(Icons.file_download),
-                onPressed: () async {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.seedingTemplates)),
-                  );
-                },
-              ),
-              IconButton(
                 tooltip: l10n.manageExercises,
                 icon: const Icon(Icons.sports_gymnastics),
                 onPressed:
@@ -219,9 +211,9 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                           const Icon(Icons.calendar_today, size: 18),
                           const SizedBox(width: 10),
                           Text(
-                            '${selectedDate.year}-'
-                            '${selectedDate.month.toString().padLeft(2, '0')}-'
-                            '${selectedDate.day.toString().padLeft(2, '0')}',
+                            DateFormat.yMMMEd(
+                              Localizations.localeOf(context).toString(),
+                            ).format(selectedDate),
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(fontWeight: FontWeight.bold),
                           ),
@@ -309,20 +301,23 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                               Icon(
                                 Icons.fitness_center,
                                 size: 64,
-                                color: Colors.grey[400],
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                               const SizedBox(height: 16),
                               Text(
                                 l10n.noScheduledWorkouts,
                                 style: TextStyle(
                                   fontSize: 18,
-                                  color: Colors.grey[600],
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ],
                           ),
                         )
                         : ListView.builder(
+                          // Room for the FAB, which otherwise sits on the
+                          // last card's Start button (app-chrome-and-insets).
+                          padding: const EdgeInsets.only(bottom: 88),
                           itemCount: provider.scheduled.length,
                           itemBuilder: (context, index) {
                             final item = provider.scheduled[index];
@@ -385,7 +380,11 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                                 leading: const Icon(Icons.add_task),
                                 title: Text(
                                   l10n.addWorkoutForDate(
-                                    DateFormat.MMMd().format(selectedDate),
+                                    DateFormat.MMMd(
+                                      Localizations.localeOf(
+                                        context,
+                                      ).toString(),
+                                    ).format(selectedDate),
                                   ),
                                 ),
                                 onTap: () async {
@@ -460,7 +459,7 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                             : Icons.fitness_center,
                         color:
                             isSkipped
-                                ? Colors.grey
+                                ? theme.colorScheme.onSurfaceVariant
                                 : isRestDay
                                 ? ForgeColors.statusInfoFor(Theme.of(context).brightness)
                                 : isCompleted
@@ -476,7 +475,10 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                             Text(
                               workout?.name ?? l10n.unknownWorkout,
                               style: theme.textTheme.titleLarge?.copyWith(
-                                color: isSkipped ? Colors.grey : null,
+                                color:
+                                    isSkipped
+                                        ? theme.colorScheme.onSurfaceVariant
+                                        : null,
                                 decoration:
                                     isCompleted || isSkipped
                                         ? TextDecoration.lineThrough
@@ -487,7 +489,7 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                               Text(
                                 l10n.skipped,
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: Colors.grey,
+                                  color: theme.colorScheme.onSurfaceVariant,
                                   fontStyle: FontStyle.italic,
                                 ),
                               )
@@ -720,7 +722,9 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
       SnackBar(
         content: Text(
           l10n.workoutPostponedTo(
-            '${newDate.year}-${newDate.month.toString().padLeft(2, '0')}-${newDate.day.toString().padLeft(2, '0')}',
+            DateFormat.yMMMEd(
+              Localizations.localeOf(context).toString(),
+            ).format(newDate),
           ),
         ),
         backgroundColor: ForgeColors.statusInfoFor(Theme.of(context).brightness),
@@ -759,7 +763,11 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
       builder:
           (ctx) => SimpleDialog(
             title: Text(
-              l10n.pickWorkoutForDate(DateFormat.MMMd().format(selectedDate)),
+              l10n.pickWorkoutForDate(
+                DateFormat.MMMd(
+                  Localizations.localeOf(context).toString(),
+                ).format(selectedDate),
+              ),
             ),
             children:
                 templates
@@ -979,7 +987,19 @@ class _WorkoutCalendar extends StatelessWidget {
                       ? Color(info.color!)
                       : null;
 
-              return GestureDetector(
+              // A screen reader heard only "15": no button, no month, and
+              // the completed dot was colour alone.
+              return Semantics(
+                button: inMonth,
+                selected: isSelected,
+                label: [
+                  DateFormat.yMMMMEEEEd(locale).format(dayNorm),
+                  if (isToday) l10n.today,
+                  if (dotColor != null) l10n.workoutDone,
+                ].join(', '),
+                excludeSemantics: true,
+                onTap: inMonth ? () => onDayTapped(dayNorm) : null,
+                child: GestureDetector(
                 onTap: inMonth ? () => onDayTapped(dayNorm) : null,
                 child: AnimatedContainer(
                   duration: ForgeMotion.of(context, ForgeMotion.quick),
@@ -987,7 +1007,7 @@ class _WorkoutCalendar extends StatelessWidget {
                     shape: BoxShape.circle,
                     color:
                         isSelected
-                            ? theme.colorScheme.primary
+                            ? ForgeColors.forgeOrangeFill
                             : isToday
                             ? theme.colorScheme.primary.withValues(alpha: 0.15)
                             : Colors.transparent,
@@ -1011,7 +1031,7 @@ class _WorkoutCalendar extends StatelessWidget {
                                   : FontWeight.normal,
                           color:
                               isSelected
-                                  ? theme.colorScheme.onPrimary
+                                  ? Colors.white
                                   : inMonth
                                   ? theme.colorScheme.onSurface
                                   : theme.colorScheme.onSurface.withValues(
@@ -1045,6 +1065,7 @@ class _WorkoutCalendar extends StatelessWidget {
                         ),
                     ],
                   ),
+                ),
                 ),
               );
             },

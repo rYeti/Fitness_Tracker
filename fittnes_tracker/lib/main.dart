@@ -877,7 +877,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             activeIcon: Icons.restaurant_rounded,
           ),
           ForgeNavDestination(
-            label: AppLocalizations.of(context)!.gym,
+            // Its own key: "Fitnessstudio", the screen's title, is wider
+            // than a fifth of a phone and wrapped onto a second line.
+            label: AppLocalizations.of(context)!.gymTab,
             icon: Icons.fitness_center_outlined,
             activeIcon: Icons.fitness_center_rounded,
           ),

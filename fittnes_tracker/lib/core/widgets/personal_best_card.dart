@@ -1,3 +1,5 @@
+import 'package:ForgeForm/core/utils/weight_format.dart';
+import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 /// How a [PersonalBestCard] is dressed. The three forms exist because a PB is
@@ -48,19 +50,24 @@ class PersonalBestCard extends StatelessWidget {
     this.background,
   });
 
-  /// `100 kg`, not `100.0 kg` — but `102.5 kg` keeps its half-plate.
-  static String formatWeight(double weight) =>
-      weight.truncateToDouble() == weight
-          ? weight.toStringAsFixed(0)
-          : weight.toStringAsFixed(1);
-
-  static String formatSet(({double weight, int reps}) best) =>
-      '${formatWeight(best.weight)} kg × ${best.reps} reps';
+  /// `102,5 kg × 5 Wiederholungen` in German, `102.5 kg × 5 reps` in
+  /// English: `formatWeight` for the number and `repsCount` for the noun.
+  /// This used to be `toStringAsFixed` and a literal "reps", so a German
+  /// lifter's best read "102.5 kg × 5 reps" on screen and to TalkBack.
+  static String formatSet(
+    ({double weight, int reps}) best,
+    String locale,
+    AppLocalizations l10n,
+  ) => '${formatWeight(best.weight, locale)} kg × ${l10n.repsCount(best.reps)}';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final valueText = formatSet(best);
+    final valueText = formatSet(
+      best,
+      Localizations.localeOf(context).toString(),
+      AppLocalizations.of(context)!,
+    );
 
     // The icon is decoration on top of a label that already says what this is
     // — per CLAUDE.md a status is never carried by colour or glyph alone — so

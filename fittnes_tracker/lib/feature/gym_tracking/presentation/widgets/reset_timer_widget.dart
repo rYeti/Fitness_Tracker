@@ -187,7 +187,9 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
                   icon: const Icon(Icons.play_arrow),
                   label: Text(l10n.startTimer),
                   style: FilledButton.styleFrom(
-                    backgroundColor: ForgeColors.statusOkFor(Theme.of(context).brightness),
+                    // The darker tones in either theme: white text sits on the fill,
+                    // and the raw tones measure 3.3 (green) and 2.0 (amber).
+                    backgroundColor: ForgeColors.statusOkOnLight,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -202,7 +204,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
                   icon: const Icon(Icons.pause),
                   label: Text(l10n.pauseTimer),
                   style: FilledButton.styleFrom(
-                    backgroundColor: ForgeColors.statusWarnFor(Theme.of(context).brightness),
+                    backgroundColor: ForgeColors.statusWarnOnLight,
                   ),
                 ),
                 const SizedBox(width: 8),

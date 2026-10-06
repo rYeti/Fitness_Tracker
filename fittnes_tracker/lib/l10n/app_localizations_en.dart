@@ -51,6 +51,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gym => 'Gym';
 
   @override
+  String get gymTab => 'Gym';
+
+  @override
   String get progress => 'Progress';
 
   @override
@@ -1171,6 +1174,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get completedWorkout => 'Workout completed!';
+
+  @override
+  String get finishWorkout => 'Finish workout';
+
+  @override
+  String get workoutDone => 'Workout done';
 
   @override
   String get startWorkout => 'Start Workout';

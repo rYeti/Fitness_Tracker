@@ -26,7 +26,7 @@ See `docs/android-release.md`.
 
 Trainer Console: on phones, each day of a client's plan now opens on its own full screen, so there is room to see and edit its exercises. Days are listed as cards showing their exercises at a glance.
 
-Exercises are now properly translated into German, with more German fixes across the app. Fixed exercises without a name, hard-to-read orange buttons in dark mode, a new phone resetting your theme and calorie goal, and small buttons on the Gym tab.
+Exercises are properly translated into German, with more German fixes. During a workout, weight and reps now fit on one screen. Fixed exercises without a name, hard-to-read buttons in dark mode, a new phone resetting your theme and calorie goal, and small buttons on the Gym tab.
 
 ## 1.0.2+32
 

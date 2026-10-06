@@ -12,6 +12,7 @@ import 'package:ForgeForm/core/widgets/tracked_nutrients_card.dart';
 import 'package:ForgeForm/feature/dashboard/view/dashboard_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/feature/progress_dashboard_view.dart';
+import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -258,7 +259,9 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
 
   Widget _buildDateNav() {
     final locale = Localizations.localeOf(context).toString();
-    final dateFormat = DateFormat('EEE, d MMM yyyy', locale);
+    // The locale's own pattern: "Di., 6. Okt. 2026", not a hand-written
+    // English order with German words in it.
+    final dateFormat = DateFormat.yMMMEd(locale);
     final l10n = AppLocalizations.of(context)!;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -346,7 +349,9 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
 
   Widget _buildDailySummary() {
     final locale = Localizations.localeOf(context).toString();
-    final dateFormat = DateFormat('EEEE, MMMM d', locale);
+    // "Dienstag, 6. Oktober"; the old 'EEEE, MMMM d' read "Dienstag,
+    // Oktober 6" in German.
+    final dateFormat = DateFormat.MMMMEEEEd(locale);
     // A macro's share of the goal, with the locale's decimal separator:
     // "8,4%" in German, where `toStringAsFixed` wrote "8.4%".
     final share = NumberFormat('0.0', locale);
@@ -421,7 +426,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                   AppLocalizations.of(context)!.proteinLabel,
                   '${totalProtein}g',
                   Icons.egg_outlined,
-                  const Color(0xFFE57373),
+                  ForgeColors.proteinColor,
                   calorieGoal > 0
                       ? '${share.format(totalProtein * 4 / calorieGoal * 100)}%'
                       : '0%',
@@ -430,7 +435,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                   AppLocalizations.of(context)!.carbsLabel,
                   '${totalCarbs}g',
                   Icons.grain,
-                  const Color(0xFF64B5F6),
+                  ForgeColors.carbsColor,
                   calorieGoal > 0
                       ? '${share.format(totalCarbs * 4 / calorieGoal * 100)}%'
                       : '0%',
@@ -439,7 +444,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                   AppLocalizations.of(context)!.fatLabel,
                   '${totalFat}g',
                   Icons.water_drop_outlined,
-                  const Color(0xFF81C784),
+                  ForgeColors.fatColor,
                   calorieGoal > 0
                       ? '${share.format(totalFat * 9 / calorieGoal * 100)}%'
                       : '0%',
@@ -461,14 +466,16 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
   ) {
     return Column(
       children: [
+        // The macro colour marks the icon only. As the colour of the
+        // 18 px value it measured 2.0-2.9:1 on a light card.
         Icon(icon, color: color, size: 18),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Text(
           value,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: color,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         Text(label, style: const TextStyle(fontSize: 14)),
@@ -528,7 +535,10 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                       ),
                       Text(
                         '$totalCalories kcal',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -587,7 +597,9 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 12.0),
                       child: Text(
                         AppLocalizations.of(context)!.noFoodAdded,
-                        style: const TextStyle(color: Colors.grey),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     )
                   else

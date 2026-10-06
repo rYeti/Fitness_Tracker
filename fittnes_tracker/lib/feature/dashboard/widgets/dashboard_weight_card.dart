@@ -1,4 +1,5 @@
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
+import 'package:ForgeForm/core/utils/weight_format.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/widgets/weight_progress_card.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -26,13 +27,23 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
   @override
   void initState() {
     super.initState();
-    _startingWeightController = TextEditingController(
-      text: widget.goalsProvider.startingWeight.toString(),
-    );
-    _goalWeightController = TextEditingController(
-      text: widget.goalsProvider.goalWeight.toString(),
-    );
-    _loadCompletionEstimate();
+    // Filled in build, in the reader's number format, once a locale is
+    // available.
+    _startingWeightController = TextEditingController();
+    _goalWeightController = TextEditingController();
+  }
+
+  bool _estimateRequested = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Not in initState: it reads AppLocalizations, an inherited widget,
+    // which initState may not do.
+    if (!_estimateRequested) {
+      _estimateRequested = true;
+      _loadCompletionEstimate();
+    }
   }
 
   Future<void> _loadCompletionEstimate() async {
@@ -56,8 +67,11 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
     final l10n = AppLocalizations.of(context)!;
 
     if (!_isEditing) {
-      _startingWeightController.text = startingWeight.toString();
-      _goalWeightController.text = goalWeight.toString();
+      // formatWeight, not toString(): a German reader saw "80.0" in a field
+      // whose keyboard types a comma.
+      final locale = Localizations.localeOf(context).toString();
+      _startingWeightController.text = formatWeight(startingWeight, locale);
+      _goalWeightController.text = formatWeight(goalWeight, locale);
     }
 
     return Container(

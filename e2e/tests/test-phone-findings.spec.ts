@@ -207,7 +207,7 @@ test.describe('test-phone findings', () => {
   test('1. the exercise catalogue is German, not word-swapped English', async ({ page }, testInfo) => {
     onlyOn(testInfo, 'chromium-mobile');
     await signInTrainee(page);
-    await navDestination(page, 'Fitnessstudio').click();
+    await navDestination(page, 'Training').click();
     await page.getByRole('button', { name: 'Übungen verwalten' }).click();
 
     const search = page.getByRole('textbox', { name: /Übungen suchen/ });
@@ -225,7 +225,7 @@ test.describe('test-phone findings', () => {
   test('2. an exercise whose German name is "" shows its English name', async ({ page }, testInfo) => {
     onlyOn(testInfo, 'chromium-mobile');
     await signInTrainee(page);
-    await navDestination(page, 'Fitnessstudio').click();
+    await navDestination(page, 'Training').click();
 
     const probe = page.getByRole('group', { name: new RegExp(BLANK_WORKOUT) });
     await probe.getByRole('button', { name: 'Training starten' }).click();
@@ -247,7 +247,7 @@ test.describe('test-phone findings', () => {
     await expect(page.getByRole('switch', { name: 'Dunkelmodus' })).toBeVisible({ timeout: 30_000 });
 
     // A FilledButton: "Training starten" on today's session.
-    await navDestination(page, 'Fitnessstudio').click();
+    await navDestination(page, 'Training').click();
     const start = page.getByRole('group', { name: /Upper A/ }).first().getByRole('button', { name: 'Training starten' });
     const startBox = (await start.boundingBox())!;
     const startFill = await dominantColour(page, startBox);
@@ -311,7 +311,7 @@ test.describe('test-phone findings', () => {
   test('6. the weight field speaks German', async ({ page }, testInfo) => {
     onlyOn(testInfo, 'chromium-mobile');
     await signInTrainee(page);
-    await navDestination(page, 'Fitnessstudio').click();
+    await navDestination(page, 'Training').click();
     // A reseed adds a second copy of today's session; either will do.
     await page.getByRole('group', { name: /Upper A/ }).first().getByRole('button', { name: 'Training starten' }).click();
 
@@ -325,15 +325,18 @@ test.describe('test-phone findings', () => {
     // inputs to set 2 with the field still focused, and saved nothing itself.
     const weight = page.getByRole('textbox', { name: /^Gewicht/ });
     await typeReliably(weight, '82,5');
-    // At this scroll position the reps field sits under the bottom action
-    // panel, with only its top edge showing. A click on its semantics node
-    // there gives the DOM input focus without Flutter ever opening an editing
-    // session, so the typed "8" never reached the app; that, not the app, is
-    // where the empty reps of the first run came from (§8.2). Scroll it clear
-    // first, as a user would.
-    await page.mouse.move(195, 400);
-    await page.mouse.wheel(0, 300);
-    await page.waitForTimeout(1_000);
+    // The reps field used to sit under the bottom action panel at this,
+    // the first scroll position, with only its top edge showing; a click on
+    // that edge gave the DOM input focus without Flutter opening an editing
+    // session, which is where the first run's empty reps came from (§8.2).
+    // Weight and reps now share a row above the panel: both whole, no
+    // scrolling (docs/trainee-screens-audit-2026-10.md).
+    const panelTop = (await page.getByRole('button', { name: 'Nächster Satz' }).boundingBox())!.y;
+    for (const field of [weight, page.getByRole('textbox', { name: /^Wiederholungen/ })]) {
+      const box = (await field.boundingBox())!;
+      expect(box.height, 'field fully drawn, not clipped by the panel').toBeGreaterThanOrEqual(44);
+      expect(box.y + box.height, 'field ends above the panel').toBeLessThanOrEqual(panelTop);
+    }
     await typeReliably(page.getByRole('textbox', { name: /^Wiederholungen/ }), '8');
     await page.getByRole('button', { name: 'Nächster Satz' }).click();
     // Finishing a set opens the rest timer as a modal sheet over the form.
@@ -373,7 +376,7 @@ test.describe('test-phone findings', () => {
   test('8. the Gym tab\'s buttons are at least 44 px tall', async ({ page }, testInfo) => {
     onlyOn(testInfo, 'chromium-mobile');
     await signInTrainee(page);
-    await navDestination(page, 'Fitnessstudio').click();
+    await navDestination(page, 'Training').click();
 
     // The day switcher and the month header set compact density on each
     // button, which took 8 px off the theme's 44 px minimum.
@@ -414,6 +417,30 @@ test.describe('test-phone findings', () => {
     await expect.poll(() => semanticsText(page)).toMatch(/\d+,\d%/);
     expect(await semanticsText(page)).not.toMatch(/\d+\.\d%/);
     await testInfo.attach('food', { body: await page.screenshot(), contentType: 'image/png' });
+  });
+
+  test('10. the Gym tab: German date, no debug button, named calendar days', async ({ page }, testInfo) => {
+    onlyOn(testInfo, 'chromium-mobile');
+    await signInTrainee(page);
+    await navDestination(page, 'Training').click();
+    await page.waitForTimeout(1_000);
+
+    // The day header was ISO (2026-10-06); the tab's own label is short
+    // enough not to wrap ("Fitnessstudio" broke onto two lines).
+    const text = await semanticsText(page);
+    expect(text).not.toMatch(/\b\d{4}-\d{2}-\d{2}\b/);
+    expect(text).toMatch(/\b\d{1,2}\. \w+\.? \d{4}\b/);
+    await expect(page.getByRole('button', { name: /\(Debug\)/ })).toHaveCount(0);
+
+    // Open the month calendar by its header (left of the day buttons). Each
+    // day was a bare "15" with no role; it is now a button with its date.
+    const header = page.getByRole('group', { name: /\d{4}/ }).first();
+    const box = (await header.boundingBox())!;
+    await page.mouse.click(box.x + 40, box.y + box.height / 2);
+    await page.waitForTimeout(1_000);
+    const days = page.getByRole('button', { name: /^\w+, \d{1,2}\. \w+ \d{4}/ });
+    expect(await days.count()).toBeGreaterThanOrEqual(28);
+    await testInfo.attach('gym-calendar', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
   test('7. a browser sign-in syncs at all', async ({ page }, testInfo) => {

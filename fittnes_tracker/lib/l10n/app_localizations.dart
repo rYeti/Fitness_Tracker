@@ -182,6 +182,12 @@ abstract class AppLocalizations {
   /// **'Gym'**
   String get gym;
 
+  /// No description provided for @gymTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym'**
+  String get gymTab;
+
   /// No description provided for @progress.
   ///
   /// In en, this message translates to:
@@ -2245,6 +2251,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Workout completed!'**
   String get completedWorkout;
+
+  /// No description provided for @finishWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish workout'**
+  String get finishWorkout;
+
+  /// No description provided for @workoutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout done'**
+  String get workoutDone;
 
   /// No description provided for @startWorkout.
   ///

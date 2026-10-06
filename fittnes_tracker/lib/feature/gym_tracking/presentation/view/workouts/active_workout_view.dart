@@ -10,6 +10,7 @@ import 'package:ForgeForm/core/widgets/personal_best_card.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../widgets/exercise_selection_modal.dart';
@@ -1238,12 +1239,15 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                 valueColor: AlwaysStoppedAnimation(theme.colorScheme.primary),
               ),
 
-              Padding(
+              _paneWidth(Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
+                    // Expanded so a longer label or a larger text size
+                    // wraps here instead of overflowing past "Jump to".
+                    Expanded(
+                      child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -1264,6 +1268,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                         ),
                       ],
                     ),
+                    ),
                     TextButton.icon(
                       onPressed: () => _showExerciseList(context),
                       icon: const Icon(Icons.list),
@@ -1271,9 +1276,13 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                     ),
                   ],
                 ),
-              ),
+              )),
 
-              Expanded(child: _buildSetFocusedView(currentExercise, theme)),
+              Expanded(
+                child: _paneWidth(
+                  _buildSetFocusedView(currentExercise, theme),
+                ),
+              ),
 
               _buildNavigationButtons(theme, l10n),
             ],
@@ -1589,10 +1598,12 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // forgeOrangeFill, not primaryContainer: the dark scheme leaves
+          // that at raw Forge Orange, and white on it is 2.83:1.
           Card(
-            color: theme.colorScheme.primaryContainer,
+            color: ForgeColors.forgeOrangeFill,
             child: Padding(
-              padding: const EdgeInsets.all(20.0),
+              padding: const EdgeInsets.all(16.0),
               child: Column(
                 children: [
                   Text(
@@ -1601,7 +1612,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                     ),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onPrimaryContainer,
+                      color: Colors.white,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -1616,7 +1627,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                             Localizations.localeOf(context).languageCode,
                           )!,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onPrimaryContainer,
+                        color: Colors.white,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -1631,37 +1642,213 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
             ),
           ),
 
-          if (hasPremiumAccess && exerciseData.allTimeBest != null) ...[
-            const SizedBox(height: 16),
-            PersonalBestCard(
-              best: exerciseData.allTimeBest!,
-              icon: Icons.emoji_events,
-              label: l10n.allTimeBest,
-              background: theme.colorScheme.secondaryContainer,
-              foreground: theme.colorScheme.onSecondaryContainer,
-            ),
-          ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
 
-          Center(
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.secondary,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '${l10n.setLabel}\n${currentTemplate.setNumber}',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: theme.colorScheme.onSecondary,
-                  fontWeight: FontWeight.bold,
-                  height: 1.2,
+          // What to lift and what was lifted last time, side by side: the
+          // set badge and the "last time" reference share one row, and
+          // weight and reps share the card under it. Stacked, the five of
+          // them pushed the reps field under the action panel on a phone,
+          // so logging a set meant scrolling first (§ "Inputs below the
+          // fold" in docs/trainee-screens-audit-2026-10.md).
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
                 ),
-                textAlign: TextAlign.center,
+                decoration: const BoxDecoration(
+                  color: ForgeColors.forgeOrangeFill,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '${l10n.setLabel}\n${currentTemplate.setNumber}',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    height: 1.2,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child:
+                    previousSet != null
+                        ? Card(
+                          margin: EdgeInsets.zero,
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.history,
+                                      size: 16,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      l10n.lastTime,
+                                      style: theme.textTheme.labelLarge
+                                          ?.copyWith(
+                                            color: theme.colorScheme.primary,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${previousSet.weight == null ? '--' : formatWeight(previousSet.weight!, locale)} kg × ${previousSet.reps == null ? '-- ${l10n.reps}' : l10n.repsCount(previousSet.reps!)}',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: theme.colorScheme.primary,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                if (exerciseData.previousExerciseNote !=
+                                        null &&
+                                    exerciseData
+                                        .previousExerciseNote!
+                                        .isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    exerciseData.previousExerciseNote!,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        )
+                        : Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.noPreviousDataForSet,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // MergeSemantics: each heading names its field. With
+                  // one card per field the card did that; side by side in one
+                  // card the two headings merged into the card instead, and
+                  // TalkBack read the fields as "0,0" and "0".
+                  Expanded(
+                    child: MergeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.weight, style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _getOrCreateSetController(
+                            exerciseData.workoutExercise.id,
+                            currentTemplate.setNumber,
+                            'weight',
+                            _weightText(
+                              exerciseData
+                                  .existingSets[currentTemplate.setNumber]
+                                  ?.weight,
+                              locale,
+                            ),
+                          ),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          textInputAction: TextInputAction.next,
+                          style: theme.textTheme.headlineMedium,
+                          textAlign: TextAlign.center,
+                          decoration: InputDecoration(
+                            hintText: weightHint(locale),
+                            border: const OutlineInputBorder(),
+                          ),
+                          // setState (not just the debounced save) so the
+                          // plan-best card reflects the new value
+                          // immediately instead of waiting on the save timer.
+                          onChanged: (_) {
+                            setState(() {});
+                            _scheduleSave();
+                          },
+                        ),
+                      ],
+                    ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: MergeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.reps, style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _getOrCreateSetController(
+                            exerciseData.workoutExercise.id,
+                            currentTemplate.setNumber,
+                            'reps',
+                            exerciseData
+                                    .existingSets[currentTemplate.setNumber]
+                                    ?.reps
+                                    ?.toString() ??
+                                '',
+                          ),
+                          keyboardType: TextInputType.number,
+                          // A rep count is a whole number. The number pad
+                          // still offers "." and "-", and "8." failed
+                          // int.tryParse at save time, so the reps were
+                          // dropped without a word.
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(3),
+                          ],
+                          style: theme.textTheme.headlineMedium,
+                          textAlign: TextAlign.center,
+                          decoration: const InputDecoration(
+                            hintText: '0',
+                            border: OutlineInputBorder(),
+                          ),
+                          onChanged: (_) {
+                            setState(() {});
+                            _scheduleSave();
+                          },
+                        ),
+                      ],
+                    ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
 
           if (_planBestSet(exerciseData) case final planBest?
               when hasPremiumAccess) ...[
@@ -1676,156 +1863,16 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
             const SizedBox(height: 16),
           ],
 
-          if (previousSet != null)
-            Card(
-              color: theme.colorScheme.surfaceContainerHighest,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.history,
-                          size: 20,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          l10n.lastTime,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${previousSet.weight == null ? '--' : formatWeight(previousSet.weight!, locale)} kg × ${previousSet.reps ?? '--'} ${l10n.reps}',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    if (exerciseData.previousExerciseNote != null &&
-                        exerciseData.previousExerciseNote!.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        exerciseData.previousExerciseNote!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontStyle: FontStyle.italic,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            )
-          else
-            Card(
-              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      size: 20,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.noPreviousDataForSet,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          if (hasPremiumAccess && exerciseData.allTimeBest != null) ...[
+            PersonalBestCard(
+              best: exerciseData.allTimeBest!,
+              icon: Icons.emoji_events,
+              label: l10n.allTimeBest,
+              background: theme.colorScheme.secondaryContainer,
+              foreground: theme.colorScheme.onSecondaryContainer,
             ),
-          const SizedBox(height: 24),
-
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.weight, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _getOrCreateSetController(
-                      exerciseData.workoutExercise.id,
-                      currentTemplate.setNumber,
-                      'weight',
-                      _weightText(
-                        exerciseData
-                            .existingSets[currentTemplate.setNumber]
-                            ?.weight,
-                        locale,
-                      ),
-                    ),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    style: theme.textTheme.headlineMedium,
-                    textAlign: TextAlign.center,
-                    decoration: InputDecoration(
-                      hintText: weightHint(locale),
-                      border: const OutlineInputBorder(),
-                    ),
-                    // setState (not just the debounced save) so the plan-best
-                    // card above reflects the new value immediately instead of
-                    // waiting on the save timer.
-                    onChanged: (_) {
-                      setState(() {});
-                      _scheduleSave();
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.reps, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _getOrCreateSetController(
-                      exerciseData.workoutExercise.id,
-                      currentTemplate.setNumber,
-                      'reps',
-                      exerciseData.existingSets[currentTemplate.setNumber]?.reps
-                              ?.toString() ??
-                          '',
-                    ),
-                    keyboardType: TextInputType.number,
-                    style: theme.textTheme.headlineMedium,
-                    textAlign: TextAlign.center,
-                    decoration: const InputDecoration(
-                      hintText: '0',
-                      border: OutlineInputBorder(),
-                    ),
-                    onChanged: (_) {
-                      setState(() {});
-                      _scheduleSave();
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
+          ],
 
           if (_rpeEnabled) ...[
             Card(
@@ -1909,7 +1956,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.avgSets,
+                    l10n.setsLabel,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -1978,7 +2025,27 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                               // this opens the set-type/side menu one-handed
                               // mid-set, so it is not where to fall short of
                               // that rule.
-                              SizedBox(
+                              Semantics(
+                                // Without this it read as "1" or "W", with
+                                // no hint that it opens the set-type menu.
+                                button: !widget.isReadOnly,
+                                label:
+                                    '${l10n.setLabel} ${template.setNumber}, '
+                                    '${l10n.setTypeLabel}: ${switch (setType) {
+                                      SetType.normal => l10n.setTypeNormal,
+                                      SetType.warmup => l10n.setTypeWarmup,
+                                      SetType.dropset => l10n.setTypeDropset,
+                                      SetType.failure => l10n.setTypeFailure,
+                                    }}',
+                                excludeSemantics: true,
+                                onTap:
+                                    widget.isReadOnly
+                                        ? null
+                                        : () => _showSetOptionsSheet(
+                                          typeKey,
+                                          sideKey,
+                                        ),
+                                child: SizedBox(
                                 width: 44,
                                 height: 44,
                                 child: GestureDetector(
@@ -1996,7 +2063,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                                   decoration: BoxDecoration(
                                     color:
                                         isCurrent
-                                            ? theme.colorScheme.primary
+                                            ? ForgeColors.forgeOrangeFill
                                             : isPast
                                             ? theme.colorScheme.tertiary
                                             : theme
@@ -2026,6 +2093,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                                   ),
                                 )),
                                 ),
+                              ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -2151,6 +2219,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     final isLastExercise = _currentExerciseIndex == _exercises.length - 1;
     final currentExercise = _exercises[_currentExerciseIndex];
     final isLastSet = _currentSetIndex == currentExercise.templates.length - 1;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
@@ -2164,7 +2233,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
         ],
       ),
       child: SafeArea(
-        child: Column(
+        child: _paneWidth(Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
@@ -2183,7 +2252,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                 ),
                 label: Text(
                   isLastSet && isLastExercise
-                      ? l10n.completedWorkout
+                      ? l10n.finishWorkout
                       : isLastSet
                       ? l10n.nextExercise
                       : l10n.nextSet,
@@ -2191,13 +2260,18 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                 ),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
+                  // Fills behind white text: kSuccessColor and the dark
+                  // scheme's primary both measure under 3:1 against it.
                   backgroundColor:
                       isLastSet && isLastExercise
-                          ? ThemeProvider.kSuccessColor
-                          : theme.colorScheme.primary,
+                          ? ForgeColors.statusOkOnLight
+                          : ForgeColors.forgeOrangeFill,
                 ),
               ),
             ),
+            // With the keyboard up the panel would take most of what is
+            // left of the screen; the primary action is all a set needs then.
+            if (!keyboardOpen) ...[
             const SizedBox(height: 8),
             Row(
               children: [
@@ -2227,24 +2301,35 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                if (!isFirstExercise)
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _previousExercise,
-                      icon: const Icon(Icons.arrow_back),
-                      label: Text(l10n.prevExercise),
-                    ),
-                  ),
-              ],
-            ),
+            if (!isFirstExercise) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _previousExercise,
+                  icon: const Icon(Icons.arrow_back),
+                  label: Text(l10n.prevExercise),
+                ),
+              ),
+            ],
+            ],
           ],
-        ),
+        )),
       ),
     );
   }
+
+  /// The width every other tab's content keeps on a wide window. Without it
+  /// the fields and buttons here stretched across a 1440 px browser, 900 px
+  /// wide; the progress bar and the panel's background still span the window.
+  static Widget _paneWidth(Widget child) => Align(
+    alignment: Alignment.topCenter,
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: Breakpoints.contentMaxWidth),
+      child: child,
+    ),
+  );
 
   void _showWorkoutNotesDialog() {
     final l10n = AppLocalizations.of(context)!;
@@ -2389,10 +2474,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                                   children: [
                                     CircleAvatar(
                                       backgroundColor:
-                                          isCurrent
-                                              ? theme.colorScheme.primary
-                                              : isInSuperset
-                                              ? theme.colorScheme.secondary
+                                          isCurrent || isInSuperset
+                                              ? ForgeColors.forgeOrangeFill
                                               : theme
                                                   .colorScheme
                                                   .surfaceContainerHighest,
@@ -2604,15 +2687,61 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                                       () => supersetPickIndex = index,
                                     );
                                   } else if (action == 'delete') {
+                                    // Destructive, so confirmed first. And the
+                                    // current exercise stays current: removing
+                                    // one above it used to shift the list
+                                    // under the index, moving the user on to
+                                    // the next exercise without a word.
+                                    if (!context.mounted) return;
+                                    final confirmed = await showDialog<bool>(
+                                      context: context,
+                                      builder:
+                                          (dialogContext) => AlertDialog(
+                                            content: Text(
+                                              l10n.removeExerciseConfirmBody(
+                                                exercise.exercise.localizedName(
+                                                  Localizations.localeOf(
+                                                    context,
+                                                  ).languageCode,
+                                                ),
+                                              ),
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed:
+                                                    () => Navigator.pop(
+                                                      dialogContext,
+                                                      false,
+                                                    ),
+                                                child: Text(l10n.cancel),
+                                              ),
+                                              TextButton(
+                                                onPressed:
+                                                    () => Navigator.pop(
+                                                      dialogContext,
+                                                      true,
+                                                    ),
+                                                child: Text(l10n.remove),
+                                              ),
+                                            ],
+                                          ),
+                                    );
+                                    if (confirmed != true || !mounted) return;
                                     setState(() {
+                                      final wasCurrent =
+                                          index == _currentExerciseIndex;
                                       _exercises.removeAt(index);
+                                      if (index < _currentExerciseIndex) {
+                                        _currentExerciseIndex--;
+                                      }
                                       if (_currentExerciseIndex >=
                                           _exercises.length) {
                                         _currentExerciseIndex =
                                             _exercises.length - 1;
                                       }
-                                      _currentSetIndex = 0;
+                                      if (wasCurrent) _currentSetIndex = 0;
                                     });
+                                    _savePosition();
                                     setSheetState(() {});
                                   }
                                 },
@@ -2755,6 +2884,7 @@ class WorkoutSummaryDialog extends StatelessWidget {
                     ),
                   ),
                   IconButton(
+                    tooltip: AppLocalizations.of(context)!.close,
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.pop(context, true),
                   ),
