@@ -244,6 +244,16 @@ runs. If a build still runs out, compare those figures with the previous green
 run, and add the next-largest unused toolchain to that step's list. See
 "Running out of disk, and a summary that said it published", below.
 
+### The build hangs after `Installing CMake 3.22.1`
+
+That line is where webcrypto starts compiling BoringSSL for four ABIs. If the
+log goes quiet there, look at the `[resources …]` lines the build step prints
+every 30 s. Falling available memory and growing swap mean the runner is
+short of memory; see "A heap bigger than the machine" below. The step gives up
+after 45 minutes, and the Summary then says the version wasn't built. A run
+that is left running past that point, or that GitHub shut down, uploaded
+nothing, so run it again once the cause is fixed.
+
 ## Why the build number is CI's job
 
 Written after three release runs built the same bundle and Play rejected two of
@@ -433,6 +443,66 @@ If the margin ever runs out again, the before-and-after figures will say by how
 much. The next candidates are the NDK versions preinstalled under
 `/usr/local/lib/android/sdk/ndk/`: this build installs NDK 27 itself and uses
 none of the others.
+
+### A heap bigger than the machine
+
+With the disk fixed, runs 43 and 44 got past the point where 41 and 42 had
+died and then stopped somewhere new. Both went silent straight after
+`Installing CMake 3.22.1`:
+- run 43's runner was shut down seven minutes later, which is also why even its
+  `if: always()` steps were skipped;
+- run 44 was still silent fifty minutes later.
+
+The line after that one is webcrypto's native build: BoringSSL compiled with
+clang, once for each of four ABIs. Run 40 finished the same work in about four
+minutes.
+
+The repository is private, and GitHub's standard `ubuntu-latest` runner for a
+private repository is the small one: about 7 GB of RAM and 2 cores, against
+16 GB and 4 for a public one. Every phase of runs 42 to 44 took about twice as
+long as run 40's, which fits that machine (or a slow one of it).
+`android/gradle.properties` says `-Xmx8G`. That is fine on a developer's
+laptop and wrong on this runner, for two reasons:
+- A JVM with an 8 GB ceiling grows toward it before it bothers to collect
+  garbage. On a 7 GB machine, that growth is swap.
+- The Kotlin daemon is a second JVM, and with no `kotlin.daemon.jvmargs` of
+  its own it inherits the same ceiling.
+
+Two heaps allowed 8 GB each, plus clang jobs on top, on a 7 GB machine. The
+result is a build that crawls until something gives (run 44), or a runner
+that stops answering and is shut down (run 43). `-XX:+HeapDumpOnOutOfMemoryError`
+adds one more hazard: on an OOM it writes a heap dump the size of the heap to
+the disk the previous fix had just freed.
+
+The **Size Gradle for the runner** step writes `~/.gradle/gradle.properties`,
+which Gradle reads *over* the project's file, so the change applies to CI only:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| `org.gradle.jvmargs` | `-Xmx3g -XX:MaxMetaspaceSize=1g` | the Gradle daemon stays well inside the machine; no heap dump |
+| `kotlin.daemon.jvmargs` | `-Xmx1536m` | the second JVM gets its own, smaller limit instead of inheriting 8 GB |
+| `org.gradle.workers.max` | `2` | one worker per core |
+
+That leaves about 2.5 GB for clang, ninja and the system.
+
+The same release also gave the build step `timeout-minutes: 45` and a
+sampler. A green build takes about 11 minutes. Without a limit, a hung build
+holds the job for GitHub's default of six hours, and the cleanup and Summary
+wait with it. With one, the step fails, and the `always()` steps remove the
+signing material and report that nothing was built. The sampler logs memory,
+swap and free disk every 30 seconds while Gradle runs.
+
+This explanation is the best fit for the evidence, not a measurement: none of
+runs 41 to 44 recorded memory. The sampler is there so that the next run
+confirms it or rules it out. If its numbers show memory was never short, the
+sizing step comes back out and the samples point at the real cause.
+
+The general lesson is that a build setting is sized for a machine, and CI
+runs on a different machine from the one the setting was written on. A memory
+limit that exceeds physical RAM fails no check and passes until the day the
+build's peak meets the machine's limit. The symptom is not an error at all. The
+build goes quiet, and the log says nothing about memory because nothing was
+measuring it.
 
 ### A summary that read the plan, not the result
 
