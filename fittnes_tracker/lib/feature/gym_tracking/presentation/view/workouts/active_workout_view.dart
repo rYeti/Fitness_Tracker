@@ -901,6 +901,28 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     );
   }
 
+  /// "8 reps" / "8 Wiederholungen" for what was typed into a reps field.
+  static String _repsLabel(String typed, AppLocalizations l10n) {
+    final reps = int.tryParse(typed.trim());
+    return reps == null ? '$typed ${l10n.reps}' : l10n.repsCount(reps);
+  }
+
+  /// Saves the exercise now, before the inputs move to another set.
+  ///
+  /// The weight and reps fields are one pair of widgets that switch
+  /// controllers with [_currentSetIndex]. Switched while a field still has
+  /// focus, the text typed just before — "8" reps, then straight to "Next
+  /// set" — never left the input, and the debounced save that was to store it
+  /// read an empty controller. `_saveCurrentExercise(flushIme: true)` takes
+  /// focus away before its first await, so calling it before the `setState`
+  /// commits the text to the set it was typed into. Every other way out of a
+  /// set already did this; the plain next-set step and a tap on another set
+  /// row were the two that didn't. docs/test-phone-findings-2026-10.md §8.2.
+  void _saveBeforeLeavingSet() {
+    _saveDebounce?.cancel();
+    _pendingExerciseSave = _saveCurrentExercise(flushIme: true);
+  }
+
   void _nextSet() {
     if (widget.isReadOnly) return;
     final currentExercise = _exercises[_currentExerciseIndex];
@@ -960,6 +982,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
 
     // Normal (non-superset) flow
     if (_currentSetIndex < currentExercise.templates.length - 1) {
+      _saveBeforeLeavingSet();
       setState(() {
         _currentSetIndex++;
       });
@@ -1492,7 +1515,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                                       Expanded(
                                         child: Text(
                                           repsController.text.isNotEmpty
-                                              ? '${repsController.text} reps'
+                                              ? _repsLabel(
+                                                repsController.text,
+                                                AppLocalizations.of(context)!,
+                                              )
                                               : '--',
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w500,
@@ -1934,6 +1960,9 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                       child: InkWell(
                         borderRadius: BorderRadius.circular(8),
                         onTap: () {
+                          if (index != _currentSetIndex) {
+                            _saveBeforeLeavingSet();
+                          }
                           setState(() => _currentSetIndex = index);
                           _savePosition();
                         },
@@ -2004,7 +2033,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                                   isPast &&
                                           weightController.text.isNotEmpty &&
                                           repsController.text.isNotEmpty
-                                      ? '${weightController.text} kg × ${repsController.text} reps$sideSuffix'
+                                      ? '${weightController.text} kg × ${_repsLabel(repsController.text, l10n)}$sideSuffix'
                                       : isCurrent
                                       ? l10n.currentSetLabel
                                       : l10n.upcoming,

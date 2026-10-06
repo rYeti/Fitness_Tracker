@@ -51,10 +51,6 @@ class SyncScheduler {
   int _failures = 0;
   bool _foreground = true;
 
-  /// Settings have no sync status to ask about — the endpoint is an upsert and
-  /// the push sends them whole — so an edit to them is remembered here.
-  bool _settingsChanged = false;
-
   /// Starts pushing after local edits.
   void start() {
     _edits ??= _db
@@ -77,12 +73,7 @@ class SyncScheduler {
             _db.userSettings,
           ]),
         )
-        .listen((updates) {
-          if (updates.any((u) => u.table == _db.userSettings.actualTableName)) {
-            _settingsChanged = true;
-          }
-          _schedule(debounce);
-        });
+        .listen((_) => _schedule(debounce));
   }
 
   void stop() {
@@ -93,8 +84,8 @@ class SyncScheduler {
   }
 
   /// The app came to the foreground: push now, whatever the pending check
-  /// says, and retry failures again. The full push also sends what the check
-  /// can't see, such as settings changed before this process started.
+  /// says, and retry failures again. The full push also runs what the check
+  /// doesn't count, such as the duplicate fold.
   Future<void> onResumed() {
     _foreground = true;
     return pushNow(force: true);
@@ -117,13 +108,12 @@ class SyncScheduler {
     _timer?.cancel();
     _timer = null;
     try {
-      if (!force && !_settingsChanged && !await _pending()) {
+      if (!force && !await _pending()) {
         _failures = 0;
         return;
       }
       final service = await _service();
       if (service == null) return;
-      _settingsChanged = false;
       await service.syncAll();
       // The push logs and skips a row it couldn't send rather than throwing
       // (offline is the ordinary case), so "it returned" is not "it worked".

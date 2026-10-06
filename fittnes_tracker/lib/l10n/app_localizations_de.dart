@@ -395,7 +395,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get removeSet => 'Satz entfernen';
 
   @override
-  String get setLabel => 'Set';
+  String get setLabel => 'Satz';
 
   @override
   String get previous => 'Vorheriges';
@@ -3353,6 +3353,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get nextDay => 'Nächster Tag';
+
+  @override
+  String get previousMonth => 'Vorheriger Monat';
+
+  @override
+  String get nextMonth => 'Nächster Monat';
 
   @override
   String get nutritionLoading => 'Ernährung wird geladen';

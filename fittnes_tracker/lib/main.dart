@@ -918,12 +918,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Pulls — see [ForegroundPull] for when a pull is skipped — and shows what
   /// it brought on the tabs that don't reload themselves.
+  ///
+  /// The providers are read before the pull and reloaded whether or not this
+  /// screen is still mounted when it ends. They live above every screen, and
+  /// this one can be gone by then: on a first sign-in `ProfileSetupGate`
+  /// shows it while the role resolves, then swaps it for the questionnaire,
+  /// mid-pull. The pull still wrote the account's settings, but the reload
+  /// was skipped with the screen, and the next `HomeScreen`'s pull is within
+  /// [ForegroundPull]'s interval, so the dashboard kept the 2,000 kcal
+  /// default and the light theme until the next start.
+  /// docs/test-phone-findings-2026-10.md §8.1.
   Future<void> _pull({bool requested = false}) async {
+    if (!mounted) return; // the next HomeScreen pulls instead
+    final goals = provider.Provider.of<UserGoalsProvider>(
+      context,
+      listen: false,
+    );
+    final theme = provider.Provider.of<ThemeProvider>(context, listen: false);
+    final weight = provider.Provider.of<WeightProvider>(context, listen: false);
     if (!await _foregroundPull.run(requested: requested)) return;
+    unawaited(goals.reload());
+    unawaited(theme.reload());
+    unawaited(weight.reload());
     if (!mounted) return;
     globalFoodTrackingKey.currentState?.loadNutritionData();
     globalProgressKey.currentState?.reloadGymData();
-    provider.Provider.of<WeightProvider>(context, listen: false).reload();
   }
 }
 

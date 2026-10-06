@@ -21,6 +21,17 @@ class ThemeProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Re-reads the theme from the database — after a pull, which can bring
+  /// the account's theme to a device that started with the default.
+  Future<void> reload() async {
+    final settings = await db.userSettingsDao.getSettings();
+    if (settings == null) return;
+    final mode = settings.themeMode == 'dark' ? ThemeMode.dark : ThemeMode.light;
+    if (mode == _themeMode) return;
+    _themeMode = mode;
+    notifyListeners();
+  }
+
   static const Color kSuccessColor = Color(0xFF4CAF50);
 
   // Light theme - ForgeForm branding

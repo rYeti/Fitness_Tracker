@@ -347,6 +347,9 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
   Widget _buildDailySummary() {
     final locale = Localizations.localeOf(context).toString();
     final dateFormat = DateFormat('EEEE, MMMM d', locale);
+    // A macro's share of the goal, with the locale's decimal separator:
+    // "8,4%" in German, where `toStringAsFixed` wrote "8.4%".
+    final share = NumberFormat('0.0', locale);
     final calorieGoal = Provider.of<UserGoalsProvider>(context).calorieGoal;
     // Calculate daily totals from _mealFoods
     int totalCalories = 0;
@@ -420,7 +423,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                   Icons.egg_outlined,
                   const Color(0xFFE57373),
                   calorieGoal > 0
-                      ? '${(totalProtein * 4 / calorieGoal * 100).toStringAsFixed(1)}%'
+                      ? '${share.format(totalProtein * 4 / calorieGoal * 100)}%'
                       : '0%',
                 ),
                 _buildNutrientSummary(
@@ -429,7 +432,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                   Icons.grain,
                   const Color(0xFF64B5F6),
                   calorieGoal > 0
-                      ? '${(totalCarbs * 4 / calorieGoal * 100).toStringAsFixed(1)}%'
+                      ? '${share.format(totalCarbs * 4 / calorieGoal * 100)}%'
                       : '0%',
                 ),
                 _buildNutrientSummary(
@@ -438,7 +441,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                   Icons.water_drop_outlined,
                   const Color(0xFF81C784),
                   calorieGoal > 0
-                      ? '${(totalFat * 9 / calorieGoal * 100).toStringAsFixed(1)}%'
+                      ? '${share.format(totalFat * 9 / calorieGoal * 100)}%'
                       : '0%',
                 ),
               ],
@@ -560,7 +563,9 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                           child: Tooltip(
                             message: AppLocalizations.of(
                               context,
-                            )!.addFoodToCategory(category),
+                            )!.addFoodToCategory(
+                              _localizedMealLabel(category, context),
+                            ),
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(
                                 minWidth: 44,

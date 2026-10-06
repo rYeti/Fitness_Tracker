@@ -445,7 +445,8 @@ to what changed:
   their candidates with one query (`_syncWorkoutExercises`,
   `_syncMissingScheduledExerciseSets`);
 - the legacy dedup folds run at most every ten minutes;
-- settings are only PUT when they differ from what this process last sent;
+- settings are only PUT when their row is dirty (schema 46; until then, when
+  they differed from what this process last sent);
 - a push with nothing pending is one `COUNT`.
 
 The pull keeps its six-hour throttle until part three makes it cheap.
@@ -2306,10 +2307,17 @@ trainer, never reached a device that already had the row. With a delta that
 gap would have been the whole point of the answer: the answer lists the row
 *because* it changed.
 
-Two things deliberately keep their old rule. Settings have no sync status, so
-the pull can't tell a local edit it hasn't sent from a clean copy; they still
-only fill in a device that has none, and the push sends them whole. And a
-weight's *date* is not overwritten: the push sends a record's local wall-clock
+Two things deliberately kept their old rule. Settings had no sync status, so
+the pull couldn't tell a local edit it hadn't sent from a clean copy; they
+only filled in a device that had none, and the push sent them whole. That
+one has since been closed: schema 46 gives the row `sync_status` and
+`local_rev` like every other synced table, the pull takes the server's copy
+over a clean row (theme included) under `untracked`, and keeps a dirty one
+for the push. It had cost more than staleness. A first sign-in filled the row
+in without the theme, the scheduler woke on that write and PUT the row back,
+and the account's `dark` became the device's default `light` everywhere —
+`docs/test-phone-findings-2026-10.md` §8. A
+weight's *date* is still not overwritten: the push sends a record's local wall-clock
 time with no offset and the server stamps it UTC as it stands, so the date it
 echoes back is this device's moved by its time-zone offset. Written over a
 record logged west of Greenwich, it would move the weigh-in to the day before.
@@ -5485,9 +5493,6 @@ The fakes grew these seams:
 - **Removing the dedup folds.** They heal what earlier builds left on devices
   and on the server (§22), and go when that data does.
 - **Foreign-key enforcement** on the device — see §6 for why not.
-- **Settings taking the server's copy on pull.** They have no sync status, so
-  the pull can't tell an unsent edit from a clean copy; they only fill in a
-  device that has none (§35). Giving them one is the fix.
 - **A weight's date round trip.** The push sends local wall-clock time with no
   offset and the server stamps it UTC, so the pull can't write the date it
   echoes over a record logged here (§35). Sending the date as an instant, as

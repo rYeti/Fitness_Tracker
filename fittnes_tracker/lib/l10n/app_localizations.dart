@@ -5971,6 +5971,18 @@ abstract class AppLocalizations {
   /// **'Next day'**
   String get nextDay;
 
+  /// No description provided for @previousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get previousMonth;
+
+  /// No description provided for @nextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get nextMonth;
+
   /// No description provided for @nutritionLoading.
   ///
   /// In en, this message translates to:

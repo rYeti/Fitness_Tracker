@@ -186,6 +186,20 @@ function contrastWithWhite([r, g, b]: [number, number, number]) {
   return 1.05 / (l + 0.05);
 }
 
+/**
+ * Every string the semantics tree exposes: text content and `aria-label`s.
+ * Flutter merges a card's or a list item's text into one label on the node,
+ * which `getByText` doesn't search ("Satz 1" sits inside "Bankdrücken …
+ * Satz 1 Keine Vordaten …"; the macro split inside a progress bar's name).
+ */
+async function semanticsText(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('flt-semantics, [aria-label]')]
+      .map((e) => `${e.getAttribute('aria-label') ?? ''} ${e.textContent ?? ''}`)
+      .join('\n'),
+  );
+}
+
 const onlyOn = (testInfo: TestInfo, project: string) =>
   test.skip(testInfo.project.name !== project, `runs on ${project} only`);
 
@@ -225,19 +239,16 @@ test.describe('test-phone findings', () => {
     onlyOn(testInfo, 'chromium-mobile');
     await signInTrainee(page);
 
-    // Switch the app to dark. The seed asks for dark, but a fresh browser
-    // pushes its own default settings before it pulls (see the doc), so the
-    // switch is the reliable way there.
+    // The seed asks for dark, and a fresh browser has to arrive at it by
+    // itself. Until schema 46 it didn't: the first pull filled the settings
+    // in without the theme, and the push that write woke sent the default
+    // light back over the account's dark (§7 of the doc). So: no switch here.
     await navDestination(page, 'Profil').click();
-    const themeSwitch = page.getByRole('switch', { name: /^(Hellmodus|Dunkelmodus)$/ });
-    if ((await themeSwitch.getAttribute('aria-label')) === 'Hellmodus' || (await themeSwitch.textContent())?.includes('Hellmodus')) {
-      await themeSwitch.click();
-    }
-    await expect(page.getByRole('switch', { name: 'Dunkelmodus' })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Dunkelmodus' })).toBeVisible({ timeout: 30_000 });
 
     // A FilledButton: "Training starten" on today's session.
     await navDestination(page, 'Fitnessstudio').click();
-    const start = page.getByRole('group', { name: /Upper A/ }).getByRole('button', { name: 'Training starten' });
+    const start = page.getByRole('group', { name: /Upper A/ }).first().getByRole('button', { name: 'Training starten' });
     const startBox = (await start.boundingBox())!;
     const startFill = await dominantColour(page, startBox);
 
@@ -258,6 +269,14 @@ test.describe('test-phone findings', () => {
       expect(contrastWithWhite(fill), `white on rgb(${fill})`).toBeGreaterThanOrEqual(4.5);
     }
     await testInfo.attach('dark', { body: await page.screenshot(), contentType: 'image/png' });
+
+    // And the server still holds dark once the push after the pull has had
+    // its chance: the scheduler sends ten seconds after a write.
+    await page.waitForTimeout(15_000);
+    const login = await call('/api/auth/login', null, 'POST', TRAINEE_CREDENTIALS);
+    const settings = await call('/api/UserSettings', login.token as string);
+    expect(settings.themeMode ?? settings.ThemeMode).toBe('dark');
+    expect(settings.dailyCalorieGoal ?? settings.DailyCalorieGoal).toBe(2900);
   });
 
   test('4. the Food tab edit and delete buttons are at least 44x44', async ({ page }, testInfo) => {
@@ -293,17 +312,39 @@ test.describe('test-phone findings', () => {
     onlyOn(testInfo, 'chromium-mobile');
     await signInTrainee(page);
     await navDestination(page, 'Fitnessstudio').click();
-    await page.getByRole('group', { name: /Upper A/ }).getByRole('button', { name: 'Training starten' }).click();
+    // A reseed adds a second copy of today's session; either will do.
+    await page.getByRole('group', { name: /Upper A/ }).first().getByRole('button', { name: 'Training starten' }).click();
 
-    // A weight typed with a comma, on set 1. (That it is stored as 82.5 is
-    // checked by weight_format_test.dart's round trip; a reload here does
-    // not bring the session back to read it from.)
+    // Set 1, labelled in German now ("Set 1" before §7's fixes).
+    // One text node holds the exercise, its description and the set label.
+    await expect.poll(() => semanticsText(page)).toMatch(/\bSatz 1\b/);
+    expect(await semanticsText(page)).not.toMatch(/\bSet 1\b/);
+
+    // A weight typed with a comma, and reps typed straight before "Nächster
+    // Satz". The reps used to reach the server empty: the step switched the
+    // inputs to set 2 with the field still focused, and saved nothing itself.
     const weight = page.getByRole('textbox', { name: /^Gewicht/ });
     await typeReliably(weight, '82,5');
+    // At this scroll position the reps field sits under the bottom action
+    // panel, with only its top edge showing. A click on its semantics node
+    // there gives the DOM input focus without Flutter ever opening an editing
+    // session, so the typed "8" never reached the app; that, not the app, is
+    // where the empty reps of the first run came from (§8.2). Scroll it clear
+    // first, as a user would.
+    await page.mouse.move(195, 400);
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(1_000);
+    await typeReliably(page.getByRole('textbox', { name: /^Wiederholungen/ }), '8');
     await page.getByRole('button', { name: 'Nächster Satz' }).click();
     // Finishing a set opens the rest timer as a modal sheet over the form.
+    await expect.poll(() => semanticsText(page)).toMatch(/Pausentimer/);
+    expect(await semanticsText(page)).not.toMatch(/Rest Timer/);
+    // Its buttons use the timer's own keys: "Starten", where the generic
+    // `start` key's German value is the English "Start".
+    await expect(page.getByRole('button', { name: 'Starten' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
+    await testInfo.attach('rest-timer', { body: await page.screenshot(), contentType: 'image/png' });
     // Tap the backdrop above it to close it.
-    await page.waitForTimeout(1_500);
     await page.mouse.click(195, 120);
     await page.waitForTimeout(1_000);
 
@@ -314,7 +355,65 @@ test.describe('test-phone findings', () => {
     await expect(next).toHaveAccessibleName(/0,0/);
     await expect(next).not.toHaveAccessibleName(/0\.0/);
 
+    // The server ends up with set 1 as typed: 82.5 kg, 8 reps.
+    const login = await call('/api/auth/login', null, 'POST', TRAINEE_CREDENTIALS);
+    const loggedSets = async () => {
+      const sessions = (await call('/api/ScheduledWorkout', login.token as string)) as any[];
+      return sessions
+        .flatMap((sw) => sw.exercises ?? [])
+        .flatMap((e) => e.sets ?? [])
+        .filter((set) => set.weight === 82.5)
+        .map((set) => set.reps);
+    };
+    await expect.poll(loggedSets, { timeout: 60_000, intervals: [2_000] }).toContain(8);
+
     await testInfo.attach('weight', { body: await page.screenshot(), contentType: 'image/png' });
+  });
+
+  test('8. the Gym tab\'s buttons are at least 44 px tall', async ({ page }, testInfo) => {
+    onlyOn(testInfo, 'chromium-mobile');
+    await signInTrainee(page);
+    await navDestination(page, 'Fitnessstudio').click();
+
+    // The day switcher and the month header set compact density on each
+    // button, which took 8 px off the theme's 44 px minimum.
+    const dayButtons = [
+      page.getByRole('button', { name: 'Vorheriger Tag' }),
+      page.getByRole('button', { name: 'Heute' }),
+      page.getByRole('button', { name: 'Nächster Tag' }),
+    ];
+    for (const b of dayButtons) {
+      const box = (await b.first().boundingBox())!;
+      expect(box.height, `${await b.first().getAttribute('aria-label')} height`).toBeGreaterThanOrEqual(44);
+    }
+
+    await page.getByRole('button', { name: 'Übungen verwalten' }).click();
+    const edit = page.getByRole('button', { name: 'Übung bearbeiten' }).first();
+    await expect(edit).toBeVisible();
+    const box = (await edit.boundingBox())!;
+    expect(box.height, 'Übung bearbeiten height').toBeGreaterThanOrEqual(44);
+    expect(box.width, 'Übung bearbeiten width').toBeGreaterThanOrEqual(44);
+  });
+
+  test('9. the dashboard and the Food tab read German numbers and names', async ({ page }, testInfo) => {
+    onlyOn(testInfo, 'chromium-mobile');
+    await signInTrainee(page);
+
+    // The seeded goal, not the default 2,000 the dashboard used to keep on
+    // screen until the next launch, and a weight with a decimal comma.
+    await expect.poll(() => semanticsText(page), { timeout: 30_000 }).toMatch(/\/ 2\.?900\b/);
+    // The weight card's text is merged into the card's one node: "… 96,1 kg …".
+    await expect.poll(() => semanticsText(page)).toMatch(/\d+,\d kg/);
+    expect(await semanticsText(page)).not.toMatch(/\d+\.\d kg/);
+    await testInfo.attach('dashboard', { body: await page.screenshot(), contentType: 'image/png' });
+
+    await navDestination(page, 'Essen').click();
+    await expect(page.getByRole('button', { name: 'Lebensmittel zu Frühstück hinzufügen' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /zu Breakfast hinzufügen/ })).toHaveCount(0);
+    // The macro split: "8,4%", never "8.4%".
+    await expect.poll(() => semanticsText(page)).toMatch(/\d+,\d%/);
+    expect(await semanticsText(page)).not.toMatch(/\d+\.\d%/);
+    await testInfo.attach('food', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
   test('7. a browser sign-in syncs at all', async ({ page }, testInfo) => {
@@ -329,6 +428,6 @@ test.describe('test-phone findings', () => {
 
     // And what it pulled is on screen: the seeded diary, not an empty day.
     await navDestination(page, 'Essen').click();
-    await expect(page.getByRole('button', { name: 'Rolled Oats bearbeiten' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Rolled Oats bearbeiten' }).first()).toBeVisible();
   });
 });

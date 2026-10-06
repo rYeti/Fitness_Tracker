@@ -1,0 +1,188 @@
+import 'dart:io';
+
+import 'package:ForgeForm/core/app_database.dart';
+import 'package:ForgeForm/core/dao/meal_template_dao.dart';
+import 'package:ForgeForm/core/sync/sync_service.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fakes.dart';
+
+/// Schema 46: the settings row gets the sync status every other synced table
+/// has. Before it, a first sign-in on a new device took the account's
+/// settings without the theme, and the push that the pull's own write woke
+/// sent the default `light` back over the account's `dark`.
+/// docs/test-phone-findings-2026-10.md §8.1.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late AppDatabase db;
+  late FakeApiClient api;
+  late SyncService sync;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    SyncService.resetForTesting();
+    db = AppDatabase.test(NativeDatabase.memory());
+    api = FakeApiClient()..stubEmptyPull();
+    sync = SyncService(
+      db: db,
+      apiClient: api,
+      mealTemplateDao: MealTemplateDao(db),
+    );
+  });
+
+  tearDown(() => db.close());
+
+  Map<String, dynamic> serverSettings({
+    String themeMode = 'dark',
+    int calories = 2900,
+  }) => {
+    'id': '0b6f3c1e-0000-4000-8000-000000000001',
+    'dailyCalorieGoal': calories,
+    'themeMode': themeMode,
+    'name': 'Jonas',
+    'age': 34,
+    'heightCm': 182,
+    'sex': 'male',
+    'activityLevel': 2,
+    'goalType': 0,
+    'startingWeight': 88.0,
+    'goalWeight': 82.5,
+  };
+
+  List<dynamic> settingsPuts() => [
+    for (final p in api.puts)
+      if (p.path == 'api/UserSettings') p.data,
+  ];
+
+  test('a first pull takes every field, theme included, and sends nothing '
+      'back', () async {
+    api.changes['settings'] = serverSettings();
+
+    await sync.pullAll();
+    await sync.syncAll();
+
+    final s = (await db.userSettingsDao.getSettings())!;
+    expect(s.themeMode, 'dark');
+    expect(s.dailyCalorieGoal, 2900);
+    expect(s.name, 'Jonas');
+    expect(s.goalWeight, 82.5);
+    expect(SyncStatus.fromDb(s.syncStatus), SyncStatus.synced);
+    expect(settingsPuts(), isEmpty);
+    expect(await db.countUnsyncedChanges(includeChat: false), 0);
+  });
+
+  test('a clean row takes the server\'s newer copy', () async {
+    api.changes['settings'] = serverSettings(themeMode: 'light');
+    await sync.pullAll();
+
+    api.changes['settings'] = serverSettings(calories: 2500);
+    await sync.pullAll();
+
+    final s = (await db.userSettingsDao.getSettings())!;
+    expect(s.themeMode, 'dark');
+    expect(s.dailyCalorieGoal, 2500);
+  });
+
+  test('an edit not yet sent survives the pull and is then pushed', () async {
+    api.changes['settings'] = serverSettings();
+    await sync.pullAll();
+    await db.userSettingsDao.setCalorieGoal(2400);
+
+    api.changes['settings'] = serverSettings(calories: 3100);
+    await sync.pullAll();
+    expect((await db.userSettingsDao.getSettings())!.dailyCalorieGoal, 2400);
+
+    await sync.syncAll();
+    final sent = settingsPuts().single as Map;
+    expect(sent['dailyCalorieGoal'], 2400);
+    expect(sent['themeMode'], 'dark');
+    final s = (await db.userSettingsDao.getSettings())!;
+    expect(SyncStatus.fromDb(s.syncStatus), SyncStatus.synced);
+  });
+
+  test('a row this device made is pushed once, then not again', () async {
+    await db.userSettingsDao.updateThemeMode('dark');
+
+    await sync.syncAll();
+    await sync.syncAll();
+
+    expect(settingsPuts(), hasLength(1));
+  });
+
+  test('an edit made while the PUT is in flight stays dirty', () async {
+    await db.userSettingsDao.setCalorieGoal(2200);
+    api.duringPut = (path) async {
+      if (path == 'api/UserSettings') {
+        await db.userSettingsDao.setCalorieGoal(2300);
+      }
+    };
+
+    await sync.syncAll();
+
+    final s = (await db.userSettingsDao.getSettings())!;
+    expect(s.dailyCalorieGoal, 2300);
+    expect(SyncStatus.fromDb(s.syncStatus), isNot(SyncStatus.synced));
+  });
+
+  test('a failed PUT leaves the row to send next time', () async {
+    await db.userSettingsDao.setCalorieGoal(2200);
+    api.putStatuses['api/UserSettings'] = 500;
+
+    await sync.syncAll();
+
+    final s = (await db.userSettingsDao.getSettings())!;
+    expect(SyncStatus.fromDb(s.syncStatus), isNot(SyncStatus.synced));
+  });
+
+  group('upgrade to 46', () {
+    late Directory tempDir;
+    late File file;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('forgeform_settings');
+      file = File('${tempDir.path}/app.sqlite');
+    });
+
+    tearDown(() async {
+      if (await tempDir.exists()) await tempDir.delete(recursive: true);
+    });
+
+    test('an existing row gains the columns and is sent once', () async {
+      // A version-45 install: the settings table without the new columns.
+      final old = AppDatabase.test(NativeDatabase(file));
+      await old.customStatement('SELECT 1');
+      // 45 had no trigger on the table, and it names the columns dropped here.
+      await old.customStatement('DROP TRIGGER sync_user_settings_update');
+      await old.customStatement(
+        'ALTER TABLE user_settings DROP COLUMN sync_status',
+      );
+      await old.customStatement(
+        'ALTER TABLE user_settings DROP COLUMN local_rev',
+      );
+      await old.customStatement(
+        "INSERT INTO user_settings (daily_calorie_goal, theme_mode) "
+        "VALUES (2700, 'dark')",
+      );
+      await old.customStatement('PRAGMA user_version = 45');
+      await old.close();
+
+      final upgraded = AppDatabase.test(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final s = (await upgraded.userSettingsDao.getSettings())!;
+      expect(s.dailyCalorieGoal, 2700);
+      expect(SyncStatus.fromDb(s.syncStatus), SyncStatus.pendingUpdate);
+
+      // The trigger is installed on open, so an edit after the push dirties
+      // the row again.
+      await upgraded.customStatement(
+        'UPDATE user_settings SET sync_status = 1',
+      );
+      await upgraded.userSettingsDao.updateThemeMode('light');
+      final edited = (await upgraded.userSettingsDao.getSettings())!;
+      expect(SyncStatus.fromDb(edited.syncStatus), SyncStatus.pendingUpdate);
+    });
+  });
+}

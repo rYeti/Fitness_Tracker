@@ -357,8 +357,9 @@ moves.
 ## Checking the test-phone findings, in German
 
 `tests/test-phone-findings.spec.ts` checks the six fixes from
-`docs/test-phone-findings-2026-10.md` against the seeded API, plus a seventh
-check that a browser sign-in syncs at all. Run it with
+`docs/test-phone-findings-2026-10.md` against the seeded API, a seventh
+check that a browser sign-in syncs at all, and two more for what the
+browser run turned up besides (§8). Run it with
 `AUDIT=1 npx playwright test test-phone-findings.spec.ts --workers=1`.
 
 **It runs with a German browser** (`test.use({ locale: 'de-DE' })`). Four
@@ -378,10 +379,21 @@ semantics rectangle and takes the most common colour, which for a filled
 button is its fill. It measured rgb(178, 75, 43), exactly
 `forgeOrangeFill`, for both "Training starten" and the FAB.
 
-**The dark theme is switched on in the app.** The seed asks for
-`themeMode: 'dark'`, but a fresh browser pushes its default settings before
-it pulls, so the server's dark is lost on the first sign-in. The spec flips
-the Profile tab's switch instead.
+**The dark theme has to arrive by itself.** The seed asks for
+`themeMode: 'dark'`. An earlier version of check 3 flipped the Profile tab's
+switch, because a fresh browser lost the server's dark on its first sign-in.
+That workaround hid a real bug: the settings pull skipped the theme, and its
+own write woke a push that sent the default `light` back to the server
+(§8.1 of the findings doc). With settings given a sync status, the switch
+must already read "Dunkelmodus" after the first pull, and the check asks the
+API afterwards that it still holds dark and 2,900 kcal. A workaround in a
+test is a finding nobody has filed yet.
+
+**Checks 6, 8 and 9 cover the follow-ups in §8.** Check 6 types reps right
+before "Nächster Satz" and polls `GET api/ScheduledWorkout` until set 1
+reads 82.5 kg × 8. Check 8 measures the Gym tab's day buttons and "Übung
+bearbeiten". Check 9 reads the dashboard and the Food tab for German numbers
+and meal names.
 
 **The first check that needed synced data found that a browser never
 synced.** That is check 7, and §7 of the findings doc. Until the lease fix,

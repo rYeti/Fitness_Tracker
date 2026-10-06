@@ -226,6 +226,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         globalFoodTrackingKey.currentState?.loadNutritionData();
         Provider.of<WeightProvider>(context, listen: false).reload();
+        Provider.of<UserGoalsProvider>(context, listen: false).reload();
+        Provider.of<ThemeProvider>(context, listen: false).reload();
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.restoreComplete)));

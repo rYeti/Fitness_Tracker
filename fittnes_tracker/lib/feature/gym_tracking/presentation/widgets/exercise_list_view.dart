@@ -264,7 +264,6 @@ class _ExerciseListItem extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
                 tooltip: l10n.editExercise,
-                visualDensity: VisualDensity.compact,
                 onPressed: onEdit,
               ),
         onTap: onTap,

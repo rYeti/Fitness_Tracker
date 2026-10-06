@@ -17,3 +17,10 @@ String formatWeight(double weight, String locale) =>
 /// The empty weight field's hint — `0,0` or `0.0` — so even the placeholder
 /// shows the decimal separator the keyboard will type.
 String weightHint(String locale) => NumberFormat('0.0', locale).format(0);
+
+/// A headline weight, always with one decimal — `85,0` in German, `85.0` in
+/// English — for a figure that sits beside others it should line up with,
+/// such as the current weight and the change since the start. Not for an
+/// editable field, which takes [formatWeight].
+String formatWeightFixed(double weight, String locale) =>
+    NumberFormat('0.0', locale).format(weight);

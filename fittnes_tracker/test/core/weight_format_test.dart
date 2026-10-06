@@ -30,4 +30,11 @@ void main() {
       expect(double.parse(text.replaceAll(',', '.')), w);
     }
   });
+
+  test('a headline weight keeps one decimal, in the locale\'s separator', () {
+    expect(formatWeightFixed(85, 'de'), '85,0');
+    expect(formatWeightFixed(84.25, 'de'), '84,3');
+    expect(formatWeightFixed(-2.5, 'de'), '-2,5');
+    expect(formatWeightFixed(85, 'en'), '85.0');
+  });
 }

@@ -1,7 +1,8 @@
 # Six findings from a test phone, and what each was really about
 
 A test-phone pass in October 2026 turned up six small-looking problems.
-Checking the fixes in a browser turned up a seventh (§7). The six:
+Checking the fixes in a browser turned up a seventh (§7), and six smaller
+ones besides (§8). The six:
 
 1. Some German exercise descriptions read like machine translations.
 2. The test data's workouts showed with no exercise names.
@@ -416,28 +417,250 @@ turns "throws on web" into "quietly does nothing on web".
 
 ### What the browser check also turned up
 
-These are outside the six, not changed here, and recorded so they aren't
-rediscovered:
+Six more things, outside the original six. Five were real and are fixed;
+one was the test's own doing. §8 takes them one at a time, including how
+the first two were described here wrongly at first (§8.1, §8.2).
 
-- **A fresh install overwrites the account's theme.** The settings pull
-  leaves a device that already has a local settings row alone
-  (`_pullUserSettings`: "already populated, let syncUserSettings handle
-  updates"), and a fresh install creates one with defaults before its first
-  pull. Its first push therefore sent `themeMode: light` over the seeded
-  `dark`, and the dashboard kept the default 2,000 kcal goal on screen while
-  the server held 2,900. This is the documented rule for settings, which have
-  no sync status, but a first sign-in is exactly when the server's copy is
-  the right one.
-- **Reps typed just before "Nächster Satz" were not saved.** The set's
-  weight reached the server (82.5, so the comma was parsed correctly) but
-  its reps arrived empty.
-- **Untranslated German labels**, all on screens the six checks passed
-  through: "Set 1" and the rest timer's "Rest Timer"/"Start" in the active
-  workout, "Lebensmittel zu Breakfast hinzufügen" (the meal category is
-  English inside the German sentence), "85.0 kg" on the dashboard's weight
-  card, and "8.4%" in the Food tab's macro split.
-- **Tap targets under 44 px elsewhere:** "Übung bearbeiten" in the exercise
-  list, and the Gym tab's day buttons, measure 40 px tall.
+## 8. What the browser check also turned up, and how each was fixed
+
+The run in §7 was meant to confirm six fixes. Once the browser could sync,
+it also walked through screens nobody had looked at in German at phone width,
+and six more things showed. Five were real. One, 8.2, was the test's own
+doing, and how that came out is the most useful part of this section. Each
+is taken the way the first seven were: what was really wrong, why nothing
+flagged it, and what changed. `e2e/tests/test-phone-findings.spec.ts` checks 3, 6, 8 and 9 are the
+browser's half of the proof; the unit and widget tests named below are the
+VM's.
+
+| # | What showed | What was actually wrong |
+|---|---|---|
+| 8.1 | A first sign-in turned the account's dark theme light, and the dashboard said 2,000 kcal | Settings had no sync status, the pull skipped the theme, and the pull's own write woke a push that sent the defaults back |
+| 8.2 | Reps typed just before "Nächster Satz" arrived empty | Not a lost save: the test typed into a field Flutter never opened. A smaller real gap sat on the same path |
+| 8.3 | "Set 1", "Rest Timer", "Start", "8 reps" in a German workout | A wrong German string, a literal, and the wrong keys |
+| 8.4 | "Lebensmittel zu Breakfast hinzufügen" | The stored category key went into the sentence instead of its label |
+| 8.5 | "85.0 kg", "8.4%" | `toStringAsFixed`, which has no locale |
+| 8.6 | 40 px buttons on the Gym tab | Each button asked for compact density on its own, under the theme's 44 px |
+
+### 8.1 The settings: a theme overwritten by its own pull
+
+**What §7 first said, and why it was wrong.** §7's first draft blamed a
+fresh install for making a local settings row with defaults *before* its
+first pull, so that its first push sent them over the server's. That is not
+what happens. On a fresh install there is no row at all until something
+writes one, so the first push (`syncUserSettings`) found nothing and sent
+nothing. The real order was:
+
+1. The first pull (`_pullUserSettings`) saw no local row and made one from
+   the server's answer. It copied every field *except `themeMode`*, which it
+   had never been taught. The row got the column default, `light`.
+2. That insert was an ordinary write, so `SyncScheduler`, which listens on
+   `user_settings`, set its `_settingsChanged` flag and scheduled a push ten
+   seconds later.
+3. The push compared the row with `SyncService._lastSentSettings`, a static
+   that starts empty in every new process, found it different, and PUT the
+   whole row, `themeMode: light` included. The server took it, because the
+   endpoint is an upsert.
+
+Separately, nothing re-read the settings after a pull. `UserGoalsProvider`
+and `ThemeProvider` load them once, at launch, so even a correct pull left
+the dashboard on the 2,000 kcal default until the next start.
+
+**Why nothing flagged it.** Settings were the one synced table the push and
+the pull couldn't reason about. Every other table has a `sync_status`, and
+`docs/sync-architecture.md` builds its rules on it: a dirty row is the
+push's, a clean row takes the server's copy. Settings had none, so both sides
+fell back on guesses. The pull guessed "a row exists, so it might hold an
+unsent edit, so leave it", which meant a server-side change never reached a
+device that had any row. The push guessed "different from what this process
+sent last", which in a new process means "always". The two guesses met on a
+fresh install and the push won. No test covered a pull into an empty
+database followed by the push it wakes. The sync tests stub settings as
+`null`, and the architecture doc had already listed "settings taking the
+server's copy on pull" as an open item and moved on.
+
+**What changed.** Settings are now synced like everything else (schema 46):
+
+| Piece | Before | After |
+|---|---|---|
+| `user_settings` | no sync columns | `sync_status` (default `pending`) and `local_rev`, as every synced table (`food_tables.dart`) |
+| Marking it dirty | `_settingsChanged` in the scheduler, `_lastSentSettings` in the service | the database's own trigger, from one more `_Entity` in `sync_triggers.dart` listing the ten pushed columns |
+| Push | whenever it differed from this process's last send | only when not `synced`; marked synced afterwards only if `local_rev` is unchanged (`_markSettingsSent`) |
+| Pull | fill an empty device, never the theme | take the server's copy, theme included, over a missing or clean row, under `AppDatabase.untracked` and marked synced; keep a dirty row |
+| Screen | read at launch only | `main.dart` `_pull()` and Settings → "Restore from server" call `UserGoalsProvider.reload()` and the new `ThemeProvider.reload()`, and `_pull()` does so even when its screen is gone (below) |
+| Migration | — | `if (from < 46)` adds the columns and marks an existing row `pendingUpdate`, since nothing recorded whether it was sent; that costs one PUT, which is what every launch used to cost |
+
+Two smaller decisions follow from the table. The DAO stopped writing the row
+back whole (`update(...).replace(settings.copyWith(...))`) and now writes only
+the fields it changes. A whole-row write puts `sync_status` and `local_rev`
+back to whatever they were when the row was read, so a push that marked the
+row synced in between would have been undone, or, worse, a dirty status
+overwritten with a stale clean one. And the scheduler no longer needs its
+flag: `countUnsyncedChanges` counts a dirty settings row like any other, so
+the sign-out warning now also knows about an unsent calorie goal.
+
+The pull writes through `untracked` for the reason every other apply does.
+The triggers see the write as the sync engine's, not the user's, so it
+leaves the row clean, and the scheduler's push finds nothing to send. That
+second part is what closes the loop in step 3. A write that wakes a push
+which sends the write back is the bug in its smallest form.
+
+**The reload that needed a browser to find.** With all of that in place, the
+first browser run still showed 2,000 kcal and the light theme, while the API
+held 2,900 and dark, and a pull run by hand on the Dart VM against the same
+API stored both. The data was right and the screen was stale. On a first
+sign-in, `ProfileSetupGate` builds `HomeScreen` while the account's role is
+still being resolved, so `HomeScreen.initState` starts the push and the
+pull. Once the role arrives, the gate swaps `HomeScreen` for the profile
+questionnaire, which disposes it mid-pull. `_pull()` ended with
+`if (!mounted) return;` before touching any provider, so the reload went
+with the screen. "Später einrichten" then mounts a fresh `HomeScreen`, whose
+pull [`ForegroundPull`] skips because one finished seconds ago. Nothing
+reloaded the providers, and they kept what they had read at launch, before
+anyone was signed in.
+
+The providers live above every screen, so their reload doesn't depend on
+which screen asked for it. `_pull()` now reads them before the pull starts,
+while its context is valid, and reloads them whatever happened to the
+screen in between. Only the two per-tab reloads, which go through global
+keys to widgets that may no longer exist, still wait for `mounted`. The
+general point is about `if (!mounted) return;`. It is right before using a
+`BuildContext` and wrong as a blanket exit, because it also skips work that
+never needed the widget.
+
+`test/sync/settings_sync_test.dart` pins it: a pull into an empty database
+takes `dark` and 2,900 and the following push sends nothing; a clean row
+takes a newer server copy; a dirty row survives a pull and is then pushed; an
+edit made while the PUT is in flight stays dirty; a failed PUT leaves the row
+pending; and a version-45 database upgrades with its row pending and the
+trigger live. In the browser, check 3 no longer flips the theme switch. The
+seeded dark theme has to arrive by itself, and the API must still hold
+`dark` and 2,900 fifteen seconds later.
+
+### 8.2 Reps typed just before "Nächster Satz": a finding that wasn't
+
+This one is worth reading for how it was wrong. The first browser run saw
+set 1 reach the server as 82.5 kg with no reps, and §7 recorded it as "reps
+typed just before Nächster Satz were not saved". A plausible cause was right
+there in the code, and it was fixed first (below). The browser kept sending
+`"reps": null`. Following the value step by step showed where it really
+went:
+
+| Probe | What it showed |
+|---|---|
+| Log the request bodies | The device itself sent `"reps": null`; the server stored what it was given |
+| Read the DOM field before the tap | `8` |
+| Type, then wait 16 s without tapping | The debounced save also read `""`, so the tap had nothing to do with it |
+| Type reps before weight | Still `""`, so it wasn't the second field typed |
+| `print` in the field's `onChanged` (it reaches the console in release builds) | Never fired for reps; it did for weight |
+| Dump both `<input>`s | The weight input carried what the web engine sets when an editing session opens (`placeholder`, `autocorrect="on"`); the reps input had DOM focus and the `8`, and none of that |
+| Same flow with accessibility off, by pointer and keyboard only | `onChanged "8"`, and the save on "Nächster Satz" stored `r="8"` |
+
+So the text never reached Flutter at all. The test finds fields through the
+semantics tree, which needs accessibility switched on. At the screen's
+first scroll position on a 390 × 844 phone, the reps field sits under the
+bottom action panel with only its top edge showing (its semantics box was
+30 px tall). Clicking that node gave the DOM input focus, and the keystrokes
+landed in it, but Flutter never opened an editing session for it, so the
+typing went nowhere. With the field scrolled clear, the same check stores
+82.5 × 8. Check 6 now scrolls first, as a user would, and says why.
+
+**The gap that was real.** The active workout draws one weight field and one
+reps field and points them at the current set's controllers, so moving to
+another set rebuilds the same two `TextField`s with the next set's
+controllers. Every way out of a set (next or previous exercise, either step
+of a superset, finishing) first called `_saveCurrentExercise(flushIme: true)`,
+which takes focus away *before its first await* and saves once the frame has
+settled. Two didn't: the plain next-set step in `_nextSet()`, and a tap on
+another set's row. They left the save to the 800 ms debounce, and swapped
+controllers under a focused field. That is the case `flushIme` exists for,
+where text an Android keyboard is still composing has to be committed to the
+controller it was typed into. It cost nothing in this browser, but it was the
+one exit that didn't do what the others do. The fix, `_saveBeforeLeavingSet()`,
+cancels the debounce and starts the flushing save, and both paths call it
+before their `setState`, so the unfocus happens before the rebuild that
+swaps the controllers.
+
+`test/gym/next_set_saves_test.dart` builds the real screen over an in-memory
+database, types 82.5 and 8, taps "Next Set" and reads the database 150 ms
+later, well inside the debounce. Without the fix it finds no set. It pins the
+rule: leaving a set saves it now.
+
+**What this one teaches.** The probe that settled it was the cheapest one:
+a `print` in `onChanged`. Every earlier step reasoned from what the test did
+to what the app must have done. One line in the app showed the app never
+heard it. When a browser test and the app disagree, ask the app first. And
+a test that reaches the UI through the accessibility tree is driving a
+different input path from a finger. It is the right path to test, since a
+screen-reader user takes it, but a result from it says "with semantics on"
+until shown otherwise. Whether a screen reader focusing a half-covered field
+has the same trouble is open. The field sitting under the action panel at
+the first scroll position is a layout question of its own, and neither is
+changed here.
+
+### 8.3 to 8.5 Strings and numbers with no locale
+
+These are the same mistake as §5 and §6, in places those fixes didn't reach.
+
+- **"Set 1".** The German ARB had `"setLabel": "Set"`. It is "Satz" now. The
+  compiler can't tell an untranslated value from a translated one, since both
+  are strings, and the ARB key was present in both files, so the l10n
+  generator was satisfied too.
+- **"Rest Timer", "Start", "Stop".** `reset_timer_widget.dart` had the title
+  as a literal and used the generic `start`/`pause`/`stop` keys, whose German
+  values are the English words (correct for, say, a "Start" button on a
+  stopwatch, wrong in a sentence-case sheet beside "Zurücksetzen"). The
+  purpose-made keys `restTimer`, `startTimer`, `pauseTimer`, `stopTimer` and
+  `resetTimer` already existed with German values; nothing used them.
+- **"8 reps".** Two literals in `active_workout_view.dart` (the overview row
+  and the set list) now go through `_repsLabel`, which uses `repsCount`.
+- **"Lebensmittel zu Breakfast hinzufügen".** The "+" button's tooltip passed
+  the stored category key, `Breakfast`, to `addFoodToCategory`. The same file
+  already had `_localizedMealLabel` for the headings. The stored value is an
+  identity (`docs/trainer-nutrition-duplicate-meals.md`) and must stay
+  English; only what is shown is translated.
+- **"85.0 kg" and "8.4%".** `toStringAsFixed` writes a point whatever the
+  locale. The weight card's current weight and change now use
+  `formatWeightFixed` (one decimal, the locale's separator), and its start
+  and goal use `formatWeight`, which also stops `toStringAsFixed(0)` turning
+  a goal of 82.5 into "83". The macro split uses `NumberFormat('0.0', locale)`.
+- **The Gym calendar's weekdays and month** were a hard-coded English list
+  ("Mo Tu We …", "October 2026"). They now come from `DateFormat` in the
+  app's locale. Nobody had reported this one; it was found while removing the
+  compact density two lines away (8.6).
+
+None of these is visible to a test that runs in English, which is all of
+them except the ones written for this document. Check 9 in the browser runs
+in German and looks for "Lebensmittel zu Frühstück hinzufügen", a comma in
+the macro split and the dashboard weight, and the seeded 2,900 kcal goal.
+
+### 8.6 Compact density on single buttons
+
+§4 fixed a slot that squeezed a well-sized button. This is the other way
+round: the theme gives every button a 44 px minimum, and individual buttons
+took it away. `visualDensity: VisualDensity.compact` subtracts 8 px from a
+button's minimum size, so the day switcher on the Gym tab ("Vorheriger Tag",
+"Heute", "Nächster Tag"), the calendar's month header, and the edit button
+in the exercise list came out 40 px tall. Each override had been added to
+fit a row more tightly, and each was correct for its own row. Together they
+undid the rule.
+
+They are gone, and the month header's three icon buttons gained the tooltips
+they lacked ("Vorheriger Monat", "Nächster Monat", "Aktualisieren"), which a
+screen reader needs as their label. Check 8 measures the day buttons and
+"Übung bearbeiten" in the browser.
+
+### The general point
+
+8.1 is the one worth remembering in the code, and 8.2 in the method. The
+rest are instances of rules this document had already written down. Settings were the exception the sync
+rules were written around: "no sync status, so ...". An exception like that
+doesn't stay contained. Every later rule had to carry a clause for it, and
+the clause that went wrong (the pull fills in, the push sends whole) was
+written to be safe. Each half was safe on its own. Together they made a
+loop: the pull's write looked like a user's edit to the push. Once a table
+is synced, it should be synced the same way as the others. A cheaper special
+case is only cheaper until it meets the general mechanism, and here it met it
+on every first sign-in.
 
 ## The shape they share
 
@@ -450,6 +673,7 @@ rediscovered:
 | 5 | English word | An adjective standing in for a product name | Strings are opaque to the compiler |
 | 6 | "0.0" | A debugging representation shown to users | `toString()` always returns *something* |
 | 7 | (found while checking) No sync in a browser | `1 << 32` is 0 in JavaScript | Every test runs on the VM, and a silent `catch` hid the throw |
+| 8.1 | (found while checking) A new device reset the account's theme | A table synced by special case, whose pull's write woke a push of itself | No test pulled into an empty database and watched what the pull woke |
 
 Most of these are a check that looked at the right *thing* in the wrong
 *context*. Contrast was measured on the wrong background. The tap target was

@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/utils/weight_format.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -21,6 +22,7 @@ class WeightProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
     final isWeightLoss = startingWeight > goalWeight;
     final weightChange = currentWeight - startingWeight;
     final isPositiveProgress =
@@ -62,7 +64,7 @@ class WeightProgressCard extends StatelessWidget {
                 text: TextSpan(
                   children: [
                     TextSpan(
-                      text: currentWeight.toStringAsFixed(1),
+                      text: formatWeightFixed(currentWeight, locale),
                       style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
@@ -92,7 +94,7 @@ class WeightProgressCard extends StatelessWidget {
                     Icon(trendIcon, size: 16, color: badgeTextColor),
                     const SizedBox(width: 4),
                     Text(
-                      '$changeSign${weightChange.toStringAsFixed(1)} kg',
+                      '$changeSign${formatWeightFixed(weightChange, locale)} kg',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -122,13 +124,13 @@ class WeightProgressCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${l10n.weightStarting} ${startingWeight.toStringAsFixed(0)}',
+                '${l10n.weightStarting} ${formatWeight(startingWeight, locale)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 ),
               ),
               Text(
-                '${l10n.weightGoalLabel} ${goalWeight.toStringAsFixed(0)}',
+                '${l10n.weightGoalLabel} ${formatWeight(goalWeight, locale)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 ),

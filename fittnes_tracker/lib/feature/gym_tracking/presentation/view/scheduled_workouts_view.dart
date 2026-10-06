@@ -229,7 +229,6 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                           IconButton(
                             tooltip: l10n.previousDay,
                             icon: const Icon(Icons.arrow_back, size: 18),
-                            visualDensity: VisualDensity.compact,
                             onPressed:
                                 () => _selectDate(
                                   selectedDate.subtract(
@@ -242,7 +241,6 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                             onPressed:
                                 () => _selectDate(DateTime.now(), provider),
                             style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
                               ),
@@ -252,7 +250,6 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                           IconButton(
                             tooltip: l10n.nextDay,
                             icon: const Icon(Icons.arrow_forward, size: 18),
-                            visualDensity: VisualDensity.compact,
                             onPressed:
                                 () => _selectDate(
                                   selectedDate.add(const Duration(days: 1)),
@@ -870,11 +867,11 @@ class _WorkoutCalendar extends StatelessWidget {
     required this.onRefreshTapped,
   });
 
-  static const _weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
     final today = DateTime.now();
     final todayNorm = DateTime(today.year, today.month, today.day);
 
@@ -896,14 +893,14 @@ class _WorkoutCalendar extends StatelessWidget {
           child: Row(
             children: [
               IconButton(
+                tooltip: l10n.previousMonth,
                 icon: const Icon(Icons.chevron_left),
-                visualDensity: VisualDensity.compact,
                 onPressed:
                     () => onMonthChanged(DateTime(month.year, month.month - 1)),
               ),
               Expanded(
                 child: Text(
-                  _monthLabel(month),
+                  DateFormat.yMMMM(locale).format(month),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
@@ -911,14 +908,14 @@ class _WorkoutCalendar extends StatelessWidget {
                 ),
               ),
               IconButton(
+                tooltip: l10n.nextMonth,
                 icon: const Icon(Icons.chevron_right),
-                visualDensity: VisualDensity.compact,
                 onPressed:
                     () => onMonthChanged(DateTime(month.year, month.month + 1)),
               ),
               IconButton(
+                tooltip: l10n.refresh,
                 icon: const Icon(Icons.refresh),
-                visualDensity: VisualDensity.compact,
                 onPressed: onRefreshTapped,
               ),
             ],
@@ -930,7 +927,7 @@ class _WorkoutCalendar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
             children:
-                _weekdays
+                _weekdayLabels(locale)
                     .map(
                       (d) => Expanded(
                         child: Center(
@@ -1065,21 +1062,14 @@ class _WorkoutCalendar extends StatelessWidget {
     );
   }
 
-  String _monthLabel(DateTime m) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
+  /// The weekday initials, Monday first, in [locale]: "Mo Di Mi …" in
+  /// German, where a hard-coded list showed "Mo Tu We …".
+  static List<String> _weekdayLabels(String locale) {
+    final format = DateFormat.E(locale);
+    // 1 January 2024 was a Monday.
+    return [
+      for (var d = 1; d <= 7; d++)
+        format.format(DateTime(2024, 1, d)).replaceAll('.', '').substring(0, 2),
     ];
-    return '${months[m.month - 1]} ${m.year}';
   }
 }
