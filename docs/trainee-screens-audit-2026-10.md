@@ -329,7 +329,14 @@ The order of deployment matters for one release. An app that sends null to an AP
 
 ### The e2e setup on a later day
 
-The browser check for finding 2 needs a workout scheduled today whose exercise has no German name. Its setup returned as soon as the probe workout existed. On the day it was first run that was fine. On every day after, the workout existed but nothing was scheduled today, and the check failed against a correct app. The setup now schedules the probe for today whenever today has none.
+The browser check for finding 2 needs a workout scheduled today whose exercise has no German name. Its setup returned as soon as the probe workout existed. On the day it was first run that was fine. On every day after, the workout existed but nothing was scheduled today, and the check failed against a correct app. The setup now schedules the probe for today whenever today has none, and links that session to the active plan, as the seed links its own. The first version of the fix left it unlinked, and the Gym tab, which lists only the active plan's sessions when one is active, never showed it: the session was on the server and nowhere on screen. The second version sent the plan with the create, and still nothing changed. The API answers a create for a workout and day it already holds with the session already there, as it was (`docs/sync-architecture.md`: the API still de-duplicates sessions by content). An unlinked probe session from an earlier run is therefore moved into the plan with a PUT, and a create is sent only when today has none.
+
+The browser run of this fix found three more checks that had gone stale with the merge of `main`, not with this branch:
+- `main` writes a German percentage with a space ("5,8 %");
+- it shows the Gym date as "Di., 6.10." in the date bar's group name rather than as text;
+- its taller Food summary card pushed the second food row under the nav bar.
+
+Flutter clips a semantics node to what its scroll view shows, so that row's edit button measured the 8.5 px still visible. Check 4 now measures only the rows wholly above the bar, which are the same `FoodEntryTile` as the rest.
 
 The review seed had the opposite problem. Every POST creates a row, so running the seed again made a second copy of every food, exercise, workout, plan and session, and the Gym tab listed today's "Upper A" twice. Check 6 had worked around that with `.first()`. The seed now notices an account that already has its data and only tops up today's "Upper A" if missing. The `.first()` calls the duplicates forced are gone.
 

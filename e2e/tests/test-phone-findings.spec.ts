@@ -76,24 +76,45 @@ test.beforeAll(async () => {
   const token = login.token as string;
   const today = new Date();
   today.setUTCHours(12, 0, 0, 0);
-  const scheduleToday = (workoutId: string) =>
-    call('/api/ScheduledWorkout', token, 'POST', {
-      workoutId,
-      scheduledDate: today.toISOString(),
-      isCompleted: false,
-      isSkipped: false,
-    });
+  // With a plan active the Gym tab lists only that plan's sessions, so the
+  // probe's session belongs to it, as the seed's do. An unlinked one is on
+  // the server and never on screen.
+  type Plan = { id?: string; Id?: string; isActive?: boolean; IsActive?: boolean };
+  const plans = (await call('/api/WorkoutPlan', token)) as Plan[];
+  const active = plans.find((p) => p.isActive ?? p.IsActive);
+  const planId = active ? idOf(active) : null;
+  const session = (workoutId: string) => ({
+    workoutId,
+    workoutPlanId: planId ?? undefined,
+    scheduledDate: today.toISOString(),
+    isCompleted: false,
+    isSkipped: false,
+  });
+  const scheduleToday = (workoutId: string) => call('/api/ScheduledWorkout', token, 'POST', session(workoutId));
 
   const workouts = (await call('/api/Workout', token)) as { id?: string; Id?: string; name?: string; Name?: string }[];
   const probe = workouts.find((w) => (w.name ?? w.Name) === BLANK_WORKOUT);
   if (probe) {
-    type Session = { workoutId?: string; WorkoutId?: string; scheduledDate?: string; ScheduledDate?: string };
+    type Session = {
+      id?: string; Id?: string;
+      workoutId?: string; WorkoutId?: string;
+      workoutPlanId?: string | null; WorkoutPlanId?: string | null;
+      scheduledDate?: string; ScheduledDate?: string;
+    };
     const sessions = (await call('/api/ScheduledWorkout', token)) as Session[];
     const day = today.toISOString().slice(0, 10);
-    const hasToday = sessions.some(
-      (s) => (s.workoutId ?? s.WorkoutId) === idOf(probe) && String(s.scheduledDate ?? s.ScheduledDate).slice(0, 10) === day,
+    const todays = sessions.find(
+      (s) =>
+        (s.workoutId ?? s.WorkoutId) === idOf(probe) &&
+        String(s.scheduledDate ?? s.ScheduledDate).slice(0, 10) === day,
     );
-    if (!hasToday) await scheduleToday(idOf(probe));
+    if (!todays) {
+      await scheduleToday(idOf(probe));
+    } else if ((todays.workoutPlanId ?? todays.WorkoutPlanId ?? null) !== planId) {
+      // A create would not do: the API answers one for a workout and day it
+      // already has with that session, as it was. Move it into the plan.
+      await call(`/api/ScheduledWorkout/${idOf(todays)}`, token, 'PUT', session(idOf(probe)));
+    }
     return;
   }
 
@@ -302,14 +323,21 @@ test.describe('test-phone findings', () => {
 
     const buttons = page.getByRole('button', { name: / (bearbeiten|löschen)$/ });
     await expect(buttons.first()).toBeVisible();
-    const count = await buttons.count();
-    expect(count).toBeGreaterThan(0);
-    for (let i = 0; i < count; i++) {
-      const name = await buttons.nth(i).getAttribute('aria-label') ?? `#${i}`;
+    // Flutter clips a semantics node to what its scroll view shows, so a row
+    // running under the nav bar measures only its visible sliver (8.5 px once
+    // the summary card grew). Every row is the same widget, FoodEntryTile, so
+    // the rows wholly above the bar stand for the rest.
+    const navTop = (await navDestination(page, 'Essen').boundingBox())!.y;
+    let measured = 0;
+    for (let i = 0; i < (await buttons.count()); i++) {
+      const name = (await buttons.nth(i).getAttribute('aria-label')) ?? `#${i}`;
       const box = (await buttons.nth(i).boundingBox())!;
+      if (box.y + box.height >= navTop - 16) continue;
       expect(box.width, `${name} width`).toBeGreaterThanOrEqual(44);
       expect(box.height, `${name} height`).toBeGreaterThanOrEqual(44);
+      measured++;
     }
+    expect(measured, 'buttons wholly on screen').toBeGreaterThanOrEqual(2);
   });
 
   test('5. the free plan is "Kostenlos" in German', async ({ page }, testInfo) => {
@@ -428,9 +456,10 @@ test.describe('test-phone findings', () => {
     await navDestination(page, 'Essen').click();
     await expect(page.getByRole('button', { name: 'Lebensmittel zu Frühstück hinzufügen' })).toBeVisible();
     await expect(page.getByRole('button', { name: /zu Breakfast hinzufügen/ })).toHaveCount(0);
-    // The macro split: "8,4%", never "8.4%".
-    await expect.poll(() => semanticsText(page)).toMatch(/\d+,\d%/);
-    expect(await semanticsText(page)).not.toMatch(/\d+\.\d%/);
+    // The macro split: "8,4 %" (German sets a space before the sign), never
+    // "8.4%".
+    await expect.poll(() => semanticsText(page)).toMatch(/\d+,\d\s?%/);
+    expect(await semanticsText(page)).not.toMatch(/\d+\.\d\s?%/);
     await testInfo.attach('food', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
@@ -440,16 +469,17 @@ test.describe('test-phone findings', () => {
     await navDestination(page, 'Training').click();
     await page.waitForTimeout(1_000);
 
-    // The day header was ISO (2026-10-06); the tab's own label is short
-    // enough not to wrap ("Fitnessstudio" broke onto two lines).
+    // The day header was ISO (2026-10-06); it is the short German date now,
+    // "Di., 6.10.", which fits beside the arrows at 360 dp.
     const text = await semanticsText(page);
     expect(text).not.toMatch(/\b\d{4}-\d{2}-\d{2}\b/);
-    expect(text).toMatch(/\b\d{1,2}\. \w+\.? \d{4}\b/);
+    // The date names the date bar's group.
+    const header = page.getByRole('group', { name: /^\w{2}\., \d{1,2}\.\d{1,2}\.$/ });
+    await expect(header).toBeVisible();
     await expect(page.getByRole('button', { name: /\(Debug\)/ })).toHaveCount(0);
 
     // Open the month calendar by its header (left of the day buttons). Each
     // day was a bare "15" with no role; it is now a button with its date.
-    const header = page.getByRole('group', { name: /\d{4}/ }).first();
     const box = (await header.boundingBox())!;
     await page.mouse.click(box.x + 40, box.y + box.height / 2);
     await page.waitForTimeout(1_000);
