@@ -21,6 +21,17 @@ class ThemeProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Re-reads the theme from the database — after a pull, which can bring
+  /// the account's theme to a device that started with the default.
+  Future<void> reload() async {
+    final settings = await db.userSettingsDao.getSettings();
+    if (settings == null) return;
+    final mode = settings.themeMode == 'dark' ? ThemeMode.dark : ThemeMode.light;
+    if (mode == _themeMode) return;
+    _themeMode = mode;
+    notifyListeners();
+  }
+
   static const Color kSuccessColor = Color(0xFF4CAF50);
 
   // Light theme - ForgeForm branding
@@ -267,12 +278,25 @@ class ThemeProvider with ChangeNotifier {
       fontFamily: 'Exo 2',
       scaffoldBackgroundColor: ForgeColors.backgroundDark,
       colorScheme: ColorScheme.dark(
+        // Raw Forge Orange stays primary here: as orange *text or icons* on
+        // a dark surface it reads at 5.5:1 and up. But then onPrimary can't
+        // be white, which on it is 2.83:1 — and onPrimary is what Material
+        // draws on a primary fill wherever nobody overrides it: a checkbox's
+        // check, a switch's thumb, a selected chip, any widget that pairs
+        // the two. Fixing those one widget at a time left every one nobody
+        // had looked at yet failing. Black on it is 7.4:1. Buttons, the FAB
+        // and the surfaces listed in docs/trainee-screens-audit-2026-10.md
+        // keep their explicit forgeOrangeFill with white, which passes too.
         primary: ForgeColors.forgeOrange,
         secondary: ForgeColors.forgeOrange,
         tertiary: ForgeColors.charcoal,
         surface: ForgeColors.surfaceDark,
-        onPrimary: Colors.white,
-        onSecondary: Colors.white,
+        onPrimary: Colors.black,
+        onSecondary: Colors.black,
+        // The snackbar is white (inverseSurface) in the dark theme, and its
+        // action is inversePrimary — which defaults to onPrimary, so it was
+        // white on white. The darker orange reads at 5.3:1 on it.
+        inversePrimary: ForgeColors.forgeOrangeOnLight,
         onSurface: Colors.white,
         onSurfaceVariant: ForgeColors.mutedTextDark,
       ),
@@ -341,7 +365,9 @@ class ThemeProvider with ChangeNotifier {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: ForgeColors.forgeOrange,
+          // Not [ForgeColors.forgeOrange]: white on it is 2.83:1 here exactly
+          // as on the light theme. See [ForgeColors.forgeOrangeFill].
+          backgroundColor: ForgeColors.forgeOrangeFill,
           foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size(0, 44),
@@ -433,7 +459,7 @@ class ThemeProvider with ChangeNotifier {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: ForgeColors.forgeOrange,
+        backgroundColor: ForgeColors.forgeOrangeFill,
         foregroundColor: Colors.white,
         elevation: 2,
       ),

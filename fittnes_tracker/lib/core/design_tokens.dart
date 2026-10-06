@@ -28,6 +28,20 @@ abstract final class ForgeColors {
   /// and it loses the white-on-orange look entirely.
   static const forgeOrangeOnLight = Color(0xFFB24B2B);
 
+  /// The orange to fill a surface with when white text or a white icon sits
+  /// on it — a button, the FAB, a sent chat bubble, a badge — in **either**
+  /// theme. Same value as [forgeOrangeOnLight]: white on it is 5.32:1.
+  ///
+  /// "Dark surfaces keep [forgeOrange]" above is about orange *as the
+  /// foreground* on a dark card, and it holds. It never covered orange as
+  /// the *background* of white text, which is a pair between the two of
+  /// them alone and doesn't care what the page behind is: white on
+  /// [forgeOrange] is 2.83:1 in the dark theme exactly as it is in the light
+  /// one. The dark theme's buttons shipped that pair because every check
+  /// measured orange against a surface, and none measured what was drawn on
+  /// top of it. docs/test-phone-findings-2026-10.md §3.
+  static const forgeOrangeFill = forgeOrangeOnLight;
+
   /// Page background behind [surfaceLight] cards. White cards on a white page
   /// are a 1.00:1 pair, which left the 2dp drop shadow as the only thing
   /// making a card visible; this is the value the design handoff specifies.

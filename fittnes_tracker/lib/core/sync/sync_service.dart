@@ -3,6 +3,7 @@ import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import 'package:ForgeForm/core/nutrition/meal_template_limits.dart';
+import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_triggers.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
@@ -87,7 +88,6 @@ class SyncService {
     _syncInFlight = null;
     _pullInFlight = null;
     _lastDedup = null;
-    _lastSentSettings = null;
   }
 
   /// Completes once no push or pull started from this isolate is running.
@@ -460,11 +460,6 @@ class SyncService {
         return null;
     }
   }
-
-  /// The settings this process last sent. The table has no sync status (the
-  /// endpoint is an upsert), and the push now runs after every edit, so this
-  /// is what keeps it from re-sending unchanged settings each time.
-  static String? _lastSentSettings;
 
   /// Brings this device in line with the server: asks the changes feed
   /// (`GET api/Sync/changes`) for everything that changed since this device

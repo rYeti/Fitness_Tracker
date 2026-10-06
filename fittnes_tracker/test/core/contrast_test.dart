@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +6,8 @@ import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/providers/theme_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
+
+import '../support/contrast.dart';
 
 /// Contrast is a property of a **pair**, and nothing in this codebase used to
 /// hold both halves at once: the theme declares a background, a widget
@@ -38,6 +38,44 @@ void main() {
       );
     });
 
+    test('every filled button and FAB carries its label, both themes', () {
+      // The light-theme test above checks the scheme's onPrimary/primary
+      // *pair*, and the dark theme's pair was never checked at all — but a
+      // pair is not what gets drawn. The button draws whatever its own
+      // style resolves to, so this reads the colours back from the styles.
+      // The dark theme's buttons were white on the raw brand orange (2.83:1)
+      // because nothing ever looked here; see ForgeColors.forgeOrangeFill.
+      for (final (name, theme) in [
+        ('light', themeProvider.lightTheme),
+        ('dark', themeProvider.darkTheme),
+      ]) {
+        final button = theme.filledButtonTheme.style!;
+        expectContrast(
+          button.foregroundColor!.resolve(const {})!,
+          button.backgroundColor!.resolve(const {})!,
+          atLeast: 4.5,
+          because: '$name FilledButton',
+        );
+        final fab = theme.floatingActionButtonTheme;
+        expectContrast(
+          fab.foregroundColor!,
+          fab.backgroundColor!,
+          atLeast: 4.5,
+          because: '$name FAB',
+        );
+      }
+    });
+
+    test('white on forgeOrangeFill clears AA body text', () {
+      // Sent chat bubbles, the unread badge and the send button fill with
+      // this outside any button theme, in both themes.
+      expectContrast(
+        const Color(0xFFFFFFFF),
+        ForgeColors.forgeOrangeFill,
+        atLeast: 4.5,
+      );
+    });
+
     test('the raw brand orange still passes on dark surfaces', () {
       // The point of forgeOrangeOnLight is that dark keeps the real brand
       // colour. If this ever fails, the dark theme was darkened needlessly.
@@ -54,6 +92,41 @@ void main() {
         expectContrast(ForgeColors.forgeOrangeOnLight, bg, atLeast: 4.5);
       }
     });
+  });
+
+  group('the scheme pairs Material draws by default', () {
+    // A checkbox's check, a switch's thumb, a selected chip: Material draws
+    // onPrimary on primary wherever no widget overrides it. The dark scheme
+    // had white on raw Forge Orange (2.83:1), and per-widget fills could
+    // only ever fix the widgets someone had found. The snackbar's action is
+    // inversePrimary on inverseSurface, and inversePrimary defaulted to
+    // onPrimary: white on the dark theme's white snackbar.
+    for (final (name, theme) in [
+      ('light', () => themeProvider.lightTheme),
+      ('dark', () => themeProvider.darkTheme),
+    ]) {
+      test('$name: onPrimary on primary, onSecondary on secondary', () {
+        final scheme = theme().colorScheme;
+        expectContrast(scheme.onPrimary, scheme.primary, atLeast: 4.5);
+        expectContrast(scheme.onSecondary, scheme.secondary, atLeast: 4.5);
+      });
+
+      test('$name: the snackbar text and action', () {
+        final scheme = theme().colorScheme;
+        expectContrast(
+          scheme.onInverseSurface,
+          scheme.inverseSurface,
+          atLeast: 4.5,
+          because: 'snackbar text',
+        );
+        expectContrast(
+          scheme.inversePrimary,
+          scheme.inverseSurface,
+          atLeast: 4.5,
+          because: 'snackbar action',
+        );
+      });
+    }
   });
 
   group('WCAG AA — status tones as foreground', () {
@@ -131,7 +204,7 @@ void main() {
         s.onSurface.withValues(alpha: 0.55),
         ForgeColors.surfaceLight,
       );
-      expect(_contrastRatio(dimmed, ForgeColors.surfaceLight), lessThan(4.5));
+      expect(contrastRatio(dimmed, ForgeColors.surfaceLight), lessThan(4.5));
     });
   });
 
@@ -185,7 +258,7 @@ void main() {
       // something downstream never asks for it.
       final light = themeProvider.lightTheme.colorScheme;
       expect(
-        _contrastRatio(light.surfaceContainerLowest, light.surface),
+        contrastRatio(light.surfaceContainerLowest, light.surface),
         lessThan(1.05),
         reason: 'if these ever differ enough to separate, this test can go — '
             'until then, a screen setting it as its page colour is a bug',
@@ -278,45 +351,4 @@ void main() {
       });
     }
   });
-}
-
-/// Fails with the measured ratio in the message — a bare `expect(true)` here
-/// would tell you a pair is wrong but not by how much, and the gap is what
-/// decides how far a colour has to move.
-void expectContrast(
-  Color foreground,
-  Color background, {
-  required double atLeast,
-  String? because,
-}) {
-  final ratio = _contrastRatio(foreground, background);
-  expect(
-    ratio,
-    greaterThanOrEqualTo(atLeast),
-    reason:
-        '${_hex(foreground)} on ${_hex(background)} is '
-        '${ratio.toStringAsFixed(2)}:1, needs ${atLeast.toStringAsFixed(1)}:1'
-        '${because == null ? '' : ' — $because'}',
-  );
-}
-
-double _contrastRatio(Color a, Color b) {
-  final la = _relativeLuminance(a);
-  final lb = _relativeLuminance(b);
-  final hi = math.max(la, lb);
-  final lo = math.min(la, lb);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-/// WCAG 2.x relative luminance.
-double _relativeLuminance(Color c) {
-  double channel(double v) =>
-      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
-  return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
-}
-
-String _hex(Color c) {
-  String p(double v) =>
-      (v * 255).round().clamp(0, 255).toRadixString(16).padLeft(2, '0');
-  return '#${p(c.r)}${p(c.g)}${p(c.b)}'.toUpperCase();
 }

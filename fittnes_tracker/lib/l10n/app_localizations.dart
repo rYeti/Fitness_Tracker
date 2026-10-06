@@ -2270,6 +2270,42 @@ abstract class AppLocalizations {
   /// **'Workout completed!'**
   String get completedWorkout;
 
+  /// No description provided for @ageOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Age must be between {min} and {max}'**
+  String ageOutOfRange(int min, int max);
+
+  /// No description provided for @heightOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Height must be between {min} and {max} cm'**
+  String heightOutOfRange(int min, int max);
+
+  /// No description provided for @calorieGoalOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Calorie goal must be between {min} and {max} kcal'**
+  String calorieGoalOutOfRange(int min, int max);
+
+  /// No description provided for @weightOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight must be between {min} and {max} kg'**
+  String weightOutOfRange(int min, int max);
+
+  /// No description provided for @finishWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish workout'**
+  String get finishWorkout;
+
+  /// No description provided for @workoutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout done'**
+  String get workoutDone;
+
   /// No description provided for @startWorkout.
   ///
   /// In en, this message translates to:
@@ -6012,6 +6048,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next day'**
   String get nextDay;
+
+  /// No description provided for @previousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get previousMonth;
+
+  /// No description provided for @nextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get nextMonth;
 
   /// No description provided for @nutritionLoading.
   ///

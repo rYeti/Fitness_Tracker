@@ -36,6 +36,32 @@ class DisplayFormat {
   /// A body weight or a load: "96,1 kg".
   String kg(num value, {int digits = 1}) => '${decimal(value, digits: digits)} kg';
 
+  /// A weight shown, not edited, without a decimal it doesn't have: "80",
+  /// "82,5". A whole number drops its ".0"; anything else keeps one decimal.
+  /// `decimal(digits: 0)` rounded a goal of 82.5 to "83".
+  String compact(num value) =>
+      decimal(value, digits: value == value.truncate() ? 0 : 1);
+
+  /// A number as it goes into an editable field: exactly the stored value,
+  /// in the locale's decimal separator, with no grouping and no trailing
+  /// ".0" — "82,5", "82,125", "80".
+  ///
+  /// Never rounded. A field's text is what gets saved when the user leaves
+  /// it, so a rounding formatter here rewrites the stored value: 82.125
+  /// shown as "82,13" came back as 82.13 on the next save, with nobody
+  /// having typed anything. Every field parses with a comma
+  /// (`replaceAll(',', '.')`), so this round-trips exactly.
+  String field(num value) {
+    final text = value == value.truncate()
+        ? value.truncate().toString()
+        : value.toString();
+    final separator = NumberFormat.decimalPattern(locale).symbols.DECIMAL_SEP;
+    return text.replaceAll('.', separator);
+  }
+
+  /// The empty number field's hint, in the locale's separator: "0,0".
+  String fieldHint() => decimal(0);
+
   /// A whole number of grams, with the unit's space: "42 g".
   String grams(num value) => loc.gramsShort(value.round());
 
@@ -89,6 +115,20 @@ class DisplayFormat {
   /// arrows (the Gym tab's, at 360 dp).
   String shortWeekdayNumeric(DateTime d) =>
       _date(d, 'EEE d/M', DateFormat.MEd);
+
+  /// "October 2026" / "Oktober 2026" — a month calendar's heading.
+  String monthYear(DateTime d) => _date(d, 'MMMM y', DateFormat.yMMMM);
+
+  /// The weekdays' first two letters, Monday first: "Mo Tu We …" /
+  /// "Mo Di Mi …". A calendar's column heads.
+  List<String> weekdayInitials() {
+    final format = DateFormat.E(locale);
+    // 1 January 2024 was a Monday.
+    return [
+      for (var d = 1; d <= 7; d++)
+        format.format(DateTime(2024, 1, d)).replaceAll('.', '').substring(0, 2),
+    ];
+  }
 
   /// "3/10" / "3.10." — a chart axis.
   String numericDayMonth(DateTime d) =>

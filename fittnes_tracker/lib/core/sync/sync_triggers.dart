@@ -180,6 +180,20 @@ const _entities = [
     'weight',
     'note',
   ], deletion: _Deletion('weight')),
+  // One row per account, sent whole by an upsert and never deleted on its
+  // own (signing out empties the table untracked), so no deletion.
+  _Entity('user_settings', [
+    'daily_calorie_goal',
+    'theme_mode',
+    'name',
+    'age',
+    'height_cm',
+    'sex',
+    'activity_level',
+    'goal_type',
+    'starting_weight',
+    'goal_weight',
+  ]),
 ];
 
 const _ownedLists = [

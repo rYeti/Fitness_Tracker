@@ -2,34 +2,39 @@ part of 'sync_service.dart';
 
 /// User settings and weight records.
 extension BodySync on SyncService {
+  /// Sends the settings when they changed since the server last took them.
+  ///
+  /// The endpoint is an upsert, so there is no create: a row this device made
+  /// (`pending`) and one it edited (`pendingUpdate`) both go the same way.
+  /// Marked synced only if nothing changed while the PUT was in flight
+  /// ([SyncService._markSettingsSent]).
   Future<void> syncUserSettings() async {
     final settings = await _db.userSettingsDao.getSettings();
     if (settings == null) return;
-    final sent = settings.toJsonString();
-    if (sent == SyncService._lastSentSettings) return;
+    if (SyncStatus.fromDb(settings.syncStatus) == SyncStatus.synced) return;
 
     try {
+      // Inside the API's ranges, or a value it refuses would hold the row,
+      // and every setting with it, on the phone for good.
       await _apiClient.put(
         'api/UserSettings',
-        data: {
-          'dailyCalorieGoal': settings.dailyCalorieGoal,
-          'themeMode': settings.themeMode,
-          'name': settings.name,
-          'age': settings.age,
-          'heightCm': settings.heightCm,
-          'sex': settings.sex,
-          'activityLevel': settings.activityLevel,
-          'goalType': settings.goalType,
-          'startingWeight': settings.startingWeight,
-          'goalWeight': settings.goalWeight,
-        },
+        data: UserSettingsLimits.requestBody(settings),
       );
-      SyncService._lastSentSettings = sent;
+      await _markSettingsSent(settings.id, settings.localRev);
       _logger.i('Synced user settings');
     } catch (e) {
       _logger.w('User settings sync failed: $e');
     }
   }
+
+  /// [SyncService._markSent] for the settings row, which has no server id:
+  /// synced only if `local_rev` is still the one that was sent.
+  Future<void> _markSettingsSent(int localId, int sentRev) => _db.customUpdate(
+    'UPDATE user_settings SET sync_status = 1 '
+    'WHERE id = ? AND local_rev = ?',
+    variables: [Variable.withInt(localId), Variable.withInt(sentRev)],
+    updates: {_db.userSettings},
+  );
 
   Future<void> syncWeightLogs() async {
     final unsynced = await _db.weightRecordDao.getUnsyncedRecords();
@@ -114,38 +119,56 @@ extension BodySync on SyncService {
     );
   }
 
-  /// Settings from a changes answer — null when they haven't changed — fill
-  /// in a device that has none, and are otherwise left to this device's push.
+  /// Settings from a changes answer — null when they haven't changed — are
+  /// taken whole, theme included, unless this device holds an edit it hasn't
+  /// sent, which the push sends next and the server then takes.
   ///
-  /// That is the rule settings have always had, kept on purpose. They have no
-  /// sync status, so the pull can't tell a local edit that hasn't been sent
-  /// from a clean copy, and overwriting the first would lose it; the push
-  /// sends them whole whenever they differ from what it last sent.
+  /// Written [AppDatabase.untracked] and marked synced, so the write is not a
+  /// local change: it neither dirties the row nor, through the scheduler,
+  /// sends the server's own values straight back to it.
+  ///
+  /// Until schema 46 the row had no sync status and this only filled in a
+  /// device that had none — without the theme. The scheduler, woken by that
+  /// write, then PUT the row back with the default `light`, and a first
+  /// sign-in on a new device reset the account's theme everywhere.
   Future<void> _pullUserSettings(Map<String, dynamic>? data) async {
-    try {
-      if (data == null) return;
+    if (data == null) return;
+    await _db.untracked(() async {
       final existing = await _db.userSettingsDao.getSettings();
-      if (existing != null) {
-        return; // already populated, let syncUserSettings handle updates
+      if (existing != null &&
+          SyncStatus.fromDb(existing.syncStatus) != SyncStatus.synced) {
+        return; // an edit this device still has to send
       }
-      await _db.userSettingsDao.updateProfile(
-        name: data['name'] as String?,
-        age: data['age'] as int?,
-        heightCm: data['heightCm'] as int?,
-        sex: data['sex'] as String?,
-        activityLevel: data['activityLevel'] as int?,
-        goalType: data['goalType'] as int?,
-        startingWeight: (data['startingWeight'] as num?)?.toDouble(),
-        goalWeight: (data['goalWeight'] as num?)?.toDouble(),
+      final theme = data['themeMode'] as String?;
+      final fields = UserSettingsCompanion(
+        dailyCalorieGoal: Value.absentIfNull(data['dailyCalorieGoal'] as int?),
+        // The server stores what it was sent; anything but these two would
+        // be a value the theme switch can't show.
+        themeMode: Value.absentIfNull(
+          theme == 'dark' || theme == 'light' ? theme : null,
+        ),
+        name: Value.absentIfNull(data['name'] as String?),
+        age: Value.absentIfNull(data['age'] as int?),
+        heightCm: Value.absentIfNull(data['heightCm'] as int?),
+        sex: Value.absentIfNull(data['sex'] as String?),
+        activityLevel: Value.absentIfNull(data['activityLevel'] as int?),
+        goalType: Value.absentIfNull(data['goalType'] as int?),
+        startingWeight: Value.absentIfNull(
+          (data['startingWeight'] as num?)?.toDouble(),
+        ),
+        goalWeight: Value.absentIfNull(
+          (data['goalWeight'] as num?)?.toDouble(),
+        ),
+        syncStatus: Value(SyncStatus.synced.index),
       );
-      final calorieGoal = data['dailyCalorieGoal'] as int?;
-      if (calorieGoal != null) {
-        await _db.userSettingsDao.setCalorieGoal(calorieGoal);
+      if (existing == null) {
+        await _db.into(_db.userSettings).insert(fields);
+      } else {
+        await (_db.update(_db.userSettings)
+          ..where((t) => t.id.equals(existing.id))).write(fields);
       }
-      _logger.i('Pulled user settings from server');
-    } catch (e) {
-      _logger.w('_pullUserSettings failed: $e');
-    }
+    });
+    _logger.i('Pulled user settings from server');
   }
 
   /// Weight records from a changes answer: a new one is inserted, a clean one

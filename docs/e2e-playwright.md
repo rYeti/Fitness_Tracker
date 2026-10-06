@@ -359,3 +359,52 @@ moves.
 rather than by a list of screens. Its setup also fixed `waitForSync`, which had
 been timing out silently on every audit because the web build never synced.
 See `docs/text-wrap-check.md`.
+---
+
+## Checking the test-phone findings, in German
+
+`tests/test-phone-findings.spec.ts` checks the six fixes from
+`docs/test-phone-findings-2026-10.md` against the seeded API, a seventh
+check that a browser sign-in syncs at all, and two more for what the
+browser run turned up besides (§8). Run it with
+`AUDIT=1 npx playwright test test-phone-findings.spec.ts --workers=1`.
+
+**It runs with a German browser** (`test.use({ locale: 'de-DE' })`). Four
+of the six findings were German-only, and the app follows the browser's
+language. The fixture's `signIn` knows only the English labels, so the spec
+signs in with its own helper that accepts both (Anmelden/Login,
+Benutzername/Username, Passwort/Password, Später einrichten/Set up later).
+
+**One worker, and a wait on 429.** The API allows five logins a minute per
+IP (the `auth` rate limiter), and every test signs in. With parallel
+workers, the third test's login is refused. The spec's sign-in waits out a
+429 and tries again, and `--workers=1` keeps the logins one at a time. Each
+test gets four minutes for the same reason.
+
+**Colour is read from pixels.** Check 3 clips a screenshot to a button's
+semantics rectangle and takes the most common colour, which for a filled
+button is its fill. It measured rgb(178, 75, 43), exactly
+`forgeOrangeFill`, for both "Training starten" and the FAB.
+
+**The dark theme has to arrive by itself.** The seed asks for
+`themeMode: 'dark'`. An earlier version of check 3 flipped the Profile tab's
+switch, because a fresh browser lost the server's dark on its first sign-in.
+That workaround hid a real bug: the settings pull skipped the theme, and its
+own write woke a push that sent the default `light` back to the server
+(§8.1 of the findings doc). With settings given a sync status, the switch
+must already read "Dunkelmodus" after the first pull, and the check asks the
+API afterwards that it still holds dark and 2,900 kcal. A workaround in a
+test is a finding nobody has filed yet.
+
+**Checks 6, 8 and 9 cover the follow-ups in §8.** Check 6 types reps right
+before "Nächster Satz" and polls `GET api/ScheduledWorkout` until set 1
+reads 82.5 kg × 8. Check 8 measures the Gym tab's day buttons and "Übung
+bearbeiten". Check 9 reads the dashboard and the Food tab for German numbers
+and meal names.
+
+**The first check that needed synced data found that a browser never
+synced.** That is check 7, and §7 of the findings doc. Until the lease fix,
+every trainee screen in this suite was showing an empty local database,
+which also means anything earlier audits concluded about populated trainee
+screens on the web was measured on a database that had never been filled.
+

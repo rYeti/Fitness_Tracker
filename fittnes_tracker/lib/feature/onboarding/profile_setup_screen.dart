@@ -10,6 +10,7 @@ import 'package:ForgeForm/feature/settings/settings_screen.dart'
     show ActivityLevelLocalizations, GoalTypeLocalizations, SexLocalizations;
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -115,19 +116,32 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         ).showSnackBar(SnackBar(content: Text(l10n.pleaseEnterAName)));
         return;
       }
-      if (_ageController.text.trim().isEmpty ||
-          _heightController.text.trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.pleaseEnterValidAgeAndHeight)),
-        );
+      // The API's ranges, refused here with the range in the message: a
+      // value it refuses would hold every setting on the phone
+      // (UserSettingsLimits).
+      final problem =
+          UserSettingsLimits.ageError(_ageController.text, l10n) ??
+          UserSettingsLimits.heightError(_heightController.text, l10n);
+      if (problem != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(problem)));
         return;
       }
     }
     if (_currentPage == 1) {
-      if (_currentWeightController.text.trim().isEmpty) {
+      final problem =
+          UserSettingsLimits.weightError(_currentWeightController.text, l10n) ??
+          (_goalWeightController.text.trim().isEmpty
+              ? null
+              : UserSettingsLimits.weightError(
+                _goalWeightController.text,
+                l10n,
+              ));
+      if (problem != null) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(l10n.pleaseEnterValidNumber)));
+        ).showSnackBar(SnackBar(content: Text(problem)));
         return;
       }
       _recalculate();
@@ -156,19 +170,37 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   Future<void> _finish() async {
+    final l10n = AppLocalizations.of(context)!;
+    final calorieProblem = UserSettingsLimits.calorieGoalError(
+      _calorieController.text,
+      l10n,
+    );
+    if (calorieProblem != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(calorieProblem)));
+      return;
+    }
     setState(() => _isSaving = true);
     try {
       final db = context.read<AppDatabase>();
       final provider = context.read<UserGoalsProvider>();
 
-      final age = int.tryParse(_ageController.text.trim()) ?? 25;
-      final height = int.tryParse(_heightController.text.trim()) ?? 170;
+      // Parsed the way the checks above read them. These were `tryParse`
+      // without a decimal comma, so a German "82,5" kg was saved as the
+      // 70.0 fallback, and a height of "182,5" as 170.
+      final age = UserSettingsLimits.parseWhole(_ageController.text) ?? 25;
+      final height =
+          UserSettingsLimits.parseWeight(_heightController.text)?.round() ??
+          170;
       final currentWeight =
-          double.tryParse(_currentWeightController.text.trim()) ?? 70.0;
+          UserSettingsLimits.parseWeight(_currentWeightController.text) ?? 70.0;
       final goalWeight =
-          double.tryParse(_goalWeightController.text.trim()) ?? 70.0;
+          UserSettingsLimits.parseWeight(_goalWeightController.text) ??
+          currentWeight;
       final finalCalories =
-          int.tryParse(_calorieController.text.trim()) ?? _calculatedCalories;
+          UserSettingsLimits.parseWhole(_calorieController.text) ??
+          _calculatedCalories;
 
       await db.userSettingsDao.updateProfile(
         name: _nameController.text.trim(),

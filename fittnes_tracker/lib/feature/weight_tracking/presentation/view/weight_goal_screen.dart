@@ -1,4 +1,5 @@
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
+import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -111,19 +112,23 @@ class _WeightGoalScreenState extends State<WeightGoalScreen> {
 
   void _saveWeightGoals() {
     final l10n = AppLocalizations.of(context)!;
-    final startingWeight = double.tryParse(
-      _startingWeightController.text.replaceAll(',', '.'),
-    );
-    final goalWeight = double.tryParse(
-      _goalWeightController.text.replaceAll(',', '.'),
-    );
-
-    if (startingWeight == null || goalWeight == null) {
+    // The API's range (UserSettingsLimits): 0 kg or 2000 kg would be
+    // refused on every push and hold every setting on the phone.
+    final problem =
+        UserSettingsLimits.weightError(_startingWeightController.text, l10n) ??
+        UserSettingsLimits.weightError(_goalWeightController.text, l10n);
+    if (problem != null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(l10n.pleaseEnterValidWeights)));
+      ).showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
+    final startingWeight = UserSettingsLimits.parseWeight(
+      _startingWeightController.text,
+    )!;
+    final goalWeight = UserSettingsLimits.parseWeight(
+      _goalWeightController.text,
+    )!;
 
     _goalsProvider.setWeightGoals(startingWeight, goalWeight);
 

@@ -1045,6 +1045,10 @@ Stated as a measurement, which is the whole point of this section:
 - **Food: 15 controls under 44x44 at 390px**, 14 of them the per-row edit and
   delete buttons at 44x40. The three theme fixes in §12c moved every other
   screen and did not move these, so something else in that row is binding.
+  *Resolved (October 2026):* the binding thing was the row itself. A dense
+  `ListTile` caps its trailing slot at 48 px plus its density adjustment,
+  and compact density on web made that 40. `listTileTheme` now sets standard
+  density. See `docs/test-phone-findings-2026-10.md` §4.
 - **800px:** trainee content still measures 0.92–0.96 of the viewport, because
   `contentMaxWidth` is 840 and the constraint does not bind below it. That is
   correct behaviour rather than a defect, but it means the 600–1024 band is

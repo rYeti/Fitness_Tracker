@@ -69,11 +69,11 @@ public class ExerciseRepository : IExerciseRepository
         }
 
         exerciseDb.Name = exercise.Name;
-        exerciseDb.NameDe = exercise.NameDe;
+        exerciseDb.NameDe = exercise.NameDe ?? "";
         exerciseDb.IsCustom = exercise.IsCustom;
         exerciseDb.TargetMuscleGroups = exercise.TargetMuscleGroups;
         exerciseDb.Type = exercise.Type;
-        exerciseDb.DescriptionDe = exercise.DescriptionDe;
+        exerciseDb.DescriptionDe = exercise.DescriptionDe ?? "";
         exerciseDb.Description = exercise.Description;
         await _context.SaveChangesAsync();
 

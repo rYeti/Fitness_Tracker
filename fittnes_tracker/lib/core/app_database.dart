@@ -107,7 +107,8 @@ class AppDatabase extends _$AppDatabase {
   /// not work, and neither is a non-template workout, which the push never
   /// sends: counting either used to keep the sign-out warning up forever on
   /// any device that had one. Built-in exercises are seeded locally and never
-  /// pushed, so only the user's own custom ones count.
+  /// pushed, so only the user's own custom ones count. The settings row is
+  /// never deleted on its own, so it has no `pendingDelete` to count.
   ///
   /// One statement rather than a dozen round trips, because this runs on the
   /// sign-out tap and the user is waiting on it.
@@ -129,6 +130,7 @@ class AppDatabase extends _$AppDatabase {
         (SELECT COUNT(*) FROM food_item                         WHERE sync_status IN (0, 2, 3)) +
         (SELECT COUNT(*) FROM weight_record                     WHERE sync_status IN (0, 2, 3)) +
         (SELECT COUNT(*) FROM exercise_table                    WHERE sync_status IN (0, 2, 3) AND is_custom = 1) +
+        (SELECT COUNT(*) FROM user_settings                     WHERE sync_status IN (0, 2)) +
         (SELECT COUNT(*) FROM sync_deletion_table) +
         -- Chat has its own status column: 1 is sent, 0 pending and 2 failed.
         -- An unsent message is lost by the wipe exactly like an unsynced set.
@@ -272,8 +274,20 @@ class AppDatabase extends _$AppDatabase {
   /// which keeps the built-in catalogue to once a day for a built-in the
   /// server never matches. `createAll()` makes the table; `if (from < 45)`
   /// adds the column. See `docs/mobile-data-usage.md`.
+  ///
+  /// 46 gives `user_settings` the `sync_status` and `local_rev` every other
+  /// synced table has, so the push sends the row only when it changed and the
+  /// pull can take the server's copy over a clean one. An existing row starts
+  /// `pendingUpdate`: nothing recorded whether its values were sent, and
+  /// sending them once more is what every launch did until now. See
+  /// `if (from < 46)` and `docs/test-phone-findings-2026-10.md` §8.1.
+  ///
+  /// 47 changes no table. It clears every blank `name_de` and
+  /// `description_de` in `exercise_table` to NULL: the pull stored the `""`
+  /// the API holds for "no German name", and now stores null. See
+  /// `if (from < 47)` and `docs/trainee-screens-audit-2026-10.md`, "After the review".
   @override
-  int get schemaVersion => 45;
+  int get schemaVersion => 47;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -645,6 +659,38 @@ class AppDatabase extends _$AppDatabase {
             'ALTER TABLE sync_meta ADD COLUMN catalogue_fetched_at INTEGER',
           );
         } catch (_) {}
+      }
+
+      if (from < 46) {
+        // The triggers aren't installed yet (`beforeOpen` runs after this),
+        // so the row is marked dirty here rather than by an edit.
+        for (final stmt in [
+          'ALTER TABLE user_settings ADD COLUMN sync_status INTEGER NOT NULL DEFAULT 0',
+          'ALTER TABLE user_settings ADD COLUMN local_rev INTEGER NOT NULL DEFAULT 0',
+        ]) {
+          try {
+            await customStatement(stmt);
+          } catch (_) {}
+        }
+        await customStatement('UPDATE user_settings SET sync_status = 2');
+      }
+      if (from < 47) {
+        // The triggers the last version installed are still in the file, and
+        // `name_de` is a pushed column: unguarded, this would mark every
+        // custom exercise dirty and push it again to say nothing new (the
+        // server stores none as "" either way). `beforeOpen` clears the guard
+        // on every open, so a throw here can't leave it set.
+        await customStatement(
+          'UPDATE sync_apply_guard_table SET active = 1 WHERE id = 1',
+        );
+        for (final column in ['name_de', 'description_de']) {
+          await customStatement(
+            "UPDATE exercise_table SET $column = NULL WHERE trim($column) = ''",
+          );
+        }
+        await customStatement(
+          'UPDATE sync_apply_guard_table SET active = 0 WHERE id = 1',
+        );
       }
     },
   );

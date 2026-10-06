@@ -1,4 +1,5 @@
 import 'package:ForgeForm/core/utils/display_format.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -27,12 +28,11 @@ class WeightProgressCard extends StatelessWidget {
     final isPositiveProgress =
         isWeightLoss ? weightChange < 0 : weightChange > 0;
 
-    final badgeColor = isPositiveProgress
-        ? const Color(0xFFE8F5E9)
-        : const Color(0xFFFFEBEE);
-    final badgeTextColor = isPositiveProgress
-        ? const Color(0xFF2E7D32)
-        : const Color(0xFFB71C1C);
+    // The status-badge pair for the theme in use. Fixed light pastels drew
+    // a pale pill on the dark card.
+    final tone = isPositiveProgress ? StatusTone.ok : StatusTone.bad;
+    final badgeColor = StatusBadge.tintOf(tone, theme.brightness);
+    final badgeTextColor = StatusBadge.foregroundOf(tone, theme.brightness);
     final trendIcon = isPositiveProgress
         ? (isWeightLoss ? Icons.trending_down : Icons.trending_up)
         : (isWeightLoss ? Icons.trending_up : Icons.trending_down);
@@ -59,8 +59,11 @@ class WeightProgressCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              RichText(
-                text: TextSpan(
+              // Text.rich, not RichText: RichText ignores the text scale and
+              // the default text style, so this number stayed 32 px whatever
+              // size the reader had asked their phone for.
+              Text.rich(
+                TextSpan(
                   children: [
                     TextSpan(
                       text: DisplayFormat.of(context).decimal(currentWeight),
@@ -116,6 +119,8 @@ class WeightProgressCard extends StatelessWidget {
                 theme.colorScheme.primary,
               ),
               minHeight: 8,
+              semanticsLabel: l10n.weightProgress,
+              semanticsValue: '${(progress.clamp(0.0, 1.0) * 100).round()} %',
             ),
           ),
           const SizedBox(height: 8),
@@ -123,13 +128,13 @@ class WeightProgressCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${l10n.weightStarting} ${DisplayFormat.of(context).decimal(startingWeight, digits: 0)}',
+                '${l10n.weightStarting} ${DisplayFormat.of(context).compact(startingWeight)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               Text(
-                '${l10n.weightGoalLabel} ${DisplayFormat.of(context).decimal(goalWeight, digits: 0)}',
+                '${l10n.weightGoalLabel} ${DisplayFormat.of(context).compact(goalWeight)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

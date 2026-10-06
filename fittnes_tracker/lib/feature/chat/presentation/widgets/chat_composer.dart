@@ -557,9 +557,10 @@ class _TrailingButton extends StatelessWidget {
     final VoidCallback action;
     final IconData icon;
     final String label;
-    // The theme's primary, not raw Forge Orange: a white icon on #FF6B3E is
-    // 2.83:1, under the 3:1 an icon needs on a light surface.
-    final Color color = Theme.of(context).colorScheme.primary;
+    // forgeOrangeFill, not raw Forge Orange or the scheme's primary: a white
+    // icon on #FF6B3E is 2.83:1, and the dark scheme's primary is that
+    // orange. White on forgeOrangeFill is 5.32:1 in either theme.
+    const Color color = ForgeColors.forgeOrangeFill;
 
     if (recording) {
       action = onStopRecording;

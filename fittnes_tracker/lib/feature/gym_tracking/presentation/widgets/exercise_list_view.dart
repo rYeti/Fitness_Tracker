@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/exercise.dart';
@@ -111,10 +112,10 @@ class _ExerciseListViewState extends State<ExerciseListView> {
             child: ListTile(
               dense: true,
               leading: CircleAvatar(
-                backgroundColor: theme.colorScheme.primary,
+                backgroundColor: ForgeColors.forgeOrangeFill,
                 child: Icon(
                   Icons.add,
-                  color: theme.colorScheme.onPrimary,
+                  color: Colors.white,
                   size: 20,
                 ),
               ),
@@ -263,7 +264,6 @@ class _ExerciseListItem extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
                 tooltip: l10n.editExercise,
-                visualDensity: VisualDensity.compact,
                 onPressed: onEdit,
               ),
         onTap: onTap,

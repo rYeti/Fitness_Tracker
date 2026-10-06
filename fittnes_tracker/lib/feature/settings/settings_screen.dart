@@ -18,6 +18,7 @@ import 'package:ForgeForm/feature/chat/presentation/view/chat_storage_screen.dar
 import 'package:ForgeForm/feature/chat/presentation/view/coach_chat_entry.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
 import 'package:ForgeForm/core/providers/theme_provider.dart';
+import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:ForgeForm/core/providers/locale_provider.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
@@ -226,6 +227,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         globalFoodTrackingKey.currentState?.loadNutritionData();
         Provider.of<WeightProvider>(context, listen: false).reload();
+        Provider.of<UserGoalsProvider>(context, listen: false).reload();
+        Provider.of<ThemeProvider>(context, listen: false).reload();
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.restoreComplete)));
@@ -570,13 +573,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: _fieldDecoration(l10n.age),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty)
-                      return l10n.pleaseEnterValidAgeAndHeight;
-                    if ((int.tryParse(v.trim()) ?? 0) <= 0)
-                      return l10n.pleaseEnterValidAgeAndHeight;
-                    return null;
-                  },
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  validator: (v) => UserSettingsLimits.ageError(v, l10n),
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
@@ -584,13 +582,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: _fieldDecoration(l10n.heightCm),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty)
-                      return l10n.pleaseEnterValidAgeAndHeight;
-                    if ((int.tryParse(v.trim()) ?? 0) <= 0)
-                      return l10n.pleaseEnterValidAgeAndHeight;
-                    return null;
-                  },
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  validator: (v) => UserSettingsLimits.heightError(v, l10n),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<Sex>(
@@ -648,31 +641,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: _fieldDecoration(l10n.dailyCalorieGoal),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return l10n.pleaseEnterValidNumber;
-                    }
-                    if (int.tryParse(v.trim()) == null) {
-                      return l10n.pleaseEnterValidNumber;
-                    }
-                    return null;
-                  },
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  validator:
+                      (v) => UserSettingsLimits.calorieGoalError(v, l10n),
                 ),
                 const SizedBox(height: 16),
                 _saveButton(
                   label: l10n.calculateAndSave,
                   isLoading: _isCalculating,
                   onPressed: () async {
-                    final age = int.tryParse(_ageController.text.trim());
-                    final height = int.tryParse(_heightController.text.trim());
-                    if (age == null || height == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(l10n.pleaseEnterValidAgeAndHeight),
-                        ),
-                      );
+                    // The validators only show; this is what refuses. A value
+                    // outside the API's range would be refused on every push
+                    // and hold every setting on the phone (UserSettingsLimits).
+                    final problem =
+                        UserSettingsLimits.ageError(_ageController.text, l10n) ??
+                        UserSettingsLimits.heightError(
+                          _heightController.text,
+                          l10n,
+                        );
+                    if (problem != null) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(problem)));
                       return;
                     }
+                    final age = int.parse(_ageController.text.trim());
+                    final height = int.parse(_heightController.text.trim());
                     setState(() => _isCalculating = true);
                     final provider = Provider.of<UserGoalsProvider>(
                       context,
@@ -720,13 +714,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onPressed: () async {
                     FocusScope.of(context).unfocus();
                     final text = _calorieGoalController.text.trim();
-                    final newGoal = int.tryParse(text);
-                    if (newGoal == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.pleaseEnterValidNumber)),
-                      );
+                    final problem = UserSettingsLimits.calorieGoalError(
+                      text,
+                      l10n,
+                    );
+                    if (problem != null) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(problem)));
                       return;
                     }
+                    final newGoal = int.parse(text);
                     setState(() => _isSaving = true);
                     var success = false;
                     try {
@@ -734,7 +732,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       final height = int.tryParse(
                         _heightController.text.trim(),
                       );
-                      if (age != null && height != null) {
+                      // Only a profile the API would take goes along with
+                      // the goal; an out-of-range one stays as it was.
+                      if (age != null &&
+                          height != null &&
+                          UserSettingsLimits.ageError('$age', l10n) == null &&
+                          UserSettingsLimits.heightError('$height', l10n) ==
+                              null) {
                         await calorieGoalProvider.db.userSettingsDao
                             .updateProfile(
                               name: _nameController.text.trim(),

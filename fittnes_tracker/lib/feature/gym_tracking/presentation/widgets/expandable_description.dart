@@ -40,9 +40,17 @@ class _ExpandableDescriptionState extends State<ExpandableDescription> {
           style: widget.style,
           textAlign: widget.textAlign,
         ),
+        // A TextButton rather than a GestureDetector around the text: that
+        // was a 16 px tap target with no button role, so a screen reader
+        // never said it could be pressed.
         if (isLong)
-          GestureDetector(
-            onTap: () => setState(() => _expanded = !_expanded),
+          TextButton(
+            onPressed: () => setState(() => _expanded = !_expanded),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              foregroundColor: widget.style?.color ?? theme.colorScheme.primary,
+            ),
             child: Text(
               _expanded
                   ? AppLocalizations.of(context)!.showLess

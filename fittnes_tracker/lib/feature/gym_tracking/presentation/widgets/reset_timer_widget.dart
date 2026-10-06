@@ -185,24 +185,26 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
                 FilledButton.icon(
                   onPressed: _startTimer,
                   icon: const Icon(Icons.play_arrow),
-                  label: Text(l10n.start),
+                  label: Text(l10n.startTimer),
                   style: FilledButton.styleFrom(
-                    backgroundColor: ForgeColors.statusOkFor(Theme.of(context).brightness),
+                    // The darker tones in either theme: white text sits on the fill,
+                    // and the raw tones measure 3.3 (green) and 2.0 (amber).
+                    backgroundColor: ForgeColors.statusOkOnLight,
                   ),
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
                   onPressed: _resetTimer,
                   icon: const Icon(Icons.refresh),
-                  label: Text(l10n.reset),
+                  label: Text(l10n.resetTimer),
                 ),
               ] else ...[
                 FilledButton.icon(
                   onPressed: _stopTimer,
                   icon: const Icon(Icons.pause),
-                  label: Text(l10n.pause),
+                  label: Text(l10n.pauseTimer),
                   style: FilledButton.styleFrom(
-                    backgroundColor: ForgeColors.statusWarnFor(Theme.of(context).brightness),
+                    backgroundColor: ForgeColors.statusWarnOnLight,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -211,7 +213,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
                     _stopTimer();
                     _resetTimer();
                   },
-                  child: Text(l10n.stop),
+                  child: Text(l10n.stopTimer),
                 ),
               ],
             ],

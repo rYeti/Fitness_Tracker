@@ -224,7 +224,7 @@ class ChatBubble extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 420),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: mine ? ForgeColors.forgeOrange : colors.surfaceContainerHighest,
+        color: mine ? ForgeColors.forgeOrangeFill : colors.surfaceContainerHighest,
         borderRadius: mine ? _mineRadius : _theirsRadius,
       ),
       child: content,

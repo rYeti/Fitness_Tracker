@@ -1,6 +1,6 @@
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 /// How a [PersonalBestCard] is dressed. The three forms exist because a PB is
 /// rendered in three different surroundings, not because the widget wants
@@ -50,22 +50,16 @@ class PersonalBestCard extends StatelessWidget {
     this.background,
   });
 
-  /// `100 kg`, not `100.0 kg` — but `102.5 kg` keeps its half-plate.
-  /// In the reader's separator: "102,5" in German.
-  static String formatWeight(double weight, [String? locale]) =>
-      NumberFormat.decimalPatternDigits(
-        locale: locale,
-        decimalDigits: weight.truncateToDouble() == weight ? 0 : 1,
-      ).format(weight);
-
   /// "102,5 kg × 8 Wdh." — the reps word used to be English in every
-  /// language.
+  /// language. `100 kg`, not `100.0 kg`, but `102.5 kg` keeps its
+  /// half-plate: [DisplayFormat.compact], the one place that rule lives.
   static String formatSet(
     ({double weight, int reps}) best,
     AppLocalizations l10n, [
     String? locale,
   ]) =>
-      '${formatWeight(best.weight, locale)} kg × ${l10n.repsCount(best.reps)}';
+      '${DisplayFormat(locale ?? l10n.localeName, l10n).compact(best.weight)} kg'
+      ' × ${l10n.repsCount(best.reps)}';
 
   @override
   Widget build(BuildContext context) {

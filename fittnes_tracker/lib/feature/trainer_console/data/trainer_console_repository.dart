@@ -116,8 +116,10 @@ class TrainerConsoleRepository {
       'targetMuscleGroups': '',
       'imageUrl': '',
       'isCustom': true,
-      'nameDe': '',
-      'descriptionDe': '',
+      // No German name: null, which the API stores as "". (It sent "" while
+      // the API refused a null.)
+      'nameDe': null,
+      'descriptionDe': null,
     });
     return ClientExerciseOption(
       id: response['id'] as String,

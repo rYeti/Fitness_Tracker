@@ -33,9 +33,15 @@ public class ExerciseRequestDto
     /// <summary>Whether this is a user-created custom exercise rather than a system exercise.</summary>
     public bool IsCustom { get; set; }
 
-    /// <summary>The German name of the exercise.</summary>
-    public string NameDe { get; set; } = "";
+    /// <summary>
+    /// The German name of the exercise. Null or absent means it has none: the app
+    /// sends null for a name nobody wrote, and the column stores that as "". Before
+    /// this was nullable a null was refused with 400 ("The NameDe field is
+    /// required"), so the app had to send "" for "missing", and stored it that way
+    /// too. See docs/trainee-screens-audit-2026-10.md, "After the review".
+    /// </summary>
+    public string? NameDe { get; set; }
 
-    /// <summary>The German description of the exercise.</summary>
-    public string DescriptionDe { get; set; } = "";
+    /// <summary>The German description of the exercise. Null means none, as for <see cref="NameDe"/>.</summary>
+    public string? DescriptionDe { get; set; }
 }

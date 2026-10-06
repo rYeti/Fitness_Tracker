@@ -19,7 +19,7 @@ class UnreadBadge extends StatelessWidget {
 
   const UnreadBadge({super.key, required this.count});
 
-  static const background = ForgeColors.forgeOrange;
+  static const background = ForgeColors.forgeOrangeFill;
 
   static const textStyle = TextStyle(
     fontFamily: 'Montserrat',

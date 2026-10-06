@@ -225,8 +225,6 @@ class _DashboardScreenState extends State<DashboardScreen>
           FloatingActionButton(
             onPressed: _toggleQuickAdd,
             tooltip: _quickAddOpen ? l10n.close : l10n.quickAdd,
-            backgroundColor: colorScheme.primary,
-            foregroundColor: Colors.white,
             child: AnimatedRotation(
               turns: _quickAddOpen ? 0.125 : 0,
               duration: ForgeMotion.of(context),
@@ -244,7 +242,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     required String label,
     required VoidCallback onTap,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
     return ScaleTransition(
       scale: _quickAddScale,
       alignment: Alignment.bottomRight,
@@ -254,7 +251,9 @@ class _DashboardScreenState extends State<DashboardScreen>
           Material(
             elevation: 2,
             borderRadius: BorderRadius.circular(8),
-            color: colorScheme.primary.withValues(alpha: 0.9),
+            // forgeOrangeFill: white sits on it, and the dark scheme's
+            // primary is raw orange (2.83:1).
+            color: ForgeColors.forgeOrangeFill,
             child: InkWell(
               onTap: onTap,
               borderRadius: BorderRadius.circular(8),
@@ -275,7 +274,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           Material(
             elevation: 4,
             shape: const CircleBorder(),
-            color: colorScheme.primary,
+            color: ForgeColors.forgeOrangeFill,
             child: InkWell(
               onTap: onTap,
               customBorder: const CircleBorder(),
@@ -404,7 +403,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ),
                     if (isCompleted) ...[
                       const Spacer(),
-                      Icon(Icons.check_circle, color: colorScheme.tertiary, size: 18),
+                      // tertiary is charcoal in the dark theme: 1.3:1 on
+                      // the card, so the check was invisible there.
+                      Icon(
+                        Icons.check_circle,
+                        color: ForgeColors.statusOkFor(Theme.of(context).brightness),
+                        size: 18,
+                        semanticLabel: AppLocalizations.of(context)!.workoutDone,
+                      ),
                     ],
                     if (hasWorkout && !isCompleted) ...[
                       const Spacer(),

@@ -580,8 +580,6 @@ class _PortionBottomSheetState extends State<_PortionBottomSheet> {
               onPressed: error == null ? _log : null,
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                backgroundColor: colorScheme.primary,
-                foregroundColor: colorScheme.onPrimary,
                 textStyle: const TextStyle(
                   fontFamily: 'Exo 2',
                   fontWeight: FontWeight.w700,

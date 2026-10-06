@@ -48,6 +48,22 @@ class UserSettings extends Table {
   // Weight tracking fields
   RealColumn get startingWeight => real().withDefault(const Constant(80.0))();
   RealColumn get goalWeight => real().withDefault(const Constant(70.0))();
+
+  /// Maps to [SyncStatus] by index. Defaults to [SyncStatus.pending]: a row
+  /// this device made holds values the server has not seen.
+  ///
+  /// The settings went without one until schema 46, on the grounds that the
+  /// endpoint is an upsert. That left the pull unable to tell an edit not yet
+  /// sent from a clean copy, so it only ever filled in a device with no row,
+  /// and the push, unable to tell either, sent the row whole from every new
+  /// process — which on a fresh install sent the defaults the pull had just
+  /// left in place of the account's own theme. See
+  /// `docs/test-phone-findings-2026-10.md` §8.1.
+  IntColumn get syncStatus => integer().withDefault(const Constant(0))();
+
+  /// Bumped by the database on every local change — see [SyncStatus] and
+  /// `lib/core/sync/sync_triggers.dart`.
+  IntColumn get localRev => integer().withDefault(const Constant(0))();
 }
 
 class MealTable extends Table {

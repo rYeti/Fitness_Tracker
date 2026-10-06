@@ -67,7 +67,7 @@ let quiet = false;
 const log = (...a) => { if (!quiet) console.log(...a); };
 
 async function call(path, { method = 'GET', body, token } = {}) {
-  const res = await fetch(`${API}${path}`, {
+  const send = () => fetch(`${API}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -75,6 +75,15 @@ async function call(path, { method = 'GET', body, token } = {}) {
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  let res = await send();
+  // Auth allows five requests a minute. A second run against a seeded API
+  // spends six (a refused register and a login per account), so the last
+  // one waits the window out once rather than failing the run.
+  if (res.status === 429 && path.startsWith('/api/auth/')) {
+    log(`  rate-limited on ${path}; waiting a minute`);
+    await new Promise((r) => setTimeout(r, 61_000));
+    res = await send();
+  }
   const text = await res.text();
   let parsed;
   try { parsed = text ? JSON.parse(text) : null; } catch { parsed = text; }
@@ -114,7 +123,50 @@ const daysAgo = (n) => {
   return d.toISOString();
 };
 
+/** Whether `sessions` already hold one of `workoutId` on `isoDate`'s UTC day. */
+const scheduledOn = (sessions, workoutId, isoDate) =>
+  sessions.some((s) =>
+    (s.workoutId ?? s.WorkoutId) === workoutId &&
+    String(s.scheduledDate ?? s.ScheduledDate).slice(0, 10) === isoDate.slice(0, 10));
+
+/**
+ * A second run against an account that has its data: give today an "Upper A"
+ * if it has none, and add nothing else.
+ *
+ * Every POST below creates a row, so running the whole seed again made a
+ * second copy of every food, exercise, workout, plan and session, and the
+ * Gym tab listed today's "Upper A" twice. The browser checks then had to
+ * pick `.first()` of two identical cards. But the sessions are dated from
+ * the day of the run, so a later day still needs today's one.
+ */
+async function topUpTrainee(token, upperA) {
+  const workoutId = upperA.id ?? upperA.Id;
+  const sessions = await call('/api/ScheduledWorkout', { token });
+  const today = daysAgo(0);
+  if (scheduledOn(sessions, workoutId, today)) {
+    log('  already seeded; today has its Upper A');
+    return;
+  }
+  const plans = await call('/api/WorkoutPlan', { token });
+  const plan = plans.find((p) => (p.name ?? p.Name) === 'Upper / Lower');
+  await call('/api/ScheduledWorkout', {
+    method: 'POST', token,
+    body: {
+      workoutId,
+      workoutPlanId: plan ? plan.id ?? plan.Id : undefined,
+      scheduledDate: today,
+      isCompleted: false,
+      isSkipped: false,
+    },
+  });
+  log('  already seeded; scheduled today\'s Upper A');
+}
+
 async function seedTrainee(token) {
+  const workouts = await call('/api/Workout', { token });
+  const upperA = workouts.find((w) => (w.name ?? w.Name) === 'Upper A');
+  if (upperA) return topUpTrainee(token, upperA);
+
   await call('/api/UserSettings', {
     method: 'PUT', token,
     body: {
@@ -201,37 +253,49 @@ async function seedTrainee(token) {
   });
   log('  1 meal template');
 
-  // Muscle groups are the indices of the app's MuscleGroup enum, comma
-  // separated (chest 0, back 1, shoulders 2, biceps 3, triceps 4, legs 5) --
-  // which is what Exercise.TargetMuscleGroups documents. This list used to
-  // send names ("Chest, Triceps"), and every screen that lists a workout's
-  // exercises failed with "FormatException: Chest" as soon as it parsed one.
+  // targetMuscleGroups is the app's MuscleGroup indices, comma-separated —
+  // chest 0, back 1, shoulders 2, biceps 3, triceps 4, legs 5, abs 6,
+  // fullBody 7. Names here once made the app's int.parse throw. And every
+  // exercise carries its German name: without one the API stores "", and a
+  // German phone showed these workouts with blank exercise names.
+  // docs/test-phone-findings-2026-10.md §2.
   const exercises = [
-    ['Back Squat', 'Barbell squat to depth', '5'],
-    ['Romanian Deadlift', 'Hip hinge, controlled eccentric', '5'],
-    ['Bench Press', 'Flat barbell press', '0,4'],
-    ['Pull-Up', 'Full hang to chin over bar', '1,3'],
-    ['Overhead Press', 'Standing barbell press', '2,4'],
-    ['Barbell Row', 'Bent-over row, braced', '1,3'],
-    ['Leg Press', 'Machine press, full range', '5'],
-    ['Walking Lunge', 'Alternating, dumbbells at side', '5'],
+    ['Back Squat', 'Barbell squat to depth', '5',
+      'Kniebeuge mit Langhantel', 'Langhantel-Kniebeuge bis in die volle Tiefe'],
+    ['Romanian Deadlift', 'Hip hinge, controlled eccentric', '5,1',
+      'Rumänisches Kreuzheben', 'Hüftbeuge mit kontrollierter Absenkphase'],
+    ['Bench Press', 'Flat barbell press', '0,4',
+      'Bankdrücken', 'Langhantel-Drücken auf der Flachbank'],
+    ['Pull-Up', 'Full hang to chin over bar', '1,3',
+      'Klimmzug', 'Aus dem vollen Hang, bis das Kinn über der Stange ist'],
+    ['Overhead Press', 'Standing barbell press', '2,4',
+      'Schulterdrücken', 'Langhantel-Drücken im Stehen'],
+    ['Barbell Row', 'Bent-over row, braced', '1,3',
+      'Langhantelrudern', 'Vorgebeugtes Rudern mit festem Rumpf'],
+    ['Leg Press', 'Machine press, full range', '5',
+      'Beinpresse', 'An der Maschine, volle Bewegungsweite'],
+    ['Walking Lunge', 'Alternating, dumbbells at side', '5',
+      'Ausfallschritte im Gehen', 'Im Wechsel, Kurzhanteln seitlich am Körper'],
   ];
   const exerciseIds = [];
-  for (const [name, description, targetMuscleGroups] of exercises) {
+  for (const [name, description, targetMuscleGroups, nameDe, descriptionDe] of exercises) {
     const created = await call('/api/Exercise/UserExercise', {
       method: 'POST', token,
-      body: { name, description, type: 0, targetMuscleGroups, imageUrl: '', isCustom: true },
+      body: {
+        name, description, nameDe, descriptionDe, type: 0, targetMuscleGroups,
+        imageUrl: '', isCustom: true,
+      },
     });
     exerciseIds.push(created.id ?? created.Id);
   }
   log(`  ${exercises.length} exercises`);
 
-  const workouts = [
+  const plannedWorkouts = [
     ['Upper A', 'Horizontal press and pull', [2, 5, 4, 3]],
     ['Lower B', 'Squat focus, posterior chain accessory', [0, 1, 6, 7]],
   ];
   const workoutIds = [];
-  for (const [name, description, exerciseIndexes] of workouts) {
+  for (const [name, description, exerciseIndexes] of plannedWorkouts) {
     const workout = await call('/api/Workout', {
       method: 'POST', token,
       body: { name, description, difficulty: 2, estimatedDurationMinutes: 55, isTemplate: false },
@@ -267,7 +331,7 @@ async function seedTrainee(token) {
       });
     }
   }
-  log(`  ${workouts.length} workouts, 3 planned sets per exercise`);
+  log(`  ${plannedWorkouts.length} workouts, 3 planned sets per exercise`);
 
   // A plan holding both workouts. Without one, Manage Workouts shows its empty
   // state and the plan editor -- the screen with most of the gym half's

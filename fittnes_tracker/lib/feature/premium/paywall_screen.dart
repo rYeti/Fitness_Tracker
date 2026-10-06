@@ -269,7 +269,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
           width: 72,
           height: 72,
           decoration: const BoxDecoration(
-            color: _forgeOrange,
+            color: ForgeColors.forgeOrangeFill,
             shape: BoxShape.circle,
           ),
           child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 36),
@@ -312,7 +312,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
           child: FilledButton(
             onPressed: _isPurchasing ? null : _purchase,
             style: FilledButton.styleFrom(
-              backgroundColor: _forgeOrange,
+              backgroundColor: ForgeColors.forgeOrangeFill,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),

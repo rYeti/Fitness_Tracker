@@ -1,5 +1,7 @@
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/widgets/weight_progress_card.dart';
+import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -26,13 +28,23 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
   @override
   void initState() {
     super.initState();
-    _startingWeightController = TextEditingController(
-      text: widget.goalsProvider.startingWeight.toString(),
-    );
-    _goalWeightController = TextEditingController(
-      text: widget.goalsProvider.goalWeight.toString(),
-    );
-    _loadCompletionEstimate();
+    // Filled in build, in the reader's number format, once a locale is
+    // available.
+    _startingWeightController = TextEditingController();
+    _goalWeightController = TextEditingController();
+  }
+
+  bool _estimateRequested = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Not in initState: it reads AppLocalizations, an inherited widget,
+    // which initState may not do.
+    if (!_estimateRequested) {
+      _estimateRequested = true;
+      _loadCompletionEstimate();
+    }
   }
 
   Future<void> _loadCompletionEstimate() async {
@@ -56,8 +68,12 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
     final l10n = AppLocalizations.of(context)!;
 
     if (!_isEditing) {
-      _startingWeightController.text = startingWeight.toString();
-      _goalWeightController.text = goalWeight.toString();
+      // DisplayFormat.field, not toString(): a German reader saw "80.0" in a
+      // field whose keyboard types a comma. And not a rounding format: this
+      // text is what gets saved, so it must be the stored value exactly.
+      final format = DisplayFormat.of(context);
+      _startingWeightController.text = format.field(startingWeight);
+      _goalWeightController.text = format.field(goalWeight);
     }
 
     return Container(
@@ -244,18 +260,23 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
   void _saveWeightGoals() {
     final l10n = AppLocalizations.of(context)!;
     FocusScope.of(context).unfocus();
-    final startingWeight = double.tryParse(
-      _startingWeightController.text.replaceAll(',', '.'),
-    );
-    final goalWeight = double.tryParse(
-      _goalWeightController.text.replaceAll(',', '.'),
-    );
-    if (startingWeight == null || goalWeight == null) {
+    // The API's range (UserSettingsLimits): 0 kg or 2000 kg would be
+    // refused on every push and hold every setting on the phone.
+    final problem =
+        UserSettingsLimits.weightError(_startingWeightController.text, l10n) ??
+        UserSettingsLimits.weightError(_goalWeightController.text, l10n);
+    if (problem != null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(l10n.pleaseEnterValidWeights)));
+      ).showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
+    final startingWeight = UserSettingsLimits.parseWeight(
+      _startingWeightController.text,
+    )!;
+    final goalWeight = UserSettingsLimits.parseWeight(
+      _goalWeightController.text,
+    )!;
     widget.goalsProvider.setWeightGoals(startingWeight, goalWeight);
     setState(() => _isEditing = false);
     ScaffoldMessenger.of(

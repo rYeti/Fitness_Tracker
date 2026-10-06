@@ -1188,6 +1188,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completedWorkout => 'Workout completed!';
 
   @override
+  String ageOutOfRange(int min, int max) {
+    return 'Age must be between $min and $max';
+  }
+
+  @override
+  String heightOutOfRange(int min, int max) {
+    return 'Height must be between $min and $max cm';
+  }
+
+  @override
+  String calorieGoalOutOfRange(int min, int max) {
+    return 'Calorie goal must be between $min and $max kcal';
+  }
+
+  @override
+  String weightOutOfRange(int min, int max) {
+    return 'Weight must be between $min and $max kg';
+  }
+
+  @override
+  String get finishWorkout => 'Finish workout';
+
+  @override
+  String get workoutDone => 'Workout done';
+
+  @override
   String get startWorkout => 'Start Workout';
 
   @override
@@ -3411,6 +3437,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nextDay => 'Next day';
+
+  @override
+  String get previousMonth => 'Previous month';
+
+  @override
+  String get nextMonth => 'Next month';
 
   @override
   String get nutritionLoading => 'Loading nutrition';

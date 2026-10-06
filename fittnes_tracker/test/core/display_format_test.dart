@@ -59,4 +59,50 @@ void main() {
     expect(en.numericDayMonth(day), '3/10');
     expect(en.shortWeekdayNumeric(day), 'Sat 3/10');
   });
+
+  test('a calendar heads its month and weekdays in the language', () {
+    expect(de.monthYear(day), 'Oktober 2026');
+    expect(en.monthYear(day), 'October 2026');
+    expect(de.weekdayInitials(), ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']);
+    expect(en.weekdayInitials(), ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']);
+  });
+
+  // An editable field. What it shows is what the next save stores, so it
+  // must be the stored value exactly; the old `formatWeight` rounded to two
+  // decimals and turned 82.125 into 82.13 the moment the user left the set.
+  // docs/trainee-screens-audit-2026-10.md, "After the review".
+  group('field', () {
+    test('writes the stored value exactly, in the separator the keyboard '
+        'types', () {
+      expect(de.field(82.5), '82,5');
+      expect(de.field(82.125), '82,125');
+      expect(en.field(82.125), '82.125');
+    });
+
+    test('a whole number has no fraction and no grouping', () {
+      expect(de.field(80), '80');
+      expect(de.field(80.0), '80');
+      expect(de.field(1250), '1250');
+      expect(de.field(0), '0');
+    });
+
+    test('parses back to the same value the way every field parses', () {
+      for (final w in [0.0, 2.25, 82.5, 82.125, 140.0, 0.1 + 0.2]) {
+        expect(double.parse(de.field(w).replaceAll(',', '.')), w);
+      }
+    });
+
+    test('the empty field\'s hint takes the separator too', () {
+      expect(de.fieldHint(), '0,0');
+      expect(en.fieldHint(), '0.0');
+    });
+  });
+
+  test('compact drops a ".0" a shown weight doesn\'t have, and keeps one '
+      'decimal otherwise', () {
+    expect(de.compact(80), '80');
+    expect(de.compact(82.5), '82,5');
+    expect(en.compact(82.5), '82.5');
+    expect(de.compact(1250), '1.250');
+  });
 }

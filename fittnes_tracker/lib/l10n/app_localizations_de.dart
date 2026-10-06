@@ -1192,6 +1192,32 @@ class AppLocalizationsDe extends AppLocalizations {
   String get completedWorkout => 'Training abgeschlossen!';
 
   @override
+  String ageOutOfRange(int min, int max) {
+    return 'Das Alter muss zwischen $min und $max liegen';
+  }
+
+  @override
+  String heightOutOfRange(int min, int max) {
+    return 'Die Größe muss zwischen $min und $max cm liegen';
+  }
+
+  @override
+  String calorieGoalOutOfRange(int min, int max) {
+    return 'Das Kalorienziel muss zwischen $min und $max kcal liegen';
+  }
+
+  @override
+  String weightOutOfRange(int min, int max) {
+    return 'Das Gewicht muss zwischen $min und $max kg liegen';
+  }
+
+  @override
+  String get finishWorkout => 'Training beenden';
+
+  @override
+  String get workoutDone => 'Training erledigt';
+
+  @override
   String get startWorkout => 'Training starten';
 
   @override
@@ -3073,7 +3099,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String seatChipSemantics(int used, int limit, String tier) {
-    return '$used von $limit Kundenplätzen belegt. Tarif $tier. Tarifeinstellungen öffnen.';
+    return '$used von $limit Kundenplätzen belegt. Tarif: $tier. Tarifeinstellungen öffnen.';
   }
 
   @override
@@ -3082,7 +3108,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get licenceTierFree => 'Free';
+  String get licenceTierFree => 'Kostenlos';
 
   @override
   String get licenceTierSolo => 'Solo';
@@ -3127,7 +3153,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String tierPlanTitle(String tier) {
-    return 'Tarif $tier';
+    return 'Tarif: $tier';
   }
 
   @override
@@ -3178,7 +3204,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String licenceFullBanner(int limit, String tier) {
-    return 'Alle $limit Plätze deines Tarifs $tier sind belegt.';
+    return 'Alle $limit Plätze deines Tarifs ($tier) sind belegt.';
   }
 
   @override
@@ -3447,6 +3473,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get nextDay => 'Nächster Tag';
+
+  @override
+  String get previousMonth => 'Vorheriger Monat';
+
+  @override
+  String get nextMonth => 'Nächster Monat';
 
   @override
   String get nutritionLoading => 'Ernährung wird geladen';

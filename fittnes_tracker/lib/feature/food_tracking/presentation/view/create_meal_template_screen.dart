@@ -1,6 +1,7 @@
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
+import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/food_item_model.dart';
 import '../../data/models/meal_template.dart';
@@ -124,7 +125,7 @@ class _CreateMealTemplateScreenState extends State<CreateMealTemplateScreen> {
                   tooltip: loc.add,
                   style: IconButton.styleFrom(
                     foregroundColor: Colors.white,
-                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    backgroundColor: ForgeColors.forgeOrangeFill,
                   ),
                 ),
               ],
@@ -137,7 +138,7 @@ class _CreateMealTemplateScreenState extends State<CreateMealTemplateScreen> {
               onPressed: _saveTemplate,
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                backgroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: ForgeColors.forgeOrangeFill,
                 foregroundColor: Colors.white,
                 textStyle: const TextStyle(
                   fontSize: 16.0,
