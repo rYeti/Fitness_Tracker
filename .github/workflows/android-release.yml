@@ -443,12 +443,20 @@ jobs:
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
 
-      - uses: actions/upload-artifact@v4
-        if: always()
+      # The bundle is the deliverable only when Play doesn't have it: no
+      # service account, or an upload that failed. A published one is already
+      # on Play, and at 120 MB a copy of each kept for 30 days filled the
+      # repository's artifact storage, which then failed every workflow's
+      # uploads — web CI included. See docs/android-release.md, "A 502 from
+      # Play, and nowhere to put the bundle".
+      - name: Attach the bundle
+        id: artifact
+        if: always() && steps.build.outcome == 'success' && steps.publish.outcome != 'success'
+        uses: actions/upload-artifact@v4
         with:
           name: app-release-aab
           path: fittnes_tracker/build/app/outputs/bundle/release/app-release.aab
-          retention-days: 30
+          retention-days: 7
 
       # A tag push that quietly builds instead of publishing would otherwise
       # look identical to one that shipped, so spell out which happened —
@@ -460,6 +468,11 @@ jobs:
         run: |
           version="${{ steps.preflight.outputs.version }}"
           build="${{ steps.preflight.outputs.build }}"
+          if [ "${{ steps.artifact.outcome }}" = "success" ]; then
+            bundle="The bundle is attached to this run as **app-release-aab**."
+          else
+            bundle="The bundle could **not** be attached to this run (see the **Attach the bundle** step), so a re-run is the only way to get it."
+          fi
           if [ "${{ steps.build.outcome }}" != "success" ]; then
             {
               echo "### $version was not built"
@@ -474,18 +487,20 @@ jobs:
             {
               echo "### Built $version — the upload to Play failed"
               echo
-              echo "The bundle is attached as **app-release-aab**. Check the Play Console before running"
-              echo "again: if Play shows versionCode \`$build\`, it is used, and the release has to be"
-              echo "recorded by hand (see \`docs/android-release.md\`); if not, a re-run uses the same number."
+              echo "$bundle"
+              echo
+              echo "The upload can fail after Play has taken the release (run 45's commit was answered"
+              echo "with a 502), so check the Play Console before running again: if the track shows"
+              echo "versionCode \`$build\`, it is used, and the release has to be recorded by hand (see"
+              echo "\`docs/android-release.md\`); if not, a re-run uses the same number."
             } >> "$GITHUB_STEP_SUMMARY"
           else
             {
               echo "### Built $version — not published"
               echo
               echo "No \`PLAY_SERVICE_ACCOUNT_JSON\` secret, so nothing was uploaded to Play."
-              echo "Download the **app-release-aab** artifact from this run and upload it in the"
-              echo "Play Console by hand. Release notes for this version are in \`PLAY_NOTES.md\`,"
-              echo "under \`## Unreleased\`."
+              echo "$bundle Upload it in the Play Console by hand. Release notes for this version"
+              echo "are in \`PLAY_NOTES.md\`, under \`## Unreleased\`."
               echo
               echo "The bundle carries versionCode \`${{ steps.preflight.outputs.build }}\`. Nothing was"
               echo "recorded in the repo, because nothing was burned — **if you do upload it by hand**,"
