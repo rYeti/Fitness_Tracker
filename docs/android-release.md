@@ -378,9 +378,9 @@ text carries the fact, not the exit code.
 
 ## Running out of disk, and a summary that said it published
 
-Written after run 41 (1.0.2+33, the release of PR #125) went red in
-`:app:mergeReleaseNativeLibs` with `No space left on device`, and its summary
-said it had shipped.
+Written after runs 41 and 42 (1.0.2+33, the release of PR #125, and a re-run
+of the same commit) both went red in `bundleRelease` with `No space left on
+device`, and the first one's summary said it had shipped.
 
 ### Out of disk
 
@@ -395,12 +395,26 @@ this job uses nearly all of it:
 The runner's warning in the log said 81 MB were left when Gradle tried to
 create one more transform directory.
 
-The run four days earlier, on the same workflow and the same native plugins,
-went green. Nothing in the merged change added gigabytes. The free space on
-the image moves with every image update, and the job had been running close
-enough to the edge that an ordinary week's drift tipped it over. That kind of
-failure gives no warning: every run passes until one doesn't, and the one that
-doesn't is not the one that changed.
+The run four days earlier went green, and its log shows the build doing the
+same work as run 42's:
+
+| | Run 40 (green, 2 Oct) | Run 42 (red, 6 Oct) |
+| --- | --- | --- |
+| Flutter | 3.47.6 | 3.47.6 |
+| NDK 27 installed during the build | yes | yes |
+| media_kit `libmpv` jars, four ABIs | yes | yes |
+| CMake 3.22.1 installed | yes | yes |
+| `flutter test` | 952 tests | 1040 tests |
+| `bundleRelease` | 626 s, a 120.7 MB bundle | 797 s, then out of disk |
+
+Between the two commits no dependency, Gradle file or Android file changed.
+Only `version:` in `pubspec.yaml` and `tool/translations_de.json` (a source
+file, not an asset) did. A re-run of the same commit failing the same way rules
+out a one-off bad runner. The inputs were the same and the room was not: the
+free space on the image moves with every image update, and the job had been
+running close enough to the edge that an ordinary week's drift tipped it over.
+That kind of failure gives no warning. Every run passes until one doesn't, and
+the one that doesn't is not the one that changed.
 
 The image also carries toolchains this job never touches: .NET, GHC, Swift,
 Boost, PowerShell, Chromium, Julia, and the CodeQL, PyPy, Go and Ruby tool
@@ -414,6 +428,11 @@ be inferred from a stack trace.
 
 It sits after the preflight on purpose. A release with a missing secret should
 still fail in seconds, not after a cleanup.
+
+If the margin ever runs out again, the before-and-after figures will say by how
+much. The next candidates are the NDK versions preinstalled under
+`/usr/local/lib/android/sdk/ndk/`: this build installs NDK 27 itself and uses
+none of the others.
 
 ### A summary that read the plan, not the result
 
