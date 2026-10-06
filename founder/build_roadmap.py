@@ -57,8 +57,12 @@ BARS = [
     ("Product", "Discount codes at checkout (founding offer)", date(2026, 10, 12), date(2026, 10, 23)),
     ("Product", "Price on each plan card (_TierRow)", date(2026, 10, 19), date(2026, 10, 30)),
     ("Product", "Stripe Tax at checkout (if you charge VAT)", date(2026, 10, 19), date(2026, 11, 2)),
-    ("Product", "\"Are you a trainer?\" link in trainee Settings", date(2026, 11, 9), date(2026, 11, 20)),
-    ("Product", "Annual plans: a second price per tier", date(2026, 11, 16), date(2026, 12, 11)),
+    ("Product", "Trainer sets calorie and macro targets", date(2026, 10, 12), date(2026, 10, 30)),
+    ("Product", "\"Are you a trainer?\" link in trainee Settings", date(2026, 11, 9), date(2026, 11, 13)),
+    ("Product", "Programme library: save once, assign to many", date(2026, 11, 9), date(2026, 11, 27)),
+    ("Product", "Annual plans: a second price per tier", date(2026, 11, 30), date(2026, 12, 11)),
+    ("Product", "Weekly check-in forms", date(2026, 12, 7), date(2026, 12, 23)),
+    ("Product", "Progress photos and body measurements", date(2027, 1, 4), date(2027, 1, 29)),
     ("Product", "iPhone app: decide from clients per trainer", date(2027, 1, 11), date(2027, 1, 29)),
     ("Billing & legal", "Stripe prices, test then live; trainee Play prices", date(2026, 10, 6), date(2026, 10, 16)),
     ("Billing & legal", "Data processing agreement (AVV) and privacy page", date(2026, 10, 12), date(2026, 10, 30)),
@@ -96,8 +100,10 @@ PHASES = [
       ("LinkedIn post: why you're building it, with one console screenshot",
        "LinkedIn", "Starts the audience four weeks before launch")]),
     ("Before launch", "13 October to 2 November",
-     "The five launch blockers, plus the assets launch day needs.",
-     [("Test the whole client flow in Safari on an iPhone and fix what breaks",
+     "The launch blockers, client targets, and the assets launch day needs.",
+     [("Let the trainer set a client's calorie and macro targets",
+       "TrainerConsoleController + console Nutrition", "Nutrition coaching needs targets; the goal already syncs in the client's settings"),
+      ("Test the whole client flow in Safari on an iPhone and fix what breaks",
        "Client app (web)", "About a third of clients are on iPhone; there's no iPhone app yet"),
       ("Add a \"Leave trainer\" button (the API already has DELETE api/TrainerClient/{id})",
        "Client app", "Today a client can only leave by deleting their account"),
@@ -129,6 +135,8 @@ PHASES = [
      "Get the first coaches working, by hand.",
      [("Five paid 45-minute onboarding sessions, €30 each; set up their first client with them",
        "Calls", "Best spend under €200: activation, insight, later a quote"),
+      ("Programme library: save a plan once, assign a copy to many clients",
+       "Workout Builder, new trainer-owned table", "Nobody rebuilds \"Upper/Lower 4x\" for 20 clients"),
       ("Add \"Are you a trainer?\" to trainee Settings, linking to the coach page",
        "Trainee app", "Every coached client is a possible referral"),
       ("Email BSA-Akademie / DHfPG and the Bundesverband Personal Training",
@@ -139,7 +147,9 @@ PHASES = [
        "RevenueCat", "Settles the trainee price with data")]),
     ("Days 31 to 60", "4 December to 2 January",
      "Add what the first 30 days showed is worth adding.",
-     [("Annual plans: a second Stripe price per tier, \"2 months free\"",
+     [("Weekly check-in form: a few questions the client answers every week, shown in the console",
+       "Client app + console", "The core ritual of online coaching; ready before the January rush"),
+      ("Annual plans: a second Stripe price per tier, \"2 months free\"",
        "LicencePlanCatalog, checkout", "One price per tier today, so annual can't be sold"),
       ("Start Meta ads (€200) and Google Ads (€150) once one outreach message clearly converts",
        "Meta, Google", "Before that, ads only test the ad"),
@@ -149,7 +159,9 @@ PHASES = [
        "Website", "Search traffic arrives in 3 to 6 months")]),
     ("Days 61 to 90", "3 January to 1 February 2027",
      "January rush. Then decide what the numbers say.",
-     [("Run the decision triggers on the next page",
+     [("Progress photos and body measurements (waist, hips, body fat)",
+       "Client app + console", "For weight-loss clients, photos are the progress; reuse the encrypted chat storage"),
+      ("Run the decision triggers on the metrics page",
        "Metrics", "Prices and tiers move on evidence, not hunches"),
       ("Decide on an iPhone app, from clients per active trainer",
        "Product", "If iPhone clients aren't joining, this is the bottleneck"),
@@ -157,6 +169,36 @@ PHASES = [
        "Website", "Data protection is the trust question German trainers ask"),
       ("Register on FIBO's matchmaking platform for 8 to 11 April 2027, Cologne",
        "fibo.com", "Book meetings before the fair fills up")]),
+    ("After day 90", "February 2027 onwards",
+     "In order. Re-rank with what trainers asked for in onboarding calls.",
+     [("Exercise videos the trainer records and attaches to an exercise",
+       "Exercise library + attachment store", "Competitors ship 400 to 3,000 videos; coaches prefer their own cues"),
+      ("Trainer pushes one of the client app's meal templates to a client",
+       "Meal templates", "A cheap first step towards meal plans"),
+      ("Habits and daily tasks: water, steps, sleep",
+       "Client app + console", "Everfit and Trainerize have them; there's no water tracking today"),
+      ("Steps and sleep from Health Connect and Apple Health",
+       "Client app", "Trainerize also syncs Garmin, Fitbit and Withings"),
+      ("Automatic weekly check-in reminder",
+       "Notifications", "Saves the trainer sending it by hand"),
+      ("Taking payments for the trainer, only when Solo moves towards €79",
+       "Stripe", "Real work and regulated; German trainers often invoice by bank transfer")]),
+]
+
+# Competitor gaps: (priority, gap, today, who has it, size estimate, when)
+GAPS = [
+    ("1", "Trainer sets calorie and macro targets", "Nutrition is read-only for the trainer",
+     "Nutrilize, Everfit, Trainerize", "S", "Before launch"),
+    ("2", "Programme library: save once, assign to many", "Built-in templates only; every plan built per client",
+     "Hevy Coach, Everfit, Nutrilize", "M", "Days 1 to 30"),
+    ("3", "Weekly check-in forms", "None",
+     "Everfit, Trainerize, Nutrilize", "M", "Days 31 to 60"),
+    ("4", "Progress photos and body measurements", "Weight only",
+     "Trainerize, Everfit, Hevy Coach", "L", "Days 61 to 90"),
+    ("5", "Exercise demonstrations", "Text descriptions only",
+     "Hevy Coach (400+), Nutrilize (1,000+), TrueCoach (3,000+)", "M", "After day 90"),
+    ("6", "iPhone app", "Browser only",
+     "All of them", "L", "Decide in January"),
 ]
 
 METRICS = [
@@ -230,7 +272,7 @@ def header_footer(canvas, doc):
     canvas.drawRightString(w - MARGIN, h - 5.4 * mm, "Launch roadmap · Trainer Console, Germany")
     canvas.setFillColor(GREY)
     canvas.setFont("Exo", 8)
-    canvas.drawString(MARGIN, 7 * mm, "Built 6 October 2026 from founder/pricing-strategy.md, landing-page.md and go-to-market.md")
+    canvas.drawString(MARGIN, 7 * mm, "Built 6 October 2026 from founder/pricing-strategy.md, landing-page.md, go-to-market.md and competitor-gaps.md")
     canvas.drawRightString(w - MARGIN, 7 * mm, f"Page {doc.page}")
     canvas.restoreState()
 
@@ -242,7 +284,7 @@ def gantt(width):
     weeks = (END - START).days // 7 + 1           # 18 week columns
     col_w = (width - label_w) / weeks
     px_day = col_w / 7
-    row_h = 15
+    row_h = 13.5
     head_h = 34
     lanes_order = list(LANES)
     rows = []
@@ -372,8 +414,9 @@ def build_pdf(path):
     left = [p("Prices to set this week", H2), grid_table(price_rows, [half * .25] * 4), Spacer(1, 6),
             p("Founding coaches: 40% off for 12 months, first 25 (Solo €29, Pro €59, Studio €119). "
               "Trainee Pro: €4.99 a month, €34.99 a year (42% off), 2-week trial.", SMALL)]
-    right = [p("Five things that block launch", H2)]
-    for i, t_ in enumerate(["Client flow works in Safari on iPhone",
+    right = [p("Six things before launch", H2)]
+    for i, t_ in enumerate(["Trainer can set a client's calorie and macro targets",
+                            "Client flow works in Safari on iPhone",
                             "Stripe live, proven with one real checkout",
                             "App on Play's production track",
                             "Data processing agreement and privacy page",
@@ -415,6 +458,25 @@ def build_pdf(path):
 
     s.append(PageBreak())
 
+    # Competitor gaps
+    grows = [[p(x, CELLH) for x in ["#", "Missing", "Today", "Competitors with it", "Size", "When"]]]
+    grows += [[p(a, CELLB), p(b, CELLB), p(c, CELL), p(d_, CELL), p(e, CELL), p(f, CELL)]
+              for a, b, c, d_, e, f in GAPS]
+    s += [p("What's missing to compete", H2),
+          p("From the code on 6 October 2026, against what each competitor's own site lists. "
+            "Size is an estimate: S about a week, M two to three weeks, L a month or more. "
+            "Full write-up: founder/competitor-gaps.md.", SMALL), Spacer(1, 6),
+          grid_table(grows, [W * .04, W * .25, W * .23, W * .26, W * .06, W * .16]), Spacer(1, 16),
+          callout("Where ForgeForm is already ahead",
+                  "Nutrition included rather than an add-on, with German BLS food data and per-client micronutrient pins. "
+                  "End-to-end encrypted chat with photos, video and voice notes. Live updates as a client logs. "
+                  "A trainee app that works offline and that clients keep after the coaching ends.", W,
+                  tint=colors.HexColor("#E8F5E9"), bar=GREEN),
+          Spacer(1, 12),
+          p("Fine to skip for now: branded app, booking, AI plan generation, group communities. "
+            "They belong to the Studio market and are why ForgeForm prices below Nutrilize and Coachway.", BODY),
+          PageBreak()]
+
     # Metrics and triggers
     mrows = [[p(x, CELLH) for x in ["Metric", "Day 30", "Day 60", "Day 90", "If below target"]]]
     mrows += [[p(a, CELLB), p(b, CELL), p(c, CELL), p(d_, CELL), p(e, CELL)] for a, b, c, d_, e in METRICS]
@@ -453,6 +515,10 @@ def build_md(path):
     for title, dates, intro, tasks in PHASES:
         out += ["", f"## {title} ({dates})", "", intro, ""]
         out += [f"- [ ] {t_}. *{wh}*: {why}." for t_, wh, why in tasks]
+    out += ["", "## What's missing to compete", "",
+            "Full write-up: `founder/competitor-gaps.md`. Size: S about a week, M two to three weeks, L a month or more (estimates).", "",
+            "| # | Missing | Today | Competitors with it | Size | When |", "|---|---|---|---|---|---|"]
+    out += [f"| {a} | {b} | {c} | {d_} | {e} | {f} |" for a, b, c, d_, e, f in GAPS]
     out += ["", "## What to measure", "", "| Metric | Day 30 | Day 60 | Day 90 | If below target |",
             "|---|---|---|---|---|"]
     out += [f"| {a} | {b} | {c} | {d_} | {e} |" for a, b, c, d_, e in METRICS]
