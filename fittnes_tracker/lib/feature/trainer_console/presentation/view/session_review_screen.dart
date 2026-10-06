@@ -935,7 +935,7 @@ class _SetRow extends StatelessWidget {
                     weight: FontWeight.w600,
                   ),
                 ),
-                Expanded(child: cell(_formatWeight(set, l10n.localeName))),
+                Expanded(child: cell(_formatWeight(set, l10n))),
                 Expanded(
                   child: cell(
                     set.rpe?.toString() ?? '—',
@@ -990,7 +990,7 @@ class _SetRow extends StatelessWidget {
     final parts = <String>[
       l10n.setNumber(set.setNumber),
       if (set.reps != null) l10n.repsCount(set.reps!),
-      _formatWeight(set) == 'BW' ? l10n.bodyweight : _formatWeight(set, l10n.localeName),
+      _isBodyweight(set) ? l10n.bodyweight : _formatWeight(set, l10n),
       if (set.rpe != null) l10n.rpeValue('${set.rpe}'),
       ..._tags(set, l10n),
       if (missedTarget) l10n.underTarget,
@@ -998,16 +998,15 @@ class _SetRow extends StatelessWidget {
     return parts.join(', ');
   }
 
-  static String _formatWeight(SessionSetLog set, [String? locale]) {
-    final weight = set.weight;
-    if (weight == null || weight <= 0) return 'BW';
+  static bool _isBodyweight(SessionSetLog set) =>
+      set.weight == null || set.weight! <= 0;
+
+  /// "82,5 kg", "80 kg": DisplayFormat.compact, where the trim-the-".0"
+  /// rule lives once instead of in each screen.
+  static String _formatWeight(SessionSetLog set, AppLocalizations l10n) {
+    if (_isBodyweight(set)) return 'BW';
     final unit = set.weightUnit?.isNotEmpty == true ? set.weightUnit! : 'kg';
-    // Trim a trailing .0 so 82.5 stays 82.5 but 80.0 reads 80.
-    final text = NumberFormat.decimalPatternDigits(
-      locale: locale,
-      decimalDigits: weight == weight.roundToDouble() ? 0 : 1,
-    ).format(weight);
-    return '$text $unit';
+    return '${DisplayFormat(l10n.localeName, l10n).compact(set.weight!)} $unit';
   }
 }
 

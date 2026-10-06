@@ -1,5 +1,5 @@
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
-import 'package:ForgeForm/core/utils/weight_format.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/widgets/weight_progress_card.dart';
 import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
@@ -68,11 +68,12 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
     final l10n = AppLocalizations.of(context)!;
 
     if (!_isEditing) {
-      // formatWeight, not toString(): a German reader saw "80.0" in a field
-      // whose keyboard types a comma.
-      final locale = Localizations.localeOf(context).toString();
-      _startingWeightController.text = formatWeight(startingWeight, locale);
-      _goalWeightController.text = formatWeight(goalWeight, locale);
+      // DisplayFormat.field, not toString(): a German reader saw "80.0" in a
+      // field whose keyboard types a comma. And not a rounding format: this
+      // text is what gets saved, so it must be the stored value exactly.
+      final format = DisplayFormat.of(context);
+      _startingWeightController.text = format.field(startingWeight);
+      _goalWeightController.text = format.field(goalWeight);
     }
 
     return Container(

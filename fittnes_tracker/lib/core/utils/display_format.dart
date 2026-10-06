@@ -116,6 +116,20 @@ class DisplayFormat {
   String shortWeekdayNumeric(DateTime d) =>
       _date(d, 'EEE d/M', DateFormat.MEd);
 
+  /// "October 2026" / "Oktober 2026" — a month calendar's heading.
+  String monthYear(DateTime d) => _date(d, 'MMMM y', DateFormat.yMMMM);
+
+  /// The weekdays' first two letters, Monday first: "Mo Tu We …" /
+  /// "Mo Di Mi …". A calendar's column heads.
+  List<String> weekdayInitials() {
+    final format = DateFormat.E(locale);
+    // 1 January 2024 was a Monday.
+    return [
+      for (var d = 1; d <= 7; d++)
+        format.format(DateTime(2024, 1, d)).replaceAll('.', '').substring(0, 2),
+    ];
+  }
+
   /// "3/10" / "3.10." — a chart axis.
   String numericDayMonth(DateTime d) =>
       DateFormat(_english ? 'd/M' : 'd.M.', locale).format(d);

@@ -162,7 +162,7 @@ The status fills behind white text had the same problem with different tokens:
 
 They now use the darker `statusOkOnLight`/`statusWarnOnLight` in both themes. The names say "on light" because those tokens were introduced as text on light surfaces. What they actually are is a tone dark enough to carry white, which is what a fill under white needs on any page.
 
-Changing the dark scheme's `onPrimary` would have been one line instead of eight. It was rejected: dark text on orange in only one theme would change the brand's look, and it would contradict the "same fill as light" decision from §3.
+Changing the dark scheme's `onPrimary` would have been one line instead of eight. It was rejected here: dark text on orange in only one theme would change the brand's look, and it would contradict the "same fill as light" decision from §3. The review that followed showed what that rejection left behind, and the scheme was changed after all, without changing any of the eight. See *After the review*, below.
 
 **Why nothing caught it.** `contrast_test.dart` checks the theme's button styles, and those are correct. These widgets bypass them. A widget test that renders the screen would have, except for one trap, found while writing this one. `MaterialApp` animates a theme change. A test that pumps the light theme, then the dark one, and reads colours right away reads the light theme the second time. The first version of `active_workout_layout_test.dart` passed against the unfixed code for exactly that reason. It now sets `themeAnimationDuration: Duration.zero`, and on the old code it fails with the measured ratio:
 
@@ -201,3 +201,147 @@ Every P1 here is a value that was right somewhere and reused somewhere it wasn't
 - an English date pattern is right in English.
 
 None of them is wrong in its own file. Each is wrong in the pair it forms with the thing drawn next to it, and a type, a token name or a test of the token can't see that pair. What can see it is a test that renders the screen and reads back what it drew, in both themes and both languages. That test has to fail first, or it may be reading the theme from before an animation finished.
+
+## After the review
+
+A review of this branch found three new defects and nine earlier ones that were only partly fixed. Three of the nine were about the branch itself:
+- it was built on an old `main`;
+- its Play notes ran over the 500-character limit;
+- its e2e setup only worked on the day it was first run.
+
+The branch was merged with `main` and its notes cut to 412 characters. Each of the other findings is a mistake with a general shape, and that shape is worth more than the instance.
+
+### Settings the API refuses: the food-item rule, a second time
+
+`docs/mobile-data-usage.md` is about a food item the API refused with 400. Because it was refused, it never left `pending`. Its meal waited behind it, the pull's cursor waited behind the meal, and every app open downloaded the whole account. The rule that came out of that doc is to keep the API's ranges where the request body is built, and to have screens refuse a bad value out loud.
+
+Settings repeated the same mistake one schema later. Schema 46 gave the settings row a sync status, so the push sends it only when it is dirty and the pull leaves a dirty row alone. That is right for an edit, but wrong for a value the API will never accept. The questionnaire took an age of 5 and a height of 300. `UserSettingsRequestDto` allows 13–120 and 50–272, so every push of that row was refused. The row then stayed dirty for good:
+- the scheduler retried it every ten minutes;
+- the sign-out warning about unsent changes never cleared;
+- the pull, which keeps a dirty row for its push, stopped taking a theme or calorie goal set on any other device.
+
+Before schema 46 the push sent the row on every run and ignored the answer, so nobody saw the 400. Giving the row a status is what made the refused value matter.
+
+`UserSettingsLimits` (`lib/core/settings/user_settings_limits.dart`) holds the API's ranges in the two places the food rule names:
+- `requestBody` builds the PUT body with every field moved inside its range. A row that already holds a bad value, written by an older build or by a screen that missed a check, still leaves the phone.
+- The questionnaire, Settings, the dashboard weight dialog and the weight-goal screen refuse an out-of-range value, and the message names the range ("Age must be between 13 and 120").
+
+The questionnaire also parsed a weight without allowing a decimal comma, so a German "82,5" was saved as the default 70.0.
+
+The ranges are deliberately not enforced in the DAO. The DAO also stores what the server sends, and refusing the server's own data would be a different bug.
+
+**Why nothing caught it.** Every check here is a range on a server DTO that the client never sees: the compiler has no access to it, and a client test passes whatever number it is given. The only test that can catch this kind of defect is one that puts a value the API refuses into the row and asks whether the row still leaves the phone. That is `settings_sync_test.dart`'s new case: a row holding age 5 is pushed as 13 and comes back `synced`.
+
+### "Next set" tapped twice: a replace that wasn't one
+
+`_saveBeforeLeavingSet` saves the set you are leaving. It does not await the save, because the screen moves to the next set at once. A save replaces the exercise's logged sets by deleting them and inserting them again. Tap "Next Set" twice in quick succession and two saves run at the same time. The operations interleave as:
+
+```
+save A: delete sets            save B: delete sets
+save A: insert set 1           save B: insert set 1
+```
+
+That logs set 1 twice, and the next push sends both copies.
+
+`docs/sync-concurrent-runs.md` already states the rule this broke: a delete-then-insert is only a replace inside a transaction. The active workout's save had never been given one, because nothing else wrote the same rows at the same time, until this screen started two saves at once.
+
+The fix has two parts, and each one covers a case the other doesn't:
+- **The queue.** `_saveQueue` chains every save behind the one before it, so two saves from this screen can never interleave.
+- **The transaction.** Each save runs inside one transaction, so a save that fails halfway leaves the old sets instead of none. A new session exercise's id is recorded only after the commit, so a rolled-back save leaves no id pointing at a row that doesn't exist.
+
+**Why the first test passed on broken code.** The test taps "Next Set" twice and counts the sets. Written with a `pump()` between the taps, it passed against the unfixed screen. An in-memory drift database answers in microtasks, so the first save finished inside the frame before the second tap arrived, and nothing overlapped. On a phone the database is a file and the two saves do overlap. The test now taps twice within one frame. On the old code it fails with `[1, 1]`.
+
+It is the same trap as the theme animation in *Orange behind white*: a test environment fast enough to hide a race is a test environment that cannot see it. A test about overlapping work has to arrange the overlap itself, and it is only trustworthy once it has been seen to fail.
+
+### The dark scheme itself
+
+*Orange behind white* fixed eight widgets by changing their fills and left the dark scheme's `onPrimary` white. The review then found three more failures that no fill change could reach:
+- the checkbox's check mark;
+- the switch's thumb;
+- the snackbar's action button.
+
+All three are drawn by Material from the scheme's own pairs, so no screen in this app chooses their colours. A per-widget fix only reaches the widgets someone has looked at. The scheme is what every other widget falls back on, so a pair in the scheme that fails contrast fails in every widget nobody has inspected yet.
+
+The dark scheme now says:
+
+| Role | Was | Now | On | Ratio |
+| --- | --- | --- | --- | --- |
+| `onPrimary`, `onSecondary` | white | black | raw Forge Orange | 2.83 → 7.4:1 |
+| `inversePrimary` (the snackbar action) | defaulted to `onPrimary`, white | `forgeOrangeOnLight` | the white snackbar | 1.00 → 5.3:1 |
+
+This does not undo the earlier decision, which was about the brand's filled surfaces. Those (buttons, the FAB, the exercise card, the set badge) all set `forgeOrangeFill` with white explicitly, and they look the same as before. What changed is what Material draws where nobody has chosen a colour, and that is now dark on orange, which passes. The six screens that used `onPrimary` were checked one by one:
+- the create-workout step circle fills with `primary`, so its black check now passes;
+- the four auth screens drew their button spinner in `onPrimary` on a `forgeOrangeFill` button, which would now have been black on dark orange. The spinner takes the button's own foreground (`IconTheme.of(context).color`) instead, so it follows whatever the button's style says.
+
+`contrast_test.dart` gained a group for "the scheme pairs Material draws by default". It checks `onPrimary`/`primary`, `onSecondary`/`secondary`, the snackbar's text and its action, in both themes. On the old scheme it fails at 2.83:1 and 1.00:1.
+
+### One formatter, and why a field's formatter must not round
+
+The earlier work added a `formatWeight` beside `main`'s `DisplayFormat`, which made two formatters for the same numbers. The review found three problems with it:
+- **It rounded to two decimals.** That is fine on a label. But the active workout's weight field shows its text and saves it back when the user leaves the set, so a field showing 82.125 as "82,13" turned it into 82.13 with nobody having typed anything. A field's formatter writes data, so it has to be lossless.
+- **It was a second formatter.** `docs/food-details-ui.md` §9 made `DisplayFormat` the one place a number or date is formatted, precisely so that two screens can't disagree. A second file of helpers starts that drift again.
+- **Some sites it never reached.** `toString()` weights remained in the set editor, the weight log's edit dialog and the active workout's fallbacks. "reps" was still in English in the set summary.
+
+`weight_format.dart` is gone. `DisplayFormat` has three new methods:
+
+| Method | For | 82.125 in German | 80.0 |
+| --- | --- | --- | --- |
+| `field` | the text inside an editable field: the stored value exactly, with the locale's separator and no grouping | "82,125" | "80" |
+| `compact` | a weight shown but not edited: no ".0" it doesn't have, otherwise one decimal | "82,1" | "80" |
+| `fieldHint` | an empty number field's hint | "0,0" | |
+
+`field` round-trips through the parse every field already uses (`replaceAll(',', '.')`), and `display_format_test.dart` checks that it does, for 0.1 + 0.2 among other values. Every weight in an editable field now goes through `field`. Every weight on a label goes through `compact` or `kg`. The set summary reads `repsCount` from the l10n files. The Gym tab's date patterns (`MMMd`, `yMMMEd`, `yMMMM`, `yMMMMEEEEd` and the weekday initials) are now `DisplayFormat` calls; `monthYear` and `weekdayInitials` are new. `DateFormat` patterns still spelled out in the Trainer Console come from `main` and were left alone.
+
+The general point is that a formatter's job depends on where its output goes. On a label, rounding is presentation. In a field, the output becomes the input of the next save, so rounding there is an edit nobody made.
+
+### Global density for two rows
+
+`docs/test-phone-findings-2026-10.md` §4 found the Food tab's edit and delete buttons squeezed to 40 px. A dense `ListTile` caps its trailing slot at 48 px plus its density, and the density is compact (−8) on web and desktop. The fix set `listTileTheme: VisualDensity.standard` in both themes. That fixed the two rows that needed it, and it also made every list tile in the app taller on web and desktop, including the Trainer Console's lists, which are meant to be dense.
+
+The setting now lives on the two rows that hold 44 px buttons in their trailing slot:
+- the Food tab's food row, now its own widget, `FoodEntryTile`;
+- the weight log's row.
+
+The theme no longer sets a list density.
+
+The test changed too. `food_row_tap_target_test.dart` used to build a copy of the row, and a copy keeps passing when the row it copies changes. It now mounts `FoodEntryTile` itself. Without the row's density it fails at 40 px on Linux, Windows and macOS. A new case checks that the theme leaves `listTileTheme.visualDensity` unset, so a list nobody looked at stays at its platform's density.
+
+This is the scheme lesson turned around. A fix in the theme reaches every widget, which is right when every widget has the defect and wrong when two do.
+
+### Blank versus null
+
+The test phone's German exercise names (§2 of the test-phone doc) were fixed in the reader: `localizedExerciseText` treats a blank German name as missing. The data underneath was left as it was:
+- the push sent `nameDe ?? ''`;
+- the pull stored whatever the server sent, which is `""` for "none";
+- a device's column therefore held `""` and null for the same fact.
+
+Every new reader of that column has to remember that blank means missing, and the one that didn't is how §2 happened.
+
+The `""` came from the API. `ExerciseRequestDto.NameDe` was a non-nullable `string`, and with nullable reference types on, ASP.NET treats that as `[Required]`, so a null was answered 400 ("The NameDe field is required."). The app sent `""` because that was the only way to say "none". Now:
+- **API.** `NameDe` and `DescriptionDe` on the request are `string?`, and the service stores a null as `""`, so the column and every older client are unaffected. `ExerciseGermanNameTests` runs MVC's own validator on a request with null and checks it passes; against the old DTO it fails with that 400's message.
+- **Push.** It sends null for a blank or missing name (`_textOrNull`). The trainer console's create sends null too.
+- **Pull.** It stores a blank name as null, in both the custom-exercise pull and the built-in catalogue.
+- **Schema 47.** It rewrites every blank `name_de`/`description_de` already on a device to NULL. `name_de` is a pushed column, and the triggers the previous version installed are still in the file during `onUpgrade`, so an unguarded `UPDATE` would mark every custom exercise dirty and push it again to say nothing new. The migration raises the sync guard around its update, as `untracked` does. `blank_german_name_test.dart` checks that the upgraded rows stay `synced`, and with the guard removed it fails with `pendingUpdate`.
+
+The order of deployment matters for one release. An app that sends null to an API that still refuses it would get 400 on every custom exercise. The API deploys from `main` on merge, and an app release is a separate, later tag, so the API is always first. A build pointed at an older API (`--dart-define=FORGE_API_URL=`) is the one place to watch for it.
+
+`localizedExerciseText` still treats blank as missing. A row can still get a blank name from somewhere other than the sync, and that check costs nothing.
+
+### The e2e setup on a later day
+
+The browser check for finding 2 needs a workout scheduled today whose exercise has no German name. Its setup returned as soon as the probe workout existed. On the day it was first run that was fine. On every day after, the workout existed but nothing was scheduled today, and the check failed against a correct app. The setup now schedules the probe for today whenever today has none.
+
+The review seed had the opposite problem. Every POST creates a row, so running the seed again made a second copy of every food, exercise, workout, plan and session, and the Gym tab listed today's "Upper A" twice. Check 6 had worked around that with `.first()`. The seed now notices an account that already has its data and only tops up today's "Upper A" if missing. The `.first()` calls the duplicates forced are gone.
+
+Both are the same mistake as a client that only works on the day it was installed: setup that is idempotent about *what exists* but forgets that "today" moves.
+
+### The general lesson, again
+
+Most of these share one shape: a fix aimed at the right place but scoped to the wrong extent.
+- The settings rule existed for food items and wasn't applied to the next synced table.
+- The contrast fix went widget by widget where the scheme was the shared cause.
+- The density fix went to the theme where two rows were the cause.
+- The German-name fix went to the reader where the data was the cause.
+- The formatter fix added a helper where one already existed.
+
+In each case the question that would have caught it is the same one: *where else does this value come from, and where else does it go?* Answering it means reading past the file where the defect was reported. And in each case the evidence that the scope is right is a test that fails on the old code, not one that only passes on the new.

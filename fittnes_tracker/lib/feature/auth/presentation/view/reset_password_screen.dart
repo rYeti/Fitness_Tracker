@@ -158,9 +158,15 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               ? SizedBox(
                   height: 20,
                   width: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: theme.colorScheme.onPrimary,
+                  // The colour the button gives its own content (white on the
+                  // fill, or the disabled grey while loading), not the scheme's
+                  // onPrimary, which is black in the dark theme.
+                  child: Builder(
+                    builder:
+                        (context) => CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: IconTheme.of(context).color,
+                        ),
                   ),
                 )
               : Text(

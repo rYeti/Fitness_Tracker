@@ -67,7 +67,7 @@ let quiet = false;
 const log = (...a) => { if (!quiet) console.log(...a); };
 
 async function call(path, { method = 'GET', body, token } = {}) {
-  const res = await fetch(`${API}${path}`, {
+  const send = () => fetch(`${API}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -75,6 +75,15 @@ async function call(path, { method = 'GET', body, token } = {}) {
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  let res = await send();
+  // Auth allows five requests a minute. A second run against a seeded API
+  // spends six (a refused register and a login per account), so the last
+  // one waits the window out once rather than failing the run.
+  if (res.status === 429 && path.startsWith('/api/auth/')) {
+    log(`  rate-limited on ${path}; waiting a minute`);
+    await new Promise((r) => setTimeout(r, 61_000));
+    res = await send();
+  }
   const text = await res.text();
   let parsed;
   try { parsed = text ? JSON.parse(text) : null; } catch { parsed = text; }
@@ -114,7 +123,50 @@ const daysAgo = (n) => {
   return d.toISOString();
 };
 
+/** Whether `sessions` already hold one of `workoutId` on `isoDate`'s UTC day. */
+const scheduledOn = (sessions, workoutId, isoDate) =>
+  sessions.some((s) =>
+    (s.workoutId ?? s.WorkoutId) === workoutId &&
+    String(s.scheduledDate ?? s.ScheduledDate).slice(0, 10) === isoDate.slice(0, 10));
+
+/**
+ * A second run against an account that has its data: give today an "Upper A"
+ * if it has none, and add nothing else.
+ *
+ * Every POST below creates a row, so running the whole seed again made a
+ * second copy of every food, exercise, workout, plan and session, and the
+ * Gym tab listed today's "Upper A" twice. The browser checks then had to
+ * pick `.first()` of two identical cards. But the sessions are dated from
+ * the day of the run, so a later day still needs today's one.
+ */
+async function topUpTrainee(token, upperA) {
+  const workoutId = upperA.id ?? upperA.Id;
+  const sessions = await call('/api/ScheduledWorkout', { token });
+  const today = daysAgo(0);
+  if (scheduledOn(sessions, workoutId, today)) {
+    log('  already seeded; today has its Upper A');
+    return;
+  }
+  const plans = await call('/api/WorkoutPlan', { token });
+  const plan = plans.find((p) => (p.name ?? p.Name) === 'Upper / Lower');
+  await call('/api/ScheduledWorkout', {
+    method: 'POST', token,
+    body: {
+      workoutId,
+      workoutPlanId: plan ? plan.id ?? plan.Id : undefined,
+      scheduledDate: today,
+      isCompleted: false,
+      isSkipped: false,
+    },
+  });
+  log('  already seeded; scheduled today\'s Upper A');
+}
+
 async function seedTrainee(token) {
+  const workouts = await call('/api/Workout', { token });
+  const upperA = workouts.find((w) => (w.name ?? w.Name) === 'Upper A');
+  if (upperA) return topUpTrainee(token, upperA);
+
   await call('/api/UserSettings', {
     method: 'PUT', token,
     body: {
@@ -238,12 +290,12 @@ async function seedTrainee(token) {
   }
   log(`  ${exercises.length} exercises`);
 
-  const workouts = [
+  const plannedWorkouts = [
     ['Upper A', 'Horizontal press and pull', [2, 5, 4, 3]],
     ['Lower B', 'Squat focus, posterior chain accessory', [0, 1, 6, 7]],
   ];
   const workoutIds = [];
-  for (const [name, description, exerciseIndexes] of workouts) {
+  for (const [name, description, exerciseIndexes] of plannedWorkouts) {
     const workout = await call('/api/Workout', {
       method: 'POST', token,
       body: { name, description, difficulty: 2, estimatedDurationMinutes: 55, isTemplate: false },
@@ -279,7 +331,7 @@ async function seedTrainee(token) {
       });
     }
   }
-  log(`  ${workouts.length} workouts, 3 planned sets per exercise`);
+  log(`  ${plannedWorkouts.length} workouts, 3 planned sets per exercise`);
 
   // A plan holding both workouts. Without one, Manage Workouts shows its empty
   // state and the plan editor -- the screen with most of the gym half's

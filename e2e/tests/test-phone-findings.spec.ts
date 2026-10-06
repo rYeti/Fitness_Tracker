@@ -65,14 +65,37 @@ const idOf = (o: { id?: string; Id?: string }) => (o.id ?? o.Id) as string;
  *
  * The review seed now sends a German name for each of its exercises, so it no
  * longer produces the case finding 2 was about. This puts one back. Idempotent:
- * a re-run must not schedule the probe twice.
+ * a re-run must not schedule the probe twice, and a run on a later day must
+ * still find it scheduled today. (It used to return as soon as the workout
+ * existed, so finding 2's check passed on the day the probe was made and
+ * failed on every day after.)
  */
 test.beforeAll(async () => {
   if (!AUDIT_ENABLED) return;
   const login = await call('/api/auth/login', null, 'POST', TRAINEE_CREDENTIALS);
   const token = login.token as string;
+  const today = new Date();
+  today.setUTCHours(12, 0, 0, 0);
+  const scheduleToday = (workoutId: string) =>
+    call('/api/ScheduledWorkout', token, 'POST', {
+      workoutId,
+      scheduledDate: today.toISOString(),
+      isCompleted: false,
+      isSkipped: false,
+    });
+
   const workouts = (await call('/api/Workout', token)) as { id?: string; Id?: string; name?: string; Name?: string }[];
-  if (workouts.some((w) => (w.name ?? w.Name) === BLANK_WORKOUT)) return;
+  const probe = workouts.find((w) => (w.name ?? w.Name) === BLANK_WORKOUT);
+  if (probe) {
+    type Session = { workoutId?: string; WorkoutId?: string; scheduledDate?: string; ScheduledDate?: string };
+    const sessions = (await call('/api/ScheduledWorkout', token)) as Session[];
+    const day = today.toISOString().slice(0, 10);
+    const hasToday = sessions.some(
+      (s) => (s.workoutId ?? s.WorkoutId) === idOf(probe) && String(s.scheduledDate ?? s.ScheduledDate).slice(0, 10) === day,
+    );
+    if (!hasToday) await scheduleToday(idOf(probe));
+    return;
+  }
 
   const exercise = await call('/api/Exercise/UserExercise', token, 'POST', {
     name: BLANK_EXERCISE,
@@ -97,14 +120,7 @@ test.beforeAll(async () => {
   await call(`/api/Workout/exercises/${idOf(slot)}/sets/batch`, token, 'POST', [
     { setNumber: 1, targetReps: '30s', orderPosition: 0 },
   ]);
-  const today = new Date();
-  today.setUTCHours(12, 0, 0, 0);
-  await call('/api/ScheduledWorkout', token, 'POST', {
-    workoutId: idOf(workout),
-    scheduledDate: today.toISOString(),
-    isCompleted: false,
-    isSkipped: false,
-  });
+  await scheduleToday(idOf(workout));
 });
 
 /** Sign in through the login screen, German or English. */
@@ -248,7 +264,7 @@ test.describe('test-phone findings', () => {
 
     // A FilledButton: "Training starten" on today's session.
     await navDestination(page, 'Training').click();
-    const start = page.getByRole('group', { name: /Upper A/ }).first().getByRole('button', { name: 'Training starten' });
+    const start = page.getByRole('group', { name: /Upper A/ }).getByRole('button', { name: 'Training starten' });
     const startBox = (await start.boundingBox())!;
     const startFill = await dominantColour(page, startBox);
 
@@ -312,8 +328,7 @@ test.describe('test-phone findings', () => {
     onlyOn(testInfo, 'chromium-mobile');
     await signInTrainee(page);
     await navDestination(page, 'Training').click();
-    // A reseed adds a second copy of today's session; either will do.
-    await page.getByRole('group', { name: /Upper A/ }).first().getByRole('button', { name: 'Training starten' }).click();
+    await page.getByRole('group', { name: /Upper A/ }).getByRole('button', { name: 'Training starten' }).click();
 
     // Set 1, labelled in German now ("Set 1" before §7's fixes).
     // One text node holds the exercise, its description and the set label.
@@ -455,6 +470,6 @@ test.describe('test-phone findings', () => {
 
     // And what it pulled is on screen: the seeded diary, not an empty day.
     await navDestination(page, 'Essen').click();
-    await expect(page.getByRole('button', { name: 'Rolled Oats bearbeiten' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Rolled Oats bearbeiten' })).toBeVisible();
   });
 });

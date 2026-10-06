@@ -188,18 +188,6 @@ class ThemeProvider with ChangeNotifier {
           visualDensity: VisualDensity.standard,
         ),
       ),
-      // The 44x44 above is a minimum, and a ListTile's leading and trailing
-      // slots have a *maximum*: 48px tall when dense, plus the tile's
-      // density adjustment. With the adaptive density — compact on web and
-      // desktop, -8 — that maximum is 40, so every icon button in a dense
-      // tile's trailing slot was squeezed to 40 however the button itself
-      // was themed. That is what the Food tab's edit/delete buttons measured
-      // (48x40), and the weight log's are in the same slot. Standard density
-      // here makes the cap 48, which the 44 fits under.
-      // docs/test-phone-findings-2026-10.md §4.
-      listTileTheme: const ListTileThemeData(
-        visualDensity: VisualDensity.standard,
-      ),
       navigationBarTheme: NavigationBarThemeData(
         // The M3 default indicator derives from `secondaryContainer`, which
         // with Forge Orange as `secondary` comes out solid orange — leaving
@@ -290,12 +278,25 @@ class ThemeProvider with ChangeNotifier {
       fontFamily: 'Exo 2',
       scaffoldBackgroundColor: ForgeColors.backgroundDark,
       colorScheme: ColorScheme.dark(
+        // Raw Forge Orange stays primary here: as orange *text or icons* on
+        // a dark surface it reads at 5.5:1 and up. But then onPrimary can't
+        // be white, which on it is 2.83:1 — and onPrimary is what Material
+        // draws on a primary fill wherever nobody overrides it: a checkbox's
+        // check, a switch's thumb, a selected chip, any widget that pairs
+        // the two. Fixing those one widget at a time left every one nobody
+        // had looked at yet failing. Black on it is 7.4:1. Buttons, the FAB
+        // and the surfaces listed in docs/trainee-screens-audit-2026-10.md
+        // keep their explicit forgeOrangeFill with white, which passes too.
         primary: ForgeColors.forgeOrange,
         secondary: ForgeColors.forgeOrange,
         tertiary: ForgeColors.charcoal,
         surface: ForgeColors.surfaceDark,
-        onPrimary: Colors.white,
-        onSecondary: Colors.white,
+        onPrimary: Colors.black,
+        onSecondary: Colors.black,
+        // The snackbar is white (inverseSurface) in the dark theme, and its
+        // action is inversePrimary — which defaults to onPrimary, so it was
+        // white on white. The darker orange reads at 5.3:1 on it.
+        inversePrimary: ForgeColors.forgeOrangeOnLight,
         onSurface: Colors.white,
         onSurfaceVariant: ForgeColors.mutedTextDark,
       ),
@@ -412,18 +413,6 @@ class ThemeProvider with ChangeNotifier {
           minimumSize: const Size(44, 44),
           visualDensity: VisualDensity.standard,
         ),
-      ),
-      // The 44x44 above is a minimum, and a ListTile's leading and trailing
-      // slots have a *maximum*: 48px tall when dense, plus the tile's
-      // density adjustment. With the adaptive density — compact on web and
-      // desktop, -8 — that maximum is 40, so every icon button in a dense
-      // tile's trailing slot was squeezed to 40 however the button itself
-      // was themed. That is what the Food tab's edit/delete buttons measured
-      // (48x40), and the weight log's are in the same slot. Standard density
-      // here makes the cap 48, which the 44 fits under.
-      // docs/test-phone-findings-2026-10.md §4.
-      listTileTheme: const ListTileThemeData(
-        visualDensity: VisualDensity.standard,
       ),
       navigationBarTheme: NavigationBarThemeData(
         // The M3 default indicator derives from `secondaryContainer`, which

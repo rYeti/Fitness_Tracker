@@ -2,6 +2,7 @@ import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/edit_single_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/workouts_list_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_selection_modal.dart';
@@ -626,7 +627,11 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              '${set.reps ?? 0} reps × ${set.weight ?? 0} ${set.weightUnit ?? 'kg'}',
+              // "8 Wdh. × 82,5 kg": the reps noun was English and the weight
+              // a double.toString() in every language.
+              '${AppLocalizations.of(context)!.repsCount(set.reps ?? 0)} × '
+              '${DisplayFormat.of(context).compact(set.weight ?? 0)} '
+              '${set.weightUnit ?? 'kg'}',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ),
@@ -1293,8 +1298,10 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
     final repsController = TextEditingController(
       text: set.reps?.toString() ?? '',
     );
+    // The stored value exactly, in the reader's separator: the parse below
+    // takes a comma, and a German "82.5" read as a typo.
     final weightController = TextEditingController(
-      text: set.weight?.toString() ?? '',
+      text: set.weight == null ? '' : DisplayFormat.of(context).field(set.weight!),
     );
     String weightUnit = set.weightUnit ?? 'kg';
 

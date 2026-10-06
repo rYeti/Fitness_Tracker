@@ -281,8 +281,13 @@ class AppDatabase extends _$AppDatabase {
   /// `pendingUpdate`: nothing recorded whether its values were sent, and
   /// sending them once more is what every launch did until now. See
   /// `if (from < 46)` and `docs/test-phone-findings-2026-10.md` §8.1.
+  ///
+  /// 47 changes no table. It clears every blank `name_de` and
+  /// `description_de` in `exercise_table` to NULL: the pull stored the `""`
+  /// the API holds for "no German name", and now stores null. See
+  /// `if (from < 47)` and `docs/trainee-screens-audit-2026-10.md`, "After the review".
   @override
-  int get schemaVersion => 46;
+  int get schemaVersion => 47;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -668,6 +673,24 @@ class AppDatabase extends _$AppDatabase {
           } catch (_) {}
         }
         await customStatement('UPDATE user_settings SET sync_status = 2');
+      }
+      if (from < 47) {
+        // The triggers the last version installed are still in the file, and
+        // `name_de` is a pushed column: unguarded, this would mark every
+        // custom exercise dirty and push it again to say nothing new (the
+        // server stores none as "" either way). `beforeOpen` clears the guard
+        // on every open, so a throw here can't leave it set.
+        await customStatement(
+          'UPDATE sync_apply_guard_table SET active = 1 WHERE id = 1',
+        );
+        for (final column in ['name_de', 'description_de']) {
+          await customStatement(
+            "UPDATE exercise_table SET $column = NULL WHERE trim($column) = ''",
+          );
+        }
+        await customStatement(
+          'UPDATE sync_apply_guard_table SET active = 0 WHERE id = 1',
+        );
       }
     },
   );

@@ -26,7 +26,7 @@ See `docs/android-release.md`.
 
 Trainer Console: on phones, each day of a client's plan opens on its own screen.
 
-Exercises are properly translated into German, and dates, numbers and labels follow your language everywhere, without cut-off text. During a workout, weight and reps fit on one screen. Fixed a new phone resetting your theme and calorie goal, hard-to-read buttons in dark mode, double-logged foods, and syncing in the web version.
+Exercises are properly translated into German, and dates, numbers and labels follow your language everywhere, without cut-off text. During a workout, weight and reps fit on one screen. Fixed a new phone resetting your theme and calorie goal, settings that never synced, hard-to-read buttons in dark mode, double-logged foods and sets, and syncing in the web version.
 
 ## 1.0.2+32
 

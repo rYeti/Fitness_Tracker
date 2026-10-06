@@ -94,6 +94,41 @@ void main() {
     });
   });
 
+  group('the scheme pairs Material draws by default', () {
+    // A checkbox's check, a switch's thumb, a selected chip: Material draws
+    // onPrimary on primary wherever no widget overrides it. The dark scheme
+    // had white on raw Forge Orange (2.83:1), and per-widget fills could
+    // only ever fix the widgets someone had found. The snackbar's action is
+    // inversePrimary on inverseSurface, and inversePrimary defaulted to
+    // onPrimary: white on the dark theme's white snackbar.
+    for (final (name, theme) in [
+      ('light', () => themeProvider.lightTheme),
+      ('dark', () => themeProvider.darkTheme),
+    ]) {
+      test('$name: onPrimary on primary, onSecondary on secondary', () {
+        final scheme = theme().colorScheme;
+        expectContrast(scheme.onPrimary, scheme.primary, atLeast: 4.5);
+        expectContrast(scheme.onSecondary, scheme.secondary, atLeast: 4.5);
+      });
+
+      test('$name: the snackbar text and action', () {
+        final scheme = theme().colorScheme;
+        expectContrast(
+          scheme.onInverseSurface,
+          scheme.inverseSurface,
+          atLeast: 4.5,
+          because: 'snackbar text',
+        );
+        expectContrast(
+          scheme.inversePrimary,
+          scheme.inverseSurface,
+          atLeast: 4.5,
+          because: 'snackbar action',
+        );
+      });
+    }
+  });
+
   group('WCAG AA — status tones as foreground', () {
     // The raw tones are fills. As text on a light surface they measure 3.30,
     // 2.04 and 4.23 — amber failing even the 3:1 icon bar — which is why the

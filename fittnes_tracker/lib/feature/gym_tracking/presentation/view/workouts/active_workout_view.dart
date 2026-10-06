@@ -3,7 +3,7 @@ import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
-import 'package:ForgeForm/core/utils/weight_format.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart'
     show SetType, SetSide;
 import 'package:ForgeForm/core/widgets/personal_best_card.dart';
@@ -166,10 +166,12 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
   }
 
   /// A logged weight as the field's starting text: empty when nothing was
-  /// logged, otherwise in the reader's own number format (`82,5`, not the
-  /// `82.5` — or `0.0` — that `double.toString()` wrote).
-  static String _weightText(double? weight, String locale) =>
-      weight == null ? '' : formatWeight(weight, locale);
+  /// logged, otherwise exactly the stored value in the reader's separator
+  /// (`82,5`, not the `82.5` — or `0.0` — that `double.toString()` wrote).
+  /// [DisplayFormat.field], never a rounding format: the field's text is
+  /// what the next save stores.
+  static String _weightText(double? weight, DisplayFormat? format) =>
+      weight == null || format == null ? '' : format.field(weight);
 
   /// Gets or creates a controller for a specific set field.
   /// Controllers are created on-demand rather than all upfront.
@@ -293,7 +295,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
       // Without this, after process death the user resumes mid-workout and
       // the summary only shows data for the exercise that was active on
       // resume — all earlier exercises have no controllers yet.
-      final locale = mounted ? Localizations.localeOf(context).toString() : 'en';
+      final format = mounted ? DisplayFormat.of(context) : null;
       for (final ex in exercises) {
         for (final template in ex.templates) {
           final existing = ex.existingSets[template.setNumber];
@@ -301,7 +303,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
             ex.workoutExercise.id,
             template.setNumber,
             'weight',
-            _weightText(existing?.weight, locale),
+            _weightText(existing?.weight, format),
           );
           _getOrCreateSetController(
             ex.workoutExercise.id,
@@ -1496,12 +1498,12 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                                       exercise.workoutExercise.id,
                                       template.setNumber,
                                       'weight',
-                                      exercise
-                                              .existingSets[template
-                                                  .setNumber]
-                                              ?.weight
-                                              ?.toString() ??
-                                          '',
+                                      _weightText(
+                                        exercise
+                                            .existingSets[template.setNumber]
+                                            ?.weight,
+                                        DisplayFormat.of(context),
+                                      ),
                                     );
                                 final repsController =
                                     _getOrCreateSetController(
@@ -1614,7 +1616,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
 
   Widget _buildSetFocusedView(_ExerciseWithSets exerciseData, ThemeData theme) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final hasPremiumAccess = context.watch<AccessProvider>().hasPremiumAccess;
     final currentTemplate = exerciseData.templates[_currentSetIndex];
     final previousSet = exerciseData.previousSets[currentTemplate.setNumber];
@@ -1733,7 +1734,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${previousSet.weight == null ? '--' : formatWeight(previousSet.weight!, locale)} kg × ${previousSet.reps == null ? '-- ${l10n.reps}' : l10n.repsCount(previousSet.reps!)}',
+                                  '${previousSet.weight == null ? '-- kg' : '${DisplayFormat.of(context).compact(previousSet.weight!)} kg'} × ${previousSet.reps == null ? '-- ${l10n.reps}' : l10n.repsCount(previousSet.reps!)}',
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     color: theme.colorScheme.primary,
                                     fontWeight: FontWeight.bold,
@@ -1806,7 +1807,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                               exerciseData
                                   .existingSets[currentTemplate.setNumber]
                                   ?.weight,
-                              locale,
+                              DisplayFormat.of(context),
                             ),
                           ),
                           keyboardType: const TextInputType.numberWithOptions(
@@ -1816,7 +1817,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                           style: theme.textTheme.headlineMedium,
                           textAlign: TextAlign.center,
                           decoration: InputDecoration(
-                            hintText: weightHint(locale),
+                            hintText: DisplayFormat.of(context).fieldHint(),
                             border: const OutlineInputBorder(),
                           ),
                           // setState (not just the debounced save) so the
@@ -2002,9 +2003,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                       exerciseData.workoutExercise.id,
                       template.setNumber,
                       'weight',
-                      exerciseData.existingSets[template.setNumber]?.weight
-                              ?.toString() ??
-                          '',
+                      _weightText(
+                        exerciseData.existingSets[template.setNumber]?.weight,
+                        DisplayFormat.of(context),
+                      ),
                     );
                     final repsController = _getOrCreateSetController(
                       exerciseData.workoutExercise.id,

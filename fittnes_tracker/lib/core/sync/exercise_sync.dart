@@ -44,9 +44,18 @@ extension ExerciseSync on SyncService {
     'targetMuscleGroups': e.targetMuscleGroups,
     'imageUrl': e.imageUrl ?? '',
     'isCustom': true,
-    'nameDe': e.nameDe ?? '',
-    'descriptionDe': e.descriptionDe ?? '',
+    // Null for "no German name", never "". The API stores none as "" in a
+    // non-null column, and used to refuse a null with 400, so this sent "";
+    // a device that then stored the "" it got back had to treat blank as
+    // missing everywhere. docs/trainee-screens-audit-2026-10.md, "After the review".
+    'nameDe': _textOrNull(e.nameDe),
+    'descriptionDe': _textOrNull(e.descriptionDe),
   };
+
+  /// [value], or null when it is null or blank: how a German name or
+  /// description the server holds as "" is stored on the device.
+  static String? _textOrNull(Object? value) =>
+      value is String && value.trim().isNotEmpty ? value : null;
 
   Future<void> _syncUpdateExercise(ExerciseTableData e) async {
     if (e.serverId == null) {
@@ -126,7 +135,7 @@ extension ExerciseSync on SyncService {
         continue;
       }
 
-      final nameDe = e['nameDe'] as String?;
+      final nameDe = _textOrNull(e['nameDe']);
       var match = claim(name);
       if (match == null) {
         match = claim(nameDe);
@@ -147,8 +156,8 @@ extension ExerciseSync on SyncService {
           ExerciseTableCompanion(
             name: Value(name),
             description: Value(e['description'] as String?),
-            nameDe: Value(e['nameDe'] as String?),
-            descriptionDe: Value(e['descriptionDe'] as String?),
+            nameDe: Value(_textOrNull(e['nameDe'])),
+            descriptionDe: Value(_textOrNull(e['descriptionDe'])),
             type: Value(e['type'] as int? ?? 0),
             targetMuscleGroups: Value(e['targetMuscleGroups'] as String? ?? ''),
             imageUrl: Value(e['imageUrl'] as String?),
@@ -170,8 +179,8 @@ extension ExerciseSync on SyncService {
         final fields = ExerciseTableCompanion(
           name: Value(e['name'] as String),
           description: Value(e['description'] as String?),
-          nameDe: Value(e['nameDe'] as String?),
-          descriptionDe: Value(e['descriptionDe'] as String?),
+          nameDe: Value(_textOrNull(e['nameDe'])),
+          descriptionDe: Value(_textOrNull(e['descriptionDe'])),
           type: Value(e['type'] as int),
           targetMuscleGroups: Value(e['targetMuscleGroups'] as String? ?? ''),
           imageUrl: Value(e['imageUrl'] as String?),

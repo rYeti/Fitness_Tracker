@@ -27,6 +27,7 @@ import 'food_detail_view.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
 import '../widgets/portion_sheet.dart';
+import '../widgets/food_entry_tile.dart';
 
 // Create a global key to access the FoodTrackingScreen state
 final globalFoodTrackingKey = GlobalKey<_FoodTrackingScreenState>();
@@ -604,20 +605,8 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                     Column(
                       children:
                           foods.map((food) {
-                            return ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(food.name),
-                              subtitle: Builder(builder: (ctx) {
-                                return Text(
-                                  DisplayFormat.of(ctx).macroLine(
-                                    calories: food.calories,
-                                    protein: food.protein,
-                                    carbs: food.carbs,
-                                    fat: food.fat,
-                                  ),
-                                );
-                              }),
+                            return FoodEntryTile(
+                              food: food,
                               onTap: () async {
                                 await Navigator.push(
                                   context,
@@ -633,70 +622,39 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                                 loadNutritionData();
                                 _refreshDashboard();
                               },
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(Icons.edit, size: 18),
-                                    // Naming the food matters more here than
-                                    // anywhere else on the screen: a row of
-                                    // bare "Edit"/"Delete" buttons gives a
-                                    // screen-reader user no way to tell which
-                                    // meal entry they are about to change.
-                                    tooltip: AppLocalizations.of(
-                                      context,
-                                    )!.editFoodEntry(food.name),
-                                    // Sizing comes from iconButtonTheme, and
-                                    // the room for it from listTileTheme: a
-                                    // dense tile caps its trailing slot at
-                                    // 48px less the density, which was 40 on
-                                    // web. docs/test-phone-findings-2026-10.md §4.
-                                    onPressed: () => _editPortion(category, food),
-                                  ),
-                                  // Destructive and non-destructive actions
-                                  // were adjacent with no gap, so a mis-tap
-                                  // landed on delete.
-                                  const SizedBox(width: 8),
-                                  IconButton(
-                                    icon: const Icon(Icons.delete_outline),
-                                    tooltip: AppLocalizations.of(
-                                      context,
-                                    )!.deleteFoodEntry(food.name),
-                                    onPressed: () async {
-                                      final l10n = AppLocalizations.of(context)!;
-                                      final confirmed = await showDialog<bool>(
-                                        context: context,
-                                        builder: (ctx) => AlertDialog(
-                                          title: Text(l10n.delete),
-                                          content: Text(food.name),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () => Navigator.pop(ctx, false),
-                                              child: Text(l10n.cancel),
-                                            ),
-                                            TextButton(
-                                              onPressed: () => Navigator.pop(ctx, true),
-                                              style: TextButton.styleFrom(
-                                                foregroundColor: Theme.of(context).colorScheme.error,
-                                              ),
-                                              child: Text(l10n.delete),
-                                            ),
-                                          ],
+                              onEdit: () => _editPortion(category, food),
+                              onDelete: () async {
+                                final l10n = AppLocalizations.of(context)!;
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: Text(l10n.delete),
+                                    content: Text(food.name),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(ctx, false),
+                                        child: Text(l10n.cancel),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(ctx, true),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: Theme.of(context).colorScheme.error,
                                         ),
-                                      );
-                                      if (confirmed == true) {
-                                        await _repository.removeFoodFromMeal(
-                                          category,
-                                          food,
-                                          date: _selectedDate,
-                                        );
-                                        loadNutritionData();
-                                        _refreshDashboard();
-                                      }
-                                    },
+                                        child: Text(l10n.delete),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
+                                );
+                                if (confirmed == true) {
+                                  await _repository.removeFoodFromMeal(
+                                    category,
+                                    food,
+                                    date: _selectedDate,
+                                  );
+                                  loadNutritionData();
+                                  _refreshDashboard();
+                                }
+                              },
                             );
                           }).toList(),
                     ),

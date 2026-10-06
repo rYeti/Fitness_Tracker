@@ -165,6 +165,12 @@ class WeightTrackingScreen extends StatelessWidget {
                           final record = weightRecords[index];
                           return ListTile(
                             dense: true,
+                            // Room for the 44px edit and delete buttons: a
+                            // dense tile's trailing slot is 48px plus its
+                            // density, which is compact (-8) on web and
+                            // desktop. docs/trainee-screens-audit-2026-10.md,
+                            // "After the review".
+                            visualDensity: VisualDensity.standard,
                             title: Text(
                               DisplayFormat.of(context).kg(record.weight),
                               style: TextStyle(
@@ -349,17 +355,29 @@ class _AddEditWeightDialogState extends State<AddEditWeightDialog> {
   @override
   void initState() {
     super.initState();
+    _weightController = TextEditingController();
     if (widget.record != null) {
-      _weightController = TextEditingController(
-        text: widget.record.weight.toString(),
-      );
       _selectedDate = widget.record.date;
       _noteController = TextEditingController(text: widget.record.note ?? '');
     } else {
-      _weightController = TextEditingController();
       _selectedDate = DateTime.now();
       _noteController = TextEditingController();
     }
+  }
+
+  bool _weightFilled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The stored weight in the reader's separator, exactly ("82,5", never
+    // `toString()`'s "82.5"). The locale isn't readable from initState.
+    if (!_weightFilled && widget.record != null) {
+      _weightController.text = DisplayFormat.of(
+        context,
+      ).field(widget.record.weight);
+    }
+    _weightFilled = true;
   }
 
   @override

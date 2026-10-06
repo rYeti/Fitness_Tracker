@@ -22,12 +22,13 @@ enum MuscleGroup {
 /// when it says something, the English one otherwise.
 ///
 /// "Says something" is the whole point. The API stores a missing German name
-/// as `""`, not null — a custom exercise is uploaded with `nameDe ?? ''`, and
-/// a trainer-made one with `'nameDe': ''` — and the pull writes that `""`
-/// straight into the device's column. Asking `nameDe != null` therefore
-/// answered "yes, there is a German name" for every exercise a user or a
-/// trainer had made, and a German phone drew those exercises with no name at
-/// all. Empty and blank are missing data here, exactly as null is.
+/// as `""`, not null, and the pull used to write that `""` straight into the
+/// device's column. Asking `nameDe != null` therefore answered "yes, there is
+/// a German name" for every exercise a user or a trainer had made, and a
+/// German phone drew those exercises with no name at all. The sync now stores
+/// a blank one as null (schema 47 cleared the old ones), but a row can still
+/// hold one from anywhere else, so empty and blank stay missing data here,
+/// exactly as null is.
 ///
 /// Both [Exercise] and the `ExerciseTableData` extension in `exercise_dao.dart`
 /// go through this one function, so the two can't drift apart again.

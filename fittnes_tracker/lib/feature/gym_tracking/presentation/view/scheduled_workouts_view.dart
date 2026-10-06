@@ -12,7 +12,6 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/scheduled_workout_provider.dart'; // Import the new ActiveWorkoutScreen
@@ -388,11 +387,9 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                                 leading: const Icon(Icons.add_task),
                                 title: Text(
                                   l10n.addWorkoutForDate(
-                                    DateFormat.MMMd(
-                                      Localizations.localeOf(
-                                        context,
-                                      ).toString(),
-                                    ).format(selectedDate),
+                                    DisplayFormat.of(
+                                      context,
+                                    ).dayMonth(selectedDate),
                                   ),
                                 ),
                                 onTap: () async {
@@ -749,9 +746,7 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
       SnackBar(
         content: Text(
           l10n.workoutPostponedTo(
-            DateFormat.yMMMEd(
-              Localizations.localeOf(context).toString(),
-            ).format(newDate),
+            DisplayFormat.of(context).shortWeekdayDate(newDate),
           ),
         ),
         backgroundColor: ForgeColors.statusInfoFor(Theme.of(context).brightness),
@@ -791,9 +786,7 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
           (ctx) => SimpleDialog(
             title: Text(
               l10n.pickWorkoutForDate(
-                DateFormat.MMMd(
-                  Localizations.localeOf(context).toString(),
-                ).format(selectedDate),
+                DisplayFormat.of(context).dayMonth(selectedDate),
               ),
             ),
             children:
@@ -906,7 +899,7 @@ class _WorkoutCalendar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
+    final format = DisplayFormat.of(context);
     final today = DateTime.now();
     final todayNorm = DateTime(today.year, today.month, today.day);
 
@@ -935,7 +928,7 @@ class _WorkoutCalendar extends StatelessWidget {
               ),
               Expanded(
                 child: Text(
-                  DateFormat.yMMMM(locale).format(month),
+                  format.monthYear(month),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
@@ -962,7 +955,7 @@ class _WorkoutCalendar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
             children:
-                _weekdayLabels(locale)
+                format.weekdayInitials()
                     .map(
                       (d) => Expanded(
                         child: Center(
@@ -1020,7 +1013,7 @@ class _WorkoutCalendar extends StatelessWidget {
                 button: inMonth,
                 selected: isSelected,
                 label: [
-                  DateFormat.yMMMMEEEEd(locale).format(dayNorm),
+                  format.fullDate(dayNorm),
                   if (isToday) l10n.today,
                   if (dotColor != null) l10n.workoutDone,
                 ].join(', '),
@@ -1108,16 +1101,5 @@ class _WorkoutCalendar extends StatelessWidget {
         Divider(height: 1, color: theme.dividerColor),
       ],
     );
-  }
-
-  /// The weekday initials, Monday first, in [locale]: "Mo Di Mi …" in
-  /// German, where a hard-coded list showed "Mo Tu We …".
-  static List<String> _weekdayLabels(String locale) {
-    final format = DateFormat.E(locale);
-    // 1 January 2024 was a Monday.
-    return [
-      for (var d = 1; d <= 7; d++)
-        format.format(DateTime(2024, 1, d)).replaceAll('.', '').substring(0, 2),
-    ];
   }
 }
