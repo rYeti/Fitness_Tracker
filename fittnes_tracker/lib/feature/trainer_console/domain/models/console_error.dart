@@ -37,6 +37,12 @@ enum ConsoleError {
   clearNutritionTargets,
   loadMealTemplates,
   sendMealTemplate,
+  loadProgrammes,
+  saveProgramme,
+  deleteProgramme,
+  assignProgramme,
+  programmeNameRequired,
+  programmeMissingExercise,
   licenceLapsed,
 }
 
@@ -72,6 +78,12 @@ extension ConsoleErrorMessage on ConsoleError {
     ConsoleError.clearNutritionTargets => l10n.errorClearNutritionTargets,
     ConsoleError.loadMealTemplates => l10n.errorLoadMealTemplates,
     ConsoleError.sendMealTemplate => l10n.errorSendMealTemplate,
+    ConsoleError.loadProgrammes => l10n.errorLoadProgrammes,
+    ConsoleError.saveProgramme => l10n.errorSaveProgramme,
+    ConsoleError.deleteProgramme => l10n.errorDeleteProgramme,
+    ConsoleError.assignProgramme => l10n.errorAssignProgramme,
+    ConsoleError.programmeNameRequired => l10n.errorProgrammeNameRequired,
+    ConsoleError.programmeMissingExercise => l10n.errorProgrammeMissingExercise,
     ConsoleError.licenceLapsed => l10n.errorLicenceLapsedWrite,
   };
 }

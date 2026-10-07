@@ -4235,4 +4235,144 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorLicenceLapsedWrite =>
       'Your licence has lapsed, so the console is read-only. Renew it to make changes.';
+
+  @override
+  String get consoleNavProgrammes => 'Programmes';
+
+  @override
+  String get consoleNavProgrammesShort => 'Library';
+
+  @override
+  String get programmesTitle => 'Programme library';
+
+  @override
+  String get programmeNew => 'New programme';
+
+  @override
+  String get programmesEmptyTitle => 'No programmes yet';
+
+  @override
+  String get programmesEmptyBody =>
+      'Build a programme once, then assign it to as many clients as you like.';
+
+  @override
+  String get programmeSelectTitle => 'Choose a programme';
+
+  @override
+  String get programmeSelectBody =>
+      'Pick a programme on the left to edit it, or build a new one.';
+
+  @override
+  String get programmeNameLabel => 'Programme name';
+
+  @override
+  String programmeDayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get programmeEditDetails => 'Edit details';
+
+  @override
+  String get programmeSaveDetails => 'Save details';
+
+  @override
+  String get programmeDelete => 'Delete programme';
+
+  @override
+  String get programmeDeleteConfirmTitle => 'Delete this programme?';
+
+  @override
+  String programmeDeleteConfirmBody(String name) {
+    return '“$name” is removed from your library. Clients who already have it keep their copy.';
+  }
+
+  @override
+  String programmeDeletedConfirmation(String name) {
+    return '“$name” deleted';
+  }
+
+  @override
+  String programmeCreatedConfirmation(String name) {
+    return '“$name” created';
+  }
+
+  @override
+  String programmeSavedConfirmation(String name) {
+    return '“$name” saved';
+  }
+
+  @override
+  String get programmeAssign => 'Assign to clients';
+
+  @override
+  String programmeAssignTitle(String name) {
+    return 'Assign “$name”';
+  }
+
+  @override
+  String get programmeAssignHint =>
+      'Each client gets their own copy. Later changes to this programme don’t reach clients who already have it.';
+
+  @override
+  String get programmeMakeCurrent => 'Make it their current plan';
+
+  @override
+  String get programmeAssignButton => 'Assign';
+
+  @override
+  String get programmeAssignNoClients =>
+      'You have no active clients to assign to yet.';
+
+  @override
+  String get programmeAssigned => 'Assigned';
+
+  @override
+  String programmeAssignedToClient(String name, String client) {
+    return '“$name” assigned to $client';
+  }
+
+  @override
+  String get programmeExerciseMissingName => 'Deleted exercise';
+
+  @override
+  String get programmeExerciseMissing => 'Swap it before assigning';
+
+  @override
+  String get programmeNoDaysTitle => 'No days yet';
+
+  @override
+  String get programmeNoDaysBody => 'Add the first day of this programme.';
+
+  @override
+  String get builderNoProgrammes =>
+      'No programmes yet. Build one under Programmes to start from it here.';
+
+  @override
+  String get errorLoadProgrammes =>
+      'Could not load your programmes. Try again.';
+
+  @override
+  String get errorSaveProgramme => 'Could not save the programme. Try again.';
+
+  @override
+  String get errorDeleteProgramme =>
+      'Could not delete the programme. Try again.';
+
+  @override
+  String get errorAssignProgramme =>
+      'Could not assign the programme. Try again.';
+
+  @override
+  String get errorProgrammeNameRequired => 'Give the programme a name.';
+
+  @override
+  String get errorProgrammeMissingExercise =>
+      'A day uses an exercise that no longer exists. Swap it, then assign again.';
 }

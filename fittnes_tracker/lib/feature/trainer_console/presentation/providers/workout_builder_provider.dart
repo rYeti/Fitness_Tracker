@@ -4,92 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/day_draft_editor.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/pane_reads.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/workout_draft.dart';
 
-/// One prescribed set as the editor holds it — just enough to render a row
-/// and re-serialize it. Reps are edited free-text ("8-12", "10", …).
-class ExerciseSetDraft {
-  String targetReps;
-  ExerciseSetDraft(this.targetReps);
-}
-
-/// One exercise entry as the editor holds it.
-class WorkoutExerciseDraft {
-  /// The existing `WorkoutExercise` id, or null for one just added in this
-  /// session. Carried through untouched on save so the server can tell a
-  /// kept entry from a new or swapped one — see
-  /// `docs/trainer-workout-builder.md`.
-  final String? id;
-  final String exerciseId;
-  final String exerciseName;
-  String? notes;
-  final List<ExerciseSetDraft> sets;
-
-  WorkoutExerciseDraft({
-    this.id,
-    required this.exerciseId,
-    required this.exerciseName,
-    this.notes,
-    required this.sets,
-  });
-
-  factory WorkoutExerciseDraft.fromExisting(ClientWorkoutExercise e) {
-    return WorkoutExerciseDraft(
-      id: e.id,
-      exerciseId: e.exerciseId,
-      exerciseName: e.exerciseName,
-      notes: e.notes,
-      sets: e.sets.map((s) => ExerciseSetDraft(s.targetReps)).toList(),
-    );
-  }
-
-  factory WorkoutExerciseDraft.fromOption(ClientExerciseOption option) {
-    return WorkoutExerciseDraft(
-      exerciseId: option.id,
-      exerciseName: option.name,
-      sets: [ExerciseSetDraft('10')],
-    );
-  }
-}
-
-/// The editable form of one of a client's workouts — a "day" in the Workout
-/// Builder. `workoutId == null` means this is a day being created; otherwise
-/// it's the id of the day being edited.
-class WorkoutDraft {
-  final String? workoutId;
-  String name;
-  String? description;
-  int difficulty;
-  int estimatedDurationMinutes;
-  final List<WorkoutExerciseDraft> exercises;
-
-  WorkoutDraft({
-    this.workoutId,
-    required this.name,
-    this.description,
-    required this.difficulty,
-    required this.estimatedDurationMinutes,
-    required this.exercises,
-  });
-
-  factory WorkoutDraft.blank() => WorkoutDraft(
-    name: '',
-    difficulty: 1,
-    estimatedDurationMinutes: 60,
-    exercises: [],
-  );
-
-  factory WorkoutDraft.fromExisting(ClientWorkout w) => WorkoutDraft(
-    workoutId: w.id,
-    name: w.name,
-    description: w.description,
-    difficulty: w.difficulty,
-    estimatedDurationMinutes: w.estimatedDurationMinutes,
-    exercises: w.exercises.map(WorkoutExerciseDraft.fromExisting).toList(),
-  );
-
-  bool get isNew => workoutId == null;
-}
+// The drafts used to be declared here; tests and screens still import them from
+// this file.
+export 'package:ForgeForm/feature/trainer_console/presentation/providers/workout_draft.dart';
 
 /// Drives the Workout Builder's create/edit state machine.
 ///
@@ -105,7 +26,7 @@ class WorkoutDraft {
 /// [planWorkouts] and every plan-scoped write ([saveDraft], [deleteCurrentDay],
 /// …) act on [currentPlan], never on the client's active plan specifically —
 /// those are the same thing only until the trainer switches.
-class WorkoutBuilderProvider extends ChangeNotifier {
+class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   final TrainerConsoleRepository _repository;
 
   WorkoutBuilderProvider({TrainerConsoleRepository? repository})
@@ -223,21 +144,27 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     return _allWorkouts.where((w) => w.planIds.contains(planId)).toList();
   }
 
+  @override
   List<ClientExerciseOption> get exerciseLibrary => _exerciseLibrary;
   bool get isLoadingDays => _isLoadingDays;
   ConsoleError? get daysError => _daysError;
   String? get selectedWorkoutId => _selectedWorkoutId;
+  @override
   WorkoutDraft? get draft => _draft;
+  @override
   bool get isSavingDay => _isSavingDay;
+  @override
   bool get isDeletingDay => _isDeletingDay;
+  @override
   ConsoleError? get dayError => _dayError;
 
+  @override
   bool get isDraftDirty {
     final draft = _draft;
     final snapshot = _savedSnapshot;
     if (draft == null) return false;
     if (snapshot == null) return true; // a new, never-saved day
-    return !_draftsEqual(draft, snapshot);
+    return !draft.sameContentAs(snapshot);
   }
 
   /// Loads the templates for the create flow plus the client's active plan for
@@ -371,6 +298,7 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   /// is opened; the screen keys the editor on this so they are built again
   /// from the new copy instead of still showing the old one.
   int _draftRevision = 0;
+  @override
   int get draftRevision => _draftRevision;
 
   /// Re-reads the client's plan and days in place — the console heard that
@@ -542,7 +470,7 @@ class WorkoutBuilderProvider extends ChangeNotifier {
     if (fresh != null) {
       final copy = WorkoutDraft.fromExisting(fresh);
       final snapshot = _savedSnapshot;
-      if (snapshot != null && _draftsEqual(copy, snapshot)) return;
+      if (snapshot != null && copy.sameContentAs(snapshot)) return;
       _draft = copy;
       _savedSnapshot = WorkoutDraft.fromExisting(fresh);
       _draftRevision++;
@@ -647,82 +575,69 @@ class WorkoutBuilderProvider extends ChangeNotifier {
 
   // ── Editing the draft ────────────────────────────────────────────────────
 
+  @override
   void updateDayName(String name) {
     _draft?.name = name;
     notifyListeners();
   }
 
+  @override
   void updateDayDescription(String? description) {
     _draft?.description = description;
     notifyListeners();
   }
 
+  @override
   void updateDayDifficulty(int difficulty) {
     _draft?.difficulty = difficulty;
     notifyListeners();
   }
 
+  @override
   void updateDayDuration(int minutes) {
     _draft?.estimatedDurationMinutes = minutes;
     notifyListeners();
   }
 
+  @override
   void addExercise(ClientExerciseOption option) {
-    _draft?.exercises.add(WorkoutExerciseDraft.fromOption(option));
+    _draft?.addExercise(option);
     notifyListeners();
   }
 
+  @override
   void removeExercise(int index) {
-    final exercises = _draft?.exercises;
-    if (exercises == null || index < 0 || index >= exercises.length) return;
-    exercises.removeAt(index);
+    _draft?.removeExercise(index);
     notifyListeners();
   }
 
+  @override
   void moveExercise(int oldIndex, int newIndex) {
-    final exercises = _draft?.exercises;
-    if (exercises == null) return;
-    if (newIndex < 0 || newIndex >= exercises.length) return;
-    final item = exercises.removeAt(oldIndex);
-    exercises.insert(newIndex, item);
+    _draft?.moveExercise(oldIndex, newIndex);
     notifyListeners();
   }
 
+  @override
   void updateExerciseNote(int index, String? note) {
-    final exercises = _draft?.exercises;
-    if (exercises == null || index < 0 || index >= exercises.length) return;
-    exercises[index].notes = note;
+    _draft?.updateExerciseNote(index, note);
     notifyListeners();
   }
 
+  @override
   void addSet(int exerciseIndex) {
-    final exercises = _draft?.exercises;
-    if (exercises == null || exerciseIndex < 0 || exerciseIndex >= exercises.length) {
-      return;
-    }
-    exercises[exerciseIndex].sets.add(ExerciseSetDraft('10'));
+    _draft?.addSet(exerciseIndex);
     notifyListeners();
   }
 
+  @override
   void removeSet(int exerciseIndex, int setIndex) {
-    final exercises = _draft?.exercises;
-    if (exercises == null || exerciseIndex < 0 || exerciseIndex >= exercises.length) {
-      return;
-    }
-    final sets = exercises[exerciseIndex].sets;
-    if (setIndex < 0 || setIndex >= sets.length) return;
-    sets.removeAt(setIndex);
+    _draft?.removeSet(exerciseIndex, setIndex);
     notifyListeners();
   }
 
+  @override
   void updateSetReps(int exerciseIndex, int setIndex, String reps) {
-    final exercises = _draft?.exercises;
-    if (exercises == null || exerciseIndex < 0 || exerciseIndex >= exercises.length) {
-      return;
-    }
-    final sets = exercises[exerciseIndex].sets;
-    if (setIndex < 0 || setIndex >= sets.length) return;
-    sets[setIndex].targetReps = reps;
+    _draft?.updateSetReps(exerciseIndex, setIndex, reps);
     notifyListeners();
   }
 
@@ -740,19 +655,7 @@ class WorkoutBuilderProvider extends ChangeNotifier {
       return false;
     }
 
-    final exercises = draft.exercises
-        .map(
-          (e) => ClientWorkoutExerciseDraft(
-            id: e.id,
-            exerciseId: e.exerciseId,
-            notes: e.notes?.trim().isEmpty == true ? null : e.notes?.trim(),
-            targetReps: [
-              for (final s in e.sets)
-                if (s.targetReps.trim().isNotEmpty) s.targetReps.trim(),
-            ],
-          ),
-        )
-        .toList();
+    final exercises = draft.toExerciseRequests();
 
     _dayError = null;
     return _write(
@@ -1064,24 +967,5 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   String? _trimmedOrNull(String? value) {
     final trimmed = value?.trim();
     return trimmed == null || trimmed.isEmpty ? null : trimmed;
-  }
-
-  bool _draftsEqual(WorkoutDraft a, WorkoutDraft b) {
-    if (a.name != b.name) return false;
-    if ((a.description ?? '') != (b.description ?? '')) return false;
-    if (a.difficulty != b.difficulty) return false;
-    if (a.estimatedDurationMinutes != b.estimatedDurationMinutes) return false;
-    if (a.exercises.length != b.exercises.length) return false;
-    for (var i = 0; i < a.exercises.length; i++) {
-      final ea = a.exercises[i];
-      final eb = b.exercises[i];
-      if (ea.exerciseId != eb.exerciseId) return false;
-      if ((ea.notes ?? '') != (eb.notes ?? '')) return false;
-      if (ea.sets.length != eb.sets.length) return false;
-      for (var j = 0; j < ea.sets.length; j++) {
-        if (ea.sets[j].targetReps != eb.sets[j].targetReps) return false;
-      }
-    }
-    return true;
   }
 }

@@ -791,6 +791,11 @@ class ClientWorkoutExercise {
   final String exerciseName;
   final String? notes;
   final int? supersetGroupId;
+
+  /// The exercise this entry names no longer exists. Only ever set for a day
+  /// in the trainer's programme library, where a trainer can delete their own
+  /// exercise after prescribing it; false for every workout of a client.
+  final bool exerciseMissing;
   final List<ClientWorkoutSet> sets;
 
   const ClientWorkoutExercise({
@@ -799,6 +804,7 @@ class ClientWorkoutExercise {
     required this.exerciseName,
     this.notes,
     this.supersetGroupId,
+    this.exerciseMissing = false,
     required this.sets,
   });
 
@@ -809,6 +815,7 @@ class ClientWorkoutExercise {
       exerciseName: json['exerciseName'] as String? ?? '',
       notes: json['notes'] as String?,
       supersetGroupId: json['supersetGroupId'] as int?,
+      exerciseMissing: json['exerciseMissing'] as bool? ?? false,
       sets: ((json['sets'] as List?) ?? const [])
           .map((s) => ClientWorkoutSet.fromJson(s as Map<String, dynamic>))
           .toList(),

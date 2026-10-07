@@ -2960,5 +2960,124 @@
   "errorSendMealTemplate": "Could not send the template. Try again.",
   "@errorSendMealTemplate": {},
   "errorLicenceLapsedWrite": "Your licence has lapsed, so the console is read-only. Renew it to make changes.",
-  "@errorLicenceLapsedWrite": {}
+  "@errorLicenceLapsedWrite": {},
+  "consoleNavProgrammes": "Programmes",
+  "@consoleNavProgrammes": {},
+  "consoleNavProgrammesShort": "Library",
+  "@consoleNavProgrammesShort": {},
+  "programmesTitle": "Programme library",
+  "@programmesTitle": {},
+  "programmeNew": "New programme",
+  "@programmeNew": {},
+  "programmesEmptyTitle": "No programmes yet",
+  "@programmesEmptyTitle": {},
+  "programmesEmptyBody": "Build a programme once, then assign it to as many clients as you like.",
+  "@programmesEmptyBody": {},
+  "programmeSelectTitle": "Choose a programme",
+  "@programmeSelectTitle": {},
+  "programmeSelectBody": "Pick a programme on the left to edit it, or build a new one.",
+  "@programmeSelectBody": {},
+  "programmeNameLabel": "Programme name",
+  "@programmeNameLabel": {},
+  "programmeDayCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@programmeDayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "programmeEditDetails": "Edit details",
+  "@programmeEditDetails": {},
+  "programmeSaveDetails": "Save details",
+  "@programmeSaveDetails": {},
+  "programmeDelete": "Delete programme",
+  "@programmeDelete": {},
+  "programmeDeleteConfirmTitle": "Delete this programme?",
+  "@programmeDeleteConfirmTitle": {},
+  "programmeDeleteConfirmBody": "“{name}” is removed from your library. Clients who already have it keep their copy.",
+  "@programmeDeleteConfirmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeDeletedConfirmation": "“{name}” deleted",
+  "@programmeDeletedConfirmation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeCreatedConfirmation": "“{name}” created",
+  "@programmeCreatedConfirmation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeSavedConfirmation": "“{name}” saved",
+  "@programmeSavedConfirmation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeAssign": "Assign to clients",
+  "@programmeAssign": {},
+  "programmeAssignTitle": "Assign “{name}”",
+  "@programmeAssignTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeAssignHint": "Each client gets their own copy. Later changes to this programme don’t reach clients who already have it.",
+  "@programmeAssignHint": {},
+  "programmeMakeCurrent": "Make it their current plan",
+  "@programmeMakeCurrent": {},
+  "programmeAssignButton": "Assign",
+  "@programmeAssignButton": {},
+  "programmeAssignNoClients": "You have no active clients to assign to yet.",
+  "@programmeAssignNoClients": {},
+  "programmeAssigned": "Assigned",
+  "@programmeAssigned": {},
+  "programmeAssignedToClient": "“{name}” assigned to {client}",
+  "@programmeAssignedToClient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeExerciseMissingName": "Deleted exercise",
+  "@programmeExerciseMissingName": {},
+  "programmeExerciseMissing": "Swap it before assigning",
+  "@programmeExerciseMissing": {},
+  "programmeNoDaysTitle": "No days yet",
+  "@programmeNoDaysTitle": {},
+  "programmeNoDaysBody": "Add the first day of this programme.",
+  "@programmeNoDaysBody": {},
+  "builderNoProgrammes": "No programmes yet. Build one under Programmes to start from it here.",
+  "@builderNoProgrammes": {},
+  "errorLoadProgrammes": "Could not load your programmes. Try again.",
+  "@errorLoadProgrammes": {},
+  "errorSaveProgramme": "Could not save the programme. Try again.",
+  "@errorSaveProgramme": {},
+  "errorDeleteProgramme": "Could not delete the programme. Try again.",
+  "@errorDeleteProgramme": {},
+  "errorAssignProgramme": "Could not assign the programme. Try again.",
+  "@errorAssignProgramme": {},
+  "errorProgrammeNameRequired": "Give the programme a name.",
+  "@errorProgrammeNameRequired": {},
+  "errorProgrammeMissingExercise": "A day uses an exercise that no longer exists. Swap it, then assign again.",
+  "@errorProgrammeMissingExercise": {}
 }

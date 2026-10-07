@@ -7344,6 +7344,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your licence has lapsed, so the console is read-only. Renew it to make changes.'**
   String get errorLicenceLapsedWrite;
+
+  /// No description provided for @consoleNavProgrammes.
+  ///
+  /// In en, this message translates to:
+  /// **'Programmes'**
+  String get consoleNavProgrammes;
+
+  /// No description provided for @consoleNavProgrammesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get consoleNavProgrammesShort;
+
+  /// No description provided for @programmesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Programme library'**
+  String get programmesTitle;
+
+  /// No description provided for @programmeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New programme'**
+  String get programmeNew;
+
+  /// No description provided for @programmesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No programmes yet'**
+  String get programmesEmptyTitle;
+
+  /// No description provided for @programmesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a programme once, then assign it to as many clients as you like.'**
+  String get programmesEmptyBody;
+
+  /// No description provided for @programmeSelectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a programme'**
+  String get programmeSelectTitle;
+
+  /// No description provided for @programmeSelectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a programme on the left to edit it, or build a new one.'**
+  String get programmeSelectBody;
+
+  /// No description provided for @programmeNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Programme name'**
+  String get programmeNameLabel;
+
+  /// No description provided for @programmeDayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String programmeDayCount(int count);
+
+  /// No description provided for @programmeEditDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit details'**
+  String get programmeEditDetails;
+
+  /// No description provided for @programmeSaveDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Save details'**
+  String get programmeSaveDetails;
+
+  /// No description provided for @programmeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete programme'**
+  String get programmeDelete;
+
+  /// No description provided for @programmeDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this programme?'**
+  String get programmeDeleteConfirmTitle;
+
+  /// No description provided for @programmeDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is removed from your library. Clients who already have it keep their copy.'**
+  String programmeDeleteConfirmBody(String name);
+
+  /// No description provided for @programmeDeletedConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” deleted'**
+  String programmeDeletedConfirmation(String name);
+
+  /// No description provided for @programmeCreatedConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” created'**
+  String programmeCreatedConfirmation(String name);
+
+  /// No description provided for @programmeSavedConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” saved'**
+  String programmeSavedConfirmation(String name);
+
+  /// No description provided for @programmeAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to clients'**
+  String get programmeAssign;
+
+  /// No description provided for @programmeAssignTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign “{name}”'**
+  String programmeAssignTitle(String name);
+
+  /// No description provided for @programmeAssignHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each client gets their own copy. Later changes to this programme don’t reach clients who already have it.'**
+  String get programmeAssignHint;
+
+  /// No description provided for @programmeMakeCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it their current plan'**
+  String get programmeMakeCurrent;
+
+  /// No description provided for @programmeAssignButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign'**
+  String get programmeAssignButton;
+
+  /// No description provided for @programmeAssignNoClients.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no active clients to assign to yet.'**
+  String get programmeAssignNoClients;
+
+  /// No description provided for @programmeAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get programmeAssigned;
+
+  /// No description provided for @programmeAssignedToClient.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” assigned to {client}'**
+  String programmeAssignedToClient(String name, String client);
+
+  /// No description provided for @programmeExerciseMissingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted exercise'**
+  String get programmeExerciseMissingName;
+
+  /// No description provided for @programmeExerciseMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap it before assigning'**
+  String get programmeExerciseMissing;
+
+  /// No description provided for @programmeNoDaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No days yet'**
+  String get programmeNoDaysTitle;
+
+  /// No description provided for @programmeNoDaysBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the first day of this programme.'**
+  String get programmeNoDaysBody;
+
+  /// No description provided for @builderNoProgrammes.
+  ///
+  /// In en, this message translates to:
+  /// **'No programmes yet. Build one under Programmes to start from it here.'**
+  String get builderNoProgrammes;
+
+  /// No description provided for @errorLoadProgrammes.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your programmes. Try again.'**
+  String get errorLoadProgrammes;
+
+  /// No description provided for @errorSaveProgramme.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the programme. Try again.'**
+  String get errorSaveProgramme;
+
+  /// No description provided for @errorDeleteProgramme.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the programme. Try again.'**
+  String get errorDeleteProgramme;
+
+  /// No description provided for @errorAssignProgramme.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not assign the programme. Try again.'**
+  String get errorAssignProgramme;
+
+  /// No description provided for @errorProgrammeNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the programme a name.'**
+  String get errorProgrammeNameRequired;
+
+  /// No description provided for @errorProgrammeMissingExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'A day uses an exercise that no longer exists. Swap it, then assign again.'**
+  String get errorProgrammeMissingExercise;
 }
 
 class _AppLocalizationsDelegate
