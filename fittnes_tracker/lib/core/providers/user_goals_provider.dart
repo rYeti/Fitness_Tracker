@@ -8,8 +8,12 @@ import '../../feature/weight_tracking/data/repositories/weight_repository.dart';
 import 'enums.dart';
 
 class UserGoalsProvider with ChangeNotifier {
+  /// What the provider holds until a settings row says otherwise — and again
+  /// when there is no row (a fresh install, or after sign-out empties it).
+  static const _defaultCalorieGoal = 2000;
+
   // Backing fields (defaults used until DB loads)
-  int _calorieGoal = 2000;
+  int _calorieGoal = _defaultCalorieGoal;
   double _goalWeight = 80.0;
   double _startingWeight = 90.0;
   double _currentWeight = 85.0;
@@ -19,7 +23,7 @@ class UserGoalsProvider with ChangeNotifier {
 
   /// The user's own calorie goal — what the settings field edits. While a
   /// trainer has set targets ([trainerTargets]) it is not what the user is
-  /// held to: ask [targetFor] or [targetForDay] for that.
+  /// held to: ask [targetFor] for that.
   int get calorieGoal => _calorieGoal;
 
   /// The nutrition targets the user's trainer set, or null when none are.
@@ -37,15 +41,13 @@ class UserGoalsProvider with ChangeNotifier {
       _trainerTargets?.forDay(trainingDay: trainingDay) ??
       DayTargets(calories: _calorieGoal);
 
-  /// The targets for [day]. Asks whether it is a training day only when the
-  /// answer changes the target — the trainer set separate rest-day targets.
-  Future<DayTargets> targetForDay(DateTime day) async {
-    final targets = _trainerTargets;
-    if (targets == null || !targets.hasRestDay) {
-      return targetFor(trainingDay: true);
-    }
-    final training = await db.scheduledWorkoutDao.isTrainingDay(day);
-    return targetFor(trainingDay: training);
+  /// Whether [day] is a training day, for choosing between a trainer's
+  /// training- and rest-day targets. Asks the database only when the trainer
+  /// set separate rest-day targets — the one case the answer changes anything
+  /// — and is `true` without a query otherwise, which is almost everyone.
+  Future<bool> isTrainingDay(DateTime day) async {
+    if (_trainerTargets?.hasRestDay != true) return true;
+    return db.scheduledWorkoutDao.isTrainingDay(day);
   }
 
   double get dailyCalorieGoal => _calorieGoal.toDouble();
@@ -124,6 +126,15 @@ class UserGoalsProvider with ChangeNotifier {
         _calorieGoal = settings.dailyCalorieGoal;
         _name = settings.name;
         _trainerTargets = NutritionTargets.decode(settings.trainerTargetsJson);
+      } else {
+        // No row means nothing to show. Sign-out empties the table and
+        // reloads this provider, and the next account — one whose settings
+        // the server doesn't hold yet — would otherwise see the last one's
+        // targets (and goal and name) until the app restarted, with the
+        // calorie field locked to them.
+        _calorieGoal = _defaultCalorieGoal;
+        _name = '';
+        _trainerTargets = null;
       }
       _loadedFromDb = true;
     } catch (_) {

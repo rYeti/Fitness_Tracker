@@ -939,11 +939,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final theme = provider.Provider.of<ThemeProvider>(context, listen: false);
     final weight = provider.Provider.of<WeightProvider>(context, listen: false);
     if (!await _foregroundPull.run(requested: requested)) return;
-    unawaited(goals.reload());
+    final goalsReloaded = goals.reload();
     unawaited(theme.reload());
     unawaited(weight.reload());
+    // Awaited, unlike the others: the screens refreshed below ask the goals
+    // whether today is a training day, and the trainer's targets the pull
+    // just brought — separate rest-day targets, say — must already be in
+    // them. It waits on nothing but the local database, never on `mounted`.
+    await goalsReloaded;
     if (!mounted) return;
     globalFoodTrackingKey.currentState?.loadNutritionData();
+    globalProgressKey.currentState?.reloadNutritionData();
     globalProgressKey.currentState?.reloadGymData();
     // Today's target can change with a pulled session (training or rest day).
     unawaited(globalDashboardKey.currentState?.refresh());

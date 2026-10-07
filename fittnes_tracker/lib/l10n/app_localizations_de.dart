@@ -4146,13 +4146,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get trainingDay => 'Trainingstag';
 
   @override
-  String ofTargetGrams(int grams) {
-    return 'von $grams g';
+  String ofTargetGrams(String grams) {
+    return 'von $grams';
   }
 
   @override
-  String gramsOfTarget(int grams, int target) {
-    return '$grams / $target g';
+  String gramsOfTarget(String grams, String target, String unit) {
+    return '$grams / $target $unit';
   }
 
   @override

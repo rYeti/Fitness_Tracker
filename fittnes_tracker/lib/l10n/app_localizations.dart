@@ -7138,14 +7138,14 @@ abstract class AppLocalizations {
   /// No description provided for @ofTargetGrams.
   ///
   /// In en, this message translates to:
-  /// **'of {grams} g'**
-  String ofTargetGrams(int grams);
+  /// **'of {grams}'**
+  String ofTargetGrams(String grams);
 
   /// No description provided for @gramsOfTarget.
   ///
   /// In en, this message translates to:
-  /// **'{grams} / {target} g'**
-  String gramsOfTarget(int grams, int target);
+  /// **'{grams} / {target} {unit}'**
+  String gramsOfTarget(String grams, String target, String unit);
 
   /// No description provided for @profileSaved.
   ///

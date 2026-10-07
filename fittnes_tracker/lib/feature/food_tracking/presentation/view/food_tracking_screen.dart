@@ -181,11 +181,12 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
           date: date,
         );
       }
-      // Asked whatever the targets are: after a pull this runs before the
-      // goals provider has reloaded, so the targets it holds may be the ones
-      // from before the pull — and a rest-day target that just arrived would
-      // otherwise find the day's kind never looked up.
-      final isTrainingDay = await db.scheduledWorkoutDao.isTrainingDay(date);
+      // The goals provider answers `true` without a query unless the trainer
+      // set separate rest-day targets. After a pull it has been reloaded
+      // before this runs (`main.dart`'s `_pull` awaits it).
+      final isTrainingDay = mounted
+          ? await context.read<UserGoalsProvider>().isTrainingDay(date)
+          : true;
 
       // A day switched to while this was loading starts a load of its own;
       // this one's answer is for a day no longer on screen.
@@ -388,7 +389,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     // one without stays a share of the day's calories.
     String subline(int? targetGrams, int kcal) => targetGrams == null
         ? shareOf(kcal)
-        : loc.ofTargetGrams(targetGrams);
+        : DisplayFormat.of(context).ofTargetGrams(targetGrams);
 
     // Flat like every other card (the theme's), keeping the 16px hero radius.
     return Card(

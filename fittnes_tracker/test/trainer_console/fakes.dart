@@ -210,6 +210,9 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   /// Set to make the next send throw.
   Object? sendTemplateFailure;
 
+  /// Holds a send open, so a test can tap again while it is in flight.
+  Completer<void>? sendTemplateGate;
+
   @override
   Future<List<TrainerMealTemplate>> getOwnMealTemplates() async {
     _record('ownMealTemplates');
@@ -225,6 +228,7 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   }) async {
     _record('sendMealTemplate');
     sentTemplates.add((clientId: clientId, templateId: templateId, copyId: copyId));
+    if (sendTemplateGate != null) await sendTemplateGate!.future;
     final failure = sendTemplateFailure;
     sendTemplateFailure = null;
     if (failure != null) throw failure;

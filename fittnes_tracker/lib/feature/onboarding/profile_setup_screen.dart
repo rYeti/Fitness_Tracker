@@ -687,7 +687,7 @@ class _SummaryPage extends StatelessWidget {
             // A trainer's targets replace this goal until they clear them;
             // it is still saved, as the user's own for that day.
             if (context.watch<UserGoalsProvider>().targetsSetByTrainer) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
                 l10n.ownGoalUnderTrainerTargets,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(

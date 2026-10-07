@@ -35,7 +35,7 @@ class NutritionTargetsSheet extends StatefulWidget {
     required String clientName,
     required NutritionTargets? current,
   }) {
-    final provider = context.read<NutritionProvider>();
+    final provider = context.read<NutritionProvider>()..clearTargetsError();
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -67,16 +67,28 @@ class _NutritionTargetsSheetState extends State<NutritionTargetsSheet> {
   late final _DayFields _training;
   late final _DayFields _rest;
   late bool _separateRestDay;
+  bool _initialised = false;
 
+  /// Built here rather than in `initState`: the fields' text goes through
+  /// `DisplayFormat`, which reads the locale, and a State can't depend on an
+  /// inherited widget before `initState` has returned.
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialised) return;
+    _initialised = true;
+    final format = DisplayFormat.of(context);
     final current = widget.current;
-    _training = _DayFields(current?.trainingDay, onChanged: _rebuild);
+    _training = _DayFields(
+      current?.trainingDay,
+      format: format,
+      onChanged: _rebuild,
+    );
     // A rest day starts from the training day's numbers when there is none
     // yet: switching it on is usually "the same, with fewer carbs".
     _rest = _DayFields(
       current?.restDay ?? current?.trainingDay,
+      format: format,
       onChanged: _rebuild,
     );
     _separateRestDay = current?.restDay != null;
@@ -234,15 +246,23 @@ class _DayFields {
   final TextEditingController carbs;
   final TextEditingController fat;
 
-  _DayFields(DayTargets? day, {required VoidCallback onChanged})
-    : calories = TextEditingController(text: day?.calories.toString() ?? ''),
-      protein = TextEditingController(text: day?.proteinG?.toString() ?? ''),
-      carbs = TextEditingController(text: day?.carbsG?.toString() ?? ''),
-      fat = TextEditingController(text: day?.fatG?.toString() ?? '') {
+  _DayFields(
+    DayTargets? day, {
+    required DisplayFormat format,
+    required VoidCallback onChanged,
+  }) : calories = TextEditingController(text: _text(format, day?.calories)),
+       protein = TextEditingController(text: _text(format, day?.proteinG)),
+       carbs = TextEditingController(text: _text(format, day?.carbsG)),
+       fat = TextEditingController(text: _text(format, day?.fatG)) {
     for (final c in [calories, protein, carbs, fat]) {
       c.addListener(onChanged);
     }
   }
+
+  /// A stored number as it goes into a field: plain digits, since the fields
+  /// take digits only and are parsed back as they stand.
+  static String _text(DisplayFormat format, int? value) =>
+      value == null ? '' : format.field(value);
 
   static int? _whole(TextEditingController c) => int.tryParse(c.text.trim());
 
@@ -343,11 +363,16 @@ class _DayGroup extends StatelessWidget {
         const SizedBox(height: 8),
         field(fields.calories, l10n.calories, caloriesError, suffix: l10n.kcal),
         const SizedBox(height: 12),
-        field(fields.protein, l10n.proteinLabel, gramsError, suffix: 'g'),
+        field(
+          fields.protein,
+          l10n.proteinLabel,
+          gramsError,
+          suffix: l10n.unitG,
+        ),
         const SizedBox(height: 12),
-        field(fields.carbs, l10n.carbsLabel, gramsError, suffix: 'g'),
+        field(fields.carbs, l10n.carbsLabel, gramsError, suffix: l10n.unitG),
         const SizedBox(height: 12),
-        field(fields.fat, l10n.fatLabel, gramsError, suffix: 'g'),
+        field(fields.fat, l10n.fatLabel, gramsError, suffix: l10n.unitG),
         if (macroKcal != null && day != null) ...[
           const SizedBox(height: 8),
           _MacroSum(macroKcal: macroKcal, calories: day.calories),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// Protein/carbs/fat bar — CLAUDE.md design-system component name
@@ -149,7 +150,7 @@ class _Legend extends StatelessWidget {
         Text(
           target == null
               ? '$label ${AppLocalizations.of(context)!.gramsShort(grams.round())}'
-              : '$label ${AppLocalizations.of(context)!.gramsOfTarget(grams, target!)}',
+              : '$label ${DisplayFormat.of(context).gramsOfTarget(grams, target!)}',
           style: TextStyle(
             fontFamily: 'Exo 2',
             fontSize: 12,

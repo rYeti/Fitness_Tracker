@@ -27,7 +27,17 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Whether [day] (local) is a training day, for the nutrition targets a
-  /// trainer can set separately for training and rest days.
+  /// trainer can set separately for training and rest days. One day of
+  /// [trainingDaysIn].
+  Future<bool> isTrainingDay(DateTime day) async {
+    final start = DateTime(day.year, day.month, day.day);
+    return (await trainingDaysIn(
+      start,
+      DateTime(day.year, day.month, day.day + 1),
+    )).contains(start);
+  }
+
+  /// The local days in `[from, to)` that are training days.
   ///
   /// A training day has a session in the user's current programme whose
   /// workout has at least one exercise it hasn't retired. A rest day has
@@ -40,18 +50,25 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
   /// "Current programme" is the server's `InCurrentProgramme`
   /// (ScheduledWorkoutRepository.cs) in SQL, and the whole rule is the
   /// server's `GetTrainingDaysAsync`, which decides what the trainer's
-  /// console measures the same day against. Change both or neither. See
-  /// docs/trainer-nutrition-targets.md.
-  Future<bool> isTrainingDay(DateTime day) async {
-    final start = DateTime(day.year, day.month, day.day);
-    final end = DateTime(day.year, day.month, day.day + 1);
-    final row = await customSelect(
-      '''
-      SELECT 1 FROM scheduled_workout_table sw
+  /// console measures the same day against. Change both or neither — with one
+  /// intended difference: a session this device has deleted and not yet
+  /// pushed (`sync_status = 3`) is ignored here, because the app goes by what
+  /// its user has just done, while the server can't know of it until the
+  /// delete syncs, and the console catches up then. A session scheduled here
+  /// and not yet pushed differs the same way, the other way round. A plan id
+  /// with no plan row is not "current" either: the server's foreign key is
+  /// `ON DELETE SET NULL` and plan deletion nulls it here, so it can only be
+  /// a dangling reference, which the server's `WorkoutPlan.IsActive` would not
+  /// count. See docs/trainer-nutrition-targets.md.
+  Future<Set<DateTime>> trainingDaysIn(DateTime from, DateTime to) async {
+    final rows =
+        await customSelect(
+          '''
+      SELECT DISTINCT sw.scheduled_date FROM scheduled_workout_table sw
       LEFT JOIN workout_plan_table wp ON wp.id = sw.workout_plan_id
       WHERE sw.scheduled_date >= ? AND sw.scheduled_date < ?
         AND sw.sync_status != 3
-        AND (sw.workout_plan_id IS NULL OR wp.id IS NULL OR wp.is_active = 1
+        AND (sw.workout_plan_id IS NULL OR wp.is_active = 1
           OR sw.is_completed = 1 OR sw.is_skipped = 1
           OR EXISTS (SELECT 1 FROM workout_set_table ws
             JOIN scheduled_workout_exercise_table se
@@ -59,18 +76,25 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
             WHERE se.scheduled_workout_id = sw.id))
         AND EXISTS (SELECT 1 FROM workout_exercise_table we
           WHERE we.workout_id = sw.workout_id AND we.sync_status NOT IN (3, 4))
-      LIMIT 1
       ''',
-      variables: [Variable.withDateTime(start), Variable.withDateTime(end)],
-      readsFrom: {
-        scheduledWorkoutTable,
-        attachedDatabase.workoutPlanTable,
-        attachedDatabase.workoutExerciseTable,
-        attachedDatabase.workoutSetTable,
-        attachedDatabase.scheduledWorkoutExerciseTable,
-      },
-    ).getSingleOrNull();
-    return row != null;
+          variables: [Variable.withDateTime(from), Variable.withDateTime(to)],
+          readsFrom: {
+            scheduledWorkoutTable,
+            attachedDatabase.workoutPlanTable,
+            attachedDatabase.workoutExerciseTable,
+            attachedDatabase.workoutSetTable,
+            attachedDatabase.scheduledWorkoutExerciseTable,
+          },
+        ).get();
+    return {
+      for (final row in rows)
+        // A session's date can carry a time of day; the day is what counts.
+        DateTime(
+          row.read<DateTime>('scheduled_date').year,
+          row.read<DateTime>('scheduled_date').month,
+          row.read<DateTime>('scheduled_date').day,
+        ),
+    };
   }
 
   Stream<List<ScheduledWorkoutTableData>> watchForDate(DateTime date) {
@@ -92,21 +116,21 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
   // pendingUpdate outright, which also overwrote pendingDelete — un-deleting a
   // session the user had just removed.
   Future<void> skipWorkout(int id) {
-    return (update(scheduledWorkoutTable)..where((t) => t.id.equals(id))).write(
-      const ScheduledWorkoutTableCompanion(isSkipped: Value(true)),
-    );
+    return (update(scheduledWorkoutTable)..where(
+      (t) => t.id.equals(id),
+    )).write(const ScheduledWorkoutTableCompanion(isSkipped: Value(true)));
   }
 
   Future<void> unskipWorkout(int id) {
-    return (update(scheduledWorkoutTable)..where((t) => t.id.equals(id))).write(
-      const ScheduledWorkoutTableCompanion(isSkipped: Value(false)),
-    );
+    return (update(scheduledWorkoutTable)..where(
+      (t) => t.id.equals(id),
+    )).write(const ScheduledWorkoutTableCompanion(isSkipped: Value(false)));
   }
 
   Future<void> postponeWorkout(int id, DateTime newDate) {
-    return (update(scheduledWorkoutTable)..where((t) => t.id.equals(id))).write(
-      ScheduledWorkoutTableCompanion(scheduledDate: Value(newDate)),
-    );
+    return (update(scheduledWorkoutTable)..where(
+      (t) => t.id.equals(id),
+    )).write(ScheduledWorkoutTableCompanion(scheduledDate: Value(newDate)));
   }
 
   /// Returns a map of date → (color, isCompleted, isSkipped) for all scheduled
@@ -187,9 +211,10 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
   /// Total completed workouts, all time.
   Future<int> countCompleted() {
     final count = scheduledWorkoutTable.id.count();
-    final query = selectOnly(scheduledWorkoutTable)
-      ..addColumns([count])
-      ..where(scheduledWorkoutTable.isCompleted.equals(true));
+    final query =
+        selectOnly(scheduledWorkoutTable)
+          ..addColumns([count])
+          ..where(scheduledWorkoutTable.isCompleted.equals(true));
     return query.map((row) => row.read(count) ?? 0).getSingle();
   }
 
