@@ -73,7 +73,7 @@ public class AccountDeletionBlobTests
     private sealed class ThrowingStore : IChatAttachmentStore
     {
         public bool IsConfigured => true;
-        public Uri CreateUploadUrl(string objectKey, TimeSpan ttl) => throw new NotSupportedException();
+        public Uri CreateUploadUrl(string objectKey, TimeSpan ttl, string? contentType = null) => throw new NotSupportedException();
         public Uri CreateDownloadUrl(string objectKey, TimeSpan ttl) => throw new NotSupportedException();
         public Task<long?> GetObjectLengthAsync(string objectKey, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task DeleteManyAsync(IReadOnlyList<string> objectKeys, CancellationToken cancellationToken = default) => throw new InvalidOperationException("bucket down");

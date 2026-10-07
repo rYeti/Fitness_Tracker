@@ -13,12 +13,15 @@ namespace FitTracker.Api.Controllers;
 public class ExerciseController : ControllerBase
 {
     private readonly IExerciseService _exerciseService;
+    private readonly IExerciseMediaService _exerciseMedia;
 
     /// <summary>Initialises a new instance of <see cref="ExerciseController"/>.</summary>
     /// <param name="exerciseService">The exercise service.</param>
-    public ExerciseController(IExerciseService exerciseService)
+    /// <param name="exerciseMedia">Demo videos, which go when their exercise does.</param>
+    public ExerciseController(IExerciseService exerciseService, IExerciseMediaService exerciseMedia)
     {
         _exerciseService = exerciseService;
+        _exerciseMedia = exerciseMedia;
     }
 
     /// <summary>Creates a new exercise for the authenticated user.</summary>
@@ -93,6 +96,10 @@ public class ExerciseController : ControllerBase
         {
             return NotFound("Exercise record not found");
         }
+
+        // A demo video is filed under its exercise with no foreign key, so nothing in the schema
+        // removes it. A trainer's clients keep their own copies of the exercise and lose the demo.
+        await _exerciseMedia.DeleteForExerciseAsync(userId, id);
 
         return NoContent();
     }

@@ -1,4 +1,7 @@
+using FitTracker.Api.Controllers;
 using FitTracker.Api.Services;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FitTracker.Api.Tests;
@@ -35,6 +38,21 @@ public class LocalDiskChatAttachmentStoreTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _store.WriteAsync("../store2/x", new MemoryStream([1])));
         Assert.False(Directory.Exists(Path.Combine(_parent, "store2")));
+    }
+
+    [Fact]
+    public async Task The_dev_download_route_serves_byte_ranges_so_video_can_seek()
+    {
+        await _store.WriteAsync("exercise-media/a/b", new MemoryStream([1, 2, 3, 4, 5]));
+        var url = _store.CreateDownloadUrl("exercise-media/a/b", TimeSpan.FromMinutes(5));
+        var query = System.Web.HttpUtility.ParseQueryString(url.Query);
+        var services = new ServiceCollection().AddSingleton(_store).BuildServiceProvider();
+        var controller = new ChatAttachmentController(null!, services);
+
+        var result = controller.GetLocal("exercise-media/a/b", long.Parse(query["exp"]!), query["sig"]!);
+
+        var file = Assert.IsType<FileStreamResult>(result);
+        Assert.True(file.EnableRangeProcessing);
     }
 
     public void Dispose()

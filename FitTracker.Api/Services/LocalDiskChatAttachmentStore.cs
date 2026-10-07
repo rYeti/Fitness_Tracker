@@ -40,7 +40,8 @@ public class LocalDiskChatAttachmentStore : IChatAttachmentStore
 
     public bool IsConfigured => true;
 
-    public Uri CreateUploadUrl(string objectKey, TimeSpan ttl) => Sign(objectKey, ttl, "PUT");
+    // The content type is not enforced here: this dev store keeps bytes, not headers.
+    public Uri CreateUploadUrl(string objectKey, TimeSpan ttl, string? contentType = null) => Sign(objectKey, ttl, "PUT");
 
     public Uri CreateDownloadUrl(string objectKey, TimeSpan ttl) => Sign(objectKey, ttl, "GET");
 

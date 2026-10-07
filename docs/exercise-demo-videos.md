@@ -13,10 +13,10 @@ the **reasoning and the schema**. Each later stage appends its own section.
 |---|---|---|
 | Existing defects fixed first | `docs/chat-attachments.md` §18 | done |
 | Data model and migration | this document §1–§5 | done |
-| Authorization and endpoints | §6 | to come |
-| Trainer upload (Flutter) | §7 | to come |
-| Client playback (Flutter) | §8 | to come |
-| Caching | §9 | to come |
+| Authorization and endpoints | §8 | done |
+| Trainer upload (Flutter) | §9 | to come |
+| Client playback (Flutter) | §10 | to come |
+| Caching | §11 | to come |
 
 It assumes `docs/chat-attachments.md`. The store, the presigned-URL mechanics
 and the reaper are all reused and none of them is re-explained here.
@@ -200,17 +200,128 @@ the endpoints can be checked against them, and each becomes a named test.
 6. **Deleting the trainer's account deletes their blobs.** The keys are read
    before the cascade deletes the rows, for the reason in `docs/chat-attachments.md` §18.
 
-## 7. What this stage's tests cannot show
+## 7. What the first stage's tests could not show
 
 The schema tests run on SQLite, where the filtered unique index behaves as it
 does on Postgres, but SQLite is not Postgres. The migration was generated with
 `dotnet ef`, and its SQL was read, not run: the index is the partial unique
-index above and the foreign key cascades. The first time it runs against a real
-Postgres is the first deploy, which is the same position every migration in this
-repository is in.
+index above and the foreign key cascades. (The second stage ran it: see §8.)
 
 > **The general lesson.** When a design says "at most one", ask what state the
 > data is in *during* the change that keeps it at one. A rule that only holds
 > before and after a replacement forces the replacement to be destructive, and
 > the schema should be shaped around the middle of the operation, not the two
 > ends of it.
+
+---
+
+## 8. Authorization and endpoints, as built
+
+`ExerciseMediaController` (`api/exercise-media`) over `ExerciseMediaService`. Every
+action decides for itself who may ask; the controller only maps outcomes to status codes.
+
+| Endpoint | Who | What it answers |
+|---|---|---|
+| `GET capabilities` | anyone signed in | `{enabled, maxBytes, maxDurationSeconds, contentTypes}` |
+| `GET mine` | a trainer | their own confirmed videos. Open to a lapsed trainer |
+| `GET for-me` | a client | their one Active trainer's videos, filed under the *client's* exercise ids |
+| `POST` (mint) | a paid, current trainer | a presigned PUT bound to the content type, 10 minutes |
+| `POST {id}/confirm` | the owner, paid and current | verifies the stored object, then makes it the live video |
+| `PUT {id}/cues` | the owner, paid and current | |
+| `DELETE {id}` | the owner, paid and current | |
+| `GET {id}/url` | the owner, or an Active client of the owner (confirmed videos only) | a presigned GET, 15 minutes. Anyone else: 404 |
+
+The four write actions carry `RequireEntitledLicenceFilter`. A reflection test
+asserts exactly that set: the four writes have it and the four reads do not, so a
+write added later without it fails a test rather than silently being open to a
+lapsed licence.
+
+### What the rules look like in code
+
+**404, never 403.** `GetUrlAsync` answers a stranger, another trainer, another
+trainer's client, a revoked client, a pending invitee and an unconfirmed video
+with the same `NotFound` it gives an id that does not exist, and a test compares
+the two *results* for equality for each caller, not just their status. The comparison is the
+test: a 403 and a 404 are each reasonable alone, and the leak is in the difference.
+
+**Owner checks load by both keys.** `FindOwnedAsync(id, trainerId)` is the only way
+a write finds a row, so another trainer's id is simply absent and there is no
+"load it, then check the owner" step to forget.
+
+**Paid-and-current is one definition.** `CheckMayWriteAsync` asks
+`TrainerLicence.GrantsPro` and only then explains a refusal: a Free tier is
+`paid_plan_required` (403), any other tier that is not entitled is `licence_lapsed`
+(402). The service checks even though the filter already does, so the rule holds
+for any caller that is not an HTTP request, and a forgotten filter is not the only
+thing between a lapsed trainer and a write.
+
+**A user with no licence gets the filter's 402, not a 403.** Over HTTP the filter
+runs first and answers 402 `licence_lapsed` for anyone without a licence. That is
+what every other console write does, and it is the existing behaviour, so it was
+kept rather than special-cased; the service's own `not_a_trainer` is what a caller
+sees only when the service is used without the filter.
+
+**Confirm swaps in two statements in one transaction.** `ConfirmAsync` deletes the
+replaced row, saves, then confirms the new one, instead of leaving one `SaveChanges`
+to order a delete and an update. Whether a batch applies the delete first is the
+provider's call, and the filtered unique index would reject the wrong order. The
+old blob is deleted after the commit, so a failure there leaves an orphan the
+weekly reconciliation collects, never a gap a client could see.
+
+**The store grew one optional parameter.** `CreateUploadUrl(key, ttl, contentType)`
+binds the content type into the signature, so the stored object carries it and a
+browser will play what it downloads. Chat passes nothing and its signature is
+unchanged: a test pins that its URL signs no content type. The download URL signs
+only `host`, which is what lets a browser add a `Range` header, and a test pins that
+too, because losing it would break seeking without breaking anything else.
+
+### Lifecycle, wired
+
+| Event | Where |
+|---|---|
+| Replace | `ConfirmAsync`, above |
+| Remove | `DeleteAsync`: row, then blob |
+| Abandoned upload | `ChatAttachmentReaper` sweep, rows still unconfirmed after 24 hours |
+| Orphaned blob | the reaper's weekly reconciliation now lists `exercise-media/` as well as `chat/`, against each table's own keys |
+| Trainer deletes an exercise | `ExerciseController.DeleteExercise` removes the trainer's videos for it |
+| Trainer deletes their account | `AuthService.DeleteAccountAsync` reads the keys before the cascade, deletes the blobs after |
+| Client removed, or accepts another trainer | nothing to do: access is read live on every request |
+
+The reaper was extended rather than duplicated, and each prefix is reconciled
+against its own table. A test seeds one chat blob and one demo blob and asserts
+neither sweep touches the other's, because the easy mistake is a reconciliation
+that treats everything it cannot find in *its* table as an orphan.
+
+`ClientExerciseOptionDto.MediaExerciseId` tells the console where a demo for each
+exercise is filed: the exercise itself for a built-in or the trainer's own, the
+trainer's *original* for the client's copy of it, and nothing for a client's own
+exercise or a copy of someone else's. The console never sees `SourceExerciseId`.
+
+### How this was checked, and what that did and did not show
+
+The new authorization tests (36 in `ExerciseMediaTests`) passed the first time they
+ran. That proves little on its own, because a test that never fails is also what a
+test that tests nothing looks like. So four of the rules were broken on purpose and
+each was confirmed to fail a test: the client check removed from the URL,
+`FindOwnedAsync` made to ignore the trainer, the client's copies not restricted to
+that client, and unconfirmed videos made visible to clients.
+
+The unit tests call services directly, so they skip routing, authorization,
+filters and JSON, which is the boundary where all three of chat's browser-found bugs
+lived (`docs/chat-attachments.md` §15). So the same rules were then driven over real
+HTTP against the real API and a real Postgres, with the local store: 49 checks,
+covering the rules above plus a real `Range: bytes=0-99` answered with a 206 and
+the right bytes, a seek into the middle, a tampered URL refused, a replacement, a
+lapse, a removed client turned away at once, and an account deletion that left no
+row or file. It also ran this migration on Postgres for the first time.
+
+It is a manual script, not part of CI, and two things are therefore still
+unproven. R2 itself was not exercised: the local store stands in for it, serves
+`application/octet-stream`, and does not enforce the signed content type, so that
+the real bucket stores a video with `Content-Type: video/mp4` is established by the
+signature test but not by an upload. And nothing here has run on Cloud Run.
+
+> **The general lesson.** For an authorization rule, the test that matters is the
+> one that fails when the rule is removed, and the only way to know you have one is
+> to remove the rule. A suite that has only ever passed has not yet shown it can
+> fail.

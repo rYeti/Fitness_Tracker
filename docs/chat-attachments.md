@@ -729,7 +729,9 @@ can work through:
    say why — it looks like a plain network failure from the browser's own
    network tab, not a bucket configuration gap.
 4. **A lifecycle rule** expiring objects under `chat/` older than
-   `Attachments__RetentionDays` — §A.8. This is what makes the retention
+   `Attachments__RetentionDays` — §A.8. Scoped to that prefix and never the whole
+   bucket: trainer demo videos live under `exercise-media/` in the same bucket
+   (`docs/exercise-demo-videos.md`), and a bucket-wide rule would delete them. This is what makes the retention
    story true at all; the reaper's reconciliation pass only cleans up
    *after* this rule has already removed the object, it does not enforce
    the window itself.

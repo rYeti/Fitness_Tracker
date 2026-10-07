@@ -23,7 +23,7 @@ public class DisabledChatAttachmentStore : IChatAttachmentStore
 {
     public bool IsConfigured => false;
 
-    public Uri CreateUploadUrl(string objectKey, TimeSpan ttl) => throw NotConfigured();
+    public Uri CreateUploadUrl(string objectKey, TimeSpan ttl, string? contentType = null) => throw NotConfigured();
 
     public Uri CreateDownloadUrl(string objectKey, TimeSpan ttl) => throw NotConfigured();
 

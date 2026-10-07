@@ -143,12 +143,20 @@ public class AuthService : IAuthService
         // afterwards can say which blobs were theirs. Either side of a
         // relationship counts, because deleting it removes the other party's
         // messages and attachments too.
-        var blobKeys = _chatAttachmentStore.IsConfigured
-            ? await _db.ChatAttachments
+        // A trainer's demo videos go the same way: the rows cascade with the user, the objects
+        // do not.
+        var blobKeys = new List<string>();
+        if (_chatAttachmentStore.IsConfigured)
+        {
+            blobKeys.AddRange(await _db.ChatAttachments
                 .Where(a => a.TrainerClient.TrainerId == userId || a.TrainerClient.ClientId == userId)
                 .Select(a => a.ObjectKey)
-                .ToListAsync()
-            : [];
+                .ToListAsync());
+            blobKeys.AddRange(await _db.TrainerExerciseMedia
+                .Where(m => m.TrainerId == userId)
+                .Select(m => m.ObjectKey)
+                .ToListAsync());
+        }
 
         await _userRepository.DeleteUserAsync(userId);
 
