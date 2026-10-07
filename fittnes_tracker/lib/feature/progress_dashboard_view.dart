@@ -1,5 +1,7 @@
 import 'dart:math' show min, max;
 import 'package:drift/drift.dart' hide Column;
+import 'package:ForgeForm/core/widgets/trainer_targets_note.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 
 import 'package:ForgeForm/feature/progress/domain/progress_ranges.dart';
@@ -57,6 +59,11 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   // Nutrition data
   List<DailyNutritionData> _dailyData = [];
+
+  /// The local days in the range that are training days, for a trainer's
+  /// separate rest-day targets. Null when there are none (almost everyone):
+  /// nothing is looked up, and every day has the same goal.
+  Set<DateTime>? _trainingDays;
   List<WeightRecordData> _weightRecords = [];
 
   @override
@@ -141,15 +148,25 @@ class _ProgressScreenState extends State<ProgressScreen>
     });
     try {
       final db = context.read<AppDatabase>();
+      final hasRestDayTargets =
+          context.read<UserGoalsProvider>().trainerTargets?.hasRestDay == true;
       await db.mealDao.deduplicateMeals();
       final startDate = _rangeStart(_nutritionRange, _nutritionCustomStart);
       final endDate = _nutritionCustomEnd ?? DateTime.now();
       final nutritionData = await _loadNutritionDataForRange(db, startDate, endDate);
       final weightData = await _loadWeightData(db, startDate, endDate);
+      // One query for the whole range, and only when it can change a goal.
+      final trainingDays = hasRestDayTargets
+          ? await db.scheduledWorkoutDao.trainingDaysIn(
+              DateTime(startDate.year, startDate.month, startDate.day),
+              DateTime(endDate.year, endDate.month, endDate.day + 1),
+            )
+          : null;
       if (mounted) {
         setState(() {
           _dailyData = nutritionData;
           _weightRecords = weightData;
+          _trainingDays = trainingDays;
           _nutritionLoading = false;
         });
       }
@@ -656,7 +673,17 @@ class _ProgressScreenState extends State<ProgressScreen>
         onRetry: _loadNutritionData,
       );
     }
-    final calorieGoal = context.watch<UserGoalsProvider>().calorieGoal;
+    // Each day is measured against its own goal: a trainer's target for a
+    // training or a rest day when set, otherwise the user's own. Until the
+    // range's training days are known, every day is one.
+    final goals = context.watch<UserGoalsProvider>();
+    int goalOn(DateTime day) => goals
+        .targetFor(
+          trainingDay:
+              _trainingDays?.contains(DateTime(day.year, day.month, day.day)) ??
+              true,
+        )
+        .calories;
 
     return RefreshIndicator(
       onRefresh: _loadNutritionData,
@@ -683,10 +710,10 @@ class _ProgressScreenState extends State<ProgressScreen>
             const SizedBox(height: 24),
 
             if (_dailyData.isNotEmpty) ...[
-              _buildNutritionSummaryStats(theme, calorieGoal),
+              _buildNutritionSummaryStats(theme, goalOn),
               const SizedBox(height: 24),
 
-              _buildCalorieTrendChart(theme, calorieGoal),
+              _buildCalorieTrendChart(theme, goalOn),
               const SizedBox(height: 24),
             ],
 
@@ -712,7 +739,10 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  Widget _buildNutritionSummaryStats(ThemeData theme, int calorieGoal) {
+  Widget _buildNutritionSummaryStats(
+    ThemeData theme,
+    int Function(DateTime) goalOn,
+  ) {
     // Averages are over days the user actually logged. Including untouched
     // days as 0 kcal answered a question nobody asked ("what if you ate
     // nothing on the days you forgot to log") and pulled every average well
@@ -730,12 +760,7 @@ class _ProgressScreenState extends State<ProgressScreen>
 
     // Counted over the whole range, not just logged days: a day you didn't log
     // genuinely wasn't a day on target, so it belongs in the denominator.
-    final daysOnTarget =
-        _dailyData.where((d) {
-          if (!d.logged) return false;
-          final diff = (d.calories - calorieGoal).abs();
-          return diff <= calorieGoal * 0.1;
-        }).length;
+    final onTarget = daysOnTarget(_dailyData, goalOn);
 
     return Card(
       child: Padding(
@@ -773,7 +798,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   child: _buildStatCard(
                     theme,
                     AppLocalizations.of(context)!.daysOnTarget,
-                    '$daysOnTarget/${_dailyData.length}',
+                    '$onTarget/${_dailyData.length}',
                     Icons.check_circle,
                     ForgeColors.statusOkFor(Theme.of(context).brightness),
                   ),
@@ -816,10 +841,10 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
-  Widget _buildCalorieTrendChart(ThemeData theme, int calorieGoal) {
+  Widget _buildCalorieTrendChart(ThemeData theme, int Function(DateTime) goalOn) {
     // Aggregate to weekly averages when there's more than a month of data.
     final useWeekly = _dailyData.length > 30;
-    final List<({String label, double calories})> points;
+    final List<({String label, double calories, double goal})> points;
 
     if (useWeekly) {
       final Map<int, List<DailyNutritionData>> byWeek = {};
@@ -837,11 +862,19 @@ class _ProgressScreenState extends State<ProgressScreen>
             : logged.map((d) => d.calories).reduce((a, b) => a + b) /
                 logged.length;
         final label = DisplayFormat.of(context).numericDayMonth(days.first.date);
-        return (label: label, calories: avg);
+        // Against the mean of the goals of the days the average is of.
+        final goalDays = logged.isEmpty ? days : logged;
+        final goal = goalDays.map((d) => goalOn(d.date)).reduce((a, b) => a + b) /
+            goalDays.length;
+        return (label: label, calories: avg, goal: goal);
       }).toList();
     } else {
       points = _dailyData
-          .map((d) => (label: DisplayFormat.of(context).numericDayMonth(d.date), calories: d.calories.toDouble()))
+          .map((d) => (
+                label: DisplayFormat.of(context).numericDayMonth(d.date),
+                calories: d.calories.toDouble(),
+                goal: goalOn(d.date).toDouble(),
+              ))
           .toList();
     }
 
@@ -895,7 +928,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   borderData: FlBorderData(show: false),
                   lineBarsData: [
                     LineChartBarData(
-                      spots: List.generate(points.length, (i) => FlSpot(i.toDouble(), calorieGoal.toDouble())),
+                      spots: List.generate(points.length, (i) => FlSpot(i.toDouble(), points[i].goal)),
                       isCurved: false,
                       color: Colors.grey,
                       barWidth: 2,
@@ -1007,23 +1040,32 @@ class _ProgressScreenState extends State<ProgressScreen>
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () async {
-                        final kcal = result.recommendedTarget!.round();
-                        final goals = context.read<UserGoalsProvider>();
-                        final messenger = ScaffoldMessenger.of(context);
-                        final appliedMsg = l10n.adaptiveTdeeApplied(kcal);
-                        await goals.saveCalorieGoal(kcal);
-                        messenger.showSnackBar(
-                          SnackBar(content: Text(appliedMsg)),
-                        );
-                      },
-                      child: Text(l10n.adaptiveTdeeApply),
+                  // A trainer's targets replace the user's own goal, so applying
+                  // the estimate to it would change nothing the user sees.
+                  if (context
+                      .watch<UserGoalsProvider>()
+                      .targetsSetByTrainer) ...[
+                    const SizedBox(height: 12),
+                    const TrainerTargetsNote(),
+                  ] else ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () async {
+                          final kcal = result.recommendedTarget!.round();
+                          final goals = context.read<UserGoalsProvider>();
+                          final messenger = ScaffoldMessenger.of(context);
+                          final appliedMsg = l10n.adaptiveTdeeApplied(kcal);
+                          await goals.saveCalorieGoal(kcal);
+                          messenger.showSnackBar(
+                            SnackBar(content: Text(appliedMsg)),
+                          );
+                        },
+                        child: Text(l10n.adaptiveTdeeApply),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ],
             );
@@ -1511,6 +1553,22 @@ class ExerciseSessionData {
     required this.reps,
   });
 }
+
+/// How many logged days came within 10% of their own day's goal.
+///
+/// Counted over the range's days, not just the logged ones: a day nobody
+/// logged genuinely wasn't a day on target, so it belongs in the denominator
+/// (the caller's), and is never on target itself. [goalOn] is the day's goal,
+/// which differs between a trainer's training- and rest-day targets.
+@visibleForTesting
+int daysOnTarget(
+  List<DailyNutritionData> days,
+  int Function(DateTime) goalOn,
+) => days.where((d) {
+  if (!d.logged) return false;
+  final goal = goalOn(d.date);
+  return (d.calories - goal).abs() <= goal * 0.1;
+}).length;
 
 class DailyNutritionData {
   final DateTime date;

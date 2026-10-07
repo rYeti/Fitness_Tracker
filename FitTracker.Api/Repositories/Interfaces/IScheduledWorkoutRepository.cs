@@ -66,6 +66,21 @@ public interface IScheduledWorkoutRepository
     /// the programmed exercise — matching how the session walk attributes a lift.</remarks>
     Task<Dictionary<Guid, double>> GetBestWeightsBeforeAsync(Guid userId, DateTime before);
 
+    /// <summary>The days from <paramref name="firstDay"/> to <paramref name="lastDay"/> (both
+    /// inclusive) that are training days for the user, each as the UTC midnight
+    /// <c>ClientDayWindow.DayOf</c> buckets on.</summary>
+    /// <remarks>A training day has a session in the user's current programme
+    /// (<c>ScheduledWorkoutRepository.InCurrentProgramme</c>) whose workout has at least
+    /// one exercise it hasn't retired. A rest day has none: the trainee app's cycle plans
+    /// schedule a "Rest Day" workout with no exercises, a trainer's plan schedules nothing,
+    /// and a dead plan's leftover dates are not the client's programme. Completed or skipped
+    /// doesn't matter — the day's target is set by the plan, not by how the day went. The app
+    /// asks the same question in <c>ScheduledWorkoutDao.trainingDaysIn</c>; change both or
+    /// neither — with one intended difference: the app ignores a session its user has deleted
+    /// and not yet pushed, which this side cannot know of until the delete syncs (and the
+    /// console then catches up). See docs/trainer-nutrition-targets.md.</remarks>
+    Task<HashSet<DateTime>> GetTrainingDaysAsync(Guid userId, DateTime firstDay, DateTime lastDay);
+
     /// <summary>Returns a single scheduled workout owned by the specified user, including its exercises and sets.</summary>
     /// <param name="id">The ID of the scheduled workout to retrieve.</param>
     /// <param name="userId">The ID of the user who must own the underlying workout.</param>

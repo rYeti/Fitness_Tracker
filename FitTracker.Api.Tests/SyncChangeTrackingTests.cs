@@ -566,6 +566,7 @@ public class SyncChangeTrackingTests : IDisposable
         new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
         null!,
         new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+        null!,
         null!);
 
     // ── A delete leaves a record ─────────────────────────────────────────────

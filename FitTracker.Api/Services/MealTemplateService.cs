@@ -61,6 +61,49 @@ public class MealTemplateService(IMealTemplateRepository repository, ISyncTombst
     }
 
     /// <inheritdoc/>
+    public async Task<MealTemplateResponseDto?> SendCopyAsync(Guid templateId, Guid trainerId, Guid clientId, Guid? copyId)
+    {
+        var source = await repository.GetByIdAsync(templateId, trainerId);
+        if (source is null) return null;
+
+        return await ClientIds.CreateOrResolveAsync(
+            copyId,
+            clientId,
+            repository.GetOwnerAsync,
+            id => tombstones.WasDeletedAsync(clientId, id),
+            // A retry of a send whose answer was lost: the copy is already the client's, and
+            // it is answered as it stands. Writing the source over it again would undo
+            // whatever the client has changed since.
+            id => GetByIdAsync(id, clientId),
+            async id => ToDto(await repository.CreateAsync(new MealTemplate
+            {
+                Id = id,
+                UserId = clientId,
+                SentByTrainerId = trainerId,
+                Name = source.Name,
+                Description = source.Description,
+                Category = source.Category,
+                TotalWeightGrams = source.TotalWeightGrams,
+                // New rows, never the source's: those are tracked, and re-parenting them
+                // would move the items out of the trainer's template. The micronutrient
+                // blob is copied as the opaque string it is (docs/trainer-console-micronutrients.md).
+                Items = source.Items.Select(i => new MealTemplateItem
+                {
+                    Id = Guid.NewGuid(),
+                    FoodId = i.FoodId,
+                    FoodName = i.FoodName,
+                    Quantity = i.Quantity,
+                    Unit = i.Unit,
+                    Calories = i.Calories,
+                    Protein = i.Protein,
+                    Carbs = i.Carbs,
+                    Fat = i.Fat,
+                    ExtendedNutrientsJson = i.ExtendedNutrientsJson,
+                }).ToList(),
+            })));
+    }
+
+    /// <inheritdoc/>
     public Task<bool> DeleteAsync(Guid id, Guid userId) =>
         repository.DeleteAsync(id, userId);
 
@@ -85,6 +128,7 @@ public class MealTemplateService(IMealTemplateRepository repository, ISyncTombst
         Description = t.Description,
         Category = t.Category,
         TotalWeightGrams = t.TotalWeightGrams,
+        SentByTrainer = t.SentByTrainerId != null,
         Items = t.Items.Select(i => new MealTemplateItemResponseDto
         {
             Id = i.Id,

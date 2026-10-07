@@ -150,6 +150,23 @@ public class ScheduledWorkoutRepository : IScheduledWorkoutRepository
     }
 
     /// <inheritdoc/>
+    public async Task<HashSet<DateTime>> GetTrainingDaysAsync(Guid userId, DateTime firstDay, DateTime lastDay)
+    {
+        // ScheduledDate is a day marker stored as an instant: bound and bucket it through
+        // ClientDayWindow, never by its UTC date (docs/trainer-console-session-dates.md).
+        var (start, end) = ClientDayWindow.ForRange(firstDay, lastDay);
+        var dates = await _context.ScheduledWorkouts
+            .AsNoTracking()
+            .Where(sw => sw.Workout.UserId == userId)
+            .Where(sw => sw.ScheduledDate >= start && sw.ScheduledDate < end)
+            .Where(InCurrentProgramme)
+            .Where(sw => sw.Workout.Exercises.Any(e => e.RemovedAt == null))
+            .Select(sw => sw.ScheduledDate)
+            .ToListAsync();
+        return [.. dates.Select(ClientDayWindow.DayOf)];
+    }
+
+    /// <inheritdoc/>
     public async Task<Dictionary<Guid, double>> GetBestWeightsBeforeAsync(Guid userId, DateTime before)
     {
         // Weight > 0 rather than "has a weight": the caller treats the first weight ever

@@ -28,6 +28,13 @@ public class MealTemplate : ISyncRoot
     /// <summary>Total weight of the prepared batch in grams (used for portion scaling).</summary>
     public decimal? TotalWeightGrams { get; set; }
 
+    /// <summary>The trainer who sent the user this template, as a copy of one of their own;
+    /// null for a template the user made. No foreign key, like
+    /// <see cref="Workout.AssignedByTrainerId"/>. The copy is the user's from then on — they
+    /// may edit or delete it — and an edit keeps this marker (UpdateAsync never touches it).
+    /// See docs/trainer-nutrition-targets.md.</summary>
+    public Guid? SentByTrainerId { get; set; }
+
     /// <summary>The food items that make up this template.</summary>
     public ICollection<MealTemplateItem> Items { get; set; } = [];
 }

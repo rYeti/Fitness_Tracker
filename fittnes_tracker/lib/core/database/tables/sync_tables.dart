@@ -120,7 +120,9 @@ class SyncMeta extends Table {
 /// Not pushed, so no sync triggers; emptied with the rest at sign-out.
 class SyncRefetch extends Table {
   /// The changes feed's name for the kind of root: `meal`, `workout`,
-  /// `workoutPlan`, `scheduledWorkout` or `mealTemplate`.
+  /// `workoutPlan`, `scheduledWorkout` or `mealTemplate` — or `settings`, with
+  /// an empty [serverId], which schema 48 records so an upgraded install reads
+  /// the settings (and any trainer targets in them) once.
   TextColumn get entityType => text()();
 
   TextColumn get serverId => text()();

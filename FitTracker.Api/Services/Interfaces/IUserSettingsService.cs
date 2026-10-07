@@ -12,4 +12,8 @@ public interface IUserSettingsService
 
     /// <summary>Creates or fully replaces the settings for the specified user.</summary>
     Task<UserSettingsResponseDto> UpsertSettingsAsync(Guid userId, UserSettingsRequestDto dto);
+
+    /// <summary>Stores the nutrition targets a trainer set for the user, or clears them when
+    /// <paramref name="targets"/> is null. The caller has already checked the relationship.</summary>
+    Task<NutritionTargetsDto?> SetTrainerTargetsAsync(Guid userId, Guid trainerId, NutritionTargetsDto? targets);
 }

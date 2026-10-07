@@ -29,6 +29,10 @@ class GreetingCard extends StatelessWidget {
   final int weekTotal;
   final int allTimeCompleted;
 
+  /// Shown under the calorie bar when the goal is one the user's trainer set
+  /// (a `TrainerTargetsNote`); null when it is the user's own.
+  final Widget? goalNote;
+
   const GreetingCard({
     super.key,
     required this.name,
@@ -37,6 +41,7 @@ class GreetingCard extends StatelessWidget {
     required this.weekCompleted,
     required this.weekTotal,
     required this.allTimeCompleted,
+    this.goalNote,
   });
 
   /// "Good evening, Robert!" — or just "Good evening!" before the profile has
@@ -123,6 +128,7 @@ class GreetingCard extends StatelessWidget {
             todayCalories: todayCalories,
             calorieGoal: calorieGoal,
           ),
+          if (goalNote != null) ...[const SizedBox(height: 8), goalNote!],
         ],
       ),
     );

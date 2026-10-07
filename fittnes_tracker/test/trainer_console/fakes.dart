@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 
@@ -168,6 +169,69 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     if (pinGate != null) await pinGate!.future;
     if (throwOnSetNutrientPins) throw Exception('boom');
     savedNutrientPins.add((clientId: clientId, nutrientKeys: nutrientKeys));
+  }
+
+  /// Every targets write, newest last: the targets sent, or null for a clear.
+  final List<({String clientId, NutritionTargets? targets})> savedTargets = [];
+
+  /// Set to make the next targets write throw, for the failure tests.
+  Object? targetsFailure;
+
+  /// Holds a targets write open, so a test can look at it in flight.
+  Completer<void>? targetsGate;
+
+  @override
+  Future<NutritionTargets> setClientNutritionTargets(
+    String clientId,
+    NutritionTargets targets,
+  ) async {
+    _record('setTargets');
+    if (targetsGate != null) await targetsGate!.future;
+    if (targetsFailure != null) throw targetsFailure!;
+    savedTargets.add((clientId: clientId, targets: targets));
+    return targets;
+  }
+
+  @override
+  Future<void> clearClientNutritionTargets(String clientId) async {
+    _record('clearTargets');
+    if (targetsGate != null) await targetsGate!.future;
+    if (targetsFailure != null) throw targetsFailure!;
+    savedTargets.add((clientId: clientId, targets: null));
+  }
+
+  /// The trainer's own meal templates, for the send sheet.
+  List<TrainerMealTemplate> ownMealTemplates = const [];
+  bool throwOnOwnMealTemplates = false;
+
+  /// Every send, newest last.
+  final List<({String clientId, String templateId, String copyId})> sentTemplates = [];
+
+  /// Set to make the next send throw.
+  Object? sendTemplateFailure;
+
+  /// Holds a send open, so a test can tap again while it is in flight.
+  Completer<void>? sendTemplateGate;
+
+  @override
+  Future<List<TrainerMealTemplate>> getOwnMealTemplates() async {
+    _record('ownMealTemplates');
+    if (throwOnOwnMealTemplates) throw Exception('boom');
+    return ownMealTemplates;
+  }
+
+  @override
+  Future<void> sendMealTemplate(
+    String clientId, {
+    required String templateId,
+    required String copyId,
+  }) async {
+    _record('sendMealTemplate');
+    sentTemplates.add((clientId: clientId, templateId: templateId, copyId: copyId));
+    if (sendTemplateGate != null) await sendTemplateGate!.future;
+    final failure = sendTemplateFailure;
+    sendTemplateFailure = null;
+    if (failure != null) throw failure;
   }
 
   @override
@@ -411,9 +475,15 @@ ClientNutritionSummary fakeNutrition({
   // `micronutrientsLocked: false` explicitly.
   bool micronutrientsLocked = true,
   List<String> pinnedNutrients = const [],
+  NutritionTargets? targets,
+  DayTargets? dayTargets,
+  bool? isTrainingDay,
 }) => ClientNutritionSummary(
   date: DateTime(2026, 8, 20),
   calorieGoal: goal,
+  targets: targets,
+  dayTargets: dayTargets,
+  isTrainingDay: isTrainingDay,
   totalCalories: totalCalories,
   macros: const MacroTotals(protein: 140, carbs: 190, fat: 60),
   loggedMeals: meals,

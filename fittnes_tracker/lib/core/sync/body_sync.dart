@@ -123,9 +123,19 @@ extension BodySync on SyncService {
   /// taken whole, theme included, unless this device holds an edit it hasn't
   /// sent, which the push sends next and the server then takes.
   ///
+  /// The trainer's targets (`trainerTargets`) are the exception: they are
+  /// taken even then. The server owns them — the device never sends them, so
+  /// there is no edit here for them to overwrite — and the cursor moves past
+  /// this answer either way, so skipping them with the rest would leave a
+  /// theme switch waiting to be sent holding back the trainer's change until
+  /// the settings next changed on the server. Only an answer that names them
+  /// writes them: one without the key (an older server) says nothing about
+  /// them. See docs/trainer-nutrition-targets.md.
+  ///
   /// Written [AppDatabase.untracked] and marked synced, so the write is not a
   /// local change: it neither dirties the row nor, through the scheduler,
-  /// sends the server's own values straight back to it.
+  /// sends the server's own values straight back to it. The targets' column
+  /// isn't a pushed one, so writing it alone never dirties the row either.
   ///
   /// Until schema 46 the row had no sync status and this only filled in a
   /// device that had none — without the theme. The scheduler, woken by that
@@ -133,11 +143,22 @@ extension BodySync on SyncService {
   /// sign-in on a new device reset the account's theme everywhere.
   Future<void> _pullUserSettings(Map<String, dynamic>? data) async {
     if (data == null) return;
+    final targets = data.containsKey('trainerTargets')
+        ? Value(NutritionTargets.fromJson(data['trainerTargets'])?.encode())
+        : const Value<String?>.absent();
     await _db.untracked(() async {
       final existing = await _db.userSettingsDao.getSettings();
       if (existing != null &&
           SyncStatus.fromDb(existing.syncStatus) != SyncStatus.synced) {
-        return; // an edit this device still has to send
+        // An edit this device still has to send: the user's own fields stay
+        // as they are, the trainer's targets don't wait for it.
+        if (targets.present) {
+          await (_db.update(_db.userSettings)
+            ..where((t) => t.id.equals(existing.id))).write(
+            UserSettingsCompanion(trainerTargetsJson: targets),
+          );
+        }
+        return;
       }
       final theme = data['themeMode'] as String?;
       final fields = UserSettingsCompanion(
@@ -159,6 +180,7 @@ extension BodySync on SyncService {
         goalWeight: Value.absentIfNull(
           (data['goalWeight'] as num?)?.toDouble(),
         ),
+        trainerTargetsJson: targets,
         syncStatus: Value(SyncStatus.synced.index),
       );
       if (existing == null) {

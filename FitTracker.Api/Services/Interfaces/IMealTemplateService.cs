@@ -19,6 +19,15 @@ public interface IMealTemplateService
     /// <summary>Replaces an existing meal template. Returns null if not found.</summary>
     Task<MealTemplateResponseDto?> UpdateAsync(Guid id, Guid userId, MealTemplateRequestDto dto);
 
+    /// <summary>Copies one of <paramref name="trainerId"/>'s own templates to
+    /// <paramref name="clientId"/>, marked as sent by that trainer. Returns null when the trainer
+    /// has no template <paramref name="templateId"/>. The caller has already checked the
+    /// relationship.</summary>
+    /// <param name="copyId">The id the copy is stored under, chosen by the console so that a
+    /// retried send resolves to the copy the first attempt made instead of making a second.
+    /// A server-minted id when null.</param>
+    Task<MealTemplateResponseDto?> SendCopyAsync(Guid templateId, Guid trainerId, Guid clientId, Guid? copyId);
+
     /// <summary>Deletes a meal template. Returns false if not found.</summary>
     Task<bool> DeleteAsync(Guid id, Guid userId);
 }

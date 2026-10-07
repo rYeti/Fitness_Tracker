@@ -200,7 +200,9 @@ class MealTemplateDao {
         // server id here made every edited template look new, so the push
         // created a second copy on the server and the next pull brought the
         // first back beside it.
-        for (final key in const ['serverId', 'rev', 'pending']) {
+        // `sent_by_trainer` likewise: the edit screens rebuild the map from
+        // the template's fields and would drop the "from your trainer" mark.
+        for (final key in const ['serverId', 'rev', 'pending', 'sent_by_trainer']) {
           if (!template.containsKey(key) &&
               templates[index].containsKey(key)) {
             template[key] = templates[index][key];

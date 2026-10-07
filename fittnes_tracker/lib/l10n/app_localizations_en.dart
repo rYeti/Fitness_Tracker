@@ -4095,4 +4095,144 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get builderDurationRange => 'Must be between 1 and 1440 minutes.';
+
+  @override
+  String get setByYourTrainer => 'Set by your trainer';
+
+  @override
+  String get trainingDay => 'Training day';
+
+  @override
+  String ofTargetGrams(String grams) {
+    return 'of $grams';
+  }
+
+  @override
+  String gramsOfTarget(String grams, String target, String unit) {
+    return '$grams / $target $unit';
+  }
+
+  @override
+  String get profileSaved => 'Profile saved';
+
+  @override
+  String get ownGoalUnderTrainerTargets =>
+      'Your trainer has set your targets. This stays your own goal for when they hand it back.';
+
+  @override
+  String get fromYourTrainer => 'From your trainer';
+
+  @override
+  String get nutritionTargetsTitle => 'Targets';
+
+  @override
+  String get nutritionTargetsEveryDay => 'Every day';
+
+  @override
+  String get nutritionTargetsEmptyTitle => 'No targets set';
+
+  @override
+  String nutritionTargetsEmptyBody(String name) {
+    return '$name is on their own calorie goal.';
+  }
+
+  @override
+  String get nutritionTargetsSet => 'Set targets';
+
+  @override
+  String nutritionTargetsSheetTitle(String name) {
+    return 'Targets for $name';
+  }
+
+  @override
+  String get nutritionTargetsSheetBody =>
+      'Calories, plus protein, carbs and fat in grams. Leave a macro empty for no target. These replace the client\'s own goal until you clear them.';
+
+  @override
+  String get nutritionTargetsSeparateRestDay =>
+      'Different targets on rest days';
+
+  @override
+  String get nutritionTargetsSeparateRestDayHint =>
+      'A training day has a workout in the client\'s plan.';
+
+  @override
+  String nutritionTargetsCaloriesError(String min, String max) {
+    return 'Enter calories between $min and $max.';
+  }
+
+  @override
+  String nutritionTargetsGramsError(String max) {
+    return 'Enter up to $max g, or leave it empty.';
+  }
+
+  @override
+  String nutritionTargetsMacroSum(String kcal) {
+    return 'Macros add up to $kcal';
+  }
+
+  @override
+  String get nutritionTargetsMacroSumOff => 'Over 10% off the calorie target';
+
+  @override
+  String get nutritionTargetsClear => 'Clear targets';
+
+  @override
+  String get nutritionTargetsClearTitle => 'Clear these targets?';
+
+  @override
+  String nutritionTargetsClearBody(String name) {
+    return '$name goes back to their own calorie goal.';
+  }
+
+  @override
+  String sendMealTemplateCardBody(String name) {
+    return 'Send $name one of your own meal templates. They get a copy to log from.';
+  }
+
+  @override
+  String get sendMealTemplateAction => 'Send a template';
+
+  @override
+  String sendMealTemplateTitle(String name) {
+    return 'Send to $name';
+  }
+
+  @override
+  String get sendMealTemplateBody =>
+      'Your meal templates from the ForgeForm app. The client gets a copy marked as from you.';
+
+  @override
+  String get sendMealTemplateLoading => 'Loading your meal templates';
+
+  @override
+  String get sendMealTemplateEmptyTitle => 'No meal templates yet';
+
+  @override
+  String get sendMealTemplateEmptyBody =>
+      'Create one in the ForgeForm app under Food → Meal Templates, then send it from here.';
+
+  @override
+  String get sendMealTemplateSend => 'Send';
+
+  @override
+  String get sendMealTemplateSent => 'Sent';
+
+  @override
+  String get errorSaveNutritionTargets =>
+      'Could not save the targets. Try again.';
+
+  @override
+  String get errorClearNutritionTargets =>
+      'Could not clear the targets. Try again.';
+
+  @override
+  String get errorLoadMealTemplates => 'Could not load your meal templates.';
+
+  @override
+  String get errorSendMealTemplate => 'Could not send the template. Try again.';
+
+  @override
+  String get errorLicenceLapsedWrite =>
+      'Your licence has lapsed, so the console is read-only. Renew it to make changes.';
 }

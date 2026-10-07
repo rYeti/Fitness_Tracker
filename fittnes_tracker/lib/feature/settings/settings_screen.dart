@@ -40,6 +40,9 @@ import 'package:ForgeForm/feature/trainer/presentation/view/join_trainer_screen.
 import 'package:ForgeForm/feature/trainer_console/presentation/view/licence_screen.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
+import 'package:ForgeForm/core/widgets/trainer_targets_note.dart';
 
 extension SexLocalizations on Sex {
   String localized(BuildContext ctx) {
@@ -333,6 +336,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final calorieGoalProvider = Provider.of<UserGoalsProvider>(context);
+    final targetsLocked = calorieGoalProvider.targetsSetByTrainer;
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDark = themeProvider.themeMode == ThemeMode.dark;
     final localeProvider = Provider.of<LocaleProvider>(context);
@@ -636,95 +640,105 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           setState(() => _goalType = v ?? GoalType.maintenance),
                 ),
                 const SizedBox(height: 10),
-                TextFormField(
-                  controller: _calorieGoalController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: _fieldDecoration(l10n.dailyCalorieGoal),
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator:
-                      (v) => UserSettingsLimits.calorieGoalError(v, l10n),
-                ),
+                // While the trainer sets the targets, the goal is shown and
+                // not edited, and nothing below writes it: the user's own goal
+                // is kept as it was, for when the trainer clears theirs.
+                if (targetsLocked)
+                  _TrainerTargetsField(
+                    targets: calorieGoalProvider.trainerTargets!,
+                    decoration: _fieldDecoration(l10n.dailyCalorieGoal),
+                  )
+                else
+                  TextFormField(
+                    controller: _calorieGoalController,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: _fieldDecoration(l10n.dailyCalorieGoal),
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    validator:
+                        (v) => UserSettingsLimits.calorieGoalError(v, l10n),
+                  ),
                 const SizedBox(height: 16),
-                _saveButton(
-                  label: l10n.calculateAndSave,
-                  isLoading: _isCalculating,
-                  onPressed: () async {
-                    // The validators only show; this is what refuses. A value
-                    // outside the API's range would be refused on every push
-                    // and hold every setting on the phone (UserSettingsLimits).
-                    final problem =
-                        UserSettingsLimits.ageError(_ageController.text, l10n) ??
-                        UserSettingsLimits.heightError(
-                          _heightController.text,
-                          l10n,
-                        );
-                    if (problem != null) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(problem)));
-                      return;
-                    }
-                    final age = int.parse(_ageController.text.trim());
-                    final height = int.parse(_heightController.text.trim());
-                    setState(() => _isCalculating = true);
-                    final provider = Provider.of<UserGoalsProvider>(
-                      context,
-                      listen: false,
-                    );
-                    final weightKg = provider.currentWeight;
-                    final kcal = provider.calculateCalorieTarget(
-                      sex: _sex,
-                      age: age,
-                      heightCm: height.toDouble(),
-                      weightKg: weightKg,
-                      activity: _activity,
-                      goal: _goalType,
-                    );
-                    try {
-                      await provider.db.userSettingsDao.updateProfile(
-                        name: _nameController.text.trim(),
-                        age: age,
-                        heightCm: height,
-                        sex: _sex.name,
-                        activityLevel: ActivityLevel.values.indexOf(_activity),
-                        goalType: GoalType.values.indexOf(_goalType),
-                      );
-                      await provider.saveCalorieGoal(kcal);
-                    } catch (e) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(l10n.failedToSaveProfile(e))),
-                        );
+                if (!targetsLocked) ...[
+                  _saveButton(
+                    label: l10n.calculateAndSave,
+                    isLoading: _isCalculating,
+                    onPressed: () async {
+                      // The validators only show; this is what refuses. A value
+                      // outside the API's range would be refused on every push
+                      // and hold every setting on the phone (UserSettingsLimits).
+                      final problem =
+                          UserSettingsLimits.ageError(_ageController.text, l10n) ??
+                          UserSettingsLimits.heightError(
+                            _heightController.text,
+                            l10n,
+                          );
+                      if (problem != null) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(problem)));
+                        return;
                       }
-                    } finally {
-                      if (mounted) setState(() => _isCalculating = false);
-                    }
-                    if (!mounted) return;
-                    _calorieGoalController.text = kcal.toString();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.calculateAndSave)),
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
+                      final age = int.parse(_ageController.text.trim());
+                      final height = int.parse(_heightController.text.trim());
+                      setState(() => _isCalculating = true);
+                      final provider = Provider.of<UserGoalsProvider>(
+                        context,
+                        listen: false,
+                      );
+                      final weightKg = provider.currentWeight;
+                      final kcal = provider.calculateCalorieTarget(
+                        sex: _sex,
+                        age: age,
+                        heightCm: height.toDouble(),
+                        weightKg: weightKg,
+                        activity: _activity,
+                        goal: _goalType,
+                      );
+                      try {
+                        await provider.db.userSettingsDao.updateProfile(
+                          name: _nameController.text.trim(),
+                          age: age,
+                          heightCm: height,
+                          sex: _sex.name,
+                          activityLevel: ActivityLevel.values.indexOf(_activity),
+                          goalType: GoalType.values.indexOf(_goalType),
+                        );
+                        await provider.saveCalorieGoal(kcal);
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(l10n.failedToSaveProfile(e))),
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => _isCalculating = false);
+                      }
+                      if (!mounted) return;
+                      _calorieGoalController.text = kcal.toString();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l10n.calculateAndSave)),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 _saveButton(
                   label: l10n.save,
                   isLoading: _isSaving,
                   onPressed: () async {
                     FocusScope.of(context).unfocus();
                     final text = _calorieGoalController.text.trim();
-                    final problem = UserSettingsLimits.calorieGoalError(
-                      text,
-                      l10n,
-                    );
+                    final problem = targetsLocked
+                        ? null
+                        : UserSettingsLimits.calorieGoalError(text, l10n);
                     if (problem != null) {
                       ScaffoldMessenger.of(
                         context,
                       ).showSnackBar(SnackBar(content: Text(problem)));
                       return;
                     }
-                    final newGoal = int.parse(text);
+                    final newGoal = targetsLocked ? null : int.parse(text);
                     setState(() => _isSaving = true);
                     var success = false;
                     try {
@@ -751,7 +765,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               goalType: GoalType.values.indexOf(_goalType),
                             );
                       }
-                      await calorieGoalProvider.saveCalorieGoal(newGoal);
+                      if (newGoal != null) {
+                        await calorieGoalProvider.saveCalorieGoal(newGoal);
+                      }
                       success = true;
                     } catch (e) {
                       if (mounted) {
@@ -766,7 +782,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     }
                     if (success && mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.saveCalorieGoal)),
+                        SnackBar(
+                          content: Text(
+                            newGoal == null
+                                ? l10n.profileSaved
+                                : l10n.saveCalorieGoal,
+                          ),
+                        ),
                       );
                     }
                   },
@@ -1370,6 +1392,40 @@ class _SectionLabel extends StatelessWidget {
           fontWeight: FontWeight.bold,
           letterSpacing: 1.2,
         ),
+      ),
+    );
+  }
+}
+
+/// The calorie goal field while the user's trainer sets their targets: the
+/// targets as they stand, read-only, with who set them. Shaped like the field
+/// it replaces so the form doesn't jump. See docs/trainer-nutrition-targets.md.
+class _TrainerTargetsField extends StatelessWidget {
+  final NutritionTargets targets;
+  final InputDecoration decoration;
+
+  const _TrainerTargetsField({required this.targets, required this.decoration});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final format = DisplayFormat.of(context);
+    final rest = targets.restDay;
+    return InputDecorator(
+      decoration: decoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (rest == null)
+            Text(format.dayTargets(targets.trainingDay))
+          else ...[
+            Text('${l10n.trainingDay}: ${format.dayTargets(targets.trainingDay)}'),
+            const SizedBox(height: 4),
+            Text('${l10n.restDay}: ${format.dayTargets(rest)}'),
+          ],
+          const SizedBox(height: 8),
+          const TrainerTargetsNote(),
+        ],
       ),
     );
   }

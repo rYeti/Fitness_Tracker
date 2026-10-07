@@ -49,6 +49,19 @@ class UserSettings extends Table {
   RealColumn get startingWeight => real().withDefault(const Constant(80.0))();
   RealColumn get goalWeight => real().withDefault(const Constant(70.0))();
 
+  /// The nutrition targets the user's trainer set, exactly as the server's
+  /// `trainerTargets` sent them (`NutritionTargets.encode`), or null for none.
+  /// While set they replace [dailyCalorieGoal], which stays the user's own
+  /// goal underneath.
+  ///
+  /// Server-owned: not one of the pushed columns in `sync_triggers.dart`, so
+  /// writing it never marks the row dirty and the push never sends it, and the
+  /// pull writes it even over a row with an unsent edit
+  /// (`BodySync._pullUserSettings`). One JSON column rather than eight: it is
+  /// only ever replaced whole. Added in schema 48; see
+  /// docs/trainer-nutrition-targets.md.
+  TextColumn get trainerTargetsJson => text().nullable()();
+
   /// Maps to [SyncStatus] by index. Defaults to [SyncStatus.pending]: a row
   /// this device made holds values the server has not seen.
   ///

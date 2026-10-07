@@ -684,6 +684,17 @@ class _SummaryPage extends StatelessWidget {
                 l10n.dailyCalorieGoal,
               ),
             ),
+            // A trainer's targets replace this goal until they clear them;
+            // it is still saved, as the user's own for that day.
+            if (context.watch<UserGoalsProvider>().targetsSetByTrainer) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.ownGoalUnderTrainerTargets,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             Text(
               l10n.onboardingSummaryCaloriesLabel,

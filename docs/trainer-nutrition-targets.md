@@ -1,0 +1,432 @@
+# Trainer nutrition targets and sent meal templates
+
+A trainer can now set a client's calorie target and protein, carbs and fat
+targets in grams, optionally with a separate set for rest days, and can send a
+client a copy of one of their own meal templates. This document is about how
+that was built and why. Very little of it is a new screen. Most of it is about
+where a value the trainer owns can live on a row the client owns, what "a
+training day" means when the app has no such concept, and the three ways a
+correct-looking design would have lost the trainer's change without any error.
+
+Line references are to the commit that introduces this document.
+
+---
+
+## 1. What existed, and what didn't
+
+Before this change exactly one nutrition goal existed anywhere: the client's own
+`DailyCalorieGoal`, an `int` on `UserSettings` (`FitTracker.Api/Models/UserSettings.cs`),
+mirrored in the device's `user_settings.daily_calorie_goal` and edited in
+Settings, in the onboarding questionnaire, and by the adaptive-TDEE "Apply"
+button on the progress screen. No protein, carbs or fat target existed on the
+server, on the device or in the console. The percentages the Food tab showed
+under each macro were shares of the *calorie* goal (`totalProtein * 4 /
+calorieGoal`), not progress towards a macro target. The Trainer Console read the
+client's own goal for its calorie ring and all seven trend bars, and had no
+meal-template features at all.
+
+So the feature needed three new things:
+
+| Need | Where it lives |
+| --- | --- |
+| The trainer's targets, per client, for every day or for training and rest days | Nine server-owned columns on the client's `UserSettings` row; one JSON column on the device |
+| Which target applies on a given day | `NutritionTargets.EffectiveFor` on the server, `NutritionTargets.forDay` + `UserGoalsProvider.targetFor` on the device |
+| A template the trainer sends | A copy in the client's `MealTemplates`, marked `SentByTrainerId` |
+
+## 2. Why the trainer's target can't be written into the client's goal
+
+The obvious design is the one the request describes: the trainer sets the
+client's calorie goal. `PUT api/TrainerConsole/{clientId}/nutrition-targets`
+loads the client's settings row and writes `DailyCalorieGoal = 2600`. The
+interceptor stamps the row, the changes feed carries it to the client's phone,
+and the phone shows 2600. It compiles, it passes a test that sets a goal and
+reads it back, and it loses the trainer's value the next time the client
+changes their theme.
+
+The reason is in how settings sync. The device sends its settings row **whole**:
+`BodySync.syncUserSettings` PUTs every user field whenever the row is dirty, and
+`UserSettingsRepository.UpsertAsync` copies all ten fields onto the stored row.
+That is last-writer-wins at row level. So:
+
+```
+trainer  PUT nutrition-targets   → server: DailyCalorieGoal = 2600
+client   switches to dark theme  → device row dirty (goal still 2100 locally)
+device   PUT api/UserSettings    → server: DailyCalorieGoal = 2100, ThemeMode = dark
+```
+
+Worse, if the device's pull and push interleave — the pull applies a clean row,
+but the user changed the theme before the pull ran — the pull skips the server's
+copy (`_pullUserSettings` leaves a dirty row alone) and the push sends the old
+goal back. Nothing fails. The trainer's console simply goes back to showing 2100
+after the client's next trip to Settings.
+
+Field-level merging would fix that, but the settings endpoint has no concept of
+"fields this caller didn't mean to change". Old app versions will keep sending
+the whole row for as long as they're installed, so the server can't learn to
+tell a deliberate goal change from a stale one.
+
+**The fix is to not share the field.** The trainer's targets are separate,
+server-owned columns on the same row: `TrainerTargetsSetById`,
+`TrainerCalorieTarget`, `TrainerProteinTargetG`, `TrainerCarbsTargetG`,
+`TrainerFatTargetG`, and the four `TrainerRest…` equivalents
+(`UserSettings.cs:53-94`). The client's PUT never names them — not the request
+DTO, not `UpsertAsync`, not any app version past or present — so no client write
+can reach them. The client's own `DailyCalorieGoal` stays exactly as it was
+underneath, which turns out to be what you want: when the trainer clears the
+targets, or the relationship ends, the client gets their own goal back rather
+than whatever the trainer last typed.
+
+### Why on `UserSettings`, and not a table of its own
+
+A `TrainerNutritionTarget` table keyed by `(TrainerId, ClientId)`, like
+`TrainerNutrientPin`, was the alternative. It would have needed:
+
+- a new synced root, with `UpdatedAt`, a tombstone on delete, a place in the
+  changes feed, a `DataAreas` row, an apply method on the device, a hold for a
+  dirty copy and a case in `_goneElsewhere` (`docs/sync-architecture.md`, part
+  three's checklist for a new root); **or**
+- a separate read like the nutrient pins' `GET api/TrainerClient/my-nutrient-pins`,
+  which works online and has nothing to show offline — and the calorie goal is
+  on the dashboard, which must render with no network.
+
+On the settings row, all of that already exists. A trainer's EF write to the
+client's row is stamped by the interceptor, recorded in the `nutrition` area, sent
+to the trainer's console as `ClientDataChanged`, and answered on the client's
+phones by a `sync_requested` push. The targets reach the device in the changes
+feed answer it already reads (`UserSettingsResponseDto.TrainerTargets`, built by
+the same `ToDto` that serves the feed and `GET api/UserSettings`). Old apps
+ignore the unknown property.
+
+## 3. The device: a server-owned column on a synced row
+
+On the device the targets are one nullable text column,
+`user_settings.trainer_targets_json` (schema 48), holding exactly the
+`trainerTargets` object the server sent. One column rather than eight because it
+is only ever replaced whole, and because the drift code generator can't run on
+the current Flutter SDK (its pinned analyzer predates the SDK's own syntax), so
+`app_database.g.dart` was extended by hand. One nullable text column is about
+forty lines of generated code to get right, and eight would have been several
+hundred.
+
+Two rules make a server-owned column safe on a row the device pushes.
+
+**It is not a pushed column.** The sync triggers are generated from the list in
+`lib/core/sync/sync_triggers.dart`, as `AFTER UPDATE OF <those columns>`. The
+targets' column is not in that list, so writing it never marks the row dirty,
+never bumps `local_rev`, and never wakes a push. The push body
+(`UserSettingsLimits.requestBody`) names its fields explicitly, so it never
+carries the targets either.
+
+**The pull writes it even over a dirty row.** This is the one that's easy to get
+wrong by following the existing pattern. `_pullUserSettings` used to return the
+moment it saw a row with an unsent edit: the push sends the edit, and the server
+then holds this device's values. That is right for the user's own fields. For the
+trainer's, it loses them:
+
+```
+pull #1  answer has settings (trainer just set targets), cursor → T1
+         local row is dirty (theme switch not sent yet) → whole answer skipped
+push     PUT api/UserSettings → the server's row now changes, stamped T2
+pull #2  answer has settings again (changed at T2) → targets arrive
+```
+
+That looks like it heals. It doesn't when the push changes nothing. The server
+only stamps a row when a value actually changes, and a theme switched to dark and
+back to light before the push is a dirty row whose PUT writes what the server
+already has. Then there is no stamp, and no pull #2 that brings the settings
+again. The cursor has moved past T1, and the targets never arrive. This is the
+same shape as `docs/sync-architecture.md` §37, the "skipped server version that
+never comes back".
+
+So the dirty branch now writes `trainer_targets_json` alone, under `untracked`,
+without touching `sync_status` (`body_sync.dart`, `_pullUserSettings`). A
+server-owned field has no local edit to protect, so there is nothing to hold it
+back for. And only an answer that *names* the key writes it. An answer without
+`trainerTargets` (an older server) says nothing about the targets, and `null`
+means "cleared".
+
+### The upgrade gap
+
+There's one more way to lose them. A phone still on the previous release pulls
+settings that already carry a trainer's targets, ignores the unknown property,
+and moves its cursor past them. After the upgrade nothing re-sends those
+settings until they change again on the server. The schema-48 migration
+therefore records a `sync_refetch` row `('settings', '')`. `_readHeldRoots` reads
+`api/UserSettings` once on the next pull, `_applyReread` hands the answer to
+`_pullUserSettings`, and the row is forgotten. `_stillUnsent` answers "no" for
+settings unconditionally, because the pull applies the targets whatever state the
+row is in. The alternative, clearing the cursor, would download the whole account
+on every upgraded phone (`docs/mobile-data-usage.md`).
+
+## 4. What a "training day" is
+
+The app has no concept of a training day. It has scheduled workouts. The trainee
+app's cycle plans schedule a literal workout called **"Rest Day"** with no
+exercises (`create_view.dart`), a trainer's plan schedules nothing at all on a
+rest day (`ScheduleClientPlanAsync`), and a plan the client moved off keeps every
+date it ever scheduled, forever (`docs/trainer-session-review.md`).
+
+The rule, the same on both sides:
+
+> A day is a training day when it has a session **in the client's current
+> programme** whose workout has **at least one exercise it hasn't retired**.
+> Completed or skipped makes no difference.
+
+Each clause rules out a specific wrong answer:
+
+| Clause | Without it |
+| --- | --- |
+| current programme | A plan the client left two months ago makes every one of its old weekdays a training day. Reuses `ScheduledWorkoutRepository.InCurrentProgramme`, which `docs/trainer-console-loading.md` says exists in exactly one place. |
+| at least one exercise | The cycle plan's "Rest Day" session counts as training. |
+| not retired | A workout whose only exercise was swapped out still counts. |
+| completed or skipped doesn't matter | A skipped session flips the day to a rest-day target after the fact, and the client's diary changes under them. The plan sets the target, not how the day went. |
+
+Matching the name "Rest Day" would have been shorter, and wrong: a name is not an
+identity (`docs/sync-architecture.md`), the name is English-only, and a
+user can call a real workout anything.
+
+The server's half is `IScheduledWorkoutRepository.GetTrainingDaysAsync`, one
+query for the console's whole seven-day window, bucketed through
+`ClientDayWindow` because a session's date is a day marker stored as an instant
+(`docs/trainer-console-session-dates.md`). It only runs when the trainer set
+rest-day targets, because otherwise the answer can't change anything. The device's
+half is `ScheduledWorkoutDao.trainingDaysIn`, SQL against local midnights, with
+`isTrainingDay(day)` as one day of it — one query whether it answers a day or the
+Progress screen's whole range, so the rule exists once on the device. The two are
+pinned by matching test cases (`TrainerNutritionTargetTests.ARestDayIsMeasuredAgainstTheRestDayTarget`
+and `test/nutrition/training_day_test.dart`).
+
+"Change both or neither" has exactly two clauses worth knowing, because the first
+draft got both wrong in different directions:
+
+- **A plan id with no plan row.** The first draft counted it as the current
+  programme (`wp.id IS NULL`), on the thought that a missing plan means "no plan".
+  The server's foreign key is `ON DELETE SET NULL` and the device nulls
+  `workout_plan_id` when it deletes a plan, so a non-null id with no row behind it
+  can only be a dangling reference, which the server's `WorkoutPlan.IsActive` does
+  not count. The device now doesn't either.
+- **A session deleted here and not yet pushed** (`sync_status = 3`). The device
+  ignores it and the server, which can't know of it, still counts it. This is the
+  one intended difference, and it is lag, not drift: the app goes by what its user
+  has just done, the console catches up when the delete syncs (and is told, by
+  `ClientDataChanged`), and a session scheduled here and not yet pushed differs the
+  same way the other way round. Counting it on the device would make the app wrong
+  for its own user until the sync ran. Both doc comments say so, and a test pins it.
+
+## 5. Which target applies: one rule per side
+
+`NutritionTargets.EffectiveFor(settings, trainingDay)` (`FitTracker.Api/Nutrition/NutritionTargets.cs`)
+is the only place the server decides what a client is held to: the trainer's
+training- or rest-day targets when set, otherwise the client's own calorie goal
+with no macro targets (and the same 2000 kcal default the app shows when the
+client never saved settings, the bug `UserSettings.DefaultDailyCalorieGoal`
+exists for). The console's ring, `ClientNutritionSummaryDto.DayTargets` and every
+trend bar's `Goal` go through it, so a rest day's bar is measured against the
+rest-day target and is not drawn red for coming in under the training-day one.
+
+On the device, `UserGoalsProvider.targetFor(trainingDay:)` is the same rule, and
+`calorieGoal` stays what it always was: the user's **own** goal, which is what the
+Settings field edits. The display sites changed from `calorieGoal` to
+`targetFor(...)`: the Food tab's summary, the dashboard's calorie bar and the
+progress chart's goal line. Nothing flags a site that was missed: the progress
+chart read `calorieGoal` too, and would have gone on drawing the user's own goal
+under a trainer's target, compiling and passing every test.
+
+The progress chart then repeated the same mistake one level down. Its first fix
+took the training-day target for the whole range, "because a single reference line
+over several days can't be both" — which counted a 2000 kcal rest day as off target
+and drew the line at 2600 for it, on a screen whose neighbours (the console's bars,
+the Food tab, the dashboard) measured that same day against 2000. A rule that says
+"each day against its own target" has to be applied to every day, so Progress now
+asks `trainingDaysIn` once for its range and takes each day's goal from it: a
+stepped goal line, `daysOnTarget` per day, and for the weekly view the mean of the
+goals of the days the weekly average is of. With no separate rest-day targets
+nothing is asked and the line is flat as before.
+
+### When the day's kind is looked up
+
+`UserGoalsProvider.isTrainingDay(day)` is the only way a screen asks, and it
+answers `true` without touching the database unless the trainer set separate
+rest-day targets. The first draft ran the query on every Food-tab load (every day
+switch, food change and pull) and the dashboard's, for everyone, and kept an unused
+`targetForDay` that duplicated the same gate inline. Both screens had asked
+unconditionally because of a real ordering problem: after a pull the goals provider
+was reloaded without being awaited, so a rest-day target that had just arrived
+wasn't in memory when the screen decided whether to ask. The fix is at the cause:
+`_pull` in `main.dart` awaits the goals reload (a local read, never waiting on
+`mounted`) before it refreshes the screens, and refreshes Progress too.
+
+`calorieGoal` was left meaning "the user's own goal" on purpose. Redefining it as
+"the effective goal" would have turned every existing caller that *writes* it back
+(`saveCalorieGoal(calorieGoal)` after a calculation) into one that copies the
+trainer's number into the user's field. That copy is exactly the problem §2 avoids.
+
+## 6. "Locked while set"
+
+The client can't change their goal while their trainer sets it, but nothing on the
+server refuses a client's goal change, and nothing needs to. The effective goal is
+the trainer's whenever one is set, so a client who saves their own goal (an old app
+version can) changes only their fallback. The lock is therefore UI only, and it
+only explains and hides:
+
+- Settings shows the targets read-only in place of the calorie field, with a
+  "Set by your trainer" note. "Calculate & save" is not offered, and "Save" saves
+  the profile without writing the goal. The profile fields on the same form stay
+  editable.
+- The progress screen's adaptive-TDEE "Apply" is replaced by the note, because
+  applying the estimate to a goal nobody is held to would do nothing visible.
+- The onboarding questionnaire still saves the computed goal as the client's own
+  and says why it isn't the one in force.
+
+When no settings row exists the provider goes back to nothing, not to "whatever it
+last held". `loadCalorieGoal` used to assign only `if (settings != null)`, so after
+sign-out emptied the table and reloaded it, the next account — one whose settings
+the server doesn't hold yet — saw the previous account's targets, goal and name,
+with the calorie field locked to a trainer who isn't theirs, until the app was
+restarted. It is the same shape as the provider-reload rule in
+`docs/test-phone-findings-2026-10.md` §8.1, from the other side: a reload has to be
+able to clear, not only to fill.
+
+`TrainerTargetsNote` is the one widget for that note (icon plus words, never colour
+alone), shown on the Food tab and the dashboard too, with "Training day" or
+"Rest day" after it when the targets differ between the two.
+
+### Ending the relationship ends the targets
+
+Targets set by a trainer who is no longer the client's trainer would lock the
+client to someone who can no longer see them. They are cleared **in the same
+save** as the relationship change, through the change tracker so each client's
+settings are stamped and their phones told:
+
+- `TrainerClientRepository.AcceptInviteAsync`, when accepting a new trainer
+  revokes the old one;
+- `RemoveRelationshipAsync`, by either party;
+- `UserRepository.DeleteUserAsync`, when the trainer deletes their account and the
+  relationship rows go with it, without passing through either of the above.
+
+All three use `NutritionTargets.ClearWhereAsync`, which loads the rows and clears
+them in memory. It doesn't use `ExecuteUpdate`, which would bypass the interceptor
+and need `TouchWhereAsync` to be seen (`docs/sync-architecture.md`).
+
+### The one console write without the licence filter
+
+`RequireEntitledLicenceFilter` makes the console read-only when a trainer's licence
+lapses. It is on the PUT and on the template send, and deliberately **not** on
+`DELETE nutrition-targets`. The trainee app has no way for a client to end the
+relationship themselves, so a lapsed trainer who couldn't clear the targets would
+leave a client locked to them indefinitely, and `docs/trainer-licensing.md`'s rule
+is that clients did nothing wrong. Taking something away from a client is never
+what that filter exists to stop. `TrainerNutritionTargetTests.OnlyTheWritesThatGiveSomethingNeedALicence`
+pins which action carries it.
+
+## 7. The console's editor
+
+`NutritionTargetsSheet` holds calories and the three macros for one day, a switch
+for "Different targets on rest days" that reveals a second group (pre-filled from
+the training day, since the common case is "the same, fewer carbs"), and a line
+under each group giving the kcal the macros add up to (`DayTargets.macroCalories`),
+with a warn `StatusBadge` beyond 10%. Nothing forces the four numbers a trainer
+types to agree, and the client will see all of them. The warning makes a mismatch
+visible before it's saved without refusing a deliberate one.
+
+The write follows the console's rules for a write that carries the whole state
+(the nutrient pins are the precedent):
+
+- **One at a time.** `NutritionProvider.saveTargets` returns early while one is in
+  flight, and the Save button waits on `savingTargets`.
+- **Nothing optimistic.** The card keeps showing what the server confirmed until
+  the server answers, so a failure has nothing to put back. The sheet stays open
+  with what was typed and says why.
+- **Applied only to the visit it was made in.** A client generation, bumped by a
+  load for another client, as the Workout Builder's `_write` does. A write that
+  answers after the trainer moved on finishes silently, and its error is not shown
+  on the next client (`nutrition_targets_test.dart`, "a targets write answered
+  after a switch…").
+- **A lapsed licence is named.** A 402 becomes `ConsoleError.licenceLapsed`, not
+  "could not save", because retrying can't help.
+
+On success the summary is read again with `keepShown`, because the ring, the
+day's macro targets and the trend bars all follow from the targets.
+
+The plan said the write buttons would be disabled when the licence is read-only.
+The Nutrition pane has no licence state (only the Dashboard does), and every other
+console write relies on the server's 402. So this one does too, with a specific
+message, rather than threading a second copy of the licence into one pane.
+
+## 8. Sending a meal template
+
+A trainer is also a ForgeForm user, so their templates already exist on the server
+(`MealTemplates`, `UserId = trainer`). The console lists them with the same
+`GET api/MealTemplate` the trainee app syncs with, and sends one with `POST
+api/TrainerConsole/{clientId}/meal-templates {templateId, id}`.
+
+**A copy, never a reference.** The client's app can only use rows it owns
+(`docs/trainer-workout-builder.md` makes the same rule for exercises).
+`MealTemplateService.SendCopyAsync` builds a new template for the client with new
+items. They must be **new** item objects: the source is loaded with tracking, and
+re-parenting its items would move them out of the trainer's template. The
+micronutrient blob is copied as the opaque string it is
+(`docs/trainer-console-micronutrients.md`). The copy carries `SentByTrainerId`
+(no foreign key, like `Workout.AssignedByTrainerId`), exposed as `bool
+SentByTrainer`. The client can edit or delete it like any of their own. There's no
+403 on delete, unlike a trainer-assigned workout, because the device's template
+push counts a 403 on DELETE as done and would forget the delete with the template
+still on the server.
+
+**Idempotent by id.** A send whose answer is lost is retried by a trainer who
+can't tell whether it worked. `docs/trainer-console-duplicate-rows.md` is the
+history of what that does without an idempotency key. The console mints a copy id
+per template and keeps it until a send succeeds, so a retry names the same copy —
+but only after a failure that may have created it: no answer at all (a timeout, a
+dropped connection) or a 5xx. After any answer that says it never will — a 400, a
+404, a 409, a 402, and above all a **410**, which is what the server answers when
+the client has since deleted that very copy — the id is dropped, so the next tap
+starts afresh. Kept, it would be sent again and refused again on every tap until
+the console was reloaded. A second tap while a send is in flight is its own
+outcome (`TemplateSendAlreadySending`), not a `null` the caller reads as success:
+the first draft marked the row "Sent" on a double tap before anything had been
+answered, and then showed "Sent" and the failure together when the real request
+failed, with the button gone.
+The server resolves it through `ClientIds.CreateOrResolveAsync` with a resolve
+callback that returns the existing copy **unchanged**. Re-applying the source
+would overwrite whatever the client had edited since.
+
+On the device, `sent_by_trainer` is stored in the template blob, always written
+true or false so `applyFromServer`'s merge can't keep a stale one, and preserved
+by `updateTemplate` beside the sync bookkeeping, because the edit screens rebuild
+the map from the template's fields and would drop it. Template cards show "From
+your trainer". The free plan's three-template limit, which was written out twice
+as `all.length >= 3`, is now `MealTemplateRepository.canCreateOnFreePlan`, which
+counts only the user's own: a trainer's three templates shouldn't use up a free
+client's room to make their own.
+
+## 9. Why nothing would have caught these
+
+None of the failure modes above is a type error, and none fails a test that
+writes a value and reads it back:
+
+- A trainer value in a user-owned, whole-row field is lost on the client's next
+  unrelated edit. It needs a second writer, in the right order, to show up.
+- A pull that skips a whole row because part of it is dirty loses only the part
+  the device doesn't own, and only when the push that follows changes nothing on
+  the server.
+- An upgraded phone misses only the targets set while it was on the old version.
+- A training-day rule that matches by name is right in English and for every
+  workout not named "Rest Day".
+- A relationship that ends without clearing the targets leaves nothing wrong on
+  the trainer's side, which is the side anyone tests from.
+- A provider that reloads only when there's something to load keeps the last
+  account's values after sign-out, and every test signs in once.
+- A helper written for a call site and then inlined at it (`targetForDay`) isn't
+  caught by the compiler, only by someone noticing that nothing calls it — and the
+  inlined copies had already stopped agreeing with it.
+- A rule applied to some of the places it governs (the Progress goal line) is wrong
+  only where someone looks at that screen with rest-day targets set.
+
+The general lesson is about **ownership of fields, not rows**. Sync code in this
+repo reasons about rows (dirty, clean, held back, re-read), and that is right as
+long as one party owns the whole row. The moment a second party owns part of a
+row, every row-level rule needs asking again for that part: who can write it, who
+sends it, whether "held back" applies to it, and what happens to it when the
+second party goes away. Here the answers are: only the server, nobody, never, and
+it goes with them.

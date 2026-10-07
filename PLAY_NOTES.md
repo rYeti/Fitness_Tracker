@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+Your trainer can now set your calorie and macro targets, with different targets for training and rest days, and send you their meal templates. Your diary and dashboard show the trainer's targets while they're set, and your own goal comes back when they're cleared.
+
 ## 1.0.2+33
 
 Trainer Console: on phones, each day of a client's plan opens on its own screen.

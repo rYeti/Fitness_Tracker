@@ -8,6 +8,13 @@ class MealTemplate {
   final List<MealTemplateItem> items;
   final double? totalWeightGrams;
 
+  /// True when the user's trainer sent this template — a copy of one of the
+  /// trainer's own, the user's to edit or delete like any other. It doesn't
+  /// count towards the free plan's template limit, which is about what the
+  /// user makes. Stored as `sent_by_trainer`; see
+  /// docs/trainer-nutrition-targets.md.
+  final bool sentByTrainer;
+
   MealTemplate({
     this.id,
     required this.name,
@@ -15,6 +22,7 @@ class MealTemplate {
     required this.category,
     required this.items,
     this.totalWeightGrams,
+    this.sentByTrainer = false,
   });
 
   double get totalCalories => items.fold(0, (sum, item) => sum + item.calories);
@@ -38,6 +46,7 @@ class MealTemplate {
       'description': description ?? '',
       'category': category,
       if (totalWeightGrams != null) 'total_weight_grams': totalWeightGrams,
+      if (sentByTrainer) 'sent_by_trainer': true,
     };
   }
 
@@ -52,6 +61,7 @@ class MealTemplate {
       category: map['category'],
       items: items,
       totalWeightGrams: (map['total_weight_grams'] as num?)?.toDouble(),
+      sentByTrainer: map['sent_by_trainer'] == true,
     );
   }
 }

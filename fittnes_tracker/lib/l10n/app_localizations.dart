@@ -7122,6 +7122,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Must be between 1 and 1440 minutes.'**
   String get builderDurationRange;
+
+  /// No description provided for @setByYourTrainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by your trainer'**
+  String get setByYourTrainer;
+
+  /// No description provided for @trainingDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Training day'**
+  String get trainingDay;
+
+  /// No description provided for @ofTargetGrams.
+  ///
+  /// In en, this message translates to:
+  /// **'of {grams}'**
+  String ofTargetGrams(String grams);
+
+  /// No description provided for @gramsOfTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} / {target} {unit}'**
+  String gramsOfTarget(String grams, String target, String unit);
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved'**
+  String get profileSaved;
+
+  /// No description provided for @ownGoalUnderTrainerTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Your trainer has set your targets. This stays your own goal for when they hand it back.'**
+  String get ownGoalUnderTrainerTargets;
+
+  /// No description provided for @fromYourTrainer.
+  ///
+  /// In en, this message translates to:
+  /// **'From your trainer'**
+  String get fromYourTrainer;
+
+  /// No description provided for @nutritionTargetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets'**
+  String get nutritionTargetsTitle;
+
+  /// No description provided for @nutritionTargetsEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get nutritionTargetsEveryDay;
+
+  /// No description provided for @nutritionTargetsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No targets set'**
+  String get nutritionTargetsEmptyTitle;
+
+  /// No description provided for @nutritionTargetsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on their own calorie goal.'**
+  String nutritionTargetsEmptyBody(String name);
+
+  /// No description provided for @nutritionTargetsSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set targets'**
+  String get nutritionTargetsSet;
+
+  /// No description provided for @nutritionTargetsSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets for {name}'**
+  String nutritionTargetsSheetTitle(String name);
+
+  /// No description provided for @nutritionTargetsSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories, plus protein, carbs and fat in grams. Leave a macro empty for no target. These replace the client\'s own goal until you clear them.'**
+  String get nutritionTargetsSheetBody;
+
+  /// No description provided for @nutritionTargetsSeparateRestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Different targets on rest days'**
+  String get nutritionTargetsSeparateRestDay;
+
+  /// No description provided for @nutritionTargetsSeparateRestDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A training day has a workout in the client\'s plan.'**
+  String get nutritionTargetsSeparateRestDayHint;
+
+  /// No description provided for @nutritionTargetsCaloriesError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter calories between {min} and {max}.'**
+  String nutritionTargetsCaloriesError(String min, String max);
+
+  /// No description provided for @nutritionTargetsGramsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter up to {max} g, or leave it empty.'**
+  String nutritionTargetsGramsError(String max);
+
+  /// No description provided for @nutritionTargetsMacroSum.
+  ///
+  /// In en, this message translates to:
+  /// **'Macros add up to {kcal}'**
+  String nutritionTargetsMacroSum(String kcal);
+
+  /// No description provided for @nutritionTargetsMacroSumOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 10% off the calorie target'**
+  String get nutritionTargetsMacroSumOff;
+
+  /// No description provided for @nutritionTargetsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear targets'**
+  String get nutritionTargetsClear;
+
+  /// No description provided for @nutritionTargetsClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear these targets?'**
+  String get nutritionTargetsClearTitle;
+
+  /// No description provided for @nutritionTargetsClearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} goes back to their own calorie goal.'**
+  String nutritionTargetsClearBody(String name);
+
+  /// No description provided for @sendMealTemplateCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Send {name} one of your own meal templates. They get a copy to log from.'**
+  String sendMealTemplateCardBody(String name);
+
+  /// No description provided for @sendMealTemplateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a template'**
+  String get sendMealTemplateAction;
+
+  /// No description provided for @sendMealTemplateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {name}'**
+  String sendMealTemplateTitle(String name);
+
+  /// No description provided for @sendMealTemplateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your meal templates from the ForgeForm app. The client gets a copy marked as from you.'**
+  String get sendMealTemplateBody;
+
+  /// No description provided for @sendMealTemplateLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your meal templates'**
+  String get sendMealTemplateLoading;
+
+  /// No description provided for @sendMealTemplateEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No meal templates yet'**
+  String get sendMealTemplateEmptyTitle;
+
+  /// No description provided for @sendMealTemplateEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create one in the ForgeForm app under Food → Meal Templates, then send it from here.'**
+  String get sendMealTemplateEmptyBody;
+
+  /// No description provided for @sendMealTemplateSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get sendMealTemplateSend;
+
+  /// No description provided for @sendMealTemplateSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get sendMealTemplateSent;
+
+  /// No description provided for @errorSaveNutritionTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the targets. Try again.'**
+  String get errorSaveNutritionTargets;
+
+  /// No description provided for @errorClearNutritionTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not clear the targets. Try again.'**
+  String get errorClearNutritionTargets;
+
+  /// No description provided for @errorLoadMealTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your meal templates.'**
+  String get errorLoadMealTemplates;
+
+  /// No description provided for @errorSendMealTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the template. Try again.'**
+  String get errorSendMealTemplate;
+
+  /// No description provided for @errorLicenceLapsedWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Your licence has lapsed, so the console is read-only. Renew it to make changes.'**
+  String get errorLicenceLapsedWrite;
 }
 
 class _AppLocalizationsDelegate

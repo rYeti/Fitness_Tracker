@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using FitTracker.Api.Data;
 using FitTracker.Api.Models;
+using FitTracker.Api.Nutrition;
 using FitTracker.Api.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -112,6 +113,10 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
             .Where(t => t.ClientId == clientId && t.Status == TrainerClientStatus.Active)
             .ToListAsync();
         existing.ForEach(t => t.Status = TrainerClientStatus.Revoked);
+        // Targets the previous trainer set go with them: the client's goal is their own again
+        // until the new trainer sets one. See docs/trainer-nutrition-targets.md.
+        await NutritionTargets.ClearWhereAsync(_context, s =>
+            s.UserId == clientId && s.TrainerTargetsSetById != invite.TrainerId);
 
         invite.ClientId = clientId;
         invite.Status = TrainerClientStatus.Active;
@@ -193,6 +198,14 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         if (rel == null) return false;
         if (rel.TrainerId != requestingUserId && rel.ClientId != requestingUserId) return false;
 
+        if (rel.Status == TrainerClientStatus.Active && rel.ClientId is { } clientId)
+        {
+            // The trainer's targets stop applying the moment they stop being the trainer, in
+            // the same save, so the client is never left locked to someone who can no longer
+            // see them.
+            await NutritionTargets.ClearWhereAsync(_context, s =>
+                s.UserId == clientId && s.TrainerTargetsSetById == rel.TrainerId);
+        }
         rel.Status = TrainerClientStatus.Revoked;
         await _context.SaveChangesAsync();
         return true;

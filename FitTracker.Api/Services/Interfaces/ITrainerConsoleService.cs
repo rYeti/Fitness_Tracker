@@ -35,6 +35,18 @@ public interface ITrainerConsoleService
     Task<SetNutrientPinsResult> SetClientNutrientPinsAsync(
         Guid trainerId, Guid clientId, List<string> nutrientKeys);
 
+    /// <summary>Sets the client's nutrition targets, replacing any already set. Null when the
+    /// trainer isn't this client's active trainer. See docs/trainer-nutrition-targets.md.</summary>
+    Task<NutritionTargetsDto?> SetClientNutritionTargetsAsync(Guid trainerId, Guid clientId, NutritionTargetsDto targets);
+
+    /// <summary>Clears the client's nutrition targets, handing them back their own goal. False
+    /// when the trainer isn't this client's active trainer.</summary>
+    Task<bool> ClearClientNutritionTargetsAsync(Guid trainerId, Guid clientId);
+
+    /// <summary>Copies one of the trainer's own meal templates to the client. Null when the
+    /// trainer isn't this client's active trainer or has no such template.</summary>
+    Task<MealTemplateResponseDto?> SendMealTemplateAsync(Guid trainerId, Guid clientId, SendMealTemplateRequestDto request);
+
     Task<WorkoutPlanResponseDto?> CreateClientWorkoutPlanAsync(Guid trainerId, Guid clientId, WorkoutPlanRequestDto dto);
 
     Task<WorkoutPlanResponseDto?> UpdateClientWorkoutPlanAsync(Guid trainerId, Guid clientId, Guid planId, WorkoutPlanRequestDto dto);

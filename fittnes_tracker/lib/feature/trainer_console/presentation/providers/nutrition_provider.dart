@@ -1,11 +1,34 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
+import 'package:uuid/uuid.dart';
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/pane_reads.dart';
+
+/// How [NutritionProvider.sendMealTemplate] ended.
+sealed class TemplateSend {
+  const TemplateSend();
+}
+
+/// The server took it.
+class TemplateSent extends TemplateSend {
+  const TemplateSent();
+}
+
+/// A send of the same template is already in flight; nothing was sent now.
+class TemplateSendAlreadySending extends TemplateSend {
+  const TemplateSendAlreadySending();
+}
+
+class TemplateSendFailed extends TemplateSend {
+  final ConsoleError error;
+  const TemplateSendFailed(this.error);
+}
 
 class NutritionProvider extends ChangeNotifier {
   final TrainerConsoleRepository _repository;
@@ -104,6 +127,14 @@ class NutritionProvider extends ChangeNotifier {
       // Drop the old client's numbers immediately — showing one client's
       // intake under another's name is worse than a skeleton.
       _summary = null;
+      if (_loadedClientId != clientId) {
+        // A new visit: a targets or template write still in flight was made
+        // in the last one, and its answer must not land in this one.
+        _clientGeneration++;
+        _savingTargets = false;
+        _targetsError = null;
+        _sendingTemplateIds.clear();
+      }
       _loadedClientId = clientId;
       notifyListeners();
     }
@@ -183,9 +214,10 @@ class NutritionProvider extends ChangeNotifier {
     if (current == null) return;
 
     final shown = current.pinnedNutrients;
-    final after = shown.contains(key)
-        ? shown.where((k) => k != key).toList()
-        : [...shown, key];
+    final after =
+        shown.contains(key)
+            ? shown.where((k) => k != key).toList()
+            : [...shown, key];
 
     _pinError = null;
     _summary = _withPins(current, after);
@@ -252,12 +284,174 @@ class NutritionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ── Nutrition targets and meal templates ─────────────────────────────────
+
+  /// Bumped when the pane moves to another client. A write captures it when
+  /// it starts and applies its answer only if it is unchanged — the visit,
+  /// not the client id, because coming back to the same client is a new
+  /// visit too (as in the Workout Builder's `_write`).
+  int _clientGeneration = 0;
+
+  bool _savingTargets = false;
+  ConsoleError? _targetsError;
+
+  /// Whether a targets write is in flight. Each one carries the whole state,
+  /// so only one goes at a time: the editor's buttons wait on this.
+  bool get savingTargets => _savingTargets;
+
+  /// Why the last targets write failed; null once another is attempted.
+  ConsoleError? get targetsError => _targetsError;
+
+  /// Forgets a failed write's error. The editor calls it as it opens: the
+  /// error belongs to the attempt that made it, and is cleared only by the
+  /// next attempt or a client switch otherwise, so it came back on the next
+  /// visit to the sheet before anything had been touched.
+  void clearTargetsError() {
+    if (_targetsError == null) return;
+    _targetsError = null;
+    notifyListeners();
+  }
+
+  /// Sets [clientId]'s targets, or clears them when [targets] is null.
+  ///
+  /// Nothing changes on screen until the server has answered: the targets
+  /// card keeps showing what the server last confirmed, and a failure leaves
+  /// it that way with [targetsError] set, so there is nothing to put back.
+  /// On success the summary is read again (kept on screen), because the
+  /// day's goal, its macro targets and the week's bars all follow from them.
+  /// Returns whether the write succeeded in this visit.
+  Future<bool> saveTargets(String clientId, NutritionTargets? targets) async {
+    if (_savingTargets) return false;
+    final generation = _clientGeneration;
+    _savingTargets = true;
+    _targetsError = null;
+    notifyListeners();
+
+    ConsoleError? failure;
+    await _reads.write(() async {
+      try {
+        if (targets == null) {
+          await _repository.clearClientNutritionTargets(clientId);
+        } else {
+          await _repository.setClientNutritionTargets(clientId, targets);
+        }
+      } catch (e, stackTrace) {
+        _logger.e(
+          'Failed to save nutrition targets for client $clientId',
+          error: e,
+          stackTrace: stackTrace,
+        );
+        failure =
+            _licenceLapsed(e)
+                ? ConsoleError.licenceLapsed
+                : (targets == null
+                    ? ConsoleError.clearNutritionTargets
+                    : ConsoleError.saveNutritionTargets);
+      }
+    });
+
+    // Moved to another client meanwhile: their pane has its own state, and
+    // the load that started it already cleared this write's flags.
+    if (generation != _clientGeneration) return false;
+    _savingTargets = false;
+    _targetsError = failure;
+    notifyListeners();
+    if (failure != null) return false;
+    unawaited(load(clientId, keepShown: true));
+    return true;
+  }
+
+  /// The templates being sent right now, by template id, so each row's
+  /// button can wait on its own send.
+  final Set<String> _sendingTemplateIds = {};
+
+  /// The id each template's copy is sent under, kept from a failed send so
+  /// its retry names the same copy, and dropped once one succeeds — a send
+  /// whose answer was lost then can't leave the client two copies.
+  final Map<String, String> _copyIds = {};
+
+  /// The trainer's own meal templates, to send from. Read when the sheet
+  /// that lists them opens; not part of the pane's live state.
+  Future<List<TrainerMealTemplate>> ownMealTemplates() =>
+      _repository.getOwnMealTemplates();
+
+  bool isSendingTemplate(String templateId) =>
+      _sendingTemplateIds.contains(templateId);
+
+  /// Sends [clientId] a copy of the trainer's template [templateId]. Guarded
+  /// per template before its first await, so a double tap sends once — and
+  /// answers [TemplateSend.alreadySending], which is not a success: the
+  /// first send is still in flight and its own answer is the one that counts.
+  Future<TemplateSend> sendMealTemplate(
+    String clientId,
+    String templateId,
+  ) async {
+    if (!_sendingTemplateIds.add(templateId)) {
+      return const TemplateSendAlreadySending();
+    }
+    final generation = _clientGeneration;
+    final key = '$clientId/$templateId';
+    final copyId = _copyIds.putIfAbsent(key, () => const Uuid().v4());
+    notifyListeners();
+
+    TemplateSend outcome = const TemplateSent();
+    try {
+      await _repository.sendMealTemplate(
+        clientId,
+        templateId: templateId,
+        copyId: copyId,
+      );
+      _copyIds.remove(key);
+    } catch (e, stackTrace) {
+      _logger.e(
+        'Failed to send meal template $templateId to client $clientId',
+        error: e,
+        stackTrace: stackTrace,
+      );
+      // The id is kept only where the copy may exist: a retry then resolves
+      // to it instead of making a second. After an answer that says it never
+      // will — a 410 because the client deleted the copy, a 409, a 404 — a
+      // kept id would be sent again and refused again, on every tap, until
+      // the console was reloaded.
+      if (!_mayHaveReachedServer(e)) _copyIds.remove(key);
+      outcome = TemplateSendFailed(
+        _licenceLapsed(e)
+            ? ConsoleError.licenceLapsed
+            : ConsoleError.sendMealTemplate,
+      );
+    }
+    if (generation == _clientGeneration) {
+      _sendingTemplateIds.remove(templateId);
+      notifyListeners();
+    }
+    return outcome;
+  }
+
+  /// Whether a failed request may still have created what it asked for: it
+  /// never got an answer (a timeout, a dropped connection), or the server
+  /// answered with an error of its own. Any other answer — a 4xx — is a
+  /// refusal, and nothing was made.
+  static bool _mayHaveReachedServer(Object e) {
+    if (e is! DioException) return false;
+    final status = e.response?.statusCode;
+    return status == null || status >= 500;
+  }
+
+  /// A write the server refused because the trainer's licence has lapsed
+  /// (`RequireEntitledLicenceFilter`'s 402) — worth saying, since retrying
+  /// can't help.
+  static bool _licenceLapsed(Object e) =>
+      e is DioException && e.response?.statusCode == 402;
+
   static ClientNutritionSummary _withPins(
     ClientNutritionSummary summary,
     List<String> pins,
   ) => ClientNutritionSummary(
     date: summary.date,
     calorieGoal: summary.calorieGoal,
+    dayTargets: summary.dayTargets,
+    targets: summary.targets,
+    isTrainingDay: summary.isTrainingDay,
     totalCalories: summary.totalCalories,
     macros: summary.macros,
     loggedMeals: summary.loggedMeals,

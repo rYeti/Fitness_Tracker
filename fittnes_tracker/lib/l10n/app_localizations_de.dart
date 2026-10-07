@@ -4138,4 +4138,145 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get builderDurationRange => 'Muss zwischen 1 und 1440 Minuten liegen.';
+
+  @override
+  String get setByYourTrainer => 'Von deinem Trainer festgelegt';
+
+  @override
+  String get trainingDay => 'Trainingstag';
+
+  @override
+  String ofTargetGrams(String grams) {
+    return 'von $grams';
+  }
+
+  @override
+  String gramsOfTarget(String grams, String target, String unit) {
+    return '$grams / $target $unit';
+  }
+
+  @override
+  String get profileSaved => 'Profil gespeichert';
+
+  @override
+  String get ownGoalUnderTrainerTargets =>
+      'Dein Trainer hat deine Ziele festgelegt. Dieses Ziel bleibt dein eigenes, für den Fall, dass er sie wieder freigibt.';
+
+  @override
+  String get fromYourTrainer => 'Von deinem Trainer';
+
+  @override
+  String get nutritionTargetsTitle => 'Ziele';
+
+  @override
+  String get nutritionTargetsEveryDay => 'Jeden Tag';
+
+  @override
+  String get nutritionTargetsEmptyTitle => 'Keine Ziele festgelegt';
+
+  @override
+  String nutritionTargetsEmptyBody(String name) {
+    return '$name nutzt das eigene Kalorienziel.';
+  }
+
+  @override
+  String get nutritionTargetsSet => 'Ziele festlegen';
+
+  @override
+  String nutritionTargetsSheetTitle(String name) {
+    return 'Ziele für $name';
+  }
+
+  @override
+  String get nutritionTargetsSheetBody =>
+      'Kalorien, dazu Protein, Kohlenhydrate und Fett in Gramm. Lass ein Makro leer, wenn es kein Ziel haben soll. Diese Ziele ersetzen das eigene Ziel des Kunden, bis du sie entfernst.';
+
+  @override
+  String get nutritionTargetsSeparateRestDay => 'Andere Ziele an Ruhetagen';
+
+  @override
+  String get nutritionTargetsSeparateRestDayHint =>
+      'Ein Trainingstag hat ein Training im Plan des Kunden.';
+
+  @override
+  String nutritionTargetsCaloriesError(String min, String max) {
+    return 'Gib Kalorien zwischen $min und $max ein.';
+  }
+
+  @override
+  String nutritionTargetsGramsError(String max) {
+    return 'Gib bis zu $max g ein oder lass das Feld leer.';
+  }
+
+  @override
+  String nutritionTargetsMacroSum(String kcal) {
+    return 'Makros ergeben $kcal';
+  }
+
+  @override
+  String get nutritionTargetsMacroSumOff => 'Über 10 % neben dem Kalorienziel';
+
+  @override
+  String get nutritionTargetsClear => 'Ziele entfernen';
+
+  @override
+  String get nutritionTargetsClearTitle => 'Ziele entfernen?';
+
+  @override
+  String nutritionTargetsClearBody(String name) {
+    return '$name nutzt dann wieder das eigene Kalorienziel.';
+  }
+
+  @override
+  String sendMealTemplateCardBody(String name) {
+    return 'Schick $name eine deiner Mahlzeitvorlagen. Der Kunde bekommt eine Kopie zum Eintragen.';
+  }
+
+  @override
+  String get sendMealTemplateAction => 'Vorlage senden';
+
+  @override
+  String sendMealTemplateTitle(String name) {
+    return 'An $name senden';
+  }
+
+  @override
+  String get sendMealTemplateBody =>
+      'Deine Mahlzeitvorlagen aus der ForgeForm-App. Der Kunde bekommt eine Kopie, die als von dir markiert ist.';
+
+  @override
+  String get sendMealTemplateLoading => 'Deine Mahlzeitvorlagen werden geladen';
+
+  @override
+  String get sendMealTemplateEmptyTitle => 'Noch keine Mahlzeitvorlagen';
+
+  @override
+  String get sendMealTemplateEmptyBody =>
+      'Erstelle eine in der ForgeForm-App unter Essen → Mahlzeitvorlagen und sende sie dann von hier.';
+
+  @override
+  String get sendMealTemplateSend => 'Senden';
+
+  @override
+  String get sendMealTemplateSent => 'Gesendet';
+
+  @override
+  String get errorSaveNutritionTargets =>
+      'Die Ziele konnten nicht gespeichert werden. Versuch es erneut.';
+
+  @override
+  String get errorClearNutritionTargets =>
+      'Die Ziele konnten nicht entfernt werden. Versuch es erneut.';
+
+  @override
+  String get errorLoadMealTemplates =>
+      'Deine Mahlzeitvorlagen konnten nicht geladen werden.';
+
+  @override
+  String get errorSendMealTemplate =>
+      'Die Vorlage konnte nicht gesendet werden. Versuch es erneut.';
+
+  @override
+  String get errorLicenceLapsedWrite =>
+      'Deine Lizenz ist abgelaufen, die Konsole ist nur lesbar. Erneuere sie, um etwas zu ändern.';
 }

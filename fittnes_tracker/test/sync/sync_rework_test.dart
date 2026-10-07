@@ -1,5 +1,7 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
+import 'package:ForgeForm/feature/food_tracking/data/models/meal_template.dart';
+import 'package:ForgeForm/feature/food_tracking/data/repositories/meal_template_repository.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_scheduler.dart';
@@ -813,6 +815,50 @@ void main() {
   });
 
   group('a meal template the server has', () {
+    test('a trainer sent is marked, keeps the mark through an edit, and '
+        'leaves room for the user\'s own', () async {
+      // docs/trainer-nutrition-targets.md.
+      api.stubEmptyPull();
+      api.changes['mealTemplates'] = [
+        {
+          'id': 'server-sent',
+          'name': 'Overnight oats',
+          'category': 'Breakfast',
+          'sentByTrainer': true,
+          'items': <dynamic>[],
+        },
+      ];
+      final repo = MealTemplateRepository(db);
+      for (final name in ['Eggs', 'Skyr']) {
+        await repo.createMealTemplate(
+          MealTemplate(name: name, category: 'Breakfast', items: const []),
+        );
+      }
+
+      await sync.pullAll();
+
+      final sent = (await repo.getAllTemplates()).singleWhere(
+        (t) => t.name == 'Overnight oats',
+      );
+      expect(sent.sentByTrainer, isTrue);
+      // Two of the user's own and one from the trainer: the free plan's
+      // three are about what the user makes.
+      expect(await repo.canCreateOnFreePlan(), isTrue);
+
+      await repo.updateMealTemplate(
+        MealTemplate(
+          id: sent.id,
+          name: 'My oats',
+          category: 'Breakfast',
+          items: const [],
+        ),
+      );
+      final edited = (await repo.getAllTemplates()).singleWhere(
+        (t) => t.id == sent.id,
+      );
+      expect(edited.sentByTrainer, isTrue);
+    });
+
     test(
       'is updated there when edited, and deleted there when deleted',
       () async {

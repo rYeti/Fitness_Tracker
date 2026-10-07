@@ -33,6 +33,11 @@ enum ConsoleError {
   openCheckout,
   openBilling,
   saveNutrientPins,
+  saveNutritionTargets,
+  clearNutritionTargets,
+  loadMealTemplates,
+  sendMealTemplate,
+  licenceLapsed,
 }
 
 extension ConsoleErrorMessage on ConsoleError {
@@ -63,5 +68,10 @@ extension ConsoleErrorMessage on ConsoleError {
     ConsoleError.openCheckout => l10n.errorOpenCheckout,
     ConsoleError.openBilling => l10n.errorOpenBilling,
     ConsoleError.saveNutrientPins => l10n.errorSaveNutrientPins,
+    ConsoleError.saveNutritionTargets => l10n.errorSaveNutritionTargets,
+    ConsoleError.clearNutritionTargets => l10n.errorClearNutritionTargets,
+    ConsoleError.loadMealTemplates => l10n.errorLoadMealTemplates,
+    ConsoleError.sendMealTemplate => l10n.errorSendMealTemplate,
+    ConsoleError.licenceLapsed => l10n.errorLicenceLapsedWrite,
   };
 }

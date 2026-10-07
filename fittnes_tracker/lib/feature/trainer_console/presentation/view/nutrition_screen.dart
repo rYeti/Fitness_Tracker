@@ -14,6 +14,9 @@ import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_f
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/core/widgets/tracked_nutrients_card.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/macro_summary.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/nutrition_targets_card.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/view/nutrition_targets_sheet.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/view/send_meal_template_sheet.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/meal_detail_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
@@ -312,6 +315,24 @@ class _Body extends StatelessWidget {
     }
 
     final ringCard = _RingCard(summary: summary);
+    final targetsCard = NutritionTargetsCard(
+      targets: summary.targets,
+      clientName: client.firstName,
+      onEdit: () => NutritionTargetsSheet.show(
+        context,
+        clientId: client.clientId,
+        clientName: client.firstName,
+        current: summary.targets,
+      ),
+    );
+    final templatesCard = _SendTemplateCard(
+      clientName: client.firstName,
+      onSend: () => SendMealTemplateSheet.show(
+        context,
+        clientId: client.clientId,
+        clientName: client.firstName,
+      ),
+    );
     final mealsCard = _MealsCard(
       summary: summary,
       clientName: client.firstName,
@@ -336,9 +357,24 @@ class _Body extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(width: 340, child: ringCard),
+                SizedBox(
+                  width: 340,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [ringCard, const SizedBox(height: 16), targetsCard],
+                  ),
+                ),
                 const SizedBox(width: 16),
-                Expanded(child: mealsCard),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      mealsCard,
+                      const SizedBox(height: 16),
+                      templatesCard,
+                    ],
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),
@@ -355,11 +391,15 @@ class _Body extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ringCard,
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
+          targetsCard,
+          const SizedBox(height: 16),
           mealsCard,
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
+          templatesCard,
+          const SizedBox(height: 16),
           trackedCard,
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           trendCard,
         ],
       ),
@@ -383,12 +423,64 @@ class _RingCard extends StatelessWidget {
             kcalConsumed: summary.totalCalories,
             kcalGoal: summary.calorieGoal,
           ),
+          // Which target the ring is measured against, when the trainer set
+          // a different one for rest days.
+          if (summary.isTrainingDay != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              summary.isTrainingDay!
+                  ? AppLocalizations.of(context)!.trainingDay
+                  : AppLocalizations.of(context)!.restDay,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
           MacroSummary(
             protein: summary.macros.protein,
             carbs: summary.macros.carbs,
             fat: summary.macros.fat,
             calorieGoal: summary.calorieGoal,
+            proteinTarget: summary.dayTargets.proteinG,
+            carbsTarget: summary.dayTargets.carbsG,
+            fatTarget: summary.dayTargets.fatG,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sends the client one of the trainer's own meal templates.
+class _SendTemplateCard extends StatelessWidget {
+  final String clientName;
+  final VoidCallback onSend;
+
+  const _SendTemplateCard({required this.clientName, required this.onSend});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(title: l10n.mealTemplates),
+          Text(
+            l10n.sendMealTemplateCardBody(clientName),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: OutlinedButton.icon(
+              onPressed: onSend,
+              icon: const Icon(Icons.send_outlined, size: 18),
+              label: Text(l10n.sendMealTemplateAction),
+            ),
           ),
         ],
       ),

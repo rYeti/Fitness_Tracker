@@ -180,6 +180,43 @@ class TrainerConsoleApi {
     );
   }
 
+  /// Sets the client's nutrition targets, replacing any already set — the
+  /// body is the whole state, a rest day included or not.
+  Future<Map<String, dynamic>> setClientNutritionTargets(
+    String clientId,
+    Map<String, dynamic> targets,
+  ) async {
+    final response = await _client.put(
+      'api/TrainerConsole/$clientId/nutrition-targets',
+      data: targets,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Clears the client's nutrition targets, handing them back their own goal.
+  Future<void> clearClientNutritionTargets(String clientId) async {
+    await _client.delete('api/TrainerConsole/$clientId/nutrition-targets');
+  }
+
+  /// The trainer's own meal templates — the ones they made in the trainee
+  /// app as a ForgeForm user, read from the same endpoint that app syncs with.
+  Future<List<Map<String, dynamic>>> fetchOwnMealTemplates() async {
+    final response = await _client.get('api/MealTemplate');
+    return (response.data as List).cast<Map<String, dynamic>>();
+  }
+
+  /// Sends the client a copy of [templateId], stored under [copyId].
+  Future<void> sendMealTemplate(
+    String clientId, {
+    required String templateId,
+    required String copyId,
+  }) async {
+    await _client.post(
+      'api/TrainerConsole/$clientId/meal-templates',
+      data: {'templateId': templateId, 'id': copyId},
+    );
+  }
+
   /// Date-only, so a device in a timezone behind UTC doesn't ask the server
   /// for the previous day.
   static String _dateParam(DateTime date) =>

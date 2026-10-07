@@ -286,8 +286,16 @@ class AppDatabase extends _$AppDatabase {
   /// `description_de` in `exercise_table` to NULL: the pull stored the `""`
   /// the API holds for "no German name", and now stores null. See
   /// `if (from < 47)` and `docs/trainee-screens-audit-2026-10.md`, "After the review".
+  ///
+  /// 48 adds `user_settings.trainer_targets_json`, the nutrition targets the
+  /// user's trainer set. An install upgrading from an older build may already
+  /// have pulled settings carrying targets and moved its cursor past them —
+  /// the older build ignored the field — so `if (from < 48)` also remembers the
+  /// settings in `sync_refetch`, and the next pull reads `api/UserSettings`
+  /// once. Never by clearing the cursor, which would download the whole account
+  /// (`docs/mobile-data-usage.md`). See `docs/trainer-nutrition-targets.md`.
   @override
-  int get schemaVersion => 47;
+  int get schemaVersion => 48;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -690,6 +698,19 @@ class AppDatabase extends _$AppDatabase {
         }
         await customStatement(
           'UPDATE sync_apply_guard_table SET active = 0 WHERE id = 1',
+        );
+      }
+      if (from < 48) {
+        // Not a pushed column, so no trigger cares; its own try/catch, as
+        // for 39, in case `createAll()` above already made the table whole.
+        try {
+          await customStatement(
+            'ALTER TABLE user_settings ADD COLUMN trainer_targets_json TEXT',
+          );
+        } catch (_) {}
+        await customStatement(
+          "INSERT OR IGNORE INTO sync_refetch (entity_type, server_id) "
+          "VALUES ('settings', '')",
         );
       }
     },

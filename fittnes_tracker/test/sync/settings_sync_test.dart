@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -153,6 +154,108 @@ void main() {
     expect(await db.countUnsyncedChanges(includeChat: false), 0);
   });
 
+  group('a trainer\'s targets', () {
+    // Server-owned: the device never sends them, and takes them from any
+    // answer that names them, whatever state the row is in.
+    // docs/trainer-nutrition-targets.md.
+    const targetsJson = {
+      'trainingDay': {
+        'calories': 2800,
+        'proteinG': 180,
+        'carbsG': 340,
+        'fatG': null,
+      },
+      'restDay': {
+        'calories': 2200,
+        'proteinG': 180,
+        'carbsG': null,
+        'fatG': null,
+      },
+    };
+    const targets = NutritionTargets(
+      trainingDay: DayTargets(calories: 2800, proteinG: 180, carbsG: 340),
+      restDay: DayTargets(calories: 2200, proteinG: 180),
+    );
+
+    NutritionTargets? stored(UserSetting s) =>
+        NutritionTargets.decode(s.trainerTargetsJson);
+
+    test('arrive with the settings, and are never sent back', () async {
+      api.changes['settings'] = {
+        ...serverSettings(),
+        'trainerTargets': targetsJson,
+      };
+
+      await sync.pullAll();
+      await db.userSettingsDao.updateThemeMode('light');
+      await sync.syncAll();
+
+      final s = (await db.userSettingsDao.getSettings())!;
+      expect(stored(s), targets);
+      final sent = settingsPuts().single as Map;
+      expect(sent.containsKey('trainerTargets'), isFalse);
+      // The user's own goal is kept underneath.
+      expect(s.dailyCalorieGoal, 2900);
+    });
+
+    test('arrive even while an edit of the user\'s own waits to be sent',
+        () async {
+      // The cursor moves past this answer either way: skipping the targets
+      // with the rest would leave a theme switch holding back the trainer's
+      // change until the settings next changed on the server.
+      api.changes['settings'] = serverSettings();
+      await sync.pullAll();
+      await db.userSettingsDao.setCalorieGoal(2400);
+
+      api.changes['settings'] = {
+        ...serverSettings(calories: 3100),
+        'trainerTargets': targetsJson,
+      };
+      await sync.pullAll();
+
+      final s = (await db.userSettingsDao.getSettings())!;
+      expect(stored(s), targets);
+      expect(s.dailyCalorieGoal, 2400);
+      expect(SyncStatus.fromDb(s.syncStatus), isNot(SyncStatus.synced));
+    });
+
+    test('writing them never marks the row as an edit to send', () async {
+      api.changes['settings'] = serverSettings();
+      await sync.pullAll();
+
+      api.changes['settings'] = {
+        ...serverSettings(),
+        'trainerTargets': targetsJson,
+      };
+      await sync.pullAll();
+      await sync.syncAll();
+
+      expect(settingsPuts(), isEmpty);
+      expect(await db.countUnsyncedChanges(includeChat: false), 0);
+    });
+
+    test('null clears them; an answer that doesn\'t name them leaves them',
+        () async {
+      api.changes['settings'] = {
+        ...serverSettings(),
+        'trainerTargets': targetsJson,
+      };
+      await sync.pullAll();
+
+      // An older server's answer says nothing about them.
+      api.changes['settings'] = serverSettings(calories: 2500);
+      await sync.pullAll();
+      expect(stored((await db.userSettingsDao.getSettings())!), targets);
+
+      api.changes['settings'] = {
+        ...serverSettings(),
+        'trainerTargets': null,
+      };
+      await sync.pullAll();
+      expect(stored((await db.userSettingsDao.getSettings())!), isNull);
+    });
+  });
+
   group('upgrade to 46', () {
     late Directory tempDir;
     late File file;
@@ -199,6 +302,70 @@ void main() {
       await upgraded.userSettingsDao.updateThemeMode('light');
       final edited = (await upgraded.userSettingsDao.getSettings())!;
       expect(SyncStatus.fromDb(edited.syncStatus), SyncStatus.pendingUpdate);
+    });
+  });
+
+  group('upgrade to 48', () {
+    late Directory tempDir;
+    late File file;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('forgeform_targets');
+      file = File('${tempDir.path}/app.sqlite');
+    });
+
+    tearDown(() async {
+      if (await tempDir.exists()) await tempDir.delete(recursive: true);
+    });
+
+    test('reads the settings once, for targets an older build skipped past',
+        () async {
+      // A version-47 install whose cursor already moved past the trainer's
+      // targets: the older build ignored the field it didn't know.
+      final old = AppDatabase.test(NativeDatabase(file));
+      await old.customStatement('SELECT 1');
+      await old.customStatement(
+        'ALTER TABLE user_settings DROP COLUMN trainer_targets_json',
+      );
+      await old.customStatement(
+        "INSERT INTO user_settings (daily_calorie_goal, theme_mode, "
+        "sync_status) VALUES (2700, 'dark', 1)",
+      );
+      await old.customStatement('PRAGMA user_version = 47');
+      await old.close();
+
+      final upgraded = AppDatabase.test(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final upgradedSync = SyncService(
+        db: upgraded,
+        apiClient: api,
+        mealTemplateDao: MealTemplateDao(upgraded),
+      );
+      api.getResponses['api/UserSettings'] = {
+        ...serverSettings(calories: 2700),
+        'trainerTargets': {
+          'trainingDay': {'calories': 2600, 'proteinG': 170},
+          'restDay': null,
+        },
+      };
+
+      await upgradedSync.pullAll();
+
+      final s = (await upgraded.userSettingsDao.getSettings())!;
+      expect(
+        NutritionTargets.decode(s.trainerTargetsJson),
+        const NutritionTargets(
+          trainingDay: DayTargets(calories: 2600, proteinG: 170),
+        ),
+      );
+      expect(await upgraded.select(upgraded.syncRefetch).get(), isEmpty);
+
+      // Once: the next pull doesn't ask again.
+      await upgradedSync.pullAll();
+      expect(
+        api.gets.where((p) => p == 'api/UserSettings'),
+        hasLength(1),
+      );
     });
   });
 }
