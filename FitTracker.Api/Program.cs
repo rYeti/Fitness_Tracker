@@ -242,6 +242,7 @@ builder.Services.AddSingleton<RevenueCatStateMachine>();
 builder.Services.AddScoped<ITrainerConsoleService, TrainerConsoleService>();
 builder.Services.AddScoped<IWorkoutPlanTemplateRepository, WorkoutPlanTemplateRepository>();
 builder.Services.AddScoped<IWorkoutPlanTemplateService, WorkoutPlanTemplateService>();
+builder.Services.AddScoped<ITrainerProgrammeService, TrainerProgrammeService>();
 builder.Services.AddTransient<IEmailService, GmailApiEmailService>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IChatService, ChatService>();

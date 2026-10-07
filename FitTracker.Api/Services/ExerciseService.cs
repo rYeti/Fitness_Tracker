@@ -111,6 +111,45 @@ public class ExerciseService : IExerciseService
         return ToResponseDto(created);
     }
 
+    /// <inheritdoc/>
+    public async Task<(List<Guid> UnknownIds, Dictionary<Guid, Guid> Resolved)> ResolvePrescriptionAsync(
+        Guid trainerId, Guid clientId, IEnumerable<Guid> exerciseIds)
+    {
+        var distinctIds = exerciseIds.Distinct().ToList();
+        var resolved = new Dictionary<Guid, Guid>();
+        var unknown = new List<Guid>();
+        if (distinctIds.Count == 0) return (unknown, resolved);
+
+        var clientLibraryIds = (await _exerciseRepository.GetAllExercisesAsync(clientId))
+            .Select(e => e.Id)
+            .ToHashSet();
+        var trainerOwnedIds = (await _exerciseRepository.GetAllExercisesAsync(trainerId))
+            .Where(e => e.UserId == trainerId)
+            .Select(e => e.Id)
+            .ToHashSet();
+
+        // Classified first, copied after: an unknown id anywhere in the prescription means
+        // it is refused, and nothing may have been copied for it by then.
+        var toCopy = new List<Guid>();
+        foreach (var id in distinctIds)
+        {
+            if (clientLibraryIds.Contains(id)) resolved[id] = id;
+            else if (trainerOwnedIds.Contains(id)) toCopy.Add(id);
+            else unknown.Add(id);
+        }
+
+        if (unknown.Count > 0) return (unknown, new Dictionary<Guid, Guid>());
+
+        foreach (var id in toCopy)
+        {
+            var copy = await CopyExerciseAsync(id, clientId);
+            if (copy == null) unknown.Add(id);
+            else resolved[id] = copy.id;
+        }
+
+        return unknown.Count > 0 ? (unknown, new Dictionary<Guid, Guid>()) : (unknown, resolved);
+    }
+
     private static ExerciseResponseDto ToResponseDto(Exercise e) => new()
     {
         id = e.Id,

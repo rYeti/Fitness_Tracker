@@ -48,4 +48,16 @@ public interface IExerciseService
     /// <returns>The copy, or <c>null</c> if <paramref name="sourceExerciseId"/> doesn't exist.</returns>
     Task<ExerciseResponseDto?> CopyExerciseAsync(Guid sourceExerciseId, Guid targetUserId);
 
+    /// <summary>Resolves each exercise a trainer prescribes to one the client will own: passed
+    /// through unchanged if the client can already see it, copied in if it is the trainer's
+    /// own (see <see cref="CopyExerciseAsync"/>), and reported back as unknown for anything
+    /// else — a third party's private exercise, or an id that doesn't exist.</summary>
+    /// <remarks>Every id is classified before anything is copied, so a prescription that names
+    /// an unknown exercise copies nothing — the caller refuses it and the client's library is
+    /// exactly as it was. Ownership is checked against the trainer's own library
+    /// <em>before</em> copying, so a stranger's private exercise can't be smuggled onto the
+    /// client through this path.</remarks>
+    Task<(List<Guid> UnknownIds, Dictionary<Guid, Guid> Resolved)> ResolvePrescriptionAsync(
+        Guid trainerId, Guid clientId, IEnumerable<Guid> exerciseIds);
+
 }

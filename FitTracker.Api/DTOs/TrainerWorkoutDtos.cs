@@ -53,6 +53,11 @@ public class ClientWorkoutExerciseDto
 
     public int? SupersetGroupId { get; set; }
 
+    /// <summary>Only ever set on a programme in the trainer's library: the exercise it names
+    /// no longer exists (the trainer deleted their own exercise). Absent — false — everywhere
+    /// else, so the Workout Builder never reads it.</summary>
+    public bool ExerciseMissing { get; set; }
+
     public List<WorkoutSetTemplateResponseDto> Sets { get; set; } = [];
 }
 
