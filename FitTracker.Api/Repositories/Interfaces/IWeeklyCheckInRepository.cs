@@ -12,9 +12,9 @@ public interface IWeeklyCheckInRepository
     /// or after <paramref name="fromWeekEnding"/> — the console inbox's one read.</summary>
     Task<List<WeeklyCheckIn>> GetSinceAsync(Guid trainerId, DateOnly fromWeekEnding);
 
-    /// <summary>How many check-ins to <paramref name="trainerId"/> from their current clients
-    /// wait for review.</summary>
-    Task<int> CountAwaitingReviewAsync(Guid trainerId);
+    /// <summary>Every check-in to <paramref name="trainerId"/> from a current client that
+    /// hasn't been reviewed, newest week first.</summary>
+    Task<List<WeeklyCheckIn>> GetAwaitingReviewAsync(Guid trainerId);
 
     /// <summary>Stores a new check-in. Returns false, storing nothing, when that week already
     /// has one.</summary>

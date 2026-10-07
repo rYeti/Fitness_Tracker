@@ -9,9 +9,6 @@ public class TrainerDashboardKpisDto
     public double AvgAdherencePercent { get; set; }
     public int SessionsThisWeek { get; set; }
     public int AlertCount { get; set; }
-
-    /// <summary>Check-ins from current clients that wait for the trainer to review them.</summary>
-    public int CheckInsToReview { get; set; }
 }
 
 /// <summary>One roster row for the Dashboard: the relationship plus the training

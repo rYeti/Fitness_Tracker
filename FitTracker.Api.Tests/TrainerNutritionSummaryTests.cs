@@ -43,7 +43,7 @@ public class TrainerNutritionSummaryTests : IDisposable
             null!,
             new FoodItemService(new FoodItemRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
             null!,
-            new TrainerNutrientPinRepository(_fx.Db), null!, new WeeklyCheckInRepository(_fx.Db));
+            new TrainerNutrientPinRepository(_fx.Db), null!);
     }
 
     public void Dispose() => _fx.Dispose();
@@ -314,7 +314,7 @@ public class TrainerNutritionSummaryTests : IDisposable
             null!,
             new FoodItemService(new FoodItemRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
             null!,
-            new TrainerNutrientPinRepository(_fx.Db), null!, new WeeklyCheckInRepository(_fx.Db));
+            new TrainerNutrientPinRepository(_fx.Db), null!);
 
         var summary = await lockedConsole.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 

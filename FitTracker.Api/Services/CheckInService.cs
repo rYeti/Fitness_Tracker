@@ -78,6 +78,10 @@ public class CheckInService(
     }
 
     /// <inheritdoc/>
+    /// <remarks>A client with an answer the trainer hasn't looked at is listed at that week,
+    /// the newest such week, however long ago it was: reading only each client's current
+    /// week would let an unreviewed answer drop out of the inbox the moment the next check-in
+    /// day came round. Everyone else is listed at their current week.</remarks>
     public async Task<List<TrainerCheckInRowDto>> GetInboxAsync(Guid trainerId)
     {
         var clients = await _relationships.GetClientsAsync(trainerId);
@@ -89,8 +93,11 @@ public class CheckInService(
             .Where(c => c.CheckInDay is not null)
             .ToDictionary(c => c.ClientId!.Value, c => CheckInWeeks.WeekEndingOnOrBefore(today, c.CheckInDay!.Value));
 
-        // One read for every client's current week: the earliest of them bounds it.
-        var answered = weekEndings.Count == 0
+        // Two reads for the whole roster, whatever its size.
+        var awaiting = (await _checkIns.GetAwaitingReviewAsync(trainerId))
+            .GroupBy(c => c.ClientId)
+            .ToDictionary(g => g.Key, g => g.First());
+        var current = weekEndings.Count == 0
             ? []
             : (await _checkIns.GetSinceAsync(trainerId, weekEndings.Values.Min()))
                 .ToDictionary(c => (c.ClientId, c.WeekEnding));
@@ -104,10 +111,18 @@ public class CheckInService(
                 ClientName = NameOf(relationship.Client),
                 CheckInDay = relationship.CheckInDay,
             };
+
+            if (awaiting.TryGetValue(clientId, out var unreviewed))
+            {
+                row.Status = CheckInStatuses.Submitted;
+                row.WeekEnding = unreviewed.WeekEnding;
+                row.SubmittedAt = unreviewed.SubmittedAt;
+                return row;
+            }
             if (!weekEndings.TryGetValue(clientId, out var weekEnding)) return row;
 
             row.WeekEnding = weekEnding;
-            answered.TryGetValue((clientId, weekEnding), out var checkIn);
+            current.TryGetValue((clientId, weekEnding), out var checkIn);
             row.Status = StatusOf(checkIn, CheckInWeeks.IsOffered(weekEnding, relationship.AcceptedAt), isPast: false);
             row.SubmittedAt = checkIn?.SubmittedAt;
             return row;

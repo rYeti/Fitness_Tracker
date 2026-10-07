@@ -6,6 +6,7 @@ import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/feature/check_in/data/check_in_api.dart';
 import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
+import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_answer_rows.dart';
 import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_week_figures.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -288,45 +289,21 @@ class _Answers extends StatelessWidget {
     final s = submission;
     if (s == null) return const SizedBox.shrink();
     final format = DisplayFormat.of(context);
+    final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionTitle(title: l10n.checkInYourAnswers),
-          Text(
-            l10n.checkInSentTo(trainer),
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
+          Text(l10n.checkInSentTo(trainer), style: muted),
           Text(
             l10n.checkInSubmittedOn(format.dayMonth(s.submittedAt.toLocal())),
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: muted,
           ),
           const SizedBox(height: 12),
-          _Line(label: l10n.checkInEnergy, value: l10n.checkInRatingShort(s.energy)),
-          _Line(label: l10n.checkInSleep, value: l10n.checkInRatingShort(s.sleep)),
-          if (s.note != null && s.note!.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(l10n.checkInNote, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(s.note!),
-          ],
+          CheckInAnswerRows(submission: s),
         ],
       ),
     );
   }
-}
-
-class _Line extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _Line({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [Text(label), Text(value, style: const TextStyle(fontWeight: FontWeight.w700))],
-    ),
-  );
 }

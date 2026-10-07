@@ -219,7 +219,7 @@ const ROOTS: Root[] = [
   { surface: 'trainee', name: 'coach-chat', widths: [PHONE], open: thenTap(traineeTab('profile'), 'coachChat') },
   { surface: 'unlinked', name: 'profile', widths: [PHONE], open: traineeTab('profile') },
 
-  ...(['dashboard', 'messages', 'builder', 'nutrition', 'session-review'] as const).map(
+  ...(['dashboard', 'messages', 'builder', 'nutrition', 'session-review', 'check-ins'] as const).map(
     (section): Root => ({
       surface: 'trainer', name: `console-${section}`, widths: [PHONE, 1440],
       open: (h) => h.land(`/console/${section}`),
@@ -297,8 +297,9 @@ async function explore(page: Page, locale: Locale, width: number, root: Root) {
   const signature = signatureWith(isChrome);
   const navNames = new Set(['dashboard', 'food', 'navGymShort', 'gym', 'progress', 'profile',
     'consoleNavDashboard', 'consoleNavMessages', 'consoleNavBuilder', 'consoleNavNutrition',
-    'consoleNavSessionReview', 'consoleNavDashboardShort', 'consoleNavMessagesShort',
-    'consoleNavBuilderShort', 'consoleNavNutritionShort', 'consoleNavSessionReviewShort'].map(t));
+    'consoleNavSessionReview', 'consoleNavCheckIns', 'consoleNavDashboardShort',
+    'consoleNavMessagesShort', 'consoleNavBuilderShort', 'consoleNavNutritionShort',
+    'consoleNavSessionReviewShort', 'consoleNavCheckInsShort'].map(t));
   // By position as well as name: the Progress screen's own "Gym" tab and
   // Client Detail's "Nutrition" tab share a name with a nav destination.
   const isNav = (c: Control) =>

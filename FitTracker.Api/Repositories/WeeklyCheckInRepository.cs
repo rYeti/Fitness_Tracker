@@ -25,14 +25,16 @@ public class WeeklyCheckInRepository(AppDbContext context) : IWeeklyCheckInRepos
 
     /// <inheritdoc/>
     /// <remarks>Only clients still in an Active relationship: a check-in from someone who has
-    /// since left can't be opened from the console, so counting it would leave a badge the
+    /// since left can't be opened from the console, so listing it would leave a badge the
     /// trainer has no way to clear.</remarks>
-    public async Task<int> CountAwaitingReviewAsync(Guid trainerId) =>
+    public async Task<List<WeeklyCheckIn>> GetAwaitingReviewAsync(Guid trainerId) =>
         await _context.WeeklyCheckIns
+            .AsNoTracking()
             .Where(c => c.TrainerId == trainerId && c.ReviewedAt == null)
             .Where(c => _context.TrainerClients.Any(r =>
                 r.TrainerId == trainerId && r.ClientId == c.ClientId && r.Status == TrainerClientStatus.Active))
-            .CountAsync();
+            .OrderByDescending(c => c.WeekEnding)
+            .ToListAsync();
 
     /// <inheritdoc/>
     public async Task<bool> AddAsync(WeeklyCheckIn checkIn)

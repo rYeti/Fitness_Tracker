@@ -6,9 +6,10 @@ import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/forge_nav_bar.dart';
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_provider.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/unread_badge.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/check_ins_provider.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
-enum TrainerConsoleRoute { dashboard, messages, builder, nutrition, sessionReview }
+enum TrainerConsoleRoute { dashboard, messages, builder, nutrition, sessionReview, checkIns }
 
 /// Nav metadata in one place, so the sidebar and the bottom bar can't drift
 /// apart. `shortLabel` is what fits under a bottom-tab icon.
@@ -19,6 +20,7 @@ extension TrainerConsoleRouteInfo on TrainerConsoleRoute {
     TrainerConsoleRoute.builder => l10n.consoleNavBuilder,
     TrainerConsoleRoute.nutrition => l10n.consoleNavNutrition,
     TrainerConsoleRoute.sessionReview => l10n.consoleNavSessionReview,
+    TrainerConsoleRoute.checkIns => l10n.consoleNavCheckIns,
   };
 
   String shortLabel(AppLocalizations l10n) => switch (this) {
@@ -27,7 +29,17 @@ extension TrainerConsoleRouteInfo on TrainerConsoleRoute {
     TrainerConsoleRoute.builder => l10n.consoleNavBuilderShort,
     TrainerConsoleRoute.nutrition => l10n.consoleNavNutritionShort,
     TrainerConsoleRoute.sessionReview => l10n.consoleNavSessionReviewShort,
+    TrainerConsoleRoute.checkIns => l10n.consoleNavCheckInsShort,
   };
+
+  /// The name a screen reader announces: the section, and what its badge counts.
+  String semanticLabel(AppLocalizations l10n, int count) {
+    if (count <= 0) return label(l10n);
+    return switch (this) {
+      TrainerConsoleRoute.checkIns => '${label(l10n)}, ${l10n.checkInsToReviewCount(count)}',
+      _ => '${label(l10n)}, ${l10n.chatUnreadCount(count)}',
+    };
+  }
 
   /// Outlined by default, filled when active — per the handoff's icon rule.
   IconData get icon => switch (this) {
@@ -36,6 +48,7 @@ extension TrainerConsoleRouteInfo on TrainerConsoleRoute {
     TrainerConsoleRoute.builder => Icons.fitness_center_outlined,
     TrainerConsoleRoute.nutrition => Icons.restaurant_outlined,
     TrainerConsoleRoute.sessionReview => Icons.assignment_turned_in_outlined,
+    TrainerConsoleRoute.checkIns => Icons.event_available_outlined,
   };
 
   IconData get activeIcon => switch (this) {
@@ -44,6 +57,7 @@ extension TrainerConsoleRouteInfo on TrainerConsoleRoute {
     TrainerConsoleRoute.builder => Icons.fitness_center_rounded,
     TrainerConsoleRoute.nutrition => Icons.restaurant_rounded,
     TrainerConsoleRoute.sessionReview => Icons.assignment_turned_in_rounded,
+    TrainerConsoleRoute.checkIns => Icons.event_available_rounded,
   };
 }
 
@@ -88,6 +102,12 @@ class TrainerConsoleShell extends StatelessWidget {
     // the parent, so a rebuild here re-inserts the identical widget instance and
     // never reaches the five sections underneath it.
     final unread = context.watch<ChatProvider?>()?.totalUnread ?? 0;
+    // The same for check-ins waiting for review: null where no inbox was provided.
+    final toReview = context.watch<CheckInsProvider?>()?.toReview ?? 0;
+    final badges = {
+      TrainerConsoleRoute.messages: unread,
+      TrainerConsoleRoute.checkIns: toReview,
+    };
 
     if (isDesktop) {
       return Scaffold(
@@ -97,7 +117,7 @@ class TrainerConsoleShell extends StatelessWidget {
               currentRoute: currentRoute,
               onRouteSelected: onRouteSelected,
               onExitConsole: onExitConsole,
-              unread: unread,
+              badges: badges,
             ),
             Expanded(child: child),
           ],
@@ -128,7 +148,7 @@ class TrainerConsoleShell extends StatelessWidget {
       bottomNavigationBar: _BottomNav(
         currentRoute: currentRoute,
         onRouteSelected: onRouteSelected,
-        unread: unread,
+        badges: badges,
       ),
     );
   }
@@ -167,12 +187,12 @@ class _Sidebar extends StatelessWidget {
   final TrainerConsoleRoute currentRoute;
   final ValueChanged<TrainerConsoleRoute> onRouteSelected;
   final VoidCallback? onExitConsole;
-  final int unread;
+  final Map<TrainerConsoleRoute, int> badges;
 
   const _Sidebar({
     required this.currentRoute,
     required this.onRouteSelected,
-    required this.unread,
+    required this.badges,
     this.onExitConsole,
   });
 
@@ -206,8 +226,8 @@ class _Sidebar extends StatelessWidget {
                 route: route,
                 selected: route == currentRoute,
                 onTap: () => onRouteSelected(route),
-                // Only Messages carries a count; the badge hides itself at zero.
-                unread: route == TrainerConsoleRoute.messages ? unread : 0,
+                // Messages and Check-ins carry a count; a badge hides itself at zero.
+                count: badges[route] ?? 0,
               ),
             const Spacer(),
             if (onExitConsole != null)
@@ -274,13 +294,13 @@ class _SidebarItem extends StatelessWidget {
   final TrainerConsoleRoute route;
   final bool selected;
   final VoidCallback onTap;
-  final int unread;
+  final int count;
 
   const _SidebarItem({
     required this.route,
     required this.selected,
     required this.onTap,
-    this.unread = 0,
+    this.count = 0,
   });
 
   @override
@@ -297,9 +317,7 @@ class _SidebarItem extends StatelessWidget {
         // in the label rather than being left to the badge — `excludeSemantics`
         // drops the badge's own text, and an orange pill nobody announces is
         // invisible to a screen reader.
-        label: unread > 0
-            ? '${route.label(l10n)}, ${l10n.chatUnreadCount(unread)}'
-            : route.label(l10n),
+        label: route.semanticLabel(l10n, count),
         excludeSemantics: true,
         child: Material(
           color: selected
@@ -333,9 +351,9 @@ class _SidebarItem extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (unread > 0) ...[
+                  if (count > 0) ...[
                     const SizedBox(width: 8),
-                    UnreadBadge(count: unread),
+                    UnreadBadge(count: count),
                   ],
                 ],
               ),
@@ -350,12 +368,12 @@ class _SidebarItem extends StatelessWidget {
 class _BottomNav extends StatelessWidget {
   final TrainerConsoleRoute currentRoute;
   final ValueChanged<TrainerConsoleRoute> onRouteSelected;
-  final int unread;
+  final Map<TrainerConsoleRoute, int> badges;
 
   const _BottomNav({
     required this.currentRoute,
     required this.onRouteSelected,
-    required this.unread,
+    required this.badges,
   });
 
   @override
@@ -371,11 +389,9 @@ class _BottomNav extends StatelessWidget {
             label: route.shortLabel(l10n),
             icon: route.icon,
             activeIcon: route.activeIcon,
-            // Only Messages carries a count; the badge hides itself at zero.
-            badgeCount: route == TrainerConsoleRoute.messages ? unread : 0,
-            semanticLabel: route == TrainerConsoleRoute.messages && unread > 0
-                ? '${route.label(l10n)}, ${l10n.chatUnreadCount(unread)}'
-                : route.label(l10n),
+            // Messages and Check-ins carry a count; a badge hides itself at zero.
+            badgeCount: badges[route] ?? 0,
+            semanticLabel: route.semanticLabel(l10n, badges[route] ?? 0),
           ),
       ],
     );

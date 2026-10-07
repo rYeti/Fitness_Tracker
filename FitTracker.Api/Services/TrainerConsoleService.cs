@@ -19,8 +19,7 @@ public class TrainerConsoleService(
     IFoodItemService foodItemService,
     IWorkoutService workoutService,
     ITrainerNutrientPinRepository nutrientPins,
-    IMealTemplateService mealTemplateService,
-    IWeeklyCheckInRepository checkIns) : ITrainerConsoleService
+    IMealTemplateService mealTemplateService) : ITrainerConsoleService
 {
     private readonly ITrainerClientService _trainerClientService = trainerClientService;
     private readonly IWeightTrackingService _weightTrackingService = weightTrackingService;
@@ -32,7 +31,6 @@ public class TrainerConsoleService(
     private readonly IWorkoutService _workoutService = workoutService;
     private readonly ITrainerNutrientPinRepository _nutrientPins = nutrientPins;
     private readonly IMealTemplateService _mealTemplateService = mealTemplateService;
-    private readonly IWeeklyCheckInRepository _checkIns = checkIns;
 
     private readonly IExerciseService _exerciseService = exerciseService;
 
@@ -135,7 +133,6 @@ public class TrainerConsoleService(
             ActiveClientCount = aggregate.Roster.Count,
             SessionsThisWeek = aggregate.CompletedThisWeek,
             AvgAdherencePercent = aggregate.AvgAdherencePercent,
-            CheckInsToReview = await _checkIns.CountAwaitingReviewAsync(trainerId),
         };
     }
 

@@ -11,9 +11,12 @@ import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
 import 'package:ForgeForm/feature/chat/data/signalr_hub_chat_client.dart';
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_attachment_provider.dart';
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_provider.dart';
+import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_change.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/check_ins_provider.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/view/check_ins_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/client_detail_screen.dart';
@@ -98,6 +101,11 @@ class TrainerConsoleHome extends StatefulWidget {
 
 class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
   late final ActiveClientProvider _activeClient;
+
+  /// The check-in inbox, here and not in its section: its count is the nav
+  /// badge and the Dashboard's strip, so it has to be right whichever section
+  /// the console opened on.
+  late final CheckInsProvider _checkIns;
   /// Null when chat could not be constructed — see [initState]. Everything else
   /// in the console still works, so this is a missing tab, not a broken screen.
   ChatProvider? _chat;
@@ -134,6 +142,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     _route = widget.initialRoute;
     _activeClient = ActiveClientProvider(repository: widget.repository);
     _activeClient.loadClients();
+    _checkIns = CheckInsProvider(repository: widget.repository)..load();
 
     // Built here rather than inside MessagesScreen: it owns the SignalR
     // connection, which has to survive switching to Nutrition and back. A
@@ -205,7 +214,12 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     // it is refreshed here rather than by whichever pane is on screen.
     _rosterRefreshes = _live.refreshes
         .where((refresh) => refresh is RosterRefresh)
-        .listen((_) => _activeClient.loadClients(keepShown: true));
+        .listen((_) {
+          _activeClient.loadClients(keepShown: true);
+          // Every change event is a roster refresh, so a client sending a
+          // check-in lands here too.
+          _checkIns.load(keepShown: true);
+        });
     // Resumed covers a browser tab or window coming back into focus as well
     // as an app coming back to the foreground.
     _lifecycle = AppLifecycleListener(onResume: _live.focusRegained);
@@ -217,6 +231,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     unawaited(_rosterRefreshes?.cancel() ?? Future<void>.value());
     if (_ownsLive) _live.dispose();
     _activeClient.dispose();
+    _checkIns.dispose();
     _chat?.dispose();
     _attachments?.dispose();
     unawaited(_signalR?.dispose() ?? Future<void>.value());
@@ -224,21 +239,57 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     super.dispose();
   }
 
-  void _openClientDetail(String clientId, String clientName) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        // A pushed route is not under the console's providers, so the one
-        // it refreshes from is handed across.
-        builder: (_) => Provider<ConsoleLiveUpdates>.value(
-          value: _live,
-          child: ClientDetailScreen(
-            clientId: clientId,
-            clientName: clientName,
-            repository: widget.repository,
-          ),
+  /// Opens [clientId]'s Client Detail.
+  ///
+  /// [waiting] is the check-in queue when this was opened from the Check-ins
+  /// section: it gives the screen its "2 of 5" and a "Next client", which
+  /// [replace]s the screen rather than stacking another on top.
+  void _openClientDetail(
+    String clientId,
+    String clientName, {
+    List<CheckInQueueEntry>? waiting,
+    bool replace = false,
+  }) {
+    final route = MaterialPageRoute<void>(
+      // A pushed route is not under the console's providers, so the one
+      // it refreshes from is handed across.
+      builder: (_) => Provider<ConsoleLiveUpdates>.value(
+        value: _live,
+        child: ClientDetailScreen(
+          // Keyed by client so stepping to the next one builds a new screen
+          // and a new provider, never the last client's under a new name.
+          key: ValueKey(clientId),
+          clientId: clientId,
+          clientName: clientName,
+          repository: widget.repository,
+          reviewQueue: waiting,
+          onOpenNext: waiting == null
+              ? null
+              : (next) => _openClientDetail(
+                  next.clientId,
+                  next.clientName,
+                  waiting: waiting,
+                  replace: true,
+                ),
+          onMessage: _messageClient,
         ),
       ),
     );
+    final navigator = Navigator.of(context);
+    if (replace) {
+      navigator.pushReplacement(route);
+    } else {
+      navigator.push(route);
+    }
+  }
+
+  /// Takes the coach from a client's detail to their chat.
+  void _messageClient(String clientId) {
+    // Closes the Client Detail it was pressed on, back to the console: the chat
+    // is one of its sections.
+    Navigator.of(context).pop();
+    _activeClient.setActiveClient(clientId);
+    _selectRoute(TrainerConsoleRoute.messages);
   }
 
   /// Switches section *and* puts it in the address bar.
@@ -270,6 +321,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
       providers: [
         ChangeNotifierProvider<ActiveClientProvider>.value(value: _activeClient),
         Provider<ConsoleLiveUpdates>.value(value: _live),
+        ChangeNotifierProvider<CheckInsProvider>.value(value: _checkIns),
         if (chat != null)
           ChangeNotifierProvider<ChatProvider>.value(value: chat),
         if (attachments != null)
@@ -287,11 +339,22 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
               licenceProvider: _licence,
               onClientSelected: (entry) =>
                   _openClientDetail(entry.clientId, entry.clientName),
+              onOpenCheckIns: () => _selectRoute(TrainerConsoleRoute.checkIns),
             ),
             (_) => chat != null ? const MessagesScreen() : const _ChatUnavailable(),
             (_) => WorkoutBuilderScreen(repository: widget.repository),
             (_) => NutritionScreen(repository: widget.repository),
             (_) => SessionReviewScreen(repository: widget.repository),
+            (_) => CheckInsScreen(
+              onOpen: (row, waiting) => _openClientDetail(
+                row.clientId,
+                row.clientName,
+                // Only an answer waiting for review has a queue to step through.
+                waiting: row.status == CheckInStatus.submitted
+                    ? [for (final w in waiting) (clientId: w.clientId, clientName: w.clientName)]
+                    : null,
+              ),
+            ),
           ],
         ),
       ),

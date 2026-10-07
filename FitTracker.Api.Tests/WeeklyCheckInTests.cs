@@ -68,8 +68,7 @@ public class WeeklyCheckInTests : IDisposable
             new FoodItemService(new FoodItemRepository(db), new SyncTombstoneRepository(db)),
             null!,
             new TrainerNutrientPinRepository(db),
-            null!,
-            new WeeklyCheckInRepository(db));
+            null!);
     }
 
     private CheckInService Service(AppDbContext? db = null)
@@ -456,7 +455,7 @@ public class WeeklyCheckInTests : IDisposable
     {
         await Service().SubmitAsync(_client.Id, Answers(Sunday23));
         var checkIns = new WeeklyCheckInRepository(_fx.Db);
-        Assert.Equal(1, await checkIns.CountAwaitingReviewAsync(_trainer.Id));
+        Assert.Single(await checkIns.GetAwaitingReviewAsync(_trainer.Id));
 
         var (outcome, first) = await Service().MarkReviewedAsync(_trainer.Id, _client.Id, Sunday23);
         _fx.Db.ChangeTracker.Clear();
@@ -465,21 +464,39 @@ public class WeeklyCheckInTests : IDisposable
         Assert.Equal(CheckInOutcome.Ok, outcome);
         Assert.Equal(CheckInStatuses.Reviewed, first!.Status);
         Assert.Equal(first.Submission!.ReviewedAt, again!.Submission!.ReviewedAt);
-        Assert.Equal(0, await checkIns.CountAwaitingReviewAsync(_trainer.Id));
+        Assert.Empty(await checkIns.GetAwaitingReviewAsync(_trainer.Id));
         Assert.Equal(CheckInOutcome.NoCheckIn, (await Service().MarkReviewedAsync(_trainer.Id, _client.Id, Sunday16)).Outcome);
     }
 
     [Fact]
-    public async Task TheDashboardCountsCheckInsOnlyFromCurrentClients()
+    public async Task AnAnswerNobodyReviewedStaysInTheInboxAfterTheNextCheckInDayComesRound()
     {
         await Service().SubmitAsync(_client.Id, Answers(Sunday23));
-        Assert.Equal(1, (await Console().GetDashboardKpisAsync(_trainer.Id)).CheckInsToReview);
+        // The next Sunday: the current week is now the 30th, and nobody has answered it.
+        _clock.Now = new DateTime(2026, 8, 31, 12, 0, 0, DateTimeKind.Utc);
 
-        // A client who has left: their check-in can't be opened, so it can't be waiting.
+        var row = Assert.Single(await Service().GetInboxAsync(_trainer.Id));
+
+        Assert.Equal(CheckInStatuses.Submitted, row.Status);
+        Assert.Equal(Sunday23, row.WeekEnding);
+
+        await Service().MarkReviewedAsync(_trainer.Id, _client.Id, Sunday23);
+        _fx.Db.ChangeTracker.Clear();
+        var after = Assert.Single(await Service().GetInboxAsync(_trainer.Id));
+        Assert.Equal(CheckInStatuses.Due, after.Status);
+        Assert.Equal(new DateOnly(2026, 8, 30), after.WeekEnding);
+    }
+
+    [Fact]
+    public async Task ACheckInFromAClientWhoHasLeftIsNotWaitingForReview()
+    {
+        await Service().SubmitAsync(_client.Id, Answers(Sunday23));
+        Assert.Single(await new WeeklyCheckInRepository(_fx.Db).GetAwaitingReviewAsync(_trainer.Id));
+
         _fx.Db.TrainerClients.Where(r => r.Id == _relationship.Id)
             .ExecuteUpdate(s => s.SetProperty(r => r.Status, TrainerClientStatus.Revoked));
 
-        Assert.Equal(0, await new WeeklyCheckInRepository(_fx.Db).CountAwaitingReviewAsync(_trainer.Id));
+        Assert.Empty(await new WeeklyCheckInRepository(_fx.Db).GetAwaitingReviewAsync(_trainer.Id));
     }
 
     [Fact]

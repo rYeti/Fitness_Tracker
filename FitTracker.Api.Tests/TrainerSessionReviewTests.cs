@@ -49,7 +49,7 @@ public class TrainerSessionReviewTests : IDisposable
             new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
             null!,
             _workouts,
-            null!, null!, new WeeklyCheckInRepository(_fx.Db));
+            null!, null!);
     }
 
     public void Dispose() => _fx.Dispose();

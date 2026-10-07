@@ -60,7 +60,7 @@ public class TrainerNutritionTargetTests : IDisposable
             new FoodItemService(new FoodItemRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
             null!,
             new TrainerNutrientPinRepository(_fx.Db),
-            Templates, new WeeklyCheckInRepository(_fx.Db));
+            Templates);
     }
 
     public void Dispose() => _fx.Dispose();
