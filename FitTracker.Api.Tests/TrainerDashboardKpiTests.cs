@@ -37,7 +37,7 @@ public class TrainerDashboardKpiTests : IDisposable
             null!,
             null!,
             null!,
-            null!, null!);
+            null!, null!, new WeeklyCheckInRepository(_fx.Db));
     }
 
     public void Dispose() => _fx.Dispose();

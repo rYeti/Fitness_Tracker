@@ -20,6 +20,11 @@ public static class DataAreas
     /// <summary>Weight entries.</summary>
     public const string Weight = "weight";
 
+    /// <summary>Weekly check-ins. Not a synced type, so it has no row in the table below: the
+    /// one write that names it records it by hand (<c>WeeklyCheckInRepository.AddAsync</c>).
+    /// See docs/trainer-weekly-check-in.md.</summary>
+    public const string CheckIns = "checkIns";
+
     /// <summary>
     /// Every synced type a change is recorded against, once: the type, the
     /// <see cref="SyncTombstone.EntityType"/> its deletes are buried under, and its area.

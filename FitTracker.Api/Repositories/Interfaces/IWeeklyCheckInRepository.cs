@@ -1,0 +1,26 @@
+using FitTracker.Api.Models;
+
+namespace FitTracker.Api.Repositories.Interfaces;
+
+/// <summary>Reads and writes clients' weekly check-ins. See docs/trainer-weekly-check-in.md.</summary>
+public interface IWeeklyCheckInRepository
+{
+    /// <summary>The check-in a client wrote for a trainer for one week, if any.</summary>
+    Task<WeeklyCheckIn?> GetAsync(Guid trainerId, Guid clientId, DateOnly weekEnding);
+
+    /// <summary>Every check-in written to <paramref name="trainerId"/> for a week ending on
+    /// or after <paramref name="fromWeekEnding"/> — the console inbox's one read.</summary>
+    Task<List<WeeklyCheckIn>> GetSinceAsync(Guid trainerId, DateOnly fromWeekEnding);
+
+    /// <summary>How many check-ins to <paramref name="trainerId"/> from their current clients
+    /// wait for review.</summary>
+    Task<int> CountAwaitingReviewAsync(Guid trainerId);
+
+    /// <summary>Stores a new check-in. Returns false, storing nothing, when that week already
+    /// has one.</summary>
+    Task<bool> AddAsync(WeeklyCheckIn checkIn);
+
+    /// <summary>Marks a week reviewed, keeping the first review's time. Null when there is
+    /// no such check-in.</summary>
+    Task<WeeklyCheckIn?> MarkReviewedAsync(Guid trainerId, Guid clientId, DateOnly weekEnding);
+}

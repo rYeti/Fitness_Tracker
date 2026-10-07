@@ -35,4 +35,15 @@ public class TrainerClient
 
     /// <summary>When the client last opened this chat thread. Null until they do.</summary>
     public DateTime? ClientLastReadAt { get; set; }
+
+    /// <summary>The weekday the client's weekly check-in falls on, as an ISO weekday
+    /// (1 = Monday … 7 = Sunday); null while the trainer hasn't asked for check-ins.</summary>
+    /// <remarks>ISO rather than <see cref="DayOfWeek"/>, whose Sunday is 0, because the
+    /// Flutter client's <c>DateTime.weekday</c> is ISO. The one conversion is in
+    /// <see cref="CheckIns.CheckInWeeks"/>. See docs/trainer-weekly-check-in.md.</remarks>
+    public int? CheckInDay { get; set; }
+
+    /// <summary>Which macro the check-in counts "days on target" for: one of
+    /// <see cref="CheckIns.CheckInMacros"/>.</summary>
+    public string CheckInMacro { get; set; } = CheckIns.CheckInMacros.Protein;
 }

@@ -29,7 +29,7 @@ public class TrainerNutrientPinTests : IDisposable
         _console = new TrainerConsoleService(
             new ActiveRelationshipStub(_trainerId, _clientId),
             null!, null!, null!, null!, null!, null!, null!, null!,
-            new TrainerNutrientPinRepository(_fx.Db), null!);
+            new TrainerNutrientPinRepository(_fx.Db), null!, new WeeklyCheckInRepository(_fx.Db));
     }
 
     public void Dispose() => _fx.Dispose();

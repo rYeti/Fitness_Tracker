@@ -1,3 +1,4 @@
+using FitTracker.Api.CheckIns;
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
 using FitTracker.Api.Nutrition;
@@ -18,7 +19,8 @@ public class TrainerConsoleService(
     IFoodItemService foodItemService,
     IWorkoutService workoutService,
     ITrainerNutrientPinRepository nutrientPins,
-    IMealTemplateService mealTemplateService) : ITrainerConsoleService
+    IMealTemplateService mealTemplateService,
+    IWeeklyCheckInRepository checkIns) : ITrainerConsoleService
 {
     private readonly ITrainerClientService _trainerClientService = trainerClientService;
     private readonly IWeightTrackingService _weightTrackingService = weightTrackingService;
@@ -30,6 +32,7 @@ public class TrainerConsoleService(
     private readonly IWorkoutService _workoutService = workoutService;
     private readonly ITrainerNutrientPinRepository _nutrientPins = nutrientPins;
     private readonly IMealTemplateService _mealTemplateService = mealTemplateService;
+    private readonly IWeeklyCheckInRepository _checkIns = checkIns;
 
     private readonly IExerciseService _exerciseService = exerciseService;
 
@@ -132,6 +135,7 @@ public class TrainerConsoleService(
             ActiveClientCount = aggregate.Roster.Count,
             SessionsThisWeek = aggregate.CompletedThisWeek,
             AvgAdherencePercent = aggregate.AvgAdherencePercent,
+            CheckInsToReview = await _checkIns.CountAwaitingReviewAsync(trainerId),
         };
     }
 
@@ -187,16 +191,12 @@ public class TrainerConsoleService(
             // of one window that keeps growing (or, as it did briefly, has its end
             // fall before its start, making it always empty).
             var windowStart = weekStart.AddDays(-7 * i);
-            var windowEnd = windowStart.AddDays(7);
-            var thisWeek = scheduled
-                .Where(w => ClientDayWindow.DayOf(w.ScheduledDate) >= windowStart
-                         && ClientDayWindow.DayOf(w.ScheduledDate) < windowEnd)
-                .ToList();
+            var (planned, completed) = SessionsBetween(scheduled, windowStart, windowStart.AddDays(7));
 
             attendanceWeek.Add(new AttendanceWeekDto
             {
-                CompletedSessions = thisWeek.Count(w => w.IsCompleted),
-                PlannedSessions = thisWeek.Count,
+                CompletedSessions = completed,
+                PlannedSessions = planned,
                 WeekStart = windowStart,
             });
         }
@@ -706,6 +706,21 @@ public class TrainerConsoleService(
             || w.Exercises.Any(e => e.Sets.Count > 0)).ToList();
     }
 
+    /// <summary>Counts the sessions planned and completed on the days
+    /// <c>[firstDay, endExclusive)</c>, bucketed by the day each is on.</summary>
+    /// <remarks>The attendance chart and the weekly check-in both count with this, from a
+    /// list already through <see cref="FilterToCurrentProgramme"/>, so the bar for a week and
+    /// that week's check-in can't disagree.</remarks>
+    private static (int Planned, int Completed) SessionsBetween(
+        List<ScheduledWorkoutResponseDto> scheduled, DateTime firstDay, DateTime endExclusive)
+    {
+        var inWindow = scheduled
+            .Where(w => ClientDayWindow.DayOf(w.ScheduledDate) >= firstDay
+                     && ClientDayWindow.DayOf(w.ScheduledDate) < endExclusive)
+            .ToList();
+        return (inWindow.Count, inWindow.Count(w => w.IsCompleted));
+    }
+
     /// <summary>Classifies a session for Session Review: an explicit skip, or a session
     /// with nothing logged at all, is <c>Missed</c>; one the client marked complete is
     /// <c>Done</c>; sets logged without a completion flag is <c>Partial</c>.</summary>
@@ -729,6 +744,133 @@ public class TrainerConsoleService(
 
         var low = targetReps.Split('-', StringSplitOptions.TrimEntries)[0];
         return int.TryParse(low, out var reps) ? (int?)reps : null;
+    }
+
+    /// <summary>A client's meals on the days <paramref name="firstDay"/> to
+    /// <paramref name="lastDay"/>, bucketed by day, and the food items they reference.</summary>
+    /// <remarks>
+    /// One meal read and one food read for the whole window. <c>MealFoodEntryResponseDto</c>
+    /// only carries a FoodItemId, not the nutrition values themselves, so the entries have to
+    /// be resolved against the catalogue — fetched by id: this used to pull the client's
+    /// entire food library to resolve seven days of meals.
+    /// </remarks>
+    private async Task<(Dictionary<DateTime, List<MealResponseDto>> MealsByDay, Dictionary<Guid, FoodItemResponseDto> FoodsById)>
+        LoadIntakeAsync(Guid clientId, DateTime firstDay, DateTime lastDay)
+    {
+        var mealsByDay = (await _mealService.GetMealsInRangeAsync(clientId, firstDay, lastDay))
+            .GroupBy(meal => ClientDayWindow.DayOf(meal.Date))
+            .ToDictionary(group => group.Key, group => group.ToList());
+
+        var referencedFoodIds = mealsByDay.Values
+            .SelectMany(meals => meals)
+            .SelectMany(meal => meal.FoodEntries)
+            .Select(entry => entry.FoodItemId)
+            .Distinct()
+            .ToList();
+        var foodItemsById = (await _foodItemService.GetFoodItemsByIdsAsync(clientId, referencedFoodIds))
+            .ToDictionary(f => f.Id);
+
+        return (mealsByDay, foodItemsById);
+    }
+
+    /// <summary>The foods a client ate across <paramref name="meals"/> (one day's), with
+    /// meals pushed twice counted once.</summary>
+    /// <remarks>Every day total the console shows — the nutrition trend and a check-in's
+    /// averages — is a sum over this, never over the raw rows: a second traversal is how
+    /// docs/trainer-nutrition-duplicate-meals.md happened.</remarks>
+    private static IEnumerable<FoodItemResponseDto> FoodsEaten(
+        List<MealResponseDto> meals, Dictionary<Guid, FoodItemResponseDto> foodItemsById) =>
+        meals
+            .GroupBy(m => MealCategory.Key(m.Category))
+            .SelectMany(sameCategory => CollapseRepushedMeals([.. sameCategory.OrderBy(m => m.Date)]))
+            .SelectMany(m => m.FoodEntries)
+            .Select(entry => foodItemsById.GetValueOrDefault(entry.FoodItemId))
+            .Where(food => food is not null)
+            .Select(food => food!);
+
+    /// <inheritdoc/>
+    public async Task<CheckInWeekStatsDto> ComputeCheckInWeekAsync(Guid clientId, DateOnly weekEnding, string macro)
+    {
+        var lastDay = CheckInWeeks.MidnightOf(weekEnding);
+        var firstDay = CheckInWeeks.MidnightOf(CheckInWeeks.FirstDay(weekEnding));
+        var days = Enumerable.Range(0, 7).Select(i => firstDay.AddDays(i)).ToList();
+
+        // Sessions: the attendance chart's count, for this one week.
+        var plans = await _workoutPlanService.GetUserPlansAsync(clientId);
+        var scheduled = FilterToCurrentProgramme(
+            await _scheduledWorkoutService.GetUserScheduledWorkoutsInRangeAsync(
+                clientId, ClientDayWindow.StartOf(firstDay), ClientDayWindow.StartOf(lastDay.AddDays(1))),
+            plans);
+        var (planned, completed) = SessionsBetween(scheduled, firstDay, lastDay.AddDays(1));
+
+        // Nutrition: the same per-day fold and the same per-day targets as the Nutrition pane.
+        var settings = await _userSettingsService.GetSettingsAsync(clientId);
+        var trainingDays = settings?.TrainerTargets?.RestDay != null
+            ? await _scheduledWorkoutService.GetTrainingDaysAsync(clientId, firstDay, lastDay)
+            : null;
+        DayTargetsDto TargetsOn(DateTime day) =>
+            NutritionTargets.EffectiveFor(settings, trainingDays?.Contains(day) ?? true);
+        int? MacroTarget(DayTargetsDto targets) => macro switch
+        {
+            CheckInMacros.Carbs => targets.CarbsG,
+            CheckInMacros.Fat => targets.FatG,
+            _ => targets.ProteinG,
+        };
+        double MacroOf(FoodItemResponseDto food) => macro switch
+        {
+            CheckInMacros.Carbs => food.Carbs,
+            CheckInMacros.Fat => food.Fat,
+            _ => food.Protein,
+        };
+
+        var (mealsByDay, foodItemsById) = await LoadIntakeAsync(clientId, firstDay, lastDay);
+        var logged = days
+            .Where(mealsByDay.ContainsKey)
+            .Select(day => (Day: day, Foods: FoodsEaten(mealsByDay[day], foodItemsById).ToList()))
+            .ToList();
+
+        var macroTargets = days.Select(day => MacroTarget(TargetsOn(day))).ToList();
+        var hasMacroTarget = macroTargets.Any(t => t is not null);
+        int? macroDaysHit = hasMacroTarget
+            ? logged.Count(d => MacroTarget(TargetsOn(d.Day)) is int target
+                && CheckInWeeks.Hits(macro, d.Foods.Sum(MacroOf), target))
+            : null;
+
+        // Weight: a weigh-in's Date is the device's wall-clock time sent without an offset and
+        // stored as UTC as it stands (body_sync.dart), so its own calendar fields are the
+        // client's day. Not ClientDayWindow, which is for local midnights converted to UTC and
+        // would move an evening weigh-in to the next day.
+        var previousFirst = firstDay.AddDays(-7);
+        var weights = (await _weightTrackingService.GetWeightLogsSince(clientId, previousFirst) ?? [])
+            .Where(w => w.Date < lastDay.AddDays(1))
+            .ToList();
+        var thisWeek = weights.Where(w => w.Date >= firstDay).OrderBy(w => w.Date).ToList();
+        var lastWeek = weights.Where(w => w.Date < firstDay).ToList();
+        double? weekAverage = thisWeek.Count > 0 ? Math.Round(thisWeek.Average(w => w.Weight), 2) : null;
+        double? previousAverage = lastWeek.Count > 0 ? Math.Round(lastWeek.Average(w => w.Weight), 2) : null;
+
+        return new CheckInWeekStatsDto
+        {
+            FirstDay = CheckInWeeks.FirstDay(weekEnding),
+            LastDay = weekEnding,
+            SessionsPlanned = planned,
+            SessionsCompleted = completed,
+            DaysLogged = logged.Count,
+            AverageCalories = logged.Count > 0
+                ? (int)Math.Round(logged.Average(d => d.Foods.Sum(f => f.Calories)))
+                : null,
+            AverageCalorieTarget = (int)Math.Round(days.Average(day => TargetsOn(day).Calories)),
+            Macro = macro,
+            MacroDaysHit = macroDaysHit,
+            AverageMacroTarget = hasMacroTarget
+                ? (int)Math.Round(macroTargets.Where(t => t is not null).Average(t => t!.Value))
+                : null,
+            WeighIns = thisWeek.Count,
+            LatestWeightKg = thisWeek.Count > 0 ? thisWeek[^1].Weight : null,
+            WeekAverageWeightKg = weekAverage,
+            PreviousWeekAverageWeightKg = previousAverage,
+            WeightChangeKg = weekAverage is double a && previousAverage is double b ? Math.Round(a - b, 2) : null,
+        };
     }
 
     /// <inheritdoc/>
@@ -771,33 +913,14 @@ public class TrainerConsoleService(
         DayTargetsDto TargetsOn(DateTime day) =>
             NutritionTargets.EffectiveFor(settings, trainingDays?.Contains(day) ?? true);
         var dayTargets = TargetsOn(requestedDay);
-        var mealsByDay = (await _mealService.GetMealsInRangeAsync(clientId, trendDays.Last(), requestedDay))
-            .GroupBy(meal => ClientDayWindow.DayOf(meal.Date))
-            .ToDictionary(group => group.Key, group => group.ToList());
-
-        // MealFoodEntryResponseDto only carries a FoodItemId, not the nutrition values
-        // themselves, so the entries have to be resolved against the catalogue. Fetched by id
-        // once for the whole window: this used to pull the client's entire food library to
-        // resolve seven days of meals.
-        var referencedFoodIds = mealsByDay.Values
-            .SelectMany(meals => meals)
-            .SelectMany(meal => meal.FoodEntries)
-            .Select(entry => entry.FoodItemId)
-            .Distinct()
-            .ToList();
-        var foodItemsById = (await _foodItemService.GetFoodItemsByIdsAsync(clientId, referencedFoodIds))
-            .ToDictionary(f => f.Id);
+        var (mealsByDay, foodItemsById) = await LoadIntakeAsync(clientId, trendDays.Last(), requestedDay);
 
         // Folded by category on the way in, exactly as the day's own total is below. The
         // trend bar for the requested day sits next to the calorie ring, and a day whose
         // meals were pushed twice used to have the ring corrected and the bar not — two
         // numbers for the same day, on the same screen, disagreeing by a factor of two.
         int TotalCalories(List<MealResponseDto> meals) =>
-            meals
-                .GroupBy(m => MealCategory.Key(m.Category))
-                .SelectMany(sameCategory => CollapseRepushedMeals([.. sameCategory.OrderBy(m => m.Date)]))
-                .SelectMany(m => m.FoodEntries)
-                .Sum(entry => foodItemsById.TryGetValue(entry.FoodItemId, out var food) ? food.Calories : 0);
+            FoodsEaten(meals, foodItemsById).Sum(food => food.Calories);
 
         var noMeals = new List<MealResponseDto>();
         var todaysMeals = mealsByDay.GetValueOrDefault(requestedDay, noMeals);

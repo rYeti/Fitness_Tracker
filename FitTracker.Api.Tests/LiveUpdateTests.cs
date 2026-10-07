@@ -794,7 +794,7 @@ public class LiveUpdateTests : IDisposable
         null!,
         Workouts,
         null!,
-        Templates);
+        Templates, new WeeklyCheckInRepository(_fx.Db));
 
     private static DefaultHttpContext Request(Guid userId, string claimType = ClaimTypes.NameIdentifier) => new()
     {

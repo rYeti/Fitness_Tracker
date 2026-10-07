@@ -101,6 +101,10 @@ public class AppDbContext : DbContext
     /// Nutrition tab "Tracked nutrients".</summary>
     public DbSet<TrainerNutrientPin> TrainerNutrientPins { get; set; }
 
+    /// <summary>Clients' weekly check-ins. Online-only — see
+    /// docs/trainer-weekly-check-in.md.</summary>
+    public DbSet<WeeklyCheckIn> WeeklyCheckIns { get; set; }
+
     /// <summary>Which nutrients a user with no trainer has pinned to track for
     /// themselves — the self-service counterpart to <see cref="TrainerNutrientPins"/>.</summary>
     public DbSet<UserNutrientPin> UserNutrientPins { get; set; }
@@ -335,6 +339,7 @@ public class AppDbContext : DbContext
             entity.HasIndex(t => t.InviteCode).IsUnique();
             // Both the roster read and the seat count filter on exactly this pair.
             entity.HasIndex(t => new { t.TrainerId, t.Status });
+            entity.Property(t => t.CheckInMacro).HasMaxLength(16).HasDefaultValue(CheckIns.CheckInMacros.Protein);
         });
 
         modelBuilder.Entity<TrainerLicence>(entity =>
@@ -419,6 +424,26 @@ public class AppDbContext : DbContext
             // messages going to that phone.
             entity.HasIndex(d => d.Token).IsUnique();
             entity.HasIndex(d => d.UserId);
+        });
+
+        modelBuilder.Entity<WeeklyCheckIn>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.HasOne(c => c.Trainer)
+                  .WithMany()
+                  .HasForeignKey(c => c.TrainerId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(c => c.Client)
+                  .WithMany()
+                  .HasForeignKey(c => c.ClientId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.Property(c => c.Note).HasMaxLength(CheckIns.CheckInWeeks.NoteMaxLength);
+            // One answer per client per week. The submit path checks first and answers 409,
+            // but two taps racing each other both pass that check; this is what stops the
+            // second from becoming a second row.
+            entity.HasIndex(c => new { c.TrainerId, c.ClientId, c.WeekEnding }).IsUnique();
+            // The dashboard's "to review" count.
+            entity.HasIndex(c => new { c.TrainerId, c.ReviewedAt });
         });
 
         modelBuilder.Entity<TrainerNutrientPin>(entity =>
