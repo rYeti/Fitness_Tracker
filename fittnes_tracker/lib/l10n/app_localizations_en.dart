@@ -4235,4 +4235,309 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorLicenceLapsedWrite =>
       'Your licence has lapsed, so the console is read-only. Renew it to make changes.';
+
+  @override
+  String get checkInTitle => 'Weekly check-in';
+
+  @override
+  String get checkInDueCardTitle => 'Weekly check-in due';
+
+  @override
+  String checkInDueCardBody(String trainer) {
+    return '$trainer is waiting for your week. It takes a minute.';
+  }
+
+  @override
+  String get checkInSentCardTitle => 'Check-in sent';
+
+  @override
+  String checkInSentCardBody(String trainer) {
+    return '$trainer will look at your week.';
+  }
+
+  @override
+  String get checkInReviewedCardTitle => 'Your coach reviewed your check-in';
+
+  @override
+  String checkInNextOn(String day) {
+    return 'Next check-in: $day';
+  }
+
+  @override
+  String get checkInOpen => 'Open check-in';
+
+  @override
+  String checkInWeekRange(String from, String to) {
+    return 'Week $from – $to';
+  }
+
+  @override
+  String get checkInYourWeek => 'Your week';
+
+  @override
+  String get checkInSessions => 'Sessions';
+
+  @override
+  String checkInOfValue(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get checkInAvgCalories => 'Avg. calories';
+
+  @override
+  String checkInCaloriesValue(String average, String target) {
+    return '$average / $target';
+  }
+
+  @override
+  String get checkInNoMeals => 'No meals logged';
+
+  @override
+  String get checkInProteinOnTarget => 'Protein on target';
+
+  @override
+  String get checkInCarbsOnTarget => 'Carbs on target';
+
+  @override
+  String get checkInFatOnTarget => 'Fat on target';
+
+  @override
+  String checkInDaysValue(int hit, int logged) {
+    return '$hit of $logged days';
+  }
+
+  @override
+  String get checkInNoMacroTarget => 'No target';
+
+  @override
+  String get checkInWeightTrend => 'Weight trend';
+
+  @override
+  String get checkInWeightVsLastWeek => 'Weight vs last week';
+
+  @override
+  String get checkInNoWeighIns => 'No weigh-ins';
+
+  @override
+  String get checkInEnergyQuestion => 'How was your energy this week?';
+
+  @override
+  String get checkInSleepQuestion => 'How did you sleep this week?';
+
+  @override
+  String get checkInNoteQuestion => 'Anything your coach should know?';
+
+  @override
+  String get checkInNoteHint => 'Optional';
+
+  @override
+  String get checkInRatingScale => '1 = poor · 5 = great';
+
+  @override
+  String checkInRatingSemantics(int rating) {
+    return '$rating of 5';
+  }
+
+  @override
+  String checkInRatingShort(int rating) {
+    return '$rating/5';
+  }
+
+  @override
+  String get checkInPickRating => 'Choose 1 to 5';
+
+  @override
+  String checkInNoteTooLong(int max) {
+    return 'Keep it under $max characters';
+  }
+
+  @override
+  String get checkInSend => 'Send check-in';
+
+  @override
+  String checkInSentTo(String trainer) {
+    return 'Check-in sent to $trainer';
+  }
+
+  @override
+  String get checkInAlreadySent => 'This week\'s check-in was already sent.';
+
+  @override
+  String get checkInWeekClosed => 'This week\'s check-in has closed.';
+
+  @override
+  String get checkInSendFailed =>
+      'Could not send. Check your connection and try again.';
+
+  @override
+  String get checkInLoadFailed => 'Could not load your check-in.';
+
+  @override
+  String get checkInLoading => 'Loading your week';
+
+  @override
+  String get checkInNotScheduledTitle => 'No check-ins yet';
+
+  @override
+  String checkInNotScheduledBody(String trainer) {
+    return '$trainer hasn\'t set a check-in day.';
+  }
+
+  @override
+  String checkInUpcomingBody(String day) {
+    return 'Your first check-in opens $day.';
+  }
+
+  @override
+  String get checkInYourAnswers => 'Your answers';
+
+  @override
+  String get checkInAnswers => 'Answers';
+
+  @override
+  String get checkInEnergy => 'Energy';
+
+  @override
+  String get checkInSleep => 'Sleep';
+
+  @override
+  String get checkInNote => 'Note';
+
+  @override
+  String get checkInReminderTitle => 'Weekly check-in';
+
+  @override
+  String checkInReminderBody(String trainer) {
+    return '$trainer is waiting for your week.';
+  }
+
+  @override
+  String get consoleNavCheckIns => 'Check-ins';
+
+  @override
+  String get consoleNavCheckInsShort => 'Check-ins';
+
+  @override
+  String get kpiCheckInsToReview => 'Check-ins to review';
+
+  @override
+  String checkInsToReviewCount(int count) {
+    return '$count to review';
+  }
+
+  @override
+  String get checkInStatusDue => 'Due';
+
+  @override
+  String get checkInStatusMissed => 'Missed';
+
+  @override
+  String get checkInStatusSubmitted => 'To review';
+
+  @override
+  String get checkInStatusReviewed => 'Reviewed';
+
+  @override
+  String get checkInStatusNotScheduled => 'No day set';
+
+  @override
+  String get checkInStatusUpcoming => 'Upcoming';
+
+  @override
+  String get checkInInboxSubtitle => 'This week, client by client';
+
+  @override
+  String get checkInInboxLoading => 'Loading check-ins';
+
+  @override
+  String get checkInCardLoading => 'Loading check-in';
+
+  @override
+  String get errorLoadCheckIns => 'Could not load check-ins.';
+
+  @override
+  String get errorLoadCheckIn => 'Could not load this check-in.';
+
+  @override
+  String get errorSaveCheckInSettings =>
+      'Could not save the check-in settings. Try again.';
+
+  @override
+  String get errorMarkReviewed => 'Could not mark it reviewed. Try again.';
+
+  @override
+  String checkInSettingsSummary(String day, String macro) {
+    return '$day · $macro';
+  }
+
+  @override
+  String get checkInEditSettings => 'Edit check-in settings';
+
+  @override
+  String get checkInSettingsTitle => 'Check-in settings';
+
+  @override
+  String get checkInDayLabel => 'Check-in day';
+
+  @override
+  String get checkInDayOff => 'Off';
+
+  @override
+  String get checkInMacroLabel => 'Count days on target for';
+
+  @override
+  String get checkInMacroProtein => 'Protein';
+
+  @override
+  String get checkInMacroCarbs => 'Carbs';
+
+  @override
+  String get checkInMacroFat => 'Fat';
+
+  @override
+  String get checkInSetDayTitle => 'No check-in day set';
+
+  @override
+  String checkInSetDayBody(String name) {
+    return 'Pick a day and $name gets a weekly check-in with their week already filled in.';
+  }
+
+  @override
+  String get checkInSetDay => 'Set check-in day';
+
+  @override
+  String get checkInMarkReviewed => 'Mark reviewed';
+
+  @override
+  String checkInMessageClient(String name) {
+    return 'Message $name';
+  }
+
+  @override
+  String checkInWaitingFor(String name) {
+    return 'Waiting for $name\'s answers';
+  }
+
+  @override
+  String get checkInNotSubmitted => 'Not submitted';
+
+  @override
+  String get checkInPreviousWeek => 'Previous week';
+
+  @override
+  String get checkInNextWeek => 'Next week';
+
+  @override
+  String get checkInNextClient => 'Next client';
+
+  @override
+  String checkInQueuePosition(int position, int total) {
+    return '$position of $total';
+  }
+
+  @override
+  String checkInSubmittedOn(String date) {
+    return 'Sent $date';
+  }
 }

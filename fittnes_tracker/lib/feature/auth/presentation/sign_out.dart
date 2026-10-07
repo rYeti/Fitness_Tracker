@@ -1,14 +1,14 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
-import 'package:ForgeForm/core/network/api_client.dart';
-import 'package:ForgeForm/core/network/secure_token_storage.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
+import 'package:ForgeForm/core/sync/push_pending.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_store.dart';
+import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
@@ -41,6 +41,7 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context)!;
   final access = context.read<AccessProvider>();
   final goals = context.read<UserGoalsProvider>();
+  final checkIn = context.read<CheckInProvider>();
   final db = sl<AppDatabase>();
 
   final confirmed = await showDialog<bool>(
@@ -70,7 +71,8 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   // A failure here is not fatal — it just means the warning below has something
   // to report.
   if (await db.countUnsyncedChanges() > 0) {
-    await _pushPendingChanges();
+    // The re-count afterwards tells the user whether it worked.
+    await pushPendingChanges();
   }
 
   final remaining = await db.countUnsyncedChanges();
@@ -101,6 +103,8 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   }
 
   await access.reset();
+  // Also disarms the weekly check-in reminders: they belong to this account.
+  await checkIn.reset();
   await ref.read(authProvider.notifier).logout();
   // Not under a sync that is still running — here or in the background
   // isolate — which would go on writing the previous account's rows into a
@@ -119,24 +123,6 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   await AttachmentStore().clearAll();
   await goals.reload();
   return true;
-}
-
-/// Pushes whatever is pending, swallowing failures — offline is the ordinary
-/// case here, and the caller re-counts afterwards either way.
-Future<void> _pushPendingChanges() async {
-  try {
-    if (await SecureTokenStorage.getToken() == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    final serverUrl = prefs.getString(serverUrlPrefsKey) ?? serverUrlDefault;
-    final db = sl<AppDatabase>();
-    await SyncService(
-      db: db,
-      apiClient: ApiClient(baseUrl: serverUrl),
-      mealTemplateDao: MealTemplateDao(db),
-    ).syncAll();
-  } catch (_) {
-    // No network, or the server is down. The re-count tells the user.
-  }
 }
 
 /// Removes the SharedPreferences entries that belong to one account rather than
