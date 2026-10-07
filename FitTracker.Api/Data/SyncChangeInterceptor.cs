@@ -221,6 +221,14 @@ public sealed class SyncChangeInterceptor : SaveChangesInterceptor, IDbTransacti
 
         foreach (var entry in changed)
         {
+            // Not synced, so not a root, but the trainer's check-in inbox and badge read it. Only
+            // a new one: the client wrote it, and a review is the trainer's own write.
+            if (entry is { State: EntityState.Added, Entity: WeeklyCheckIn checkIn })
+            {
+                changes.Add(new ChangedData(checkIn.ClientId, DataAreas.CheckIns));
+                continue;
+            }
+
             // A session has no owner column; SessionsOf has already counted it.
             if (entry.State is not (EntityState.Added or EntityState.Modified)
                 || entry.Entity is not ISyncRoot root || root is ScheduledWorkout) continue;

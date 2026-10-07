@@ -20,7 +20,10 @@ public interface IWeeklyCheckInRepository
     /// has one.</summary>
     Task<bool> AddAsync(WeeklyCheckIn checkIn);
 
-    /// <summary>Marks a week reviewed, keeping the first review's time. Null when there is
-    /// no such check-in.</summary>
-    Task<WeeklyCheckIn?> MarkReviewedAsync(Guid trainerId, Guid clientId, DateOnly weekEnding);
+    /// <summary>Marks a week reviewed at <paramref name="reviewedAt"/>, keeping the first
+    /// review's time. Null when there is no such check-in.</summary>
+    /// <remarks>The time is the caller's, from the same clock that stamped
+    /// <see cref="WeeklyCheckIn.SubmittedAt"/>, so a review is never earlier than the
+    /// submission it reviews.</remarks>
+    Task<WeeklyCheckIn?> MarkReviewedAsync(Guid trainerId, Guid clientId, DateOnly weekEnding, DateTime reviewedAt);
 }

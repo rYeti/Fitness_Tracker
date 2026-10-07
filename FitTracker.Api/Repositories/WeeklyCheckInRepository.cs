@@ -26,7 +26,9 @@ public class WeeklyCheckInRepository(AppDbContext context) : IWeeklyCheckInRepos
     /// <inheritdoc/>
     /// <remarks>Only clients still in an Active relationship: a check-in from someone who has
     /// since left can't be opened from the console, so listing it would leave a badge the
-    /// trainer has no way to clear.</remarks>
+    /// trainer has no way to clear. Every row listed here can be opened by its week, whatever
+    /// day it ends on (<c>CheckInService.BuildDetailAsync</c> opens any week that has a
+    /// check-in), so a check-in day the trainer has since moved doesn't strand one.</remarks>
     public async Task<List<WeeklyCheckIn>> GetAwaitingReviewAsync(Guid trainerId) =>
         await _context.WeeklyCheckIns
             .AsNoTracking()
@@ -42,14 +44,8 @@ public class WeeklyCheckInRepository(AppDbContext context) : IWeeklyCheckInRepos
         _context.WeeklyCheckIns.Add(checkIn);
         try
         {
+            // The interceptor records the new row for the client's trainer (DataAreas.CheckIns).
             await _context.SaveChangesAsync();
-            // Not a synced type, so the interceptor records nothing for it. Recorded here, once
-            // the row is written, so the client's trainer gets ClientDataChanged and their
-            // console's inbox and badge refresh. The client is the owner and the actor, so no
-            // device is asked to pull.
-            _context.ChangedData?.RecordStatement(
-                _context.Database.CurrentTransaction?.TransactionId,
-                new ChangedData(checkIn.ClientId, DataAreas.CheckIns));
             return true;
         }
         catch (DbUpdateException)
@@ -63,14 +59,14 @@ public class WeeklyCheckInRepository(AppDbContext context) : IWeeklyCheckInRepos
     }
 
     /// <inheritdoc/>
-    public async Task<WeeklyCheckIn?> MarkReviewedAsync(Guid trainerId, Guid clientId, DateOnly weekEnding)
+    public async Task<WeeklyCheckIn?> MarkReviewedAsync(Guid trainerId, Guid clientId, DateOnly weekEnding, DateTime reviewedAt)
     {
         var checkIn = await _context.WeeklyCheckIns
             .FirstOrDefaultAsync(c => c.TrainerId == trainerId && c.ClientId == clientId && c.WeekEnding == weekEnding);
         if (checkIn is null) return null;
         if (checkIn.ReviewedAt is null)
         {
-            checkIn.ReviewedAt = DateTime.UtcNow;
+            checkIn.ReviewedAt = reviewedAt;
             await _context.SaveChangesAsync();
         }
         return checkIn;

@@ -107,9 +107,10 @@ be open for anyone right now (`CheckInService.SubmitAsync`).
 
 The console has no client date, so it uses the server's UTC date. For a few
 hours around midnight a client in Berlin or Auckland can be a day ahead of what
-their coach sees. This is the same recorded gap as "today is still the server's
-UTC date" in the session-dates document, and it costs freshness for a few hours,
-never data.
+their coach sees. The first version treated that as a freshness gap, but a client
+ahead of the server could *answer* a week the console then refused to open. §13
+records how, and the second date the console now knows
+(`CheckInWeeks.LatestOpenWeekEnding`).
 
 ## 4. Why the figures are frozen when the client submits
 
@@ -318,3 +319,108 @@ week that stops being current (§9), of a clock in a timezone the app can't
 name (§8). Each time, the new reader was individually correct and compiled. The
 safeguard is not carefulness. It is to find the existing reader, reuse it, and
 write the test at an offset that is not zero.
+
+## 13. After review: the console's side of the same rules
+
+A review of the first version found that the rules in §3 were applied in full
+by the client's endpoints and only partly by the trainer's. Each gap was a
+second copy of a rule that left out a case. None of them was a type error, and
+each copy passed the tests written from its own side.
+
+### 13.1 A week the client answered that the console wouldn't open
+
+`SubmitAsync` accepts a week that began up to a day ahead of the server's date
+(§3.3). `BuildDetailAsync` worked out the "current week" from the server's date
+alone and refused anything later. So take a Monday client in Sydney who answers
+at 08:00 Monday local time, which is 22:00 Sunday UTC:
+
+| Step                                   | What the server did                            | Result                       |
+|----------------------------------------|------------------------------------------------|------------------------------|
+| Client submits the week ending Mon 24th | 24th ≤ tomorrow, open                          | Stored, 201                  |
+| `GET {id}/check-in?weekEnding=24th`    | 24th > current week (17th): `WeekNotOpen`      | **400** "That week hasn't started" |
+| Previous week's detail                 | Next only up to the current week               | No way to step to it         |
+| Trainer marks the 24th reviewed        | review saved, *then* the detail refused the week | **404**, and every retry 404s |
+
+The last row is the worst. `MarkReviewedAsync` stores `ReviewedAt` and then
+builds the answer, and the controller answers anything but `Ok` with 404. So a
+review that had been saved came back as "not found".
+
+The fix gives the trainer side the second date it was missing.
+`CheckInWeeks.LatestOpenWeekEnding(serverToday, day)` is the latest week any
+client can be in, by the same tolerance `Submit` uses. Then:
+
+- **A week with a check-in always opens.** `BuildDetailAsync` reads the check-in
+  first, and only a week *without* one is tested against the latest open week.
+  A saved review can no longer come back as a refusal.
+- **Next steps to the latest week only once someone answered it.** Otherwise a
+  trainer in Berlin would see next week "due" a day before it began for anyone
+  west of Sydney. Treating `serverToday + 1` as the console's current week
+  outright was rejected for the same reason: every week would turn "due" a day
+  early, and "missed" a day before its client had finished it.
+- **The inbox shows the latest week once it is answered and reviewed**, rather
+  than the server's week before it. An unreviewed answer was already listed by
+  the inbox's own rule (§9). This needs no extra query: the inbox's second read
+  starts from the earliest current week, and the latest weeks come after it.
+
+### 13.2 Any date was a week
+
+`GET check-in?weekEnding=` took any date. A Thursday, for a Sunday client, came
+back as a "missed" week with figures for Friday to Thursday, and Previous and
+Next kept stepping in Thursdays. Now a week **without** a check-in must end on
+the client's check-in day, or it is `NoCheckIn` (404), just like a week before
+they joined.
+
+A week **with** one is exempt, because §9's inbox lists an unreviewed answer at
+its own week. A trainer who moves a client's check-in day from Sunday to Monday
+still has last Sunday's answer in the inbox, and it has to open. From such a week,
+Previous and Next step back onto the current check-in day
+(`WeekEndingOnOrBefore(week − 1, day)` and `WeekEndingOnOrBefore(week + 7, day)`,
+which are just ±7 for a week already on it). Before this, the answer was listed
+but its week couldn't be opened, so the inbox row and its nav badge couldn't be
+cleared.
+
+### 13.3 A meal row is not a meal
+
+`DaysLogged` counted a day as logged when it had a meal row. The app keeps a meal
+row after its last food is removed (`MealDao.deleteFoodFromMeal` deletes only the
+`meal_food` row). So a snack logged and deleted again left a "logged" day at
+0 kcal and 0 g protein. It pulled the average down, added a protein miss, and was
+frozen into the copy the coach reviews: exactly the "missing data, not a day the
+client ate nothing" case `CheckInWeekStatsDto` says it excludes. A day is now
+logged when `FoodsEaten` returns something for it.
+
+### 13.4 The fold, finished
+
+§5 pulled out `FoodsEaten`, but `BuildLoggedMeal`, the Nutrition pane's per-meal
+list further down the same file, kept its own copy of the same four steps. The
+calorie ring came from that copy; the trend bar beside it and the check-in came
+from `FoodsEaten`. They agreed only because the two copies happened to match.
+`FoodsInCategory` is now the fold for one category's meals, `FoodsEaten` is that
+over every category, and `BuildLoggedMeal` calls `FoodsInCategory` directly.
+
+### 13.5 Two smaller ones
+
+**The review time bypassed the clock.** `CheckInService` takes a `TimeProvider`
+so a test can say what day it is, and `SubmittedAt` used it. The repository
+stamped `ReviewedAt` with `DateTime.UtcNow`, so under a fixed clock a review
+could come out earlier than the submission it reviewed. The repository now takes
+the time from the service.
+
+**The live update was recorded by hand.** `WeeklyCheckInRepository.AddAsync`
+called `ChangedDataLog.RecordStatement` after its save. That method exists for
+bulk statements the interceptor can't see. The next non-synced table that should
+notify a trainer would have had to copy the call, and forgetting it fails
+silently. `SyncChangeInterceptor.ChangedDataOf` now records an added
+`WeeklyCheckIn` under `DataAreas.CheckIns` with every other change it sees.
+
+### 13.6 The lesson
+
+§12 says a new reader should reuse the existing one. The review found the same
+mistake one level down: **one rule written twice inside the feature**. "Which
+week is open" lived in `Submit` with the tolerance and in the console without
+it. "What a week is" lived in `Submit` (on the check-in day) and in the detail
+(any date). The client's tests submitted and saw their answer; the console's
+tests opened weeks the server's date was in. Nothing asked one side's answer of
+the other. The regression tests added here (`WeeklyCheckInTests`, from
+`AWeekAClientAheadOfUtcAnsweredCanBeOpenedAndReviewed` on) each write as the
+client and then read as the trainer.

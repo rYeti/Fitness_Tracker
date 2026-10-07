@@ -531,6 +531,73 @@ public class WeeklyCheckInTests : IDisposable
         Assert.Equal(filtered, hasFilter);
     }
 
+    [Fact]
+    public async Task AWeekAClientAheadOfUtcAnsweredCanBeOpenedAndReviewed()
+    {
+        // Sunday 22:00 UTC is Monday morning in Sydney, so a Monday client there is already in
+        // the week ending Monday the 24th, a day before the server's date reaches it.
+        SetCheckIn(1);
+        _clock.Now = new DateTime(2026, 8, 23, 22, 0, 0, DateTimeKind.Utc);
+        var monday24 = new DateOnly(2026, 8, 24);
+        Assert.Equal(CheckInOutcome.Ok, (await Service().SubmitAsync(_client.Id, Answers(monday24))).Outcome);
+
+        var row = Assert.Single(await Service().GetInboxAsync(_trainer.Id));
+        Assert.Equal((monday24, CheckInStatuses.Submitted), (row.WeekEnding, row.Status));
+        var (_, previous) = await Service().GetDetailAsync(_trainer.Id, _client.Id, new DateOnly(2026, 8, 17));
+        Assert.Equal(monday24, previous!.NextWeekEnding);
+
+        var (outcome, reviewed) = await Service().MarkReviewedAsync(_trainer.Id, _client.Id, monday24);
+        Assert.Equal(CheckInOutcome.Ok, outcome);
+        Assert.Equal(CheckInStatuses.Reviewed, reviewed!.Status);
+        // The review takes the service's clock, as the submission did.
+        Assert.Equal(_clock.Now, reviewed.Submission!.ReviewedAt);
+        // Reviewed, it is still the client's week in the inbox, not the server's Monday before.
+        _fx.Db.ChangeTracker.Clear();
+        var after = Assert.Single(await Service().GetInboxAsync(_trainer.Id));
+        Assert.Equal((monday24, CheckInStatuses.Reviewed), (after.WeekEnding, after.Status));
+    }
+
+    [Fact]
+    public async Task ADayThatIsNotTheCheckInDayIsNoWeekAtAll()
+    {
+        var thursday = new DateOnly(2026, 8, 20);
+
+        Assert.Equal(CheckInOutcome.NoCheckIn, (await Service().GetDetailAsync(_trainer.Id, _client.Id, thursday)).Outcome);
+    }
+
+    [Fact]
+    public async Task ACheckInLeftOnAnOldCheckInDayCanStillBeOpenedAndCleared()
+    {
+        await Service().SubmitAsync(_client.Id, Answers(Sunday23));
+        SetCheckIn(1);
+
+        // The inbox lists it at its own Sunday, and that Sunday opens although the client's
+        // weeks end on Mondays now; it steps back onto a Monday.
+        var row = Assert.Single(await Service().GetInboxAsync(_trainer.Id));
+        Assert.Equal((Sunday23, CheckInStatuses.Submitted), (row.WeekEnding, row.Status));
+        var (outcome, detail) = await Service().GetDetailAsync(_trainer.Id, _client.Id, Sunday23);
+        Assert.Equal(CheckInOutcome.Ok, outcome);
+        Assert.Equal(CheckInStatuses.Submitted, detail!.Status);
+        Assert.Equal(new DateOnly(2026, 8, 17), detail.PreviousWeekEnding);
+
+        Assert.Equal(CheckInOutcome.Ok, (await Service().MarkReviewedAsync(_trainer.Id, _client.Id, Sunday23)).Outcome);
+        _fx.Db.ChangeTracker.Clear();
+        Assert.Empty(await new WeeklyCheckInRepository(_fx.Db).GetAwaitingReviewAsync(_trainer.Id));
+    }
+
+    [Fact]
+    public async Task AMealWhoseFoodsWereAllRemovedIsNotALoggedDay()
+    {
+        LogDay(18, calories: 2000, protein: 150);
+        // A snack logged and deleted again: the app keeps the meal row.
+        _fx.AddMeal(_client.Id, Stored(19), "snack");
+
+        var week = await WeekAsync();
+
+        Assert.Equal(1, week.DaysLogged);
+        Assert.Equal(2000, week.AverageCalories);
+    }
+
     // ── Live updates ─────────────────────────────────────────────────────────
 
     [Fact]

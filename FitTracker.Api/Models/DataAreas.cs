@@ -20,9 +20,9 @@ public static class DataAreas
     /// <summary>Weight entries.</summary>
     public const string Weight = "weight";
 
-    /// <summary>Weekly check-ins. Not a synced type, so it has no row in the table below: the
-    /// one write that names it records it by hand (<c>WeeklyCheckInRepository.AddAsync</c>).
-    /// See docs/trainer-weekly-check-in.md.</summary>
+    /// <summary>Weekly check-ins. Not a synced type, so it has no row in the table below:
+    /// <c>SyncChangeInterceptor</c> records a new <see cref="WeeklyCheckIn"/> under it by
+    /// name. See docs/trainer-weekly-check-in.md.</summary>
     public const string CheckIns = "checkIns";
 
     /// <summary>
