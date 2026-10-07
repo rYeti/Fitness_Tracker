@@ -13,6 +13,7 @@ import 'package:ForgeForm/feature/chat/data/chat_attachment_file.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_sender.dart';
 import 'package:ForgeForm/feature/chat/data/image_downscale.dart';
 import 'package:ForgeForm/feature/chat/data/voice_recorder.dart';
+import 'package:ForgeForm/feature/chat/domain/attachment_filename.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_capabilities.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_draft.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
@@ -201,7 +202,7 @@ class _ChatComposerState extends State<ChatComposer> {
     await _sendAttachment(
       bytes,
       kind: MediaType.video,
-      mime: 'video/mp4',
+      mime: videoMimeFor(file.name, reportedMime: file.mimeType),
       name: file.name,
     );
   }

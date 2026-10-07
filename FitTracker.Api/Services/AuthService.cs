@@ -21,15 +21,17 @@ public class AuthService : IAuthService
     private readonly AppDbContext _db;
     private readonly IEmailService _emailService;
     private readonly ITrainerLicenceRepository _licences;
+    private readonly IChatAttachmentStore _chatAttachmentStore;
     private readonly ILogger<AuthService> _logger;
 
-    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, ILogger<AuthService> logger)
+    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger)
     {
         _userRepository = userRepository;
         _configuration = configuration;
         _db = db;
         _emailService = emailService;
         _licences = licences;
+        _chatAttachmentStore = chatAttachmentStore;
         _logger = logger;
     }
 
@@ -135,7 +137,38 @@ public class AuthService : IAuthService
 
         if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)) return false;
 
+        // Deleting the user cascades through their relationships to the
+        // ChatAttachment rows, and a foreign-key cascade has no idea a bucket
+        // exists. Read the keys first, while the rows are still there: nothing
+        // afterwards can say which blobs were theirs. Either side of a
+        // relationship counts, because deleting it removes the other party's
+        // messages and attachments too.
+        var blobKeys = _chatAttachmentStore.IsConfigured
+            ? await _db.ChatAttachments
+                .Where(a => a.TrainerClient.TrainerId == userId || a.TrainerClient.ClientId == userId)
+                .Select(a => a.ObjectKey)
+                .ToListAsync()
+            : [];
+
         await _userRepository.DeleteUserAsync(userId);
+
+        // After the commit, and never allowed to fail the deletion: the account
+        // is already gone. A blob left behind here is exactly what the weekly
+        // reconciliation pass still collects.
+        if (blobKeys.Count > 0)
+        {
+            try
+            {
+                await _chatAttachmentStore.DeleteManyAsync(blobKeys);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex,
+                    "Deleted account {UserId} but could not delete its {Count} chat attachment object(s); reconciliation will collect them.",
+                    userId, blobKeys.Count);
+            }
+        }
+
         return true;
     }
 

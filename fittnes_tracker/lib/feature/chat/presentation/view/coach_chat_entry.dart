@@ -48,7 +48,10 @@ class _CoachChatEntryState extends State<CoachChatEntry> {
     final injected = widget.repository;
     if (injected != null) {
       _chat = ChatProvider(repository: injected);
-      _attachments = ChatAttachmentProvider();
+      _attachments = ChatAttachmentProvider(
+        retentionDays: () => _chat!.attachmentCapabilities.retentionDays,
+        uploadProgress: _chat!.uploadProgress,
+      );
     } else if (sl.isRegistered<AppDatabase>()) {
       final signalR = SignalRHubChatClient();
       _signalR = signalR;
@@ -57,7 +60,10 @@ class _CoachChatEntryState extends State<CoachChatEntry> {
         signalR: signalR,
       );
       _chat = ChatProvider(repository: repository);
-      _attachments = ChatAttachmentProvider();
+      _attachments = ChatAttachmentProvider(
+        retentionDays: () => _chat!.attachmentCapabilities.retentionDays,
+        uploadProgress: _chat!.uploadProgress,
+      );
 
       // Errors dropped rather than left unhandled: the failure reaches the user
       // through the connection banner, and the next joinGroup/send retries it.

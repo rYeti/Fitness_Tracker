@@ -8,6 +8,7 @@ import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_api.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_transfer.dart';
+import 'package:ForgeForm/feature/chat/data/upload_progress.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_ref.dart';
 import 'package:ForgeForm/feature/chat/domain/models/thread_message.dart';
@@ -92,7 +93,88 @@ ThreadMessage _message({
 }
 
 void main() {
+  group('upload progress', () {
+    ThreadMessage uploading(ChatAttachmentRef ref) => ThreadMessage(
+      messageId: 'm1',
+      body: null,
+      timestamp: DateTime.now().toUtc(),
+      isMine: true,
+      status: ChatMessageStatus.pending,
+      attachment: ref,
+      uploadStatus: AttachmentUploadStatus.uploading,
+    );
+
+    test('an uploading message carries the fraction that has gone up', () {
+      final progress = UploadProgress();
+      final provider = ChatAttachmentProvider(
+        api: _CountingChatAttachmentApi(),
+        uploadProgress: progress,
+      );
+      final message = uploading(_pictureRef());
+
+      expect(provider.stateFor(message).progress, isNull);
+
+      progress.report('att-1', 300, 1000);
+
+      final state = provider.stateFor(message);
+      expect(state.phase, AttachmentPhase.uploading);
+      expect(state.progress, 0.3);
+    });
+
+    test('a progress change tells listeners, so a bubble can redraw', () {
+      final progress = UploadProgress();
+      final provider = ChatAttachmentProvider(
+        api: _CountingChatAttachmentApi(),
+        uploadProgress: progress,
+      );
+      var notified = 0;
+      provider.addListener(() => notified++);
+
+      progress.report('att-1', 500, 1000);
+
+      expect(notified, 1);
+    });
+
+    test('UploadProgress ignores a total it was not given and small steps', () {
+      final progress = UploadProgress();
+      var notified = 0;
+      progress.addListener(() => notified++);
+
+      progress.report('a', 10, -1);
+      progress.report('a', 10, 0);
+      expect(progress.of('a'), isNull);
+      expect(notified, 0);
+
+      progress.report('a', 100, 1000);
+      progress.report('a', 105, 1000); // +0.5%: under the step
+      expect(notified, 1);
+      progress.report('a', 1000, 1000); // completion always goes through
+      expect(notified, 2);
+
+      progress.finish('a');
+      expect(progress.of('a'), isNull);
+      expect(notified, 3);
+    });
+  });
+
   group('retention', () {
+    test('the window is whatever the server last reported, not a constant', () {
+      var days = 10;
+      final provider = ChatAttachmentProvider(
+        api: _CountingChatAttachmentApi(),
+        retentionDays: () => days,
+      );
+      final message = _message(
+        timestamp: DateTime.now().toUtc().subtract(const Duration(days: 20)),
+        attachment: _pictureRef(),
+      );
+
+      expect(provider.stateFor(message).phase, AttachmentPhase.expired);
+
+      days = 30;
+      expect(provider.stateFor(message).phase, isNot(AttachmentPhase.expired));
+    });
+
     test('a message inside the retention window is not expired', () {
       final provider = ChatAttachmentProvider(
         api: _CountingChatAttachmentApi(),

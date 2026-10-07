@@ -26,6 +26,8 @@ See `docs/android-release.md`.
 
 Your trainer can now set your calorie and macro targets, with different targets for training and rest days, and send you their meal templates. Your diary and dashboard show the trainer's targets while they're set, and your own goal comes back when they're cleared.
 
+Photos and videos you send now show how far the upload has got, and a video from an iPhone keeps its .mov name.
+
 ## 1.0.2+33
 
 Trainer Console: on phones, each day of a client's plan opens on its own screen.

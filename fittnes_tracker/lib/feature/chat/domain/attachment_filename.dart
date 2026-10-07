@@ -156,6 +156,8 @@ String? _extensionForMime(String mime) {
       return 'heic';
     case 'video/mp4':
       return 'mp4';
+    case 'video/quicktime':
+      return 'mov';
     case 'audio/mpeg':
       return 'mp3';
     case 'audio/mp4':
@@ -178,5 +180,28 @@ String? _extensionForMime(String mime) {
       if (subtype.startsWith('vnd.')) subtype = subtype.substring(4);
       subtype = subtype.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
       return subtype.isEmpty ? null : subtype.toLowerCase();
+  }
+}
+
+/// The MIME type to label a picked video with: what the picker reported if it
+/// is a `video/*` type, otherwise what the file's extension says, otherwise
+/// `video/mp4`.
+///
+/// The composer used to label every video `video/mp4`, so an iPhone's `.mov`
+/// went out calling itself an MP4. Nothing read that field to decide how to
+/// play it (the server only ever holds ciphertext, and the player sniffs the
+/// container), so nothing broke — but the label is what names the file when it
+/// is saved or opened outside the app, and it was wrong for the most common
+/// video a phone makes.
+String videoMimeFor(String fileName, {String? reportedMime}) {
+  final reported = reportedMime?.trim().toLowerCase();
+  if (reported != null && reported.startsWith('video/')) return reported;
+  final dot = fileName.lastIndexOf('.');
+  final extension = dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase();
+  switch (extension) {
+    case 'mov':
+      return 'video/quicktime';
+    default:
+      return 'video/mp4';
   }
 }

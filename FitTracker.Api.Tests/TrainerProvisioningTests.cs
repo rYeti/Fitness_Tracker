@@ -42,6 +42,7 @@ public class TrainerProvisioningTests : IDisposable
         _fx.Db,
         new NoopEmailService(),
         new TrainerLicenceRepository(_fx.Db),
+        new InMemoryChatAttachmentStore(),
         NullLogger<AuthService>.Instance);
 
     private static IConfiguration Configuration() => new ConfigurationBuilder()

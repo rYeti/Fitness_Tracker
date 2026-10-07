@@ -13,6 +13,7 @@ import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_opener.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_api.dart';
+import 'package:ForgeForm/feature/chat/data/upload_progress.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_open_outcome.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_ref.dart';
 import 'package:ForgeForm/feature/chat/domain/models/thread_message.dart';
@@ -247,6 +248,52 @@ void main() {
 
     expect(findBubbleSemantics(tester).properties.value, contains('uploading'));
   });
+
+  testWidgets(
+    'an uploading photo draws a ring that fills, not one that only spins',
+    (tester) async {
+      final progress = UploadProgress();
+      final provider = ChatAttachmentProvider(
+        api: ChatAttachmentApi(client: ApiClient(baseUrl: 'http://localhost')),
+        uploadProgress: progress,
+      );
+      final msg = ThreadMessage(
+        messageId: 'm1',
+        body: null,
+        timestamp: DateTime(2026, 8, 26, 9, 7),
+        isMine: true,
+        status: ChatMessageStatus.pending,
+        attachment: pictureRef(width: 800, height: 600),
+        uploadStatus: AttachmentUploadStatus.uploading,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ChangeNotifierProvider<ChatAttachmentProvider>.value(
+            value: provider,
+            child: Scaffold(
+              body: ChatBubble(message: msg, threadId: 'thread-1'),
+            ),
+          ),
+        ),
+      );
+
+      double? ringValue() =>
+          tester
+              .widget<CircularProgressIndicator>(
+                find.byType(CircularProgressIndicator),
+              )
+              .value;
+
+      expect(ringValue(), isNull);
+
+      progress.report('att-1', 400, 1000);
+      await tester.pump();
+
+      expect(ringValue(), 0.4);
+    },
+  );
 
   testWidgets('an upload failure is spelled out with the retry hint', (
     tester,

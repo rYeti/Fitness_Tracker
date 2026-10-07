@@ -1068,3 +1068,90 @@ four unused permissions sitting on the store listing because "that's what
 > `Semantics` action a descendant can never actually register — earns
 > nothing from the compiler or the test suite unless a person writes the
 > test that says the word and the action must agree.
+
+---
+
+## 18. Eight things found by reading this code for another feature
+
+Trainer-attached demo videos (`docs/exercise-demo-videos.md`) were designed to
+reuse this store, and the first step of that design was reading everything the
+store touches as a stranger would. It turned up eight defects. None had failed
+a test, thrown in production or been reported, and the shape of that silence
+is the useful part, so each is written down with why nothing said anything.
+
+| # | What was wrong | Why nothing noticed |
+|---|---|---|
+| 1 | The weekly reconciliation sent every object key in the bucket to Postgres as one `IN (…)` list | Postgres caps a statement at 65,535 parameters. No bucket in any test or in production is anywhere near that, so the query was correct at every size anyone had run it at |
+| 2 | Deleting an account removed its `ChatAttachment` rows by foreign-key cascade and left the blobs | A cascade has no idea a bucket exists. The weekly sweep would collect them eventually, so the leak was always bounded and never visible |
+| 3 | `GET attachments/{id}/url` answered 403 to a stranger and 404 to a missing id | Both are reasonable answers on their own; the leak is only in their difference, and no test compares two responses to each other |
+| 4 | Every picked video was labelled `video/mp4` | Nothing downstream reads the label to play the file (the server holds ciphertext and the player sniffs the container), so a wrong label was inert until a file was saved or opened outside the app |
+| 5 | `ChatAttachmentTransfer.upload` took an `onProgress` that no caller passed | A parameter nobody supplies type-checks, and "the ring spins" looks like progress |
+| 6 | The bubble expired at a hard-coded 45 days while the server reported its own window in capabilities | The two numbers agreed, so the duplication cost nothing until someone changes one |
+| 7 | The local dev store's path check was `StartsWith(root)` | `/data/store2/x` starts with `/data/store`. Keys are server-derived, so no real request could reach it |
+| 8 | A comment named a file that does not exist | Comments are not compiled |
+
+### What the fixes are, and the decisions in them
+
+**1. Chunks of 1,000** (`ChatAttachmentRepository.KeyLookupChunkSize`). The test
+seeds more than one chunk's worth and asserts both that the right keys survive
+and that the lookup really was split (via `QueryCounter`), because correctness
+alone would pass against the old code on SQLite, whose parameter limit is far
+higher than Postgres's.
+
+**2. Keys are read before the user is deleted.** `AuthService.DeleteAccountAsync`
+collects the object keys of every attachment in the user's relationships
+(either role: deleting a relationship removes the other party's attachments
+too), deletes the user, then deletes the blobs. The order is forced: once the
+cascade has run nothing can say which blobs were theirs. The bucket call comes
+after the commit and is swallowed with a warning, because the account is
+already gone and a failed deletion helps nobody; the reconciliation sweep
+remains the safety net, which is exactly the job it was built for.
+
+**3. A stranger gets what a missing id gets.** Only the non-member case moved.
+A member of a relationship that has since ended keeps 403, because they
+already know the attachment exists and a 404 would be a lie. The client treats
+404/410 as "expired" and 403 as a generic failure, and a non-member never
+legitimately asks, so no real user sees a different behaviour.
+
+**4. The label comes from the file** (`videoMimeFor`): what the picker reported
+if it is a `video/*` type, then the extension, then `video/mp4`. It does not
+inspect the codec, so HEVC inside either container is still not detected.
+
+**5. Progress is a side channel, not a state.** `UploadProgress` is a small
+in-memory notifier owned by `ChatRepository` and read through
+`ChatAttachmentProvider`. It is deliberately not a column or an
+`AttachmentUploadStatus`: the outbox status is durable and read by raw SQL
+(§5), and a percentage that is stale the instant the app is killed does not
+belong in it. Listeners hear of a change only when the fraction moves by 2%,
+because a 16 MB upload reports thousands of callbacks and each notification
+rebuilds every bubble listening to the provider. It is cleared on both the
+success and the failure path, so a retry does not start from a ring that
+claims to be half full. Photos, videos and voice notes draw the filling ring;
+a document's subtitle still just says "Uploading".
+
+**6. The window is asked for, not copied.** `ChatAttachmentProvider` takes the
+retention as a function, and `ChatProvider` now treats a changed
+`retentionDays` as a changed capability. Without that second half the first
+would be inert: the provider would ask, and be told the old number, because
+the capabilities refresh decided nothing had changed whenever the byte caps
+matched.
+
+**7 and 8** are one line each.
+
+### The general lesson
+
+Five of these eight are the same mistake: **a value or behaviour that is only
+wrong at a size, a time or a caller nobody has used yet** (65,000 objects, an
+account deleted, a guessed id, an iPhone, a retention change). A passing suite
+shows that the cases someone thought of work. The cheap way to find the rest is
+to read the code asking "what is the largest, the oldest, the most hostile
+thing that can reach this?" before building on it, which is how these were
+found: not by a failing test, but by needing to trust the store with something
+new.
+
+Two things were found in passing and left alone, because they are not in this
+feature's blast radius: build output (`FitTracker.Api/obj/...`, nine files) is
+tracked in git, so every build dirties the working tree; and
+`chat_image_viewer.dart` shows `SingleActivator` from `flutter/services.dart`,
+which the Flutter version used to check this change reports as undefined.
+

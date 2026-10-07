@@ -141,7 +141,10 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     final injected = widget.chatRepository;
     if (injected != null) {
       _chat = ChatProvider(repository: injected);
-      _attachments = ChatAttachmentProvider();
+      _attachments = ChatAttachmentProvider(
+        retentionDays: () => _chat!.attachmentCapabilities.retentionDays,
+        uploadProgress: _chat!.uploadProgress,
+      );
     } else if (sl.isRegistered<AppDatabase>()) {
       // The console's socket, and only the console's, joins the trainer's
       // live-updates group — on every connect, since a group is joined per
@@ -150,7 +153,10 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
       _signalR = signalR;
       final repository = ChatRepository(db: sl<AppDatabase>(), signalR: signalR);
       _chat = ChatProvider(repository: repository);
-      _attachments = ChatAttachmentProvider();
+      _attachments = ChatAttachmentProvider(
+        retentionDays: () => _chat!.attachmentCapabilities.retentionDays,
+        uploadProgress: _chat!.uploadProgress,
+      );
 
       // Not awaited: the console renders its roster and KPIs fine while the
       // socket is still opening, and the connection banner covers the gap.
