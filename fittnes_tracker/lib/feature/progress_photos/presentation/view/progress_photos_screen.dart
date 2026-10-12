@@ -35,7 +35,7 @@ bool get _cameraAvailable =>
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
 
-/// The tile grid: three across at 360 px, more as the pane widens.
+/// The tile grid: two across at 360 dp, three at 390, more as the pane widens.
 const _gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
   maxCrossAxisExtent: 160,
   mainAxisSpacing: 8,

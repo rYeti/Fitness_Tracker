@@ -51,6 +51,11 @@ public class ProgressPhotoService(
         if (await _repository.GetOwnerAsync(photoId) is { } owner && owner != userId)
             return new(ProgressPhotoOutcome.IdBelongsElsewhere);
 
+        // shortcut: an object uploaded under these URLs whose create never comes (the app is
+        // killed, a failed upload is removed, an oversized one is refused) stays in the bucket until
+        // the account is deleted, because there is no orphan sweep and ListKeysAsync returns no ages
+        // to sweep by. It costs storage, and exposes nothing: upgrade to a sweep of progress/ keys
+        // with no row once the bucket's growth shows it.
         var ttl = TimeSpan.FromSeconds(UploadUrlSeconds);
         return new(ProgressPhotoOutcome.Ok, new ProgressPhotoUploadUrlsDto(
             _store.CreateUploadUrl(FullKey(userId, photoId), ttl),

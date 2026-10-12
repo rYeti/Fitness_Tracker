@@ -194,12 +194,25 @@ class _ProgressPhotoViewerState extends State<ProgressPhotoViewer> {
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(
-                  l10n.progressPhotoPosition(_index + 1, _photos.length),
-                  style: const TextStyle(
-                    fontFamily: 'Exo 2',
-                    fontSize: 14,
-                    color: Colors.white,
+                // On a scrim: the photo under it can be any colour, light ones included.
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      l10n.progressPhotoPosition(_index + 1, _photos.length),
+                      style: const TextStyle(
+                        fontFamily: 'Exo 2',
+                        fontSize: 14,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -316,8 +329,11 @@ class ProgressPhotoThumbnail extends StatelessWidget {
                   child: Container(
                     width: double.infinity,
                     color: Colors.black.withValues(alpha: 0.6),
+                    // 4, not 8: at 360 dp the console's tile is 93 px, and a German
+                    // "12. Sept. 2026" is 79 px wide, which 8 px a side cut to
+                    // "12. Sept. 202…" (found by the browser sweep).
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
+                      horizontal: 4,
                       vertical: 4,
                     ),
                     child: Text(
