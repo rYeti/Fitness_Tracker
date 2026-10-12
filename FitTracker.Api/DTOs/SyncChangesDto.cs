@@ -39,6 +39,9 @@ public class SyncChangesDto
     /// <summary>As <c>GET api/WeightTracking/TrackWeight</c>.</summary>
     public List<WeightTrackingResponseDto> Weights { get; set; } = [];
 
+    /// <summary>As <c>GET api/BodyMeasurement</c>.</summary>
+    public List<BodyMeasurementResponseDto> BodyMeasurements { get; set; } = [];
+
     /// <summary>As <c>GET api/UserSettings</c>, or null when they haven't changed (or the
     /// caller has never saved any).</summary>
     public UserSettingsResponseDto? Settings { get; set; }
@@ -59,7 +62,8 @@ public class SyncTombstoneDto
 {
     /// <summary>What kind of row it was: one of <c>SyncEntityTypes</c> — <c>exercise</c>,
     /// <c>workout</c>, <c>workoutPlan</c>, <c>scheduledWorkout</c>, <c>meal</c>,
-    /// <c>mealFood</c>, <c>foodItem</c>, <c>mealTemplate</c> or <c>weight</c>.</summary>
+    /// <c>mealFood</c>, <c>foodItem</c>, <c>mealTemplate</c>, <c>weight</c> or
+    /// <c>bodyMeasurement</c>.</summary>
     public string EntityType { get; set; } = "";
 
     /// <summary>The deleted row's id.</summary>

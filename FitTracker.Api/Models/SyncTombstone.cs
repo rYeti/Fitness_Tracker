@@ -66,4 +66,7 @@ public static class SyncEntityTypes
 
     /// <summary>A weight entry.</summary>
     public const string Weight = "weight";
+
+    /// <summary>A day's body measurements.</summary>
+    public const string BodyMeasurement = "bodyMeasurement";
 }

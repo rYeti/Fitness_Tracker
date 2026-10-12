@@ -15,6 +15,11 @@ public interface ITrainerConsoleService
 
     Task<List<WeightTrackingResponseDto>?> GetClientWeightHistoryAsync(Guid trainerId, Guid clientId);
 
+    /// <summary>The client's body measurements for the last year, oldest first — or, when the
+    /// client is not entitled to the feature, only <c>Locked = true</c>, with the values absent.
+    /// Null when <paramref name="trainerId"/> isn't an active trainer of the client.</summary>
+    Task<ClientMeasurementsDto?> GetClientMeasurementsAsync(Guid trainerId, Guid clientId);
+
     Task<ClientWorkoutSummaryDto?> GetClientWorkoutSummaryAsync(Guid trainerId, Guid clientId);
 
     Task<ClientWorkoutHistoryDto?> GetClientWorkoutHistoryAsync(Guid trainerId, Guid clientId, DateTime date);

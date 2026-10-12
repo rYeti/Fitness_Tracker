@@ -209,6 +209,8 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IWeightTrackingRepository, WeightTrackingRepository>();
 builder.Services.AddScoped<IWeightTrackingService, WeightTrackingService>();
+builder.Services.AddScoped<IBodyMeasurementRepository, BodyMeasurementRepository>();
+builder.Services.AddScoped<IBodyMeasurementService, BodyMeasurementService>();
 builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
 builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();

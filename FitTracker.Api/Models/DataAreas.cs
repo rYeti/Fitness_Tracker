@@ -20,6 +20,10 @@ public static class DataAreas
     /// <summary>Weight entries.</summary>
     public const string Weight = "weight";
 
+    /// <summary>Body measurements. An area of their own, not <see cref="Weight"/>, so Client
+    /// Detail can read the one card again without reading the weight trend with it.</summary>
+    public const string Measurements = "measurements";
+
     /// <summary>
     /// Every synced type a change is recorded against, once: the type, the
     /// <see cref="SyncTombstone.EntityType"/> its deletes are buried under, and its area.
@@ -44,6 +48,7 @@ public static class DataAreas
         // a setting. Settings are one row per user and never deleted on their own: no tombstone.
         (typeof(UserSettings), null, Nutrition),
         (typeof(WeightTracking), SyncEntityTypes.Weight, Weight),
+        (typeof(BodyMeasurement), SyncEntityTypes.BodyMeasurement, Measurements),
     ];
 
     private static readonly Dictionary<Type, string> ByType = Table.ToDictionary(r => r.Type, r => r.Area);

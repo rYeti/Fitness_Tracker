@@ -86,6 +86,11 @@ public class LiveUpdateTests : IDisposable
 
     private static readonly DateTime Monday = new(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc);
 
+    private BodyMeasurementService Measurements => new(new BodyMeasurementRepository(_db), new SyncTombstoneRepository(_db));
+
+    private Task LogMeasurementAsync(Guid userId) =>
+        Measurements.LogAsync(new BodyMeasurementRequestDto { Date = Monday, WaistCm = 84.5 }, userId);
+
     private Task LogWeightAsync(Guid userId) =>
         Weights.LogWeightAsync(new WeightTrackingRequestDto { Date = Monday, Weight = 81.4 }, userId);
 
@@ -250,6 +255,7 @@ public class LiveUpdateTests : IDisposable
         await Request("meal", () => Meals.CreateMealAsync(new MealRequestDto { Date = Monday, Category = "Lunch", FoodItemId = food.Id }, _client.Id));
         await Request("meal template", () => Templates.CreateAsync(Template(null, "Oats"), _client.Id));
         await Request("weight", () => LogWeightAsync(_client.Id));
+        await Request("measurements", () => LogMeasurementAsync(_client.Id));
         await Request("settings", () => Settings.UpsertSettingsAsync(_client.Id, new UserSettingsRequestDto { DailyCalorieGoal = 2400 }));
 
         Assert.Equal(new Dictionary<string, string>
@@ -262,6 +268,8 @@ public class LiveUpdateTests : IDisposable
             ["meal"] = DataAreas.Nutrition,
             ["meal template"] = DataAreas.Nutrition,
             ["weight"] = DataAreas.Weight,
+            // Not the weight's area: Client Detail reads the one card again, not the trend too.
+            ["measurements"] = DataAreas.Measurements,
             // The calorie goal is a setting, and the Nutrition pane and Client Detail's intake
             // are measured against it. With no area, a client's new goal left the trainer
             // looking at the old one, and a wrong kcal remaining, until the tab lost focus.
@@ -348,8 +356,9 @@ public class LiveUpdateTests : IDisposable
         var sessionEntry = _fx.AddLoggedSet(session.Id, entry.Id, weight: 60).ScheduledWorkoutExerciseId;
         var food = _fx.AddFoodItem(_client.Id);
 
-        // One request, many saves and many rows, in four areas.
+        // One request, many saves and many rows, in five areas.
         await LogWeightAsync(_client.Id);
+        await LogMeasurementAsync(_client.Id);
         await Meals.CreateMealAsync(new MealRequestDto { Date = Monday, Category = "Dinner", FoodItemId = food.Id }, _client.Id);
         var pushDay = await Workouts.CreateWorkoutAsync(new WorkoutRequestDto { Name = "Push Day" }, _client.Id);
         for (var i = 0; i < 3; i++)
@@ -361,7 +370,7 @@ public class LiveUpdateTests : IDisposable
 
         var sent = await EndRequestAsync(actor: _client.Id);
 
-        Assert.Equal([DataAreas.Nutrition, DataAreas.Sessions, DataAreas.Weight, DataAreas.Workouts], sent.Only().Areas);
+        Assert.Equal([DataAreas.Measurements, DataAreas.Nutrition, DataAreas.Sessions, DataAreas.Weight, DataAreas.Workouts], sent.Only().Areas);
     }
 
     [Fact]
@@ -794,7 +803,7 @@ public class LiveUpdateTests : IDisposable
         null!,
         Workouts,
         null!,
-        Templates);
+        Templates, null!, null!);
 
     private static DefaultHttpContext Request(Guid userId, string claimType = ClaimTypes.NameIdentifier) => new()
     {

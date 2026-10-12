@@ -18,7 +18,9 @@ public class TrainerConsoleService(
     IFoodItemService foodItemService,
     IWorkoutService workoutService,
     ITrainerNutrientPinRepository nutrientPins,
-    IMealTemplateService mealTemplateService) : ITrainerConsoleService
+    IMealTemplateService mealTemplateService,
+    IBodyMeasurementService bodyMeasurementService,
+    IRevenueCatService revenueCat) : ITrainerConsoleService
 {
     private readonly ITrainerClientService _trainerClientService = trainerClientService;
     private readonly IWeightTrackingService _weightTrackingService = weightTrackingService;
@@ -30,6 +32,8 @@ public class TrainerConsoleService(
     private readonly IWorkoutService _workoutService = workoutService;
     private readonly ITrainerNutrientPinRepository _nutrientPins = nutrientPins;
     private readonly IMealTemplateService _mealTemplateService = mealTemplateService;
+    private readonly IBodyMeasurementService _bodyMeasurementService = bodyMeasurementService;
+    private readonly IRevenueCatService _revenueCat = revenueCat;
 
     private readonly IExerciseService _exerciseService = exerciseService;
 
@@ -153,6 +157,29 @@ public class TrainerConsoleService(
 
     /// <summary>How far back the Client Detail weight trend reaches.</summary>
     private const int WeightHistoryDays = 365;
+
+    /// <inheritdoc/>
+    public async Task<ClientMeasurementsDto?> GetClientMeasurementsAsync(Guid trainerId, Guid clientId)
+    {
+        var isTrainer = await _trainerClientService.IsActiveTrainerOfAsync(trainerId, clientId);
+        if (!isTrainer) return null;
+
+        // The CLIENT's entitlement decides, and it is decided here, not by the console hiding
+        // a card (the console is a UX guard, never the boundary). Unlocked when the client
+        // derives Pro from a paying trainer's licence or their own, or holds the app-store
+        // entitlement themselves; the trainer needs no Pro of their own. The values are left
+        // out of the answer when locked, not merely flagged. Reading is gated and writing is
+        // not (BodyMeasurementController), for the reason in docs/trainer-body-measurements.md.
+        var entitled = await _trainerClientService.DerivesProAsync(clientId)
+            || await _revenueCat.IsEntitledAsync(clientId);
+        if (!entitled) return new ClientMeasurementsDto { Locked = true };
+
+        return new ClientMeasurementsDto
+        {
+            Entries = await _bodyMeasurementService.GetSinceAsync(
+                clientId, DateTime.UtcNow.Date.AddDays(-WeightHistoryDays)),
+        };
+    }
 
     /// <summary>How many weeks of attendance the Client Detail screen shows.</summary>
     private const int AttendanceWeeks = 12;

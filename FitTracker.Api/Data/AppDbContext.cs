@@ -27,6 +27,9 @@ public class AppDbContext : DbContext
     /// <summary>The weight tracking entries table.</summary>
     public DbSet<WeightTracking> WeightTrackings { get; set; }
 
+    /// <summary>The body measurement entries table.</summary>
+    public DbSet<BodyMeasurement> BodyMeasurements { get; set; }
+
     /// <summary>The exercises table.</summary>
     public DbSet<Exercise> Exercise { get; set; }
 
@@ -147,6 +150,17 @@ public class AppDbContext : DbContext
                   .OnDelete(DeleteBehavior.Cascade);
             // The changes feed: this user's rows changed since a cursor.
             entity.HasIndex(w => new { w.UserId, w.UpdatedAt });
+        });
+
+        modelBuilder.Entity<BodyMeasurement>(entity =>
+        {
+            entity.HasKey(m => m.Id);
+            entity.HasOne(m => m.User)
+                  .WithMany()
+                  .HasForeignKey(m => m.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            // The changes feed: this user's rows changed since a cursor.
+            entity.HasIndex(m => new { m.UserId, m.UpdatedAt });
         });
 
         modelBuilder.Entity<Exercise>(entity =>

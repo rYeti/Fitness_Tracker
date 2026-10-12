@@ -433,6 +433,7 @@ public sealed class SyncChangeInterceptor : SaveChangesInterceptor, IDbTransacti
                 case FoodItem f: buried.Add((Original<Guid>(entry, nameof(f.UserId)), SyncEntityTypes.FoodItem, f.Id)); break;
                 case MealTemplate t: buried.Add((Original<Guid>(entry, nameof(t.UserId)), SyncEntityTypes.MealTemplate, t.Id)); break;
                 case WeightTracking w: buried.Add((Original<Guid>(entry, nameof(w.UserId)), SyncEntityTypes.Weight, w.Id)); break;
+                case BodyMeasurement b: buried.Add((Original<Guid>(entry, nameof(b.UserId)), SyncEntityTypes.BodyMeasurement, b.Id)); break;
                 case Meal m:
                     var owner = Original<Guid>(entry, nameof(m.UserId));
                     buried.Add((owner, SyncEntityTypes.Meal, m.Id));

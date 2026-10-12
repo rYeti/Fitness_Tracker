@@ -23,6 +23,49 @@ namespace FitTracker.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FitTracker.Api.Models.BodyMeasurement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("BodyFatPercent")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("ChestCm")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("HipsCm")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text");
+
+                    b.Property<double?>("ThighCm")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("UpperArmCm")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("WaistCm")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "UpdatedAt");
+
+                    b.ToTable("BodyMeasurements");
+                });
+
             modelBuilder.Entity("FitTracker.Api.Models.ChatAttachment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1217,6 +1260,17 @@ namespace FitTracker.Api.Migrations
                     b.HasIndex("WorkoutExerciseId");
 
                     b.ToTable("WorkoutSetTemplates");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.BodyMeasurement", b =>
+                {
+                    b.HasOne("FitTracker.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FitTracker.Api.Models.ChatAttachment", b =>

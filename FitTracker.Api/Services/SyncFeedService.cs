@@ -24,6 +24,7 @@ public class SyncFeedService(
     IMealService meals,
     IMealTemplateService mealTemplates,
     IWeightTrackingService weights,
+    IBodyMeasurementService measurements,
     IUserSettingsService settings,
     ISyncTombstoneRepository tombstones) : ISyncFeedService
 {
@@ -58,6 +59,7 @@ public class SyncFeedService(
             Meals = await meals.GetAllMealsAsync(userId, since),
             MealTemplates = await mealTemplates.GetAllAsync(userId, since),
             Weights = await weights.GetWeightLogs(userId, since) ?? [],
+            BodyMeasurements = await measurements.GetAsync(userId, since),
             Settings = await settings.GetSettingsAsync(userId, since),
             // Without a cursor, every delete there has ever been. "No cursor" does not mean
             // "holds nothing": an install upgrading to the feed already holds everything its

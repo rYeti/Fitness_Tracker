@@ -567,7 +567,7 @@ public class SyncChangeTrackingTests : IDisposable
         null!,
         new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
         null!,
-        null!);
+        null!, null!, null!);
 
     // ── A delete leaves a record ─────────────────────────────────────────────
 
@@ -577,6 +577,7 @@ public class SyncChangeTrackingTests : IDisposable
         var exercises = new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
         var foods = new FoodItemService(new FoodItemRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
         var weights = new WeightTrackingService(new WeightTrackingRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
+        var measurements = new BodyMeasurementService(new BodyMeasurementRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
 
         var exercise = await exercises.CreateExercise(new ExerciseRequestDto { Name = "Sissy Squat", IsCustom = true }, _me.Id);
         var workout = await Workouts.CreateWorkoutAsync(new WorkoutRequestDto { Name = "Push Day" }, _me.Id);
@@ -593,6 +594,7 @@ public class SyncChangeTrackingTests : IDisposable
         }, _me.Id);
         var template = await Templates.CreateAsync(Template(null, "Oats"), _me.Id);
         var weight = await weights.LogWeightAsync(new WeightTrackingRequestDto { Date = DateTime.UtcNow, Weight = 81.4 }, _me.Id);
+        var measurement = await measurements.LogAsync(new BodyMeasurementRequestDto { Date = DateTime.UtcNow, WaistCm = 84.5 }, _me.Id);
         _fx.Db.ChangeTracker.Clear();
 
         Assert.True(await exercises.DeleteExercise(exercise.id, _me.Id));
@@ -603,6 +605,7 @@ public class SyncChangeTrackingTests : IDisposable
         Assert.True(await Meals.DeleteMealAsync(meal.Id, _me.Id));
         Assert.True(await Templates.DeleteAsync(template.Id, _me.Id));
         Assert.True(await weights.DeleteWeightAsync(weight.Id, _me.Id));
+        Assert.True(await measurements.DeleteAsync(measurement.Id, _me.Id));
 
         var written = Tombstones();
         Assert.All(written, t => Assert.Equal(_me.Id, t.UserId));
@@ -617,6 +620,7 @@ public class SyncChangeTrackingTests : IDisposable
                 (SyncEntityTypes.Meal, meal.Id),
                 (SyncEntityTypes.MealTemplate, template.Id),
                 (SyncEntityTypes.Weight, weight.Id),
+                (SyncEntityTypes.BodyMeasurement, measurement.Id),
             }.OrderBy(t => t.Item2),
             written.Select(t => (t.EntityType, t.EntityId)).OrderBy(t => t.EntityId));
     }

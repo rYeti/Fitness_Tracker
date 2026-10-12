@@ -43,6 +43,18 @@ public class TrainerConsoleController(ITrainerConsoleService service) : Controll
         return Ok(result);
     }
 
+    /// <summary>The client's body measurements, or <c>locked</c> with no values when the client is
+    /// not entitled. A read: no licence filter, so a lapsed trainer can still see what is open.</summary>
+    [HttpGet("{clientId}/measurements")]
+    public async Task<IActionResult> GetClientMeasurements(Guid clientId)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var result = await _service.GetClientMeasurementsAsync(trainerId.Value, clientId);
+        if (result == null) return NotFound();
+        return Ok(result);
+    }
+
     [HttpGet("{clientId}/workout-summary")]
     public async Task<IActionResult> GetClientWorkoutSummary(Guid clientId)
     {
