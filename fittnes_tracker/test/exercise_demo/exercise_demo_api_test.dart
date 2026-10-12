@@ -180,4 +180,56 @@ void main() {
       ]);
     });
   });
+
+  group('for-me', () {
+    test('reads the trainee\'s list, filed under their own exercise ids', () async {
+      final client = _CannedClient(
+        body: [
+          {
+            'exerciseId': 'ex-1',
+            'mediaId': 'm-1',
+            'contentType': 'video/mp4',
+            'byteLength': 1000,
+            'durationMs': 18000,
+            'width': 1080,
+            'height': 1920,
+            'cues': 'Brace first',
+            'updatedAt': '2026-10-07T10:00:00Z',
+          },
+        ],
+      );
+      final list = await ExerciseDemoApi(client: client).forMe();
+
+      expect(client.paths, ['GET api/exercise-media/for-me']);
+      expect(list.single.exerciseId, 'ex-1');
+      expect(list.single.mediaId, 'm-1');
+      expect(list.single.cues, 'Brace first');
+      expect(list.single.duration, const Duration(seconds: 18));
+      expect(list.single.aspectRatio, closeTo(9 / 16, 0.001));
+    });
+
+    test('an empty answer is no trainer, or no videos', () async {
+      final list = await ExerciseDemoApi(
+        client: _CannedClient(body: <Object>[]),
+      ).forMe();
+      expect(list, isEmpty);
+    });
+
+    test('a size the trainer\'s device never reported is shown as 16:9', () async {
+      final list = await ExerciseDemoApi(
+        client: _CannedClient(
+          body: [
+            {
+              'exerciseId': 'ex-1',
+              'mediaId': 'm-1',
+              'width': 0,
+              'height': 0,
+              'updatedAt': 'not a date',
+            },
+          ],
+        ),
+      ).forMe();
+      expect(list.single.aspectRatio, closeTo(16 / 9, 0.001));
+    });
+  });
 }

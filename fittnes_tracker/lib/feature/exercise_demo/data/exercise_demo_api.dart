@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/feature/exercise_demo/domain/demo_video_check.dart';
+import 'package:ForgeForm/feature/exercise_demo/domain/models/client_exercise_media.dart';
 import 'package:ForgeForm/feature/exercise_demo/domain/models/exercise_media.dart';
 
 /// A request the server refused, with the reason the UI should give.
@@ -47,6 +48,16 @@ class ExerciseDemoApi {
     return (response.data as List)
         .cast<Map<String, dynamic>>()
         .map(ExerciseMedia.fromJson)
+        .toList();
+  }
+
+  /// The videos of the caller's own Active trainer, under the caller's exercise
+  /// ids. Empty with no trainer.
+  Future<List<ClientExerciseMedia>> forMe() async {
+    final response = await _guard(() => _http.get('api/exercise-media/for-me'));
+    return (response.data as List)
+        .cast<Map<String, dynamic>>()
+        .map(ClientExerciseMedia.fromJson)
         .toList();
   }
 

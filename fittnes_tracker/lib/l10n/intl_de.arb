@@ -2222,5 +2222,31 @@
   "demoVideosIncluded": "Demo-Videos enthalten",
   "@demoVideosIncluded": {},
   "demoVideosNotIncluded": "Demo-Videos nicht enthalten — wechsle den Tarif, um eigene anzuhängen",
-  "@demoVideosNotIncluded": {}
+  "@demoVideosNotIncluded": {},
+  "demoWatch": "Demo ansehen",
+  "@demoWatch": {},
+  "demoWatchWithLength": "Demo ansehen · {length}",
+  "@demoWatchWithLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "demoWatchFor": "Demo für {exercise} ansehen",
+  "@demoWatchFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoFromCoach": "Von deinem Trainer",
+  "@demoFromCoach": {},
+  "demoLoadingVideo": "Video wird geladen…",
+  "@demoLoadingVideo": {},
+  "demoPlayError": "Das Video konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+  "@demoPlayError": {},
+  "demoGone": "Dieses Demo ist nicht mehr verfügbar.",
+  "@demoGone": {}
 }

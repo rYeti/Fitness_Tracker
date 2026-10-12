@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:media_kit/media_kit.dart';
@@ -324,6 +325,7 @@ void main() async {
           provider.ChangeNotifierProvider<AccessProvider>.value(
             value: accessProvider,
           ),
+          provider.ChangeNotifierProvider(create: (_) => ClientDemoProvider()),
         ],
         child: const MyApp(),
       ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/core/widgets/form_pane.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/services/push_service.dart';
@@ -144,6 +145,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           await context.read<UserGoalsProvider>().reload();
         }
         await prefs.setString('last_logged_in_user', newUserId);
+        // Whoever signed in last had a different trainer, or none; the list is
+        // cheap to read again and is never the next account's to inherit.
+        if (!context.mounted) return;
+        context.read<ClientDemoProvider?>()?.clear();
 
         // This device now belongs to this user. Not awaited: a slow or failed
         // registration must not hold up landing on the app.

@@ -3093,5 +3093,31 @@
   "demoVideosIncluded": "Demo videos included",
   "@demoVideosIncluded": {},
   "demoVideosNotIncluded": "Demo videos not included — upgrade to attach your own",
-  "@demoVideosNotIncluded": {}
+  "@demoVideosNotIncluded": {},
+  "demoWatch": "Watch demo",
+  "@demoWatch": {},
+  "demoWatchWithLength": "Watch demo · {length}",
+  "@demoWatchWithLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "demoWatchFor": "Watch demo for {exercise}",
+  "@demoWatchFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoFromCoach": "From your coach",
+  "@demoFromCoach": {},
+  "demoLoadingVideo": "Loading the video…",
+  "@demoLoadingVideo": {},
+  "demoPlayError": "Couldn't load the video. Check your connection and try again.",
+  "@demoPlayError": {},
+  "demoGone": "This demo is no longer available.",
+  "@demoGone": {}
 }

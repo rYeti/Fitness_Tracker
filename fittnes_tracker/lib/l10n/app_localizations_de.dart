@@ -4430,4 +4430,30 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get demoVideosNotIncluded =>
       'Demo-Videos nicht enthalten — wechsle den Tarif, um eigene anzuhängen';
+
+  @override
+  String get demoWatch => 'Demo ansehen';
+
+  @override
+  String demoWatchWithLength(String length) {
+    return 'Demo ansehen · $length';
+  }
+
+  @override
+  String demoWatchFor(String exercise) {
+    return 'Demo für $exercise ansehen';
+  }
+
+  @override
+  String get demoFromCoach => 'Von deinem Trainer';
+
+  @override
+  String get demoLoadingVideo => 'Video wird geladen…';
+
+  @override
+  String get demoPlayError =>
+      'Das Video konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get demoGone => 'Dieses Demo ist nicht mehr verfügbar.';
 }

@@ -7590,6 +7590,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Demo videos not included — upgrade to attach your own'**
   String get demoVideosNotIncluded;
+
+  /// No description provided for @demoWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch demo'**
+  String get demoWatch;
+
+  /// No description provided for @demoWatchWithLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch demo · {length}'**
+  String demoWatchWithLength(String length);
+
+  /// No description provided for @demoWatchFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch demo for {exercise}'**
+  String demoWatchFor(String exercise);
+
+  /// No description provided for @demoFromCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'From your coach'**
+  String get demoFromCoach;
+
+  /// No description provided for @demoLoadingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the video…'**
+  String get demoLoadingVideo;
+
+  /// No description provided for @demoPlayError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the video. Check your connection and try again.'**
+  String get demoPlayError;
+
+  /// No description provided for @demoGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This demo is no longer available.'**
+  String get demoGone;
 }
 
 class _AppLocalizationsDelegate

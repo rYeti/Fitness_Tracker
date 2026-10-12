@@ -15,7 +15,7 @@ the **reasoning and the schema**. Each later stage appends its own section.
 | Data model and migration | this document §1–§5 | done |
 | Authorization and endpoints | §8 | done |
 | Trainer upload (Flutter) | §9 | done |
-| Client playback (Flutter) | §10 | to come |
+| Client playback (Flutter) | §10 | done, except the browser pass (see §10) |
 | Caching | §11 | to come |
 
 It assumes `docs/chat-attachments.md`. The store, the presigned-URL mechanics
@@ -479,4 +479,99 @@ than the real one, and a widget test that fails on a font that ships nowhere is 
 > browser with the real font, real routes and a real network. The two bugs worth writing
 > down here, a notify mid-build and a pushed route that lost its providers, are both
 > invisible to a compiler and to a suite built from the same assumptions as the code.
+
+---
+
+## 10. The trainee's side: finding the demo and playing it
+
+A trainee sees a demo in three places: a button on each exercise card of the active
+workout (and of a finished session's overview), and a play icon on each row of the
+exercise library. All three are one widget, `WatchDemoButton`, and one sheet,
+`ExerciseDemoSheet`, over one provider, `ClientDemoProvider`. No new package: the player
+is the one §9 built and chat already used.
+
+### Which exercise is this? The device's `serverId`
+
+`GET api/exercise-media/for-me` answers with the *trainee's* exercise ids (§8), and the
+device already keeps the server's id for each exercise row as `ExerciseTable.serverId`
+(§ "the device mints every row's id", `docs/sync-architecture.md`). So the lookup is
+`mediaFor(exercise.serverId)`, with no mapping on the device and no id the trainee was not
+handed. Matching on the name would have worked on a seeded database and quietly shown a
+trainer's squat on a trainee's own "Back Squat". The library's list model (`Exercise`) has
+no `serverId`, so the row is given the table row's, rather than the model gaining a field
+that every other caller would then have to fill.
+
+### Not a synced table
+
+The list is one small read the trainee never writes, so it is not a drift table, a feed
+area or a tombstone. It is read when a screen that can show a demo opens (the active
+workout, the library), at most every ten minutes, and a read made while one is under way
+joins it. That is §4's "Relation to sync" decision made concrete, and its cost is stated:
+a demo the trainer removes is gone from the trainee's buttons after their next read, not
+the instant it happens. The sheet closes that gap itself: a 404 for the address means the
+video is gone (replaced, removed, or the relationship ended; the server answers all three
+the same, deliberately), so it says so and forces a read of the list, and the button
+that led there goes away.
+
+### A failed read changes nothing
+
+When the read fails the provider keeps what it has, shows nothing, and does not start the
+ten-minute interval, so the next screen asks again. A button that vanishes in the middle
+of a workout because the gym's Wi-Fi dropped is worse than a stale one, and the stale one
+fails honestly, inside the sheet, with a Retry. (Until the store arrives in the next
+stage, a device that starts offline has no list and so no buttons. That is the gap the
+cached list is for.)
+
+### Signing out and signing in clear it
+
+The list is in memory, not in the database that `clearAllUserData` empties, so it needed
+its own clearing: in `confirmAndSignOut`, and again at login and register, where the
+"different user" backstop exists for sessions that never signed out. The reason is
+`docs/sync-account-switch-duplication.md`'s again: the previous account's state under the
+next account's token. It is cheap to read again, so login clears it unconditionally rather
+than comparing users. `clear()` also bumps a generation, so a read that was already in
+flight for the old account is dropped when it lands instead of filling the new account's
+list.
+
+### The sheet, and an address that expires
+
+The sheet asks for a presigned address when it opens (15 minutes, §8) and plays that. A
+sheet can outlive it, and the player's only report is "I could not open this", so the
+first failure asks for a fresh address and tries once more, and only the second failure is
+shown. A Retry starts the one extra try over. The web plays the address directly, so the
+browser seeks with `Range`; native does the same until the cache stage.
+
+### Where the button goes, and what it must not cost
+
+The active workout's focused view is the screen the layout test guards: weight and reps
+above the action panel on a 390 × 844 phone. A labelled button of its own row would push
+the reps field under it, so there it is the icon alone in the corner of the exercise card
+(44 px, with the full sentence as its tooltip and semantic label), and the centred title
+takes the room from both sides (48 px) so it never runs under the icon. The overview and
+the library have room for a label and use one: "Watch demo · 18 s". Without a demo, or
+without the provider, the widget builds nothing at all, and a test pins that the screen is
+then exactly what it was.
+
+> **The general lesson.** An identifier that crosses a boundary should be looked up by the
+> id the other side already assigned, never reconstructed from something that merely looks
+> alike. And a cache with no owner for its lifetime (this one is in memory, so no database
+> wipe reaches it) needs every event that changes whose data it holds listed by hand:
+> sign-out, sign-in and register, plus the in-flight read that outlives them.
+
+### What was and was not checked
+
+Unit tests cover the provider (throttling, joining, failure, clear, a read dropped across
+an account change), the sheet (every state, the one fresh address, German), the button
+(hidden, sized, named), the active workout (the icon's place, the layout still holding,
+the title clear of it, the overview, no provider) and the library. Each rule was broken on
+purpose and a test failed: the stale read landing, a failure starting the interval, the
+fresh address retried forever, the gone-demo not refreshing the list, no throttle.
+
+**Not checked: the trainee's browser pass.** A Playwright test that signs in as a trainee
+and plays a trainer's demo in the web bundle (the `Range` request, the muted looping
+`<video>`, the cues, the removed-demo path) was drafted but not run in this stage, so none
+of that is established beyond the trainer-side checks of §9, which already covered the
+player and the `206`. The sign-out, login and register clears are not under a widget test
+either: those screens carry a database, a keychain and a push service, and the clear itself
+is a one-line call to a method that is tested.
 

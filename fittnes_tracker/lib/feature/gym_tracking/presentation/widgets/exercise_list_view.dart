@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
+import 'package:ForgeForm/feature/exercise_demo/presentation/widgets/exercise_demo_sheet.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
@@ -35,6 +39,16 @@ class _ExerciseListViewState extends State<ExerciseListView> {
   int _refreshKey = 0;
 
   bool get _selectionMode => widget.onExerciseSelected != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Which exercises have a demo from the trainee's trainer. Silent on
+    // failure; the list on screen is whatever the device already has.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(context.read<ClientDemoProvider?>()?.refresh());
+    });
+  }
 
   @override
   void dispose() {
@@ -176,6 +190,7 @@ class _ExerciseListViewState extends State<ExerciseListView> {
 
                   return _ExerciseListItem(
                     exercise: exercise,
+                    serverId: exercises[index].serverId,
                     selectionMode: _selectionMode,
                     onTap:
                         _selectionMode
@@ -195,6 +210,10 @@ class _ExerciseListViewState extends State<ExerciseListView> {
 
 class _ExerciseListItem extends StatelessWidget {
   final Exercise exercise;
+
+  /// The server's id for the exercise (`ExerciseTable.serverId`), which is
+  /// what a trainer's demo video is filed under for this trainee.
+  final String? serverId;
   final bool selectionMode;
   final VoidCallback onTap;
   final VoidCallback onEdit;
@@ -202,6 +221,7 @@ class _ExerciseListItem extends StatelessWidget {
   const _ExerciseListItem({
     Key? key,
     required this.exercise,
+    required this.serverId,
     required this.selectionMode,
     required this.onTap,
     required this.onEdit,
@@ -257,14 +277,25 @@ class _ExerciseListItem extends StatelessWidget {
             : null,
         trailing: selectionMode
             ? Icon(Icons.add_circle_outline, color: theme.colorScheme.primary)
-            : IconButton(
-                icon: Icon(
-                  Icons.edit_outlined,
-                  size: 20,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                tooltip: l10n.editExercise,
-                onPressed: onEdit,
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Only where the trainee's trainer has attached a demo.
+                  WatchDemoButton(
+                    serverId: serverId,
+                    exerciseName: exercise.localizedName(languageCode),
+                    compact: true,
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.edit_outlined,
+                      size: 20,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    tooltip: l10n.editExercise,
+                    onPressed: onEdit,
+                  ),
+                ],
               ),
         onTap: onTap,
       ),

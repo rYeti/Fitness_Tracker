@@ -9,6 +9,7 @@ import 'package:ForgeForm/feature/exercise_demo/data/demo_video_picker.dart';
 import 'package:ForgeForm/feature/exercise_demo/data/demo_video_probe.dart';
 import 'package:ForgeForm/feature/exercise_demo/data/exercise_demo_api.dart';
 import 'package:ForgeForm/feature/exercise_demo/domain/demo_video_check.dart';
+import 'package:ForgeForm/feature/exercise_demo/domain/models/client_exercise_media.dart';
 import 'package:ForgeForm/feature/exercise_demo/domain/models/exercise_media.dart';
 
 const enabledCaps = ExerciseMediaCapabilities(
@@ -32,6 +33,25 @@ ExerciseMedia media({
   durationMs: durationMs,
   width: 1920,
   height: 1080,
+  cues: cues,
+  updatedAt: DateTime.utc(2026, 10, 7),
+);
+
+ClientExerciseMedia clientMedia({
+  String exerciseId = 'ex-squat',
+  String mediaId = 'media-1',
+  String? cues,
+  int durationMs = 18000,
+  int width = 1920,
+  int height = 1080,
+}) => ClientExerciseMedia(
+  exerciseId: exerciseId,
+  mediaId: mediaId,
+  contentType: 'video/mp4',
+  byteLength: 5 * 1024 * 1024,
+  durationMs: durationMs,
+  width: width,
+  height: height,
   cues: cues,
   updatedAt: DateTime.utc(2026, 10, 7),
 );
@@ -65,6 +85,15 @@ class FakeExerciseDemoApi extends ExerciseDemoApi {
   Object? urlError;
   Completer<void>? loadGate;
 
+  /// What `for-me` answers, and whether it fails; every call is counted.
+  List<ClientExerciseMedia> forMeList = [];
+  Object? forMeError;
+  int forMeCalls = 0;
+  Completer<void>? forMeGate;
+
+  /// Held until completed, so a test can look at the sheet while it waits.
+  Completer<void>? urlGate;
+
   @override
   Future<ExerciseMediaCapabilities> capabilities() async {
     calls.add('capabilities');
@@ -79,6 +108,15 @@ class FakeExerciseDemoApi extends ExerciseDemoApi {
     await loadGate?.future;
     if (loadError != null) throw loadError!;
     return List.of(stored);
+  }
+
+  @override
+  Future<List<ClientExerciseMedia>> forMe() async {
+    forMeCalls++;
+    calls.add('for-me');
+    await forMeGate?.future;
+    if (forMeError != null) throw forMeError!;
+    return List.of(forMeList);
   }
 
   @override
@@ -153,6 +191,7 @@ class FakeExerciseDemoApi extends ExerciseDemoApi {
   @override
   Future<ExerciseMediaUrl> url(String id) async {
     calls.add('url:$id');
+    await urlGate?.future;
     if (urlError != null) throw urlError!;
     return ExerciseMediaUrl(
       url: Uri.parse('https://bucket.test/play/$id'),

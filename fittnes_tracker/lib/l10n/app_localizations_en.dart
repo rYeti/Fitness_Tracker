@@ -4380,4 +4380,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get demoVideosNotIncluded =>
       'Demo videos not included — upgrade to attach your own';
+
+  @override
+  String get demoWatch => 'Watch demo';
+
+  @override
+  String demoWatchWithLength(String length) {
+    return 'Watch demo · $length';
+  }
+
+  @override
+  String demoWatchFor(String exercise) {
+    return 'Watch demo for $exercise';
+  }
+
+  @override
+  String get demoFromCoach => 'From your coach';
+
+  @override
+  String get demoLoadingVideo => 'Loading the video…';
+
+  @override
+  String get demoPlayError =>
+      'Couldn\'t load the video. Check your connection and try again.';
+
+  @override
+  String get demoGone => 'This demo is no longer available.';
 }
