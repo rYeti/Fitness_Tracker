@@ -15,7 +15,7 @@ the **reasoning and the schema**. Each later stage appends its own section.
 | Data model and migration | this document §1–§5 | done |
 | Authorization and endpoints | §8 | done |
 | Trainer upload (Flutter) | §9 | done |
-| Client playback (Flutter) | §10 | done, except the browser pass (see §10) |
+| Client playback (Flutter) | §10 | done |
 | Caching | §11 | done, except a device run (see §11) |
 
 It assumes `docs/chat-attachments.md`. The store, the presigned-URL mechanics
@@ -567,13 +567,28 @@ the title clear of it, the overview, no provider) and the library. Each rule was
 purpose and a test failed: the stale read landing, a failure starting the interval, the
 fresh address retried forever, the gone-demo not refreshing the list, no throttle.
 
-**Not checked: the trainee's browser pass.** A Playwright test that signs in as a trainee
-and plays a trainer's demo in the web bundle (the `Range` request, the muted looping
-`<video>`, the cues, the removed-demo path) was drafted but not run in this stage, so none
-of that is established beyond the trainer-side checks of §9, which already covered the
-player and the `206`. The sign-out, login and register clears are not under a widget test
-either: those screens carry a database, a keychain and a push service, and the clear itself
-is a one-line call to a method that is tested.
+**The trainee's browser pass** (`e2e/tests/exercise-demo.spec.ts`, "a trainee watches
+their trainer's demo", 390 px) signs in as a trainee against the real API, Postgres and
+local store, with a demo the trainer attached through the API, and checks: the icon is in
+the workout card's corner at 44 px with weight and reps still above the action panel; the
+sheet shows the cues under "From your coach"; the `<video>` is ready, 320 px wide, longer
+than 2 s and muted; the store answered with a `206` (so it can be seeked); and, after the
+trainer removes the demo, reopening says "This demo is no longer available" and the icon
+goes. Two things only the browser showed, both about the test and not the app:
+
+* the nav tab is "Gym", not "Training" (that name is the German test's), and
+* `document.querySelector('video')` finds nothing in the sheet: media_kit's `Video` widget
+  puts its `<video>` in a platform view's shadow root. The trainer test found one only
+  because its *probe* player is a bare element in the document. `page.locator('video')`
+  pierces shadow roots; `querySelector` does not. A check that reads "no video" from the
+  wrong tree passes the app and fails the test, which is the cheap direction to be wrong in.
+
+Also learned: Escape does not dismiss a modal sheet in Flutter web under Playwright
+(keyboard focus is not in the app); tapping the barrier does.
+
+**Not checked:** the sign-out, login and register clears are not under a widget test: those
+screens carry a database, a keychain and a push service, and the clear itself is a call to
+a method that is tested.
 
 ---
 
@@ -661,8 +676,7 @@ the sheet ignoring the store, a download landing after sign-out.
 
 **Not checked:** a real phone. `connectivity_plus` reports what the OS says; whether
 "Wi-Fi" on a hotspot a phone is tethered to counts as unmetered is the OS's answer and not
-this code's. The web bundle does compile with this change (the store and the connectivity check are
-inert there), but it was not run, and the trainee's browser pass that §10 owes is still
-owed, so web playback of a presigned address remains established only by §9's
-trainer-side run.
+this code's. The web bundle compiles with this change and the §10 browser pass ran against it (the
+store and the connectivity check are inert on the web, so it plays the presigned address
+directly, as §10 describes).
 

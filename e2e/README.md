@@ -80,6 +80,10 @@ when one is missing:
   --dart-define=FORGE_TEXT_WRAP_PROBE=true`. Without the slash the app sends no login
   request at all.
 
+A third test plays the demo as robert.meyer in the trainee app at 390 px. It needs no
+extra setup: it attaches the demo through the API, schedules "Demo Day" for him today in
+his active plan, and removes the demo afterwards.
+
 The spec creates a "Demo Day" workout for robert.meyer holding the built-in squat
 (replacing one that holds a different Back Squat) and removes any demo for that
 squat before it starts. `fixtures/demo-*.mp4` are 3 s, 4 s and 40 s clips (the last

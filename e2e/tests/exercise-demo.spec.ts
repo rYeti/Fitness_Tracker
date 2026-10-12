@@ -9,6 +9,7 @@ import {
   navDestination,
   test,
   typeReliably,
+  signIn,
   TRAINEE_CREDENTIALS,
   TRAINER_CREDENTIALS,
   enableFlutterSemantics,
@@ -429,5 +430,164 @@ test.describe('trainer demo videos, in German on a 360 px phone', () => {
     await page.getByRole('button', { name: 'Entfernen' }).first().click();
     await page.getByRole('button', { name: 'Entfernen' }).last().click();
     await expect(page.getByText('Noch kein Demo-Video')).toBeVisible({ timeout: 15_000 });
+  });
+});
+
+test.describe("a trainee watches their trainer's demo", () => {
+  test.skip(!API_ENABLED, 'set E2E_API=1, seed the API, and see e2e/README.md "Demo videos"');
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  const CUES = 'Brace first, then lower slowly.';
+
+  /** The trainer attaches SQUAT to the built-in squat, through the API alone. */
+  async function attachThroughApi(request: APIRequestContext, trainerToken: string, squatId: string): Promise<string> {
+    const headers = auth(trainerToken);
+    const id = crypto.randomUUID();
+    const bytes = readFileSync(SQUAT);
+    const minted = await request.post(`${API}/api/exercise-media`, {
+      headers,
+      data: {
+        id,
+        exerciseId: squatId,
+        byteLength: bytes.length,
+        contentType: 'video/mp4',
+        durationMs: 3000,
+        width: 320,
+        height: 180,
+        cues: CUES,
+      },
+    });
+    expect(minted.status(), await minted.text()).toBe(200);
+    const put = await request.put(((await minted.json()) as Json).uploadUrl, {
+      data: bytes,
+      headers: { 'Content-Type': 'video/mp4' },
+    });
+    expect(put.ok()).toBe(true);
+    const confirmed = await request.post(`${API}/api/exercise-media/${id}/confirm`, { headers });
+    expect(confirmed.status(), await confirmed.text()).toBe(200);
+    return id;
+  }
+
+  /** Demo Day, scheduled today in robert's own active plan, so Training lists it. */
+  async function scheduleDemoDayToday(request: APIRequestContext, traineeToken: string): Promise<void> {
+    const headers = auth(traineeToken);
+    const get = async (p: string) => (await request.get(`${API}${p}`, { headers })).json() as Promise<Json[]>;
+    const workouts = await get('/api/Workout');
+    const day = workouts.find((w) => (w.name ?? w.Name) === 'Demo Day');
+    expect(day, 'robert has the "Demo Day" workout the trainer built').toBeTruthy();
+    const workoutId = (day!.id ?? day!.Id) as string;
+
+    const today = new Date();
+    today.setUTCHours(12, 0, 0, 0);
+    const plans = await get('/api/WorkoutPlan');
+    const active = plans.find((p) => p.isActive ?? p.IsActive);
+    const planId = active ? ((active.id ?? active.Id) as string) : undefined;
+    const body = {
+      workoutId,
+      workoutPlanId: planId,
+      scheduledDate: today.toISOString(),
+      isCompleted: false,
+      isSkipped: false,
+    };
+
+    const sessions = await get('/api/ScheduledWorkout');
+    const todays = sessions.find(
+      (x) =>
+        (x.workoutId ?? x.WorkoutId) === workoutId &&
+        String(x.scheduledDate ?? x.ScheduledDate).slice(0, 10) === today.toISOString().slice(0, 10),
+    );
+    const res = todays
+      ? await request.put(`${API}/api/ScheduledWorkout/${todays.id ?? todays.Id}`, { headers, data: body })
+      : await request.post(`${API}/api/ScheduledWorkout`, { headers, data: body });
+    expect(res.status(), await res.text()).toBeLessThan(300);
+  }
+
+  test('the icon is in the workout, the sheet plays the video and shows the cues', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    const trainerToken = await login(request, TRAINER_CREDENTIALS);
+    const { squatId } = await arrange(request, trainerToken);
+    const mediaId = await attachThroughApi(request, trainerToken, squatId);
+    const traineeToken = await login(request, TRAINEE_CREDENTIALS);
+    await scheduleDemoDayToday(request, traineeToken);
+
+    // What the browser asks the store for: a seekable video is a 206.
+    const blobStatuses: number[] = [];
+    page.on('response', (res: Response) => {
+      if (res.request().resourceType() === 'media') blobStatuses.push(res.status());
+    });
+
+    try {
+      await page.goto('/');
+      await waitForFlutterBoot(page);
+      await enableFlutterSemantics(page);
+      await signIn(page, TRAINEE_CREDENTIALS);
+      await page
+        .waitForResponse((r) => r.url().includes('/api/Sync/changes') && r.ok(), { timeout: 60_000 })
+        .catch(() => {});
+      await page.waitForTimeout(3_000);
+
+      await test.step('start the day', async () => {
+        await navDestination(page, 'Gym').click();
+        await page
+          .getByRole('group', { name: /Demo Day/ })
+          .getByRole('button', { name: 'Start Workout' })
+          .click();
+      });
+
+      const icon = page.getByRole('button', { name: /^Watch demo for Back Squat/ });
+      await test.step('the demo is offered, as an icon in the corner of the exercise card', async () => {
+        await expect(icon).toBeVisible({ timeout: 60_000 });
+        const box = (await icon.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        // Weight and reps are still above the action panel.
+        const next = (await page.getByRole('button', { name: 'Next Set' }).boundingBox())!;
+        for (const name of [/^Weight/, /^Reps/]) {
+          const field = (await page.getByRole('textbox', { name }).boundingBox())!;
+          expect(field.y + field.height, `${name} stays above the panel`).toBeLessThanOrEqual(next.y);
+        }
+      });
+
+      await test.step('opening it plays the trainer\'s video, and shows their cues', async () => {
+        await icon.click();
+        await expect(page.getByText('From your coach')).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByText(CUES)).toBeVisible();
+        // `page.locator` reaches into the platform view's shadow root, which
+        // `document.querySelector` does not.
+        const video = page.locator('video').first();
+        await expect
+          .poll(
+            () => video.evaluate((v: HTMLVideoElement) => v.readyState >= 2 && v.duration > 2 && v.videoWidth === 320),
+            { timeout: 60_000 },
+          )
+          .toBe(true);
+        // Muted: a demo does not speak in a gym unless asked.
+        expect(await video.evaluate((v: HTMLVideoElement) => v.muted || v.volume === 0)).toBe(true);
+      });
+
+      await test.step('and the store answered with a byte range, so it can be seeked', async () => {
+        expect(blobStatuses, 'the video came from the store').not.toHaveLength(0);
+        expect(blobStatuses).toContain(206);
+      });
+
+      await test.step('a demo the trainer has since removed is gone from the sheet', async () => {
+        const gone = await request.delete(`${API}/api/exercise-media/${mediaId}`, { headers: auth(trainerToken) });
+        expect(gone.status()).toBe(204);
+        // The sheet is dismissed by tapping outside it: Escape does not reach a Flutter web page.
+        await page.mouse.click(195, 40);
+        // A new address is asked for each time the sheet opens, and the server
+        // now answers 404 for it.
+        await icon.click();
+        await expect(page.getByText('This demo is no longer available.')).toBeVisible({ timeout: 30_000 });
+        // The sheet is dismissed by tapping outside it: Escape does not reach a Flutter web page.
+        await page.mouse.click(195, 40);
+        // The list was read again, so the icon goes away.
+        await expect(icon).toHaveCount(0, { timeout: 30_000 });
+      });
+    } finally {
+      for (const m of (await (await request.get(`${API}/api/exercise-media/mine`, { headers: auth(trainerToken) })).json()) as Json[]) {
+        if (m.exerciseId === squatId) await request.delete(`${API}/api/exercise-media/${m.id}`, { headers: auth(trainerToken) });
+      }
+    }
   });
 });
