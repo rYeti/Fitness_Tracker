@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
+import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 
@@ -21,6 +22,11 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
 
   /// Not final, so a test can change what the server holds between two reads.
   ClientMeasurements measurements;
+  ProgressPhotoList photos = const ProgressPhotoList(
+    enabled: true,
+    maxImageBytes: 8 * 1024 * 1024,
+    photos: [],
+  );
   final List<Programme> programmes;
   final List<ClientWorkout> clientWorkouts;
   final List<ClientExerciseOption> exerciseLibrary;
@@ -36,6 +42,7 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   bool throwOnClientWorkouts;
   bool throwOnWorkoutSummary = false;
   bool throwOnMeasurements = false;
+  bool throwOnPhotos = false;
   final bool throwOnExerciseLibrary;
 
   /// Set to make the next `createClientWorkout`/`updateClientWorkout` call
@@ -260,6 +267,13 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     _record('measurements');
     if (throwOnMeasurements) throw Exception('boom');
     return measurements;
+  }
+
+  @override
+  Future<ProgressPhotoList> getClientPhotos(String clientId) async {
+    _record('photos');
+    if (throwOnPhotos) throw Exception('boom');
+    return photos;
   }
 
   // ── Programme library ────────────────────────────────────────────────────

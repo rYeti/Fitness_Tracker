@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
+import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_api.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 
@@ -41,6 +42,10 @@ class TrainerConsoleRepository {
     return ClientMeasurements.fromJson(
       await _api.fetchClientMeasurements(clientId),
     );
+  }
+
+  Future<ProgressPhotoList> getClientPhotos(String clientId) async {
+    return ProgressPhotoList.fromJson(await _api.fetchClientPhotos(clientId));
   }
 
   Future<ClientNutritionSummary> getClientNutritionSummary(

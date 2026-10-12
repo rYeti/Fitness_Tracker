@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/measurements/body_measure.dart';
 import 'package:ForgeForm/core/measurements/measure_label.dart';
+import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
+import 'package:ForgeForm/feature/progress_photos/presentation/widgets/progress_photo_viewer.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_change.dart';
@@ -153,6 +155,11 @@ class _Body extends StatelessWidget {
       _MeasurementsCard(
         measurements: provider.measurements,
         failed: provider.measurementsFailed,
+        onRetry: () => provider.load(keepShown: true),
+      ),
+      _ProgressPhotosCard(
+        photos: provider.photos,
+        failed: provider.photosFailed,
         onRetry: () => provider.load(keepShown: true),
       ),
       _AttendanceCard(weeks: summary?.attendance ?? const []),
@@ -546,6 +553,110 @@ class _MeasurementsCardState extends State<_MeasurementsCard> {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The client's latest progress photos as a small grid of thumbnails; tapping
+/// one opens the viewer, which pages through all of them.
+///
+/// Four states, each with words as well as an icon: loading is the screen's own
+/// skeleton; [failed] has a retry of its own, so one failing endpoint costs
+/// this card and not the client's picture; empty; populated. A deployment with
+/// no object store says so rather than looking like a client with no photos.
+class _ProgressPhotosCard extends StatelessWidget {
+  final ProgressPhotoList? photos;
+  final bool failed;
+  final VoidCallback onRetry;
+
+  const _ProgressPhotosCard({
+    required this.photos,
+    required this.failed,
+    required this.onRetry,
+  });
+
+  /// Enough to see how the client is changing; the viewer holds the rest.
+  static const _shown = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final data = photos;
+
+    if (data == null) {
+      if (!failed) return const SizedBox.shrink();
+      return EmptyStateView(
+        icon: Icons.error_outline_rounded,
+        title: l10n.consolePhotosErrorTitle,
+        message: l10n.consolePhotosErrorBody,
+        inCard: true,
+        action: OutlinedButton.icon(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: Text(l10n.retry),
+        ),
+      );
+    }
+    if (!data.enabled) {
+      return EmptyStateView(
+        icon: Icons.photo_camera_outlined,
+        title: l10n.progressPhotos,
+        message: l10n.progressPhotosUnavailableBody,
+        inCard: true,
+      );
+    }
+    if (data.photos.isEmpty) {
+      return EmptyStateView(
+        icon: Icons.photo_camera_outlined,
+        title: l10n.progressPhotosEmptyTitle,
+        message: l10n.consolePhotosEmptyBody,
+        inCard: true,
+      );
+    }
+
+    final colors = Theme.of(context).colorScheme;
+    final latest = data.photos.take(_shown).toList();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(
+            title: l10n.progressPhotos,
+            trailing: Text(
+              l10n.photoCount(data.photos.length),
+              style: TextStyle(
+                fontFamily: 'Exo 2',
+                fontSize: 12,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 120,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+            ),
+            itemCount: latest.length,
+            itemBuilder:
+                (context, i) => ProgressPhotoThumbnail(
+                  photo: latest[i],
+                  onTap:
+                      () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder:
+                              (_) => ProgressPhotoViewer(
+                                photos: data.photos,
+                                initialIndex: i,
+                              ),
+                        ),
+                      ),
+                ),
+          ),
         ],
       ),
     );

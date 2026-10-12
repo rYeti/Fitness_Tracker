@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
+import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
@@ -20,6 +21,8 @@ class ClientDetailProvider extends ChangeNotifier {
   ClientNutritionSummary? _nutrition;
   ClientMeasurements? _measurements;
   bool _measurementsFailed = false;
+  ProgressPhotoList? _photos;
+  bool _photosFailed = false;
   ConsoleError? _error;
   final _reads = PaneReads();
 
@@ -36,6 +39,14 @@ class ClientDetailProvider extends ChangeNotifier {
   /// older to show. Only this card has an error state of its own: one failing
   /// endpoint costs its card, not the client's whole picture.
   bool get measurementsFailed => _measurementsFailed && _measurements == null;
+
+  /// The client's progress photos, or null if they have not loaded. Not a
+  /// synced area: nothing tells the console a photo was added, so it is read
+  /// again with everything else on focus and reconnect.
+  ProgressPhotoList? get photos => _photos;
+
+  /// Like [measurementsFailed]: only the photos card shows this.
+  bool get photosFailed => _photosFailed && _photos == null;
   bool get isLoading => _reads.isLoading;
   ConsoleError? get error => _error;
 
@@ -49,9 +60,10 @@ class ClientDetailProvider extends ChangeNotifier {
       _workoutSummary != null ||
       _weightHistory.isNotEmpty ||
       _nutrition != null ||
-      _measurements != null;
+      _measurements != null ||
+      _photos != null;
 
-  /// Fetches the four sources this screen composes, in parallel and
+  /// Fetches the five sources this screen composes, in parallel and
   /// independently of each other.
   ///
   /// Each settles on its own: one endpoint failing costs its own section and nothing
@@ -95,6 +107,13 @@ class ClientDetailProvider extends ChangeNotifier {
         () => _repository.getClientMeasurements(clientId),
         (measurements) => _measurements = measurements,
         onSettled: (failed) => _measurementsFailed = failed,
+      ),
+      _loadSection(
+        read,
+        'progress photos',
+        () => _repository.getClientPhotos(clientId),
+        (photos) => _photos = photos,
+        onSettled: (failed) => _photosFailed = failed,
       ),
     ]);
 
