@@ -106,4 +106,19 @@ public class ChatAttachmentReaperTests
 
         Assert.Contains(attachment.ObjectKey, store.Objects.Keys);
     }
+
+    [Fact]
+    public async Task Reconciliation_leaves_progress_photos_alone()
+    {
+        // The reaper lists "chat/" only. A progress photo has no ChatAttachment row, so a listing
+        // that reached it would delete every photo in the bucket as an object with no row.
+        using var ctx = new ChatScenario();
+        var (reaper, store) = NewReaper(ctx);
+        store.SeedObject($"progress/{Guid.NewGuid():N}/{Guid.NewGuid():N}", 1000);
+
+        await reaper.RunReconciliationAsync();
+
+        Assert.Empty(store.DeletedKeys);
+        Assert.Single(store.Objects);
+    }
 }

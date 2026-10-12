@@ -42,7 +42,8 @@ public class TrainerProvisioningTests : IDisposable
         _fx.Db,
         new NoopEmailService(),
         new TrainerLicenceRepository(_fx.Db),
-        NullLogger<AuthService>.Instance);
+        NullLogger<AuthService>.Instance,
+        null!); // photos: only account deletion uses them
 
     private static IConfiguration Configuration() => new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?>

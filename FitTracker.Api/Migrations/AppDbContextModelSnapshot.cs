@@ -434,6 +434,28 @@ namespace FitTracker.Api.Migrations
                     b.ToTable("PasswordResetTokens");
                 });
 
+            modelBuilder.Entity("FitTracker.Api.Models.ProgressPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("TakenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "TakenAt");
+
+                    b.ToTable("ProgressPhotos");
+                });
+
             modelBuilder.Entity("FitTracker.Api.Models.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1158,7 +1180,7 @@ namespace FitTracker.Api.Migrations
                     b.Property<int?>("SupersetGroupId")
                         .HasColumnType("integer");
 
-                    b.PrimitiveCollection<List<string>>("TargetReps")
+                    b.Property<List<string>>("TargetReps")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -1372,6 +1394,17 @@ namespace FitTracker.Api.Migrations
                 });
 
             modelBuilder.Entity("FitTracker.Api.Models.PasswordResetToken", b =>
+                {
+                    b.HasOne("FitTracker.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.ProgressPhoto", b =>
                 {
                     b.HasOne("FitTracker.Api.Models.User", "User")
                         .WithMany()

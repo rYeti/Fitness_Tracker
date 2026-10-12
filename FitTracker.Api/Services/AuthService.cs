@@ -22,9 +22,11 @@ public class AuthService : IAuthService
     private readonly IEmailService _emailService;
     private readonly ITrainerLicenceRepository _licences;
     private readonly ILogger<AuthService> _logger;
+    private readonly IProgressPhotoService _progressPhotos;
 
-    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, ILogger<AuthService> logger)
+    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, ILogger<AuthService> logger, IProgressPhotoService progressPhotos)
     {
+        _progressPhotos = progressPhotos;
         _userRepository = userRepository;
         _configuration = configuration;
         _db = db;
@@ -135,6 +137,10 @@ public class AuthService : IAuthService
 
         if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)) return false;
 
+        // The user's cascade removes the photo rows and knows nothing of the bucket. Before the user
+        // goes, so a process that dies between the two leaves an account that can be deleted again
+        // rather than blobs nobody can name. It never throws: docs/trainer-progress-photos.md.
+        await _progressPhotos.DeleteAllAsync(userId);
         await _userRepository.DeleteUserAsync(userId);
         return true;
     }

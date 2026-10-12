@@ -30,6 +30,9 @@ public class AppDbContext : DbContext
     /// <summary>The body measurement entries table.</summary>
     public DbSet<BodyMeasurement> BodyMeasurements { get; set; }
 
+    /// <summary>The progress photo rows table. Not a synced root: see <see cref="ProgressPhoto"/>.</summary>
+    public DbSet<ProgressPhoto> ProgressPhotos { get; set; }
+
     /// <summary>The exercises table.</summary>
     public DbSet<Exercise> Exercise { get; set; }
 
@@ -161,6 +164,17 @@ public class AppDbContext : DbContext
                   .OnDelete(DeleteBehavior.Cascade);
             // The changes feed: this user's rows changed since a cursor.
             entity.HasIndex(m => new { m.UserId, m.UpdatedAt });
+        });
+
+        modelBuilder.Entity<ProgressPhoto>(entity =>
+        {
+            entity.HasKey(p => p.Id);
+            entity.HasOne(p => p.User)
+                  .WithMany()
+                  .HasForeignKey(p => p.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            // The list: this user's photos, newest first.
+            entity.HasIndex(p => new { p.UserId, p.TakenAt });
         });
 
         modelBuilder.Entity<Exercise>(entity =>
