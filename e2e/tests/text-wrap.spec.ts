@@ -52,7 +52,7 @@ type Locale = keyof typeof arb;
 
 /** Never tapped: anything that deletes, signs out, leaves the app, or writes. */
 const UNSAFE =
-  /delete|lösch|remove|entfern|sign ?out|log ?out|abmeld|discard|verwerf|clear|leeren|reset|zurücksetz|sync|upload|hochlad|download|herunterlad|export|import (fit|csv)|backup|sicherung|restore|wiederherst|share|teilen|camera|kamera|scan|take photo|foto aufnehm|skip|überspring|postpone|verschieb|unlink|leave|verlass|revoke|widerruf|kündig|save|speicher|send|senden|finish|abschließ|beend|submit|absenden|privacy|datenschutz|subscribe|abonnier|purchase|kaufen|restore purchases|seed|debug|^back$|^zurück$|choose a date|datum wählen|delete account|konto löschen|confirm|bestätig|archive|archiv/i;
+  /delete|lösch|remove|entfern|sign ?out|log ?out|abmeld|discard|verwerf|clear|leeren|reset|zurücksetz|sync|upload|hochlad|download|herunterlad|export|import (fit|csv)|backup|sicherung|restore|wiederherst|share|teilen|camera|kamera|scan|take photo|foto aufnehm|add (progress )?photo|foto hinzufügen|skip|überspring|postpone|verschieb|unlink|leave|verlass|revoke|widerruf|kündig|save|speicher|send|senden|finish|abschließ|beend|submit|absenden|privacy|datenschutz|subscribe|abonnier|purchase|kaufen|restore purchases|seed|debug|^back$|^zurück$|choose a date|datum wählen|delete account|konto löschen|confirm|bestätig|archive|archiv/i;
 // Chips are checkboxes and radios in the semantics tree. Switches are left
 // alone: they change settings and open nothing.
 const TAPPABLE_ROLES = new Set(['button', 'tab', 'menuitem', 'link', 'checkbox', 'radio', 'tappable']);
@@ -180,6 +180,7 @@ const ROOTS: Root[] = [
   { surface: 'trainee', name: 'settings', widths: [PHONE], open: (h) => h.land('/settings') },
   { surface: 'trainee', name: 'weight', widths: [PHONE], open: (h) => h.land('/weight-tracking') },
   { surface: 'trainee', name: 'weight-goals', widths: [PHONE], open: (h) => h.land('/weight-goals') },
+  { surface: 'trainee', name: 'progress-photos', widths: [PHONE], open: (h) => h.land('/progress-photos') },
   { surface: 'trainee', name: 'meal-templates', widths: [PHONE], open: (h) => h.land('/meal-templates') },
   { surface: 'trainee', name: 'add-food', widths: [PHONE], open: (h) => h.land('/add-food') },
   // Deeper roots, so the depth limit starts where the interesting part is.

@@ -18,6 +18,9 @@
  * Usage: node tools/seed-review-data.mjs [--api http://127.0.0.1:5080]
  */
 
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
 const args = process.argv.slice(2);
 const apiFlag = args.indexOf('--api');
 const API = (apiFlag >= 0 ? args[apiFlag + 1] : 'http://127.0.0.1:5080').replace(/\/$/, '');
@@ -187,8 +190,37 @@ async function seedMeasurements(token) {
   log(`  ${entries.length} body measurements`);
 }
 
+/**
+ * Progress photos, so the trainee's grid and Client Detail's card have
+ * something to draw. Idempotent like the measurements, and quiet about a
+ * deployment with no object store: a photo needs one (the e2e API runs with
+ * Attachments__Provider=local), and without it the screens show their
+ * "not available" state, which is the thing to look at there.
+ *
+ * Every photo is the fixture's 1x1 JPEG, so a tile is one flat colour; what the
+ * seed is for is the count, the dates and the round trip through the store.
+ */
+async function seedPhotos(token) {
+  const listed = await call('/api/ProgressPhoto', { token });
+  if (!listed.enabled) { log('  progress photos: no object store here; skipped'); return; }
+  if (listed.photos.length > 0) return;
+  const jpeg = readFileSync(new URL('../fixtures/test-photo.jpg', import.meta.url));
+  const ago = [40, 20, 2];
+  for (const days of ago) {
+    const id = randomUUID();
+    const urls = await call('/api/ProgressPhoto/upload', { method: 'POST', token, body: { photoId: id } });
+    for (const url of [urls.uploadUrl, urls.thumbUploadUrl]) {
+      const put = await fetch(url, { method: 'PUT', body: jpeg });
+      if (!put.ok) throw new Error(`PUT ${url} -> ${put.status}`);
+    }
+    await call('/api/ProgressPhoto', { method: 'POST', token, body: { id, takenAt: daysAgo(days) } });
+  }
+  log(`  ${ago.length} progress photos`);
+}
+
 async function seedTrainee(token) {
   await seedMeasurements(token);
+  await seedPhotos(token);
   const workouts = await call('/api/Workout', { token });
   const upperA = workouts.find((w) => (w.name ?? w.Name) === 'Upper A');
   if (upperA) return topUpTrainee(token, upperA);
