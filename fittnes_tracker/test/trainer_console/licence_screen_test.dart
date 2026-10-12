@@ -103,6 +103,68 @@ void main() {
       );
     });
 
+    testWidgets('a paid plan says demo videos are covered', (tester) async {
+      await pump(
+        tester,
+        FakeTrainerLicenceRepository(current: licence(tier: LicenceTier.solo)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Demo videos included'), findsOneWidget);
+    });
+
+    testWidgets('the free plan says they are not, where an upgrade is weighed',
+        (tester) async {
+      // A feature that is invisible on Free and unmentioned here has no path
+      // back to itself.
+      await pump(tester, FakeTrainerLicenceRepository(current: freeLicence()));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Demo videos not included — upgrade to attach your own'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a lapsed paid plan is not covered either', (tester) async {
+      // Same rule as Pro: paid *and* current.
+      await pump(
+        tester,
+        FakeTrainerLicenceRepository(
+          current: licence(
+            tier: LicenceTier.pro,
+            status: LicenceStatus.canceled,
+            isEntitled: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Demo videos not included — upgrade to attach your own'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('in German it reads in German', (tester) async {
+      final provider = TrainerLicenceProvider(
+        repository: FakeTrainerLicenceRepository(
+          current: licence(tier: LicenceTier.solo),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('de'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: LicenceScreen(provider: provider),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Demo-Videos enthalten'), findsOneWidget);
+    });
+
     testWidgets('hides Manage billing when there is nothing to manage',
         (tester) async {
       await pump(tester, FakeTrainerLicenceRepository(current: freeLicence()));

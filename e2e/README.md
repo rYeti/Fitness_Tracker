@@ -58,6 +58,33 @@ curl -X POST http://127.0.0.1:5080/api/revenuecat/webhook \
 This grant lives only in the API's database, not in this suite's fixtures —
 re-run it after reseeding against a fresh database.
 
+## Demo videos
+
+`tests/exercise-demo.spec.ts` drives the trainer's demo-video editor (attach,
+preview, cues, replace, remove, and the client's `for-me` answer) in English on
+desktop, and every label of the editor in German at 360 px with the wrap probe. It
+needs `E2E_API=1`, the seeded API and these preconditions, and skips with a message
+when one is missing:
+
+* `nina.brandt` is on a **paid** tier (Free cannot attach). In the database:
+  `update "TrainerLicences" set "Tier" = 1 where ...` for her licence (Solo or above,
+  status active).
+* A **built-in** exercise named `Back Squat` exists (`UserId` null). The seed gives
+  robert.meyer a Back Squat of his own too, which correctly has no demo slot; the spec
+  picks the built-in by `mediaExerciseId === id`.
+* The API allows the page's origin: `Cors__AllowedOrigins__0=http://localhost:4173`.
+  Without it the browser's `PUT` to the store and every API call fail on CORS.
+* The bundle is built with a **trailing slash** on the API URL, and with the wrap
+  probe: `flutter build web --release --no-web-resources-cdn
+  --dart-define=FORGE_API_URL=http://127.0.0.1:5080/
+  --dart-define=FORGE_TEXT_WRAP_PROBE=true`. Without the slash the app sends no login
+  request at all.
+
+The spec creates a "Demo Day" workout for robert.meyer holding the built-in squat
+(replacing one that holds a different Back Squat) and removes any demo for that
+squat before it starts. `fixtures/demo-*.mp4` are 3 s, 4 s and 40 s clips (the last
+exceeds the 30 s cap).
+
 ## Layout
 
 | Path | What it is |

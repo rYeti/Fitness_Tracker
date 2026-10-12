@@ -252,6 +252,33 @@ class _PlanCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          // Demo videos come with exactly the plans that grant Pro: a paid
+          // tier that is current. Said here, where a trainer weighing an
+          // upgrade looks, so a feature that is invisible on Free is not also
+          // unmentioned.
+          Row(
+            children: [
+              Icon(
+                licence.grantsPro ? Icons.check_circle_outline : Icons.remove_circle_outline,
+                size: 18,
+                color: licence.grantsPro
+                    ? ForgeColors.statusOk
+                    : colors.onSurface.withValues(alpha: 0.5),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  licence.grantsPro ? l10n.demoVideosIncluded : l10n.demoVideosNotIncluded,
+                  style: TextStyle(
+                    fontFamily: 'Exo 2',
+                    fontSize: 13,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
           if (licence.hasBillingAccount) ...[
             const SizedBox(height: 16),
             SizedBox(

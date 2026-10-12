@@ -13,6 +13,7 @@ import 'package:ForgeForm/feature/chat/presentation/providers/chat_attachment_pr
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_change.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/exercise_demo_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
@@ -52,6 +53,9 @@ class TrainerConsoleHome extends StatefulWidget {
   /// Injection seam for tests. Defaults to a live provider.
   final TrainerLicenceProvider? licenceProvider;
 
+  /// Injection seam for tests; built here when absent.
+  final ExerciseDemoProvider? exerciseDemoProvider;
+
   /// Injection seam for tests, so they can say a client's data changed
   /// without a socket. Defaults to one fed by the chat connection.
   final ConsoleLiveUpdates? liveUpdates;
@@ -86,6 +90,7 @@ class TrainerConsoleHome extends StatefulWidget {
     this.repository,
     this.chatRepository,
     this.licenceProvider,
+    this.exerciseDemoProvider,
     this.liveUpdates,
     this.initialRoute = TrainerConsoleRoute.dashboard,
     this.onExitConsole,
@@ -117,6 +122,11 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
 
   late final TrainerLicenceProvider _licence;
   late final bool _ownsLicenceProvider;
+
+  /// The trainer's demo videos. Theirs, not a client's, so it lives here at
+  /// the shell with the other providers and survives switching client.
+  late final ExerciseDemoProvider _demos;
+  late final bool _ownsDemos;
   late TrainerConsoleRoute _route;
 
   /// When what the console shows should be read again: a client's data
@@ -186,6 +196,8 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     unawaited(_chat?.loadConversations() ?? Future<void>.value());
     _ownsLicenceProvider = widget.licenceProvider == null;
     _licence = widget.licenceProvider ?? TrainerLicenceProvider();
+    _ownsDemos = widget.exerciseDemoProvider == null;
+    _demos = widget.exerciseDemoProvider ?? ExerciseDemoProvider();
 
     // The same socket as chat, not a second one: the server sends
     // `ClientDataChanged` to the trainer group this connection joins. Without
@@ -227,6 +239,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     _attachments?.dispose();
     unawaited(_signalR?.dispose() ?? Future<void>.value());
     if (_ownsLicenceProvider) _licence.dispose();
+    if (_ownsDemos) _demos.dispose();
     super.dispose();
   }
 
@@ -275,6 +288,8 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<ActiveClientProvider>.value(value: _activeClient),
+        ChangeNotifierProvider<TrainerLicenceProvider>.value(value: _licence),
+        ChangeNotifierProvider<ExerciseDemoProvider>.value(value: _demos),
         Provider<ConsoleLiveUpdates>.value(value: _live),
         if (chat != null)
           ChangeNotifierProvider<ChatProvider>.value(value: chat),

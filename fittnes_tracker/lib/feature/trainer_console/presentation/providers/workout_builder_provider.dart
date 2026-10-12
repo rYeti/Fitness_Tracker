@@ -224,6 +224,17 @@ class WorkoutBuilderProvider extends ChangeNotifier {
   }
 
   List<ClientExerciseOption> get exerciseLibrary => _exerciseLibrary;
+
+  /// Where a demo video for [exerciseId] is filed, or null when none can be
+  /// attached to it (or the library has not loaded). The id a draft's exercise
+  /// carries is the *client's*, which for a copy of the trainer's own exercise
+  /// is not the one the demo hangs from — the server says which, per exercise.
+  String? mediaExerciseIdFor(String exerciseId) {
+    for (final option in _exerciseLibrary) {
+      if (option.id == exerciseId) return option.mediaExerciseId;
+    }
+    return null;
+  }
   bool get isLoadingDays => _isLoadingDays;
   ConsoleError? get daysError => _daysError;
   String? get selectedWorkoutId => _selectedWorkoutId;

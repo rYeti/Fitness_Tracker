@@ -161,6 +161,8 @@ class TrainerConsoleRepository {
       name: response['name'] as String? ?? name,
       description: response['description'] as String?,
       isTrainerOwned: true,
+      // Freshly made and the trainer's own, so a demo is filed under it.
+      mediaExerciseId: response['id'] as String,
     );
   }
 

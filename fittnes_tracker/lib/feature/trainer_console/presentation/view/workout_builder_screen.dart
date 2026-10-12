@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/view/exercise_demo_editor.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/exercise_demo_provider.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/workout_builder_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_change.dart';
@@ -53,7 +57,13 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen>
   void initState() {
     super.initState();
     _provider = WorkoutBuilderProvider(repository: widget.repository);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncToActiveClient());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncToActiveClient();
+      // The trainer's demo videos are theirs, not the client's, so they load
+      // once, not per client. Absent in a console built without the feature.
+      final demos = context.read<ExerciseDemoProvider?>();
+      if (demos != null && !demos.isLoaded) demos.load();
+    });
   }
 
   @override
@@ -1358,13 +1368,31 @@ Future<void> _openDayEditor(
     if (!context.mounted || !listShown()) return;
     builder.selectDay(workout);
   }
+  // A route is built under the navigator, which sits above the console's
+  // providers, so what the day's exercise cards read (the demo videos and the
+  // plan that decides whether they can be attached) is carried across by hand.
+  final demos = context.read<ExerciseDemoProvider?>();
+  final licence = context.read<TrainerLicenceProvider?>();
+  final carried = <SingleChildWidget>[
+    if (demos != null)
+      ChangeNotifierProvider<ExerciseDemoProvider>.value(value: demos),
+    if (licence != null)
+      ChangeNotifierProvider<TrainerLicenceProvider>.value(value: licence),
+  ];
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => _DayEditorPage(
-        builder: builder,
-        clientId: clientId,
-        clientName: clientName,
-      ),
+      builder: (_) {
+        final page = _DayEditorPage(
+          builder: builder,
+          clientId: clientId,
+          clientName: clientName,
+        );
+        // A `MultiProvider` with nothing to provide is an assertion, and a
+        // console built without the feature carries nothing across.
+        return carried.isEmpty
+            ? page
+            : MultiProvider(providers: carried, child: page);
+      },
     ),
   );
 }
@@ -2176,6 +2204,19 @@ class _ExerciseEditorCard extends StatelessWidget {
               ),
             ],
           ),
+          // A demo video, only where one can be filed: not for an exercise
+          // the client made themselves. Hidden entirely until the trainer's
+          // videos have loaded and the server has said the feature is on.
+          if (builder.mediaExerciseIdFor(entry.exerciseId) case final mediaId?) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ExerciseDemoButton(
+                mediaExerciseId: mediaId,
+                exerciseName: entry.exerciseName,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           TextFormField(
             key: ValueKey('note-${entry.id}-${entry.exerciseId}-$index'),

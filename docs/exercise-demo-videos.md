@@ -14,7 +14,7 @@ the **reasoning and the schema**. Each later stage appends its own section.
 | Existing defects fixed first | `docs/chat-attachments.md` §18 | done |
 | Data model and migration | this document §1–§5 | done |
 | Authorization and endpoints | §8 | done |
-| Trainer upload (Flutter) | §9 | to come |
+| Trainer upload (Flutter) | §9 | done |
 | Client playback (Flutter) | §10 | to come |
 | Caching | §11 | to come |
 
@@ -325,3 +325,158 @@ signature test but not by an upload. And nothing here has run on Cloud Run.
 > one that fails when the rule is removed, and the only way to know you have one is
 > to remove the rule. A suite that has only ever passed has not yet shown it can
 > fail.
+
+---
+
+## 9. The trainer's side: attach, replace, annotate, remove
+
+Everything a trainer does lives behind one button on an exercise card in the Workout
+Builder, and everything under that button is in `lib/feature/exercise_demo/` (models,
+API client, picker, probe, player) and `ExerciseDemoProvider` / `ExerciseDemoEditor`
+under `trainer_console/`. The flow is the one §8 built the server for: mint, `PUT` the
+bytes straight to the store, confirm. This section is about the decisions that are not
+visible in that outline, and about the bug a real browser found that no test could.
+
+### The button is where the server says a demo can hang
+
+The builder does not decide for itself whether an exercise may carry a video. The
+server tells it, per exercise, in `ClientExerciseOption.mediaExerciseId` (§8): the id
+the video is filed under, or null for an exercise the client made, where there is
+nowhere to file one. The button is built only for a non-null id, and only once the
+trainer's videos have loaded and `capabilities.enabled` is true, so a console against
+an API with no store configured shows nothing rather than a button that fails. A
+card's `entry.exerciseId` is the *client's* id; for a copy of the trainer's own
+exercise it is not the one the video hangs from. Looking the id up through the library
+is what keeps the two apart.
+
+The plan decides what the button does, not whether it exists. On a paid plan it opens
+the editor; on Free it is shown locked, and its screen-reader label says why; on a
+lapsed licence the editor opens read-only (watch, no change), because §8's rule is that
+a lapsed trainer keeps what they have. `LicenceScreen` gained a "Demo videos included /
+not included" line beside the Pro one. That is the CLAUDE.md rule about premium
+features, applied to the trainer plans: a feature invisible to Free and unmentioned
+where the upgrade is weighed has no path back to itself. It is *not* on
+`PaywallScreen._features()`, which is the trainee's premium list.
+
+### Why the client checks the file, and why it uses a player to do it
+
+The server cannot read a video. It sees a content type the client declared and a byte
+count the store reports, and §8 says plainly that duration is declared, not verified.
+So the one real check that a file is a video *this* device can play is to play it. The
+`DemoVideoProbe` opens the picked file in a media_kit `Player` with no rendered video,
+waits up to ten seconds for a duration, waits another two for dimensions, and reports
+both. Those become the declared `durationMs`, `width` and `height` at mint, and a file
+the player refuses is turned back before a byte is uploaded, with the message that
+tells an iPhone user which camera setting to change.
+
+Two choices there were close. A server-side check (parse the container) would be
+authoritative about duration and codec and would need an MP4 parser or ffmpeg on the
+API, which is the transcoding pipeline §3 declined for v1. And a trainer who picks a
+file their own browser cannot play cannot check the result either, so a client-side
+probe fails exactly when the trainer would be confused. If dimensions never arrive the
+probe declares 16:9 rather than failing, because a missing size costs a placeholder's
+shape; a missing duration is a failure, because the cap depends on it.
+
+### The picker is a seam, and so are the probe and the player
+
+`DemoVideoPicker`, `DemoVideoProbe` and the preview builder are interfaces with a
+platform implementation and a test fake. A widget test has neither a file dialog nor
+the native media library, so without the seams the provider's states (checking,
+uploading, failed, populated) could not be reached at all. What the seams cost is that
+the platform implementations are untested by those tests; §9's last section says which
+of them a real browser did cover.
+
+### A retry keeps its id; a cancel is not a failure
+
+The media id is minted by the client and reused across a retry, which is the whole
+point of a client-minted id: a mint whose answer was lost lands on the row it already
+created, and the confirm that follows is idempotent. The provider therefore keeps a
+`_pendingIds` map per exercise and regenerates only when the server says the id is not
+usable (`id_in_use`, `already_confirmed`). One more case is handled in place:
+`upload_missing` on confirm means the object never arrived, so the provider sends the
+`PUT` once more to the same address and confirms again, rather than starting over.
+
+Cancelling is the trainer's decision, so it ends in the state before the pick, not in
+the failed state with a Retry button. A cancelled request surfaces as a `DioException`,
+which the catch-all would map to `uploadFailed`; the provider tests
+`CancelToken.isCancel` first, and keeps the id so choosing the same file again reuses
+the row.
+
+### Cues travel with a replacement
+
+Replacing a video mints a new row (§4), which has no cues. A trainer who typed
+"Brace before you descend" does not expect it to vanish because the clip was re-shot,
+so the new mint carries the existing cues. Not doing this is the failure no test would
+have suggested: the replacement is a success in every way a test can see.
+
+### Two notify-during-build bugs, and why only the real widget tree saw them
+
+`ExerciseDemoProvider.load()` notified listeners synchronously, and the editor calls it
+from `initState`. Flutter forbids a `notifyListeners` while a build is in progress, and
+the provider tests, which call `load()` from a test body, could never see it. The first
+editor widget test did. `TrainerLicenceProvider.load()` had the same shape: `LicenceScreen`
+called it from `initState`, harmless while that screen was its only listener, an
+assertion once the builder's button also listened. Both now set their flags
+synchronously (so the first frame shows the skeleton, not a flash of "trainer access
+only") and notify after a microtask, each with a regression test.
+
+> **The general lesson.** "Called from `initState`" is a property of the caller, not of
+> the callee, so the callee's own tests cannot find it. Anything that notifies from a
+> load method should assume it will be called mid-build.
+
+### What the real browser found
+
+The editor was driven in Chromium against the real API, a real Postgres and the local
+store (`e2e/tests/exercise-demo.spec.ts`; preconditions in `e2e/README.md`, "Demo
+videos"). It covers attach, a looping muted preview, cues, replace, remove and the
+client seeing the result, and in German at 360 px it runs the text-wrap probe over
+every label of the editor. It established, rather than assumed:
+
+* media_kit's web probe does report duration and size without a rendered video, and
+  `Content-Length` is not a problem for a `Stream` body on the web (Fetch forbids setting
+  it, and the transfer sets it only off the web).
+* media_kit's web `PlaylistMode.single` loops by reloading the source, so `video.loop`
+  is false while it loops. A test that reads the attribute is wrong; the spec watches the
+  clip wrap around.
+* A web build whose `FORGE_API_URL` has no trailing slash sends no login request at all.
+  This is a pre-existing sharp edge, noted in the README, not changed here.
+
+**The bug it found was in the phone layout, and it was mine.** On a phone, a day opens as
+a separate page, pushed with `MaterialPageRoute`. A route is built under the navigator,
+and the console's providers sit *below* the navigator, inside the shell. The pushed page
+could not see `ExerciseDemoProvider` or `TrainerLicenceProvider`, and a button that reads
+the first as nullable ("a console without the feature has no button") quietly built
+nothing. The desktop layout, where the day is inline, worked; the 390 px widget test
+worked because it put the providers *above* the `MaterialApp`, where a pushed route sees
+them whether or not anyone carries them over.
+
+Two things fixed it: the push now reads both providers and re-provides them around the
+page, and the test now builds the providers where the console does, inside `home`. With
+the fix removed, two tests fail; before the test change, none did.
+
+> **The general lesson.** A test harness that is more forgiving than the app is a
+> source of false passes that no amount of added assertions repairs. Before trusting a
+> widget test about anything that crosses a route, check that it puts shared state in the
+> same place the real shell does. And a widget that treats a missing dependency as "feature
+> off" turns a wiring mistake into silence; the nullable read was right for a test and
+> hid this for as long as nothing looked at a phone.
+
+The same run showed a wrap-probe finding that was not a defect: a paragraph that wraps.
+The probe reports every wrapped text; only one inside a control, or one cut off, is a
+finding, so the spec filters for those (as `text-wrap.spec.ts` does with `controls`).
+The widget tests do not assert German one-line labels at all: the test font is wider
+than the real one, and a widget test that fails on a font that ships nowhere is noise.
+
+### What is still unverified
+
+* media_kit on **native** phones: the probe and player were proven in a browser only.
+* The image and file pickers on iOS and Android (the web path was driven; the phone
+  paths are the platform plugins' behaviour).
+* **R2**, again: the local store ignores the signed content type.
+
+> **The general lesson of this stage.** The server's rules were checked by removing them
+> (§8). The client's were checked by running them somewhere that does not forgive: a
+> browser with the real font, real routes and a real network. The two bugs worth writing
+> down here, a notify mid-build and a pushed route that lost its providers, are both
+> invisible to a compiler and to a suite built from the same assumptions as the code.
+

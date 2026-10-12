@@ -866,11 +866,20 @@ class ClientExerciseOption {
   /// copy (see `docs/trainer-workout-builder.md`).
   final bool isTrainerOwned;
 
+  /// The exercise id this trainer's demo video for it is filed under, which
+  /// the server works out: the exercise itself for a built-in or the trainer's
+  /// own, the trainer's original for the client's copy of it, and null where a
+  /// demo cannot be attached (the client's own exercise). The console never
+  /// sees the copy's provenance, only where to file. See
+  /// `docs/exercise-demo-videos.md`.
+  final String? mediaExerciseId;
+
   const ClientExerciseOption({
     required this.id,
     required this.name,
     this.description,
     required this.isTrainerOwned,
+    this.mediaExerciseId,
   });
 
   factory ClientExerciseOption.fromJson(Map<String, dynamic> json) {
@@ -879,6 +888,7 @@ class ClientExerciseOption {
       name: json['name'] as String? ?? '',
       description: json['description'] as String?,
       isTrainerOwned: json['isTrainerOwned'] as bool? ?? false,
+      mediaExerciseId: json['mediaExerciseId'] as String?,
     );
   }
 }
