@@ -85,6 +85,7 @@ test.describe('design audit', () => {
       ['Dashboard', 'Home'],
       ['Messages', 'Chat'],
       ['Workout Builder', 'Workouts'],
+      ['Programmes', 'Library'],
       ['Nutrition', 'Nutrition'],
       ['Session Review', 'Review'],
     ];

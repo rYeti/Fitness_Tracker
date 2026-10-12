@@ -403,6 +403,60 @@ async function linkTraineeToTrainer(trainerToken, traineeToken) {
   log(`  linked ${TRAINEE.username} to ${TRAINER.username}`);
 }
 
+/**
+ * One programme in the trainer's library, so the Programmes section, its day
+ * editor and the assign sheet render populated rather than as an empty state.
+ *
+ * Through the programme endpoints, like everything else here. The exercises are
+ * the trainer's own, created for the purpose: the system catalogue is the app's
+ * to seed, and a seed that depended on it would break on a bare database. A
+ * second run adds nothing — a library that already holds a programme is left
+ * alone (see the comment on `seedTrainee` for why a rerun must not duplicate).
+ */
+async function seedProgramme(trainerToken) {
+  const existing = await call('/api/TrainerConsole/programmes', { token: trainerToken });
+  if (existing.length > 0) {
+    log('  programme library already has one');
+    return;
+  }
+  const exercise = async (name) => {
+    const created = await call('/api/TrainerConsole/programmes/exercises', {
+      method: 'POST',
+      token: trainerToken,
+      body: {
+        name, description: '', type: 0, targetMuscleGroups: '', imageUrl: '',
+        isCustom: true, nameDe: null, descriptionDe: null,
+      },
+    });
+    return created.id ?? created.Id;
+  };
+  const bench = await exercise('Barbell Bench Press');
+  const row = await exercise('Chest-Supported Row');
+  const squat = await exercise('Back Squat');
+  await call('/api/TrainerConsole/programmes', {
+    method: 'POST',
+    token: trainerToken,
+    body: {
+      name: 'Upper / Lower Strength',
+      description: '4 days · 8 weeks',
+      days: [
+        {
+          name: 'Upper A', difficulty: 1, estimatedDurationMinutes: 70,
+          exercises: [
+            { exerciseId: bench, notes: 'Pause the first rep of each set', targetReps: ['5', '5', '5', '8'] },
+            { exerciseId: row, targetReps: ['8-10', '8-10', '8-10'] },
+          ],
+        },
+        {
+          name: 'Lower A', difficulty: 1, estimatedDurationMinutes: 65,
+          exercises: [{ exerciseId: squat, targetReps: ['5', '5', '5'] }],
+        },
+      ],
+    },
+  });
+  log('  1 programme in the trainer\'s library');
+}
+
 async function main() {
   quiet = args.includes('--quiet');
   log(`Seeding ${API}`);
@@ -410,6 +464,7 @@ async function main() {
   await seedTrainee(traineeToken);
   const trainerToken = await account(TRAINER);
   await linkTraineeToTrainer(trainerToken, traineeToken);
+  await seedProgramme(trainerToken);
   // Registered but given no data and no trainer: this account exists to keep
   // the `!isTrainerClient` arm of the Profile tab reachable. See the comment
   // on UNLINKED_TRAINEE.
