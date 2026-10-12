@@ -12,6 +12,7 @@ import 'package:ForgeForm/feature/settings/settings_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/trainer_console_shell.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/trainer_console_gate.dart';
 import 'package:ForgeForm/feature/body_measurements/presentation/view/body_measurements_screen.dart';
+import 'package:ForgeForm/feature/progress_photos/presentation/view/progress_photos_screen.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/view/weight_goal_screen.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/view/weight_tracking_screen.dart';
 
@@ -105,6 +106,10 @@ class AppRouter {
         GoRoute(
           path: '/body-measurements',
           builder: (_, __) => const BodyMeasurementsScreen(),
+        ),
+        GoRoute(
+          path: '/progress-photos',
+          builder: (_, __) => const ProgressPhotosScreen(),
         ),
         GoRoute(
           path: '/weight-goals',

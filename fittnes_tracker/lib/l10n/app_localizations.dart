@@ -7746,6 +7746,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Measure shown in the chart'**
   String get consoleMeasurementsSelectorLabel;
+
+  /// No description provided for @progressPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress photos'**
+  String get progressPhotos;
+
+  /// No description provided for @progressPhotosEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No progress photos yet'**
+  String get progressPhotosEmptyTitle;
+
+  /// No description provided for @progressPhotosEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo now and then to see how you change over time. Only you and your trainer, if you have one, can see them.'**
+  String get progressPhotosEmptyBody;
+
+  /// No description provided for @progressPhotosUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos can\'t be stored on this server right now.'**
+  String get progressPhotosUnavailableBody;
+
+  /// No description provided for @addProgressPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get addProgressPhoto;
+
+  /// No description provided for @progressPhotoTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get progressPhotoTake;
+
+  /// No description provided for @progressPhotoChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get progressPhotoChoose;
+
+  /// No description provided for @progressPhotoUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading photo'**
+  String get progressPhotoUploading;
+
+  /// No description provided for @progressPhotoUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed'**
+  String get progressPhotoUploadFailed;
+
+  /// No description provided for @progressPhotoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is too large to upload.'**
+  String get progressPhotoTooLarge;
+
+  /// No description provided for @progressPhotoPickFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the camera or gallery. Check the app\'s permissions.'**
+  String get progressPhotoPickFailed;
+
+  /// No description provided for @progressPhotoSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress photo from {date}. Open'**
+  String progressPhotoSemantics(String date);
+
+  /// No description provided for @progressPhotoLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo couldn\'t be loaded'**
+  String get progressPhotoLoadFailed;
+
+  /// No description provided for @progressPhotoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {position} of {total}'**
+  String progressPhotoPosition(int position, int total);
+
+  /// No description provided for @progressPhotoPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous photo'**
+  String get progressPhotoPrevious;
+
+  /// No description provided for @progressPhotoNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next photo'**
+  String get progressPhotoNext;
+
+  /// No description provided for @deleteProgressPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete photo'**
+  String get deleteProgressPhoto;
+
+  /// No description provided for @deleteProgressPhotoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes the photo for good. Your trainer can no longer see it either.'**
+  String get deleteProgressPhotoConfirm;
+
+  /// No description provided for @progressPhotoDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete the photo. Try again.'**
+  String get progressPhotoDeleteFailed;
+
+  /// No description provided for @photoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String photoCount(num count);
+
+  /// No description provided for @consolePhotosEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This client hasn\'t added any progress photos yet.'**
+  String get consolePhotosEmptyBody;
+
+  /// No description provided for @consolePhotosErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load progress photos'**
+  String get consolePhotosErrorTitle;
+
+  /// No description provided for @consolePhotosErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of this client\'s picture is up to date. Try again.'**
+  String get consolePhotosErrorBody;
 }
 
 class _AppLocalizationsDelegate

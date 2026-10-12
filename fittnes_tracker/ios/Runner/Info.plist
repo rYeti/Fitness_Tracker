@@ -22,6 +22,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>ForgeForm uses the camera so you can take progress photos and photos to send in chat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ForgeForm reads the photo you choose so you can add it as a progress photo or send it in chat.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

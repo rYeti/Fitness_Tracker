@@ -28,6 +28,11 @@ class WeightTrackingScreen extends StatelessWidget {
             onPressed: () => context.push('/body-measurements'),
           ),
           IconButton(
+            icon: const Icon(Icons.photo_camera_outlined, color: Colors.white),
+            tooltip: l10n.progressPhotos,
+            onPressed: () => context.push('/progress-photos'),
+          ),
+          IconButton(
             icon: const Icon(Icons.flag, color: Colors.white),
             tooltip: l10n.weightGoals,
             onPressed: () => context.push('/weight-goals'),

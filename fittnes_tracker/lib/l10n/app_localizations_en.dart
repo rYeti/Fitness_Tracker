@@ -4478,4 +4478,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consoleMeasurementsSelectorLabel => 'Measure shown in the chart';
+
+  @override
+  String get progressPhotos => 'Progress photos';
+
+  @override
+  String get progressPhotosEmptyTitle => 'No progress photos yet';
+
+  @override
+  String get progressPhotosEmptyBody =>
+      'Add a photo now and then to see how you change over time. Only you and your trainer, if you have one, can see them.';
+
+  @override
+  String get progressPhotosUnavailableBody =>
+      'Photos can\'t be stored on this server right now.';
+
+  @override
+  String get addProgressPhoto => 'Add photo';
+
+  @override
+  String get progressPhotoTake => 'Take a photo';
+
+  @override
+  String get progressPhotoChoose => 'Choose from gallery';
+
+  @override
+  String get progressPhotoUploading => 'Uploading photo';
+
+  @override
+  String get progressPhotoUploadFailed => 'Upload failed';
+
+  @override
+  String get progressPhotoTooLarge => 'This photo is too large to upload.';
+
+  @override
+  String get progressPhotoPickFailed =>
+      'Couldn\'t open the camera or gallery. Check the app\'s permissions.';
+
+  @override
+  String progressPhotoSemantics(String date) {
+    return 'Progress photo from $date. Open';
+  }
+
+  @override
+  String get progressPhotoLoadFailed => 'This photo couldn\'t be loaded';
+
+  @override
+  String progressPhotoPosition(int position, int total) {
+    return 'Photo $position of $total';
+  }
+
+  @override
+  String get progressPhotoPrevious => 'Previous photo';
+
+  @override
+  String get progressPhotoNext => 'Next photo';
+
+  @override
+  String get deleteProgressPhoto => 'Delete photo';
+
+  @override
+  String get deleteProgressPhotoConfirm =>
+      'This deletes the photo for good. Your trainer can no longer see it either.';
+
+  @override
+  String get progressPhotoDeleteFailed =>
+      'Couldn\'t delete the photo. Try again.';
+
+  @override
+  String photoCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get consolePhotosEmptyBody =>
+      'This client hasn\'t added any progress photos yet.';
+
+  @override
+  String get consolePhotosErrorTitle => 'Couldn\'t load progress photos';
+
+  @override
+  String get consolePhotosErrorBody =>
+      'The rest of this client\'s picture is up to date. Try again.';
 }
