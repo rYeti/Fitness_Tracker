@@ -26,6 +26,8 @@
 	<string>ForgeForm uses the camera so you can take progress photos and photos to send in chat.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ForgeForm reads the photo you choose so you can add it as a progress photo or send it in chat.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>ForgeForm uses the microphone so you can record voice notes in chat.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

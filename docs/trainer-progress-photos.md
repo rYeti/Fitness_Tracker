@@ -393,10 +393,11 @@ no compiler or test sees a property list, and the Android build, where the
 developer looks, is fine. The two strings are added, honest about use ("ForgeForm
 uses the camera so you can take progress photos and photos to send in chat").
 
-**The microphone is the same bug.** `record` (voice notes) needs
-`NSMicrophoneUsageDescription`, which is also missing, and a voice note on an
-iPhone will crash the same way. It is not a progress-photo change and was not
-made here; it is the same one-key fix and should be.
+**The microphone was the same bug.** `record` (voice notes) needs
+`NSMicrophoneUsageDescription`, and a voice note on an iPhone crashed the same
+way. It was not a progress-photo change, so it was added afterwards as the same
+one-key fix ("ForgeForm uses the microphone so you can record voice notes in
+chat."). Like the other two, it cannot be checked without an iPhone.
 
 **Android needs nothing.** `image_picker` uses the system photo picker and the
 camera intent, which need no runtime permission of the app's own. The manifest
