@@ -162,7 +162,33 @@ async function topUpTrainee(token, upperA) {
   log('  already seeded; scheduled today\'s Upper A');
 }
 
+/**
+ * Body measurements, so Client Detail's card has something to draw. Idempotent
+ * on its own, because it runs before the early return below: an API seeded
+ * before measurements existed gets them on the next run, once.
+ *
+ * Every value is optional and the entries differ in which they hold, the way a
+ * real log does (a waist most weeks, the hips now and then).
+ */
+async function seedMeasurements(token) {
+  const existing = await call('/api/BodyMeasurement', { token });
+  if (existing.length > 0) return;
+  const entries = [
+    [42, { waistCm: 98.5, hipsCm: 107.0, bodyFatPercent: 27.8 }],
+    [28, { waistCm: 96.0 }],
+    [14, { waistCm: 94.5, hipsCm: 105.5, chestCm: 108.0 }],
+    [2, { waistCm: 92.0, hipsCm: 104.5, bodyFatPercent: 25.9 }],
+  ];
+  for (const [ago, values] of entries) {
+    await call('/api/BodyMeasurement', {
+      method: 'POST', token, body: { date: daysAgo(ago), ...values },
+    });
+  }
+  log(`  ${entries.length} body measurements`);
+}
+
 async function seedTrainee(token) {
+  await seedMeasurements(token);
   const workouts = await call('/api/Workout', { token });
   const upperA = workouts.find((w) => (w.name ?? w.Name) === 'Upper A');
   if (upperA) return topUpTrainee(token, upperA);
