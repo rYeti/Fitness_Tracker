@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/flutter';
 
@@ -42,23 +43,26 @@ test.describe('Client Detail: Body measurements', () => {
       await title.scrollIntoViewIfNeeded();
       await expect(title).toBeVisible();
       // The seed's newest waist, with the unit joined by a no-break space.
-      await expect(page.getByText('92.0 cm')).toBeVisible();
+      await expect(page.getByText(/^92\.0\scm$/)).toBeVisible();
       // Waist went 98.5 -> 92.0.
-      await expect(page.getByText('-6.5')).toBeVisible();
+      await expect(page.getByText('-6.5', { exact: true })).toBeVisible();
     } else {
       const locked = page.getByText('Measurements are locked');
       await locked.scrollIntoViewIfNeeded();
       await expect(locked).toBeVisible();
       await expect(page.getByText(/part of Premium/)).toBeVisible();
-      await expect(page.getByText(/\d cm/)).toHaveCount(0);
+      await expect(page.getByText(/\d\scm/)).toHaveCount(0);
       await expect(page.getByText('98.5')).toHaveCount(0);
     }
 
     // Looked at by eye as well: the card must not be cut off or wrapped.
     await page.waitForTimeout(800);
-    await info.attach('client-detail-measurements', {
-      body: await page.screenshot({ fullPage: false }),
-      contentType: 'image/png',
-    });
+    const shot = await page.screenshot({ fullPage: false });
+    await info.attach('client-detail-measurements', { body: shot, contentType: 'image/png' });
+    // SHOT_DIR keeps the picture beside the run, for a look by eye.
+    if (process.env.SHOT_DIR) {
+      mkdirSync(process.env.SHOT_DIR, { recursive: true });
+      writeFileSync(`${process.env.SHOT_DIR}/${info.project.name}-${UNLOCKED ? 'unlocked' : 'locked'}.png`, shot);
+    }
   });
 });
