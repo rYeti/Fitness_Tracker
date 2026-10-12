@@ -24,9 +24,11 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-Your trainer can now set your calorie and macro targets, with different targets for training and rest days, and send you their meal templates. Your diary and dashboard show the trainer's targets while they're set, and your own goal comes back when they're cleared.
+Your trainer can now set your calorie and macro targets, with separate rest-day targets, and send you meal templates. Your diary and dashboard show them while they're set.
 
-Photos and videos you send now show how far the upload has got, and a video from an iPhone keeps its .mov name.
+Your trainer can also attach a demo video to an exercise: tap the play button in your workout or the exercise list. Demos download on Wi-Fi and play offline.
+
+Chat uploads now show progress, and iPhone videos keep their .mov name.
 
 ## 1.0.2+33
 
