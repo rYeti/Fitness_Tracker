@@ -3,6 +3,7 @@
 // fromJson bodies are left as stubs since the backend endpoints themselves
 // are still NotImplementedException stubs.
 
+import 'package:ForgeForm/core/measurements/body_measure.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
@@ -510,6 +511,77 @@ class ClientWeightEntry {
       weight: (json['weight'] as num?)?.toDouble() ?? 0,
       note: json['note'] as String?,
     );
+  }
+}
+
+/// One day of a client's body measurements, as the Trainer Console reads them
+/// (`BodyMeasurementResponseDto`). A measure the client did not record is
+/// absent from [values], never zero.
+class ClientMeasurementEntry {
+  final DateTime date;
+  final Map<BodyMeasure, double> values;
+  final String? note;
+
+  const ClientMeasurementEntry({
+    required this.date,
+    required this.values,
+    this.note,
+  });
+
+  factory ClientMeasurementEntry.fromJson(Map<String, dynamic> json) {
+    return ClientMeasurementEntry(
+      date: DateTime.parse(json['date'] as String),
+      values: {
+        for (final m in BodyMeasure.values)
+          if ((json[m.wireName] as num?)?.toDouble() case final v?) m: v,
+      },
+      note: json['note'] as String?,
+    );
+  }
+}
+
+/// `GET api/TrainerConsole/{clientId}/measurements`: the client's entries for
+/// the last year, oldest first, or [locked] with no entries at all when the
+/// client is not entitled. The server leaves the values out of a locked
+/// answer; this model has nowhere to hold them either way.
+class ClientMeasurements {
+  final bool locked;
+  final List<ClientMeasurementEntry> entries;
+
+  const ClientMeasurements({this.locked = false, this.entries = const []});
+
+  factory ClientMeasurements.fromJson(Map<String, dynamic> json) {
+    if (json['locked'] == true) return const ClientMeasurements(locked: true);
+    final raw = (json['entries'] as List?) ?? const [];
+    return ClientMeasurements(
+      entries:
+          raw
+              .cast<Map<String, dynamic>>()
+              .map(ClientMeasurementEntry.fromJson)
+              .toList()
+            // Oldest first so the chart reads left to right; the endpoint
+            // promises it, and the console does not rely on a promise.
+            ..sort((a, b) => a.date.compareTo(b.date)),
+    );
+  }
+
+  /// The entries that recorded [measure], oldest first.
+  List<(DateTime, double)> readings(BodyMeasure measure) => [
+    for (final e in entries)
+      if (e.values[measure] case final v?) (e.date, v),
+  ];
+
+  /// The newest reading of [measure], or null if none was recorded.
+  double? latest(BodyMeasure measure) {
+    final all = readings(measure);
+    return all.isEmpty ? null : all.last.$2;
+  }
+
+  /// Newest minus first reading of [measure]; null with fewer than two (a
+  /// single reading is not a trend).
+  double? change(BodyMeasure measure) {
+    final all = readings(measure);
+    return all.length < 2 ? null : all.last.$2 - all.first.$2;
   }
 }
 

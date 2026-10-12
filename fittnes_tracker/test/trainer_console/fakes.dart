@@ -18,6 +18,9 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   ClientNutritionSummary? nutrition;
   ClientWorkoutSummary? workoutSummary;
   final List<ClientWeightEntry> weightHistory;
+
+  /// Not final, so a test can change what the server holds between two reads.
+  ClientMeasurements measurements;
   final List<Programme> programmes;
   final List<ClientWorkout> clientWorkouts;
   final List<ClientExerciseOption> exerciseLibrary;
@@ -32,6 +35,7 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   bool throwOnRoster;
   bool throwOnClientWorkouts;
   bool throwOnWorkoutSummary = false;
+  bool throwOnMeasurements = false;
   final bool throwOnExerciseLibrary;
 
   /// Set to make the next `createClientWorkout`/`updateClientWorkout` call
@@ -89,6 +93,7 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     this.nutrition,
     this.workoutSummary,
     this.weightHistory = const [],
+    this.measurements = const ClientMeasurements(),
     List<Programme> programmes = const [],
     List<ClientWorkout> clientWorkouts = const [],
     this.exerciseLibrary = const [],
@@ -248,6 +253,13 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   Future<List<ClientWeightEntry>> getClientWeightHistory(String clientId) async {
     _record('weightHistory');
     return weightHistory;
+  }
+
+  @override
+  Future<ClientMeasurements> getClientMeasurements(String clientId) async {
+    _record('measurements');
+    if (throwOnMeasurements) throw Exception('boom');
+    return measurements;
   }
 
   // ── Programme library ────────────────────────────────────────────────────

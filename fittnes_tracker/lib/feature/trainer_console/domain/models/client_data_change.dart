@@ -4,7 +4,8 @@ enum ClientDataArea {
   workouts('workouts'),
   sessions('sessions'),
   nutrition('nutrition'),
-  weight('weight');
+  weight('weight'),
+  measurements('measurements');
 
   const ClientDataArea(this.wireName);
 

@@ -18,12 +18,24 @@ class ClientDetailProvider extends ChangeNotifier {
   ClientWorkoutSummary? _workoutSummary;
   List<ClientWeightEntry> _weightHistory = [];
   ClientNutritionSummary? _nutrition;
+  ClientMeasurements? _measurements;
+  bool _measurementsFailed = false;
   ConsoleError? _error;
   final _reads = PaneReads();
 
   ClientWorkoutSummary? get workoutSummary => _workoutSummary;
   List<ClientWeightEntry> get weightHistory => _weightHistory;
   ClientNutritionSummary? get nutrition => _nutrition;
+
+  /// The client's body measurements, or null if they have not loaded.
+  /// [ClientMeasurements.locked] when the client is not entitled — the
+  /// server then sent no values.
+  ClientMeasurements? get measurements => _measurements;
+
+  /// Whether the last read of the measurements failed and there is nothing
+  /// older to show. Only this card has an error state of its own: one failing
+  /// endpoint costs its card, not the client's whole picture.
+  bool get measurementsFailed => _measurementsFailed && _measurements == null;
   bool get isLoading => _reads.isLoading;
   ConsoleError? get error => _error;
 
@@ -31,12 +43,15 @@ class ClientDetailProvider extends ChangeNotifier {
   /// older than it could be.
   bool get refreshFailed => _reads.refreshFailed;
 
-  /// Whether any of the three sections came back. Lets the screen show what did load
+  /// Whether any of the sections came back. Lets the screen show what did load
   /// instead of blanking on a single failed endpoint.
   bool get hasAnyData =>
-      _workoutSummary != null || _weightHistory.isNotEmpty || _nutrition != null;
+      _workoutSummary != null ||
+      _weightHistory.isNotEmpty ||
+      _nutrition != null ||
+      _measurements != null;
 
-  /// Fetches the three sources this screen composes, in parallel and
+  /// Fetches the four sources this screen composes, in parallel and
   /// independently of each other.
   ///
   /// Each settles on its own: one endpoint failing costs its own section and nothing
@@ -74,6 +89,13 @@ class ClientDetailProvider extends ChangeNotifier {
         () => _repository.getClientNutritionSummary(clientId, DateTime.now()),
         (nutrition) => _nutrition = nutrition,
       ),
+      _loadSection(
+        read,
+        'measurements',
+        () => _repository.getClientMeasurements(clientId),
+        (measurements) => _measurements = measurements,
+        onSettled: (failed) => _measurementsFailed = failed,
+      ),
     ]);
 
     // A later read has overtaken this one; its answers are the ones to show.
@@ -91,13 +113,18 @@ class ClientDetailProvider extends ChangeNotifier {
     PaneRead read,
     String what,
     Future<T> Function() fetch,
-    void Function(T value) apply,
-  ) async {
+    void Function(T value) apply, {
+    void Function(bool failed)? onSettled,
+  }) async {
     try {
       final value = await fetch();
-      if (read.isCurrent) apply(value);
+      if (read.isCurrent) {
+        apply(value);
+        onSettled?.call(false);
+      }
       return false;
     } catch (e, stackTrace) {
+      if (read.isCurrent) onSettled?.call(true);
       _logger.e(
         'Client detail $what failed for client $clientId',
         error: e,

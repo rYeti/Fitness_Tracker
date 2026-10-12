@@ -254,6 +254,12 @@ void main() {
       await tester.pump();
       expect(repository.calls['weightHistory'], 2);
 
+      // Measurements are an area of their own, and Client Detail shows them.
+      hub.changed('client-1', {ClientDataArea.measurements});
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(repository.calls['measurements'], 3);
+
       await hub.close(tester);
     });
   });
@@ -688,7 +694,7 @@ void main() {
     test('drops an area this build does not know, and keeps the rest', () {
       final change = ClientDataChange.tryParse({
         'clientId': 'client-1',
-        'areas': ['nutrition', 'measurements', 'weight'],
+        'areas': ['nutrition', 'not-an-area', 'weight'],
       });
 
       expect(change?.clientId, 'client-1');

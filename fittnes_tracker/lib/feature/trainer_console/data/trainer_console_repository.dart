@@ -37,6 +37,12 @@ class TrainerConsoleRepository {
     return entries;
   }
 
+  Future<ClientMeasurements> getClientMeasurements(String clientId) async {
+    return ClientMeasurements.fromJson(
+      await _api.fetchClientMeasurements(clientId),
+    );
+  }
+
   Future<ClientNutritionSummary> getClientNutritionSummary(
     String clientId,
     DateTime date,

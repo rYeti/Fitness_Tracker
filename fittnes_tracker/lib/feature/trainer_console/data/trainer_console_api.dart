@@ -27,6 +27,13 @@ class TrainerConsoleApi {
     return (response.data as List).cast<Map<String, dynamic>>();
   }
 
+  Future<Map<String, dynamic>> fetchClientMeasurements(String clientId) async {
+    final response = await _client.get(
+      'api/TrainerConsole/$clientId/measurements',
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> fetchClientWorkoutSummary(String clientId) async {
     final response = await _client.get(
       'api/TrainerConsole/$clientId/workout-summary',
