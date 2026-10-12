@@ -28,6 +28,8 @@ Your trainer can now set your calorie and macro targets, with different targets 
 
 Trainer Console: build a programme once and assign it to as many clients as you like.
 
+Premium: log your waist, hips, chest, arm, thigh and body fat over time. Your trainer sees your progress.
+
 ## 1.0.2+33
 
 Trainer Console: on phones, each day of a client's plan opens on its own screen.
