@@ -24,11 +24,13 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-Your trainer can now set your calorie and macro targets, with different targets for training and rest days, and send you their meal templates. Your diary and dashboard show the trainer's targets while they're set, and your own goal comes back when they're cleared.
+Your trainer can now set your calorie and macro targets, rest-day targets included, and send you meal templates.
 
-Trainer Console: build a programme once and assign it to as many clients as you like.
+Premium: log waist, hips, chest, arm, thigh and body fat over time.
 
-Premium: log your waist, hips, chest, arm, thigh and body fat over time. Your trainer sees your progress.
+Progress photos, free for everyone: add photos to see how you change. Only you and your trainer can see them.
+
+Trainer Console: build a programme once and assign it to many clients.
 
 ## 1.0.2+33
 
