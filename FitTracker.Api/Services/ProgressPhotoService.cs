@@ -99,10 +99,10 @@ public class ProgressPhotoService(
     public async Task<ProgressPhotosDto> ListAsync(Guid userId)
     {
         // Presigning is offline, so a disabled store is answered before anything asks it to.
-        if (!_store.IsConfigured) return new ProgressPhotosDto(false, []);
+        if (!_store.IsConfigured) return new ProgressPhotosDto(false, MaxImageBytes, []);
 
         var photos = (await _repository.GetNewestAsync(userId, MaxListed)).Select(ToDto).ToList();
-        return new ProgressPhotosDto(true, photos);
+        return new ProgressPhotosDto(true, MaxImageBytes, photos);
     }
 
     /// <inheritdoc/>

@@ -245,6 +245,7 @@ public class ProgressPhotoTests : IDisposable
         var list = await Photos().ListAsync(_client.Id);
 
         Assert.True(list.Enabled);
+        Assert.Equal(8L * 1024 * 1024, list.MaxImageBytes);
         Assert.Empty(list.Photos);
     }
 

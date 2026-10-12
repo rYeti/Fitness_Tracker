@@ -28,5 +28,6 @@ public class ProgressPhotoCreateRequestDto
 public record ProgressPhotoDto(Guid Id, DateTime TakenAt, Uri Url, Uri ThumbUrl);
 
 /// <summary>A user's photos, newest first. <paramref name="Enabled"/> is false when this deployment
-/// has no store, which tells the app not to offer adding one.</summary>
-public record ProgressPhotosDto(bool Enabled, IReadOnlyList<ProgressPhotoDto> Photos);
+/// has no store, which tells the app not to offer adding one. <paramref name="MaxImageBytes"/> is the
+/// cap a create is checked against, so the app does not keep a second copy of the number.</summary>
+public record ProgressPhotosDto(bool Enabled, long MaxImageBytes, IReadOnlyList<ProgressPhotoDto> Photos);
