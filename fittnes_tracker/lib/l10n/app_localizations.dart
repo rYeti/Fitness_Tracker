@@ -7566,6 +7566,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create'**
   String get programmeCreate;
+
+  /// No description provided for @bodyMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements'**
+  String get bodyMeasurements;
+
+  /// No description provided for @addMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Add measurements'**
+  String get addMeasurement;
+
+  /// No description provided for @editMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit measurements'**
+  String get editMeasurement;
+
+  /// No description provided for @deleteMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete measurements'**
+  String get deleteMeasurement;
+
+  /// No description provided for @deleteMeasurementConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry will be removed from your history.'**
+  String get deleteMeasurementConfirm;
+
+  /// No description provided for @measurementsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No measurements yet'**
+  String get measurementsEmptyTitle;
+
+  /// No description provided for @measurementsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Track your waist, hips and more to see progress the scale can\'t show.'**
+  String get measurementsEmptyBody;
+
+  /// No description provided for @measurementsPremiumTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements are a Premium feature'**
+  String get measurementsPremiumTooltip;
+
+  /// No description provided for @measurementsEmptyLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements are part of Premium. Unlock them to start tracking.'**
+  String get measurementsEmptyLockedBody;
+
+  /// No description provided for @measureWaist.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get measureWaist;
+
+  /// No description provided for @measureHips.
+  ///
+  /// In en, this message translates to:
+  /// **'Hips'**
+  String get measureHips;
+
+  /// No description provided for @measureChest.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get measureChest;
+
+  /// No description provided for @measureUpperArm.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper arm'**
+  String get measureUpperArm;
+
+  /// No description provided for @measureThigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Thigh'**
+  String get measureThigh;
+
+  /// No description provided for @measureBodyFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat'**
+  String get measureBodyFat;
+
+  /// No description provided for @measurementOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} must be between {min} and {max} {unit}'**
+  String measurementOutOfRange(String label, int min, int max, String unit);
+
+  /// No description provided for @measurementNotANumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter {label} as a number, like {example}'**
+  String measurementNotANumber(String label, String example);
+
+  /// No description provided for @measurementNeedsOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one measurement.'**
+  String get measurementNeedsOne;
+
+  /// No description provided for @measurementChartNotEnoughData.
+  ///
+  /// In en, this message translates to:
+  /// **'Add two readings to see a trend.'**
+  String get measurementChartNotEnoughData;
+
+  /// No description provided for @measurementsLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest'**
+  String get measurementsLatest;
+
+  /// No description provided for @measurementsChangeSinceFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Since first entry'**
+  String get measurementsChangeSinceFirst;
+
+  /// No description provided for @measurementsChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{measure} from {from} to {to}'**
+  String measurementsChartSemantics(String measure, String from, String to);
+
+  /// No description provided for @exportMeasurementsCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export body measurements (CSV)'**
+  String get exportMeasurementsCsv;
+
+  /// No description provided for @paywallFeatureMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements — waist, hips, chest, arm, thigh and body fat'**
+  String get paywallFeatureMeasurements;
+
+  /// No description provided for @consoleMeasurementsLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements are locked'**
+  String get consoleMeasurementsLockedTitle;
+
+  /// No description provided for @consoleMeasurementsLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements are part of Premium. They open when the client has Premium, or when you are on a paid plan.'**
+  String get consoleMeasurementsLockedBody;
+
+  /// No description provided for @consoleMeasurementsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This client hasn\'t recorded any measurements yet.'**
+  String get consoleMeasurementsEmptyBody;
+
+  /// No description provided for @consoleMeasurementsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load measurements'**
+  String get consoleMeasurementsErrorTitle;
+
+  /// No description provided for @consoleMeasurementsErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of this client\'s picture is up to date. Try again.'**
+  String get consoleMeasurementsErrorBody;
+
+  /// No description provided for @consoleMeasurementsSelectorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure shown in the chart'**
+  String get consoleMeasurementsSelectorLabel;
 }
 
 class _AppLocalizationsDelegate

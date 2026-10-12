@@ -4419,4 +4419,110 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get programmeCreate => 'Erstellen';
+
+  @override
+  String get bodyMeasurements => 'Körpermaße';
+
+  @override
+  String get addMeasurement => 'Maße eintragen';
+
+  @override
+  String get editMeasurement => 'Maße bearbeiten';
+
+  @override
+  String get deleteMeasurement => 'Maße löschen';
+
+  @override
+  String get deleteMeasurementConfirm =>
+      'Dieser Eintrag wird aus deinem Verlauf entfernt.';
+
+  @override
+  String get measurementsEmptyTitle => 'Noch keine Maße';
+
+  @override
+  String get measurementsEmptyBody =>
+      'Erfasse Taille, Hüfte und mehr, um Fortschritte zu sehen, die die Waage nicht zeigt.';
+
+  @override
+  String get measurementsPremiumTooltip =>
+      'Körpermaße sind ein Premium-Feature';
+
+  @override
+  String get measurementsEmptyLockedBody =>
+      'Körpermaße gehören zu Premium. Schalte sie frei, um loszulegen.';
+
+  @override
+  String get measureWaist => 'Taille';
+
+  @override
+  String get measureHips => 'Hüfte';
+
+  @override
+  String get measureChest => 'Brust';
+
+  @override
+  String get measureUpperArm => 'Oberarm';
+
+  @override
+  String get measureThigh => 'Oberschenkel';
+
+  @override
+  String get measureBodyFat => 'Körperfett';
+
+  @override
+  String measurementOutOfRange(String label, int min, int max, String unit) {
+    return '$label muss zwischen $min und $max $unit liegen';
+  }
+
+  @override
+  String measurementNotANumber(String label, String example) {
+    return 'Gib $label als Zahl ein, zum Beispiel $example';
+  }
+
+  @override
+  String get measurementNeedsOne => 'Gib mindestens ein Maß ein.';
+
+  @override
+  String get measurementChartNotEnoughData =>
+      'Trage zwei Messwerte ein, um einen Verlauf zu sehen.';
+
+  @override
+  String get measurementsLatest => 'Aktuell';
+
+  @override
+  String get measurementsChangeSinceFirst => 'Seit dem ersten Eintrag';
+
+  @override
+  String measurementsChartSemantics(String measure, String from, String to) {
+    return '$measure von $from auf $to';
+  }
+
+  @override
+  String get exportMeasurementsCsv => 'Körpermaße exportieren (CSV)';
+
+  @override
+  String get paywallFeatureMeasurements =>
+      'Körpermaße — Taille, Hüfte, Brust, Arm, Oberschenkel und Körperfett';
+
+  @override
+  String get consoleMeasurementsLockedTitle => 'Körpermaße sind gesperrt';
+
+  @override
+  String get consoleMeasurementsLockedBody =>
+      'Körpermaße gehören zu Premium. Sie sind sichtbar, wenn der Kunde Premium hat oder du einen bezahlten Tarif nutzt.';
+
+  @override
+  String get consoleMeasurementsEmptyBody =>
+      'Dieser Kunde hat noch keine Maße erfasst.';
+
+  @override
+  String get consoleMeasurementsErrorTitle =>
+      'Körpermaße ließen sich nicht laden';
+
+  @override
+  String get consoleMeasurementsErrorBody =>
+      'Der Rest vom Bild dieses Kunden ist aktuell. Versuche es erneut.';
+
+  @override
+  String get consoleMeasurementsSelectorLabel => 'Maß im Diagramm';
 }

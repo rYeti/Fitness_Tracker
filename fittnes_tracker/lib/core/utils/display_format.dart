@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
@@ -36,6 +38,23 @@ class DisplayFormat {
 
   /// A body weight or a load: "96,1 kg".
   String kg(num value, {int digits = 1}) => '${decimal(value, digits: digits)} kg';
+
+  /// A tape measure: "84,5 cm". The unit is joined to the number with a
+  /// no-break space, so a narrow row never wraps it onto a line of its own.
+  String cm(num value) => '${decimal(value)}\u00A0cm';
+
+  /// A body-fat share: "21.4%" in English, "21,4 %" in German.
+  String percentValue(num value) =>
+      _english ? '${decimal(value)}%' : '${decimal(value)}\u00A0%';
+
+  /// A change with its sign: "+1,2" / "-1,2" / "0,0". For the difference
+  /// between two readings, where the direction is the point.
+  String signed(num value, {int digits = 1}) {
+    final text = decimal(value, digits: digits);
+    // The sign follows what is shown: 0.04 reads "0,0", not "+0,0".
+    final shown = (value * math.pow(10, digits)).round();
+    return shown > 0 ? '+$text' : text;
+  }
 
   /// A weight shown, not edited, without a decimal it doesn't have: "80",
   /// "82,5". A whole number drops its ".0"; anything else keeps one decimal.

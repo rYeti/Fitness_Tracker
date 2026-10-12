@@ -4373,4 +4373,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get programmeCreate => 'Create';
+
+  @override
+  String get bodyMeasurements => 'Body measurements';
+
+  @override
+  String get addMeasurement => 'Add measurements';
+
+  @override
+  String get editMeasurement => 'Edit measurements';
+
+  @override
+  String get deleteMeasurement => 'Delete measurements';
+
+  @override
+  String get deleteMeasurementConfirm =>
+      'This entry will be removed from your history.';
+
+  @override
+  String get measurementsEmptyTitle => 'No measurements yet';
+
+  @override
+  String get measurementsEmptyBody =>
+      'Track your waist, hips and more to see progress the scale can\'t show.';
+
+  @override
+  String get measurementsPremiumTooltip =>
+      'Body measurements are a Premium feature';
+
+  @override
+  String get measurementsEmptyLockedBody =>
+      'Body measurements are part of Premium. Unlock them to start tracking.';
+
+  @override
+  String get measureWaist => 'Waist';
+
+  @override
+  String get measureHips => 'Hips';
+
+  @override
+  String get measureChest => 'Chest';
+
+  @override
+  String get measureUpperArm => 'Upper arm';
+
+  @override
+  String get measureThigh => 'Thigh';
+
+  @override
+  String get measureBodyFat => 'Body fat';
+
+  @override
+  String measurementOutOfRange(String label, int min, int max, String unit) {
+    return '$label must be between $min and $max $unit';
+  }
+
+  @override
+  String measurementNotANumber(String label, String example) {
+    return 'Enter $label as a number, like $example';
+  }
+
+  @override
+  String get measurementNeedsOne => 'Enter at least one measurement.';
+
+  @override
+  String get measurementChartNotEnoughData =>
+      'Add two readings to see a trend.';
+
+  @override
+  String get measurementsLatest => 'Latest';
+
+  @override
+  String get measurementsChangeSinceFirst => 'Since first entry';
+
+  @override
+  String measurementsChartSemantics(String measure, String from, String to) {
+    return '$measure from $from to $to';
+  }
+
+  @override
+  String get exportMeasurementsCsv => 'Export body measurements (CSV)';
+
+  @override
+  String get paywallFeatureMeasurements =>
+      'Body measurements — waist, hips, chest, arm, thigh and body fat';
+
+  @override
+  String get consoleMeasurementsLockedTitle => 'Measurements are locked';
+
+  @override
+  String get consoleMeasurementsLockedBody =>
+      'Body measurements are part of Premium. They open when the client has Premium, or when you are on a paid plan.';
+
+  @override
+  String get consoleMeasurementsEmptyBody =>
+      'This client hasn\'t recorded any measurements yet.';
+
+  @override
+  String get consoleMeasurementsErrorTitle => 'Couldn\'t load measurements';
+
+  @override
+  String get consoleMeasurementsErrorBody =>
+      'The rest of this client\'s picture is up to date. Try again.';
+
+  @override
+  String get consoleMeasurementsSelectorLabel => 'Measure shown in the chart';
 }

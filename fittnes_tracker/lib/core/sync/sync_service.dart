@@ -1,5 +1,6 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
+import 'package:ForgeForm/core/measurements/body_measurement_limits.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import 'package:ForgeForm/core/nutrition/meal_template_limits.dart';
@@ -19,6 +20,7 @@ part 'plan_sync.dart';
 part 'session_sync.dart';
 part 'nutrition_sync.dart';
 part 'body_sync.dart';
+part 'measurement_sync.dart';
 part 'sync_dedup.dart';
 
 /// Thrown by [SyncService.pullAll] when one or more of its steps failed.
@@ -142,6 +144,7 @@ class SyncService {
       syncFoodItems(),
       syncUserSettings(),
       syncWeightLogs(),
+      syncBodyMeasurements(),
     ]);
     await lease.renew();
 
@@ -329,6 +332,7 @@ class SyncService {
         'meal_table' => 'meal',
         'food_item' => 'foodItem',
         'weight_record' => 'weight',
+        'body_measurement_record' => 'bodyMeasurement',
         _ => null,
       };
 
@@ -380,6 +384,9 @@ class SyncService {
             await _foodItemGone(serverId);
           case 'weight':
             await (_db.delete(_db.weightRecord)
+              ..where((t) => t.serverId.equals(serverId))).go();
+          case 'bodyMeasurement':
+            await (_db.delete(_db.bodyMeasurementRecord)
               ..where((t) => t.serverId.equals(serverId))).go();
           case 'mealTemplate':
             await _mealTemplateDao.removeDeletedElsewhere(serverId);
@@ -455,6 +462,8 @@ class SyncService {
         return 'api/Meal/${d.parentServerId}/foods/${d.serverId}';
       case SyncDeletionKind.weight:
         return 'api/WeightTracking/TrackWeight/${d.serverId}';
+      case SyncDeletionKind.bodyMeasurement:
+        return 'api/BodyMeasurement/${d.serverId}';
       case null:
         // Recorded by a newer build's trigger; nothing here knows where it goes.
         _logger.w('Unknown deletion kind "${d.kind}"; dropping');
@@ -525,7 +534,8 @@ class SyncService {
   /// sends nor removes — by the name the pull applies them under, with the
   /// changes feed's name for them.
   ///
-  /// A weight, a food item or a custom exercise is not here: its push writes
+  /// A weight, a body measurement, a food item or a custom exercise is not
+  /// here: its push writes
   /// every field, so once it is sent the server holds exactly this device's
   /// copy, and there is nothing to read back.
   static const _rereadAfterHold = {
@@ -787,6 +797,10 @@ class SyncService {
     await step('meals', () => _pullMeals(listOf('meals')));
     await step('weights', () => _pullWeightLogs(listOf('weights')));
     await step(
+      'measurements',
+      () => _pullBodyMeasurements(listOf('bodyMeasurements')),
+    );
+    await step(
       'meal templates',
       () => _pullMealTemplates(listOf('mealTemplates')),
     );
@@ -904,6 +918,7 @@ class SyncService {
       'exercise',
       'foodItem',
       'weight',
+      'bodyMeasurement',
       'mealTemplate',
     ];
     int rank(Map<String, dynamic> t) {
