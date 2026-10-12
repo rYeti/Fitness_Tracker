@@ -172,14 +172,20 @@ class _ExerciseDemoSheetState extends State<ExerciseDemoSheet> {
     _load();
   }
 
-  Future<void> _load() async {
+  /// A video already on this device is played from there, offline too. Only
+  /// the first try looks: a stored file the player cannot open is not tried
+  /// again, the address is.
+  Future<void> _load({bool useStored = true}) async {
     final demos = context.read<ClientDemoProvider>();
     setState(() => _phase = _Phase.loading);
     try {
-      final url = await demos.urlFor(widget.media.mediaId);
+      final stored =
+          useStored ? await demos.cachedPath(widget.media.mediaId) : null;
+      final source =
+          stored ?? (await demos.urlFor(widget.media.mediaId)).url.toString();
       if (!mounted) return;
       setState(() {
-        _source = url.url.toString();
+        _source = source;
         _attempt++;
         _phase = _Phase.ready;
       });
@@ -202,7 +208,7 @@ class _ExerciseDemoSheetState extends State<ExerciseDemoSheet> {
     if (!mounted || _phase != _Phase.ready) return;
     if (!_reminted) {
       _reminted = true;
-      _load();
+      _load(useStored: false);
     } else {
       setState(() => _phase = _Phase.failed);
     }
@@ -210,7 +216,7 @@ class _ExerciseDemoSheetState extends State<ExerciseDemoSheet> {
 
   void _retry() {
     _reminted = false;
-    _load();
+    _load(useStored: false);
   }
 
   @override

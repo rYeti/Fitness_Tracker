@@ -190,4 +190,46 @@ void main() {
     expect(api.calls, contains('url:media-1'));
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('opening the workout asks for its demos to be fetched ahead', (
+    tester,
+  ) async {
+    // The Wi-Fi rule and the download live in the provider (its own tests);
+    // here, only that the workout hands it its exercises once the list is in.
+    final scheduled =
+        (await tester.runAsync(() => givenAWorkoutOfTwoSets(db)))!;
+    final squat =
+        (await tester.runAsync(
+          () => db.select(db.exerciseTable).get(),
+        ))!.single;
+    api.forMeList = [clientMedia(exerciseId: squat.serverId!)];
+    final demos = _SpyDemos(api);
+    addTearDown(demos.dispose);
+
+    await pumpActiveWorkout(
+      tester,
+      db,
+      scheduled,
+      theme: themes.lightTheme,
+      demos: demos,
+    );
+    await tester.pump();
+
+    expect(demos.prefetched, [
+      [squat.serverId],
+    ]);
+    expect(demos.hasAny, isTrue, reason: 'after the list was read, not before');
+    await tester.pump(const Duration(seconds: 1));
+  });
+}
+
+class _SpyDemos extends ClientDemoProvider {
+  _SpyDemos(FakeExerciseDemoApi api) : super(api: api);
+  final List<List<String?>> prefetched = [];
+
+  @override
+  Future<void> prefetch(Iterable<String?> serverIds) async {
+    expect(hasAny, isTrue);
+    prefetched.add(serverIds.toList());
+  }
 }

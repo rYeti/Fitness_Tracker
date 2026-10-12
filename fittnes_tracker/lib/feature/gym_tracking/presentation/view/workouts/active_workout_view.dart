@@ -77,12 +77,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Which of these exercises have a demo from the trainee's trainer. After
-    // the first frame, because it reads the provider from the tree; a failure
-    // is silent and keeps whatever list the device already has.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(context.read<ClientDemoProvider?>()?.refresh());
-    });
     _loadWorkoutData();
     _loadRestTimerPreference();
     if (!widget.isReadOnly) {
@@ -383,6 +377,16 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
         _currentSetIndex = restoredSetIndex;
         _isLoading = false;
       });
+      // Which of these have a demo from the trainee's trainer, and, on an
+      // unmetered network, fetch the ones not on the device yet. Silent.
+      final demos = context.read<ClientDemoProvider?>();
+      if (demos != null) {
+        unawaited(
+          demos.refresh().then(
+            (_) => demos.prefetch(exercises.map((e) => e.exercise.serverId)),
+          ),
+        );
+      }
     } catch (e, stackTrace) {
       AppLogger.e('Error loading workout data', e, stackTrace);
       if (mounted) {

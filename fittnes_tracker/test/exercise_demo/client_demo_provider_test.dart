@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ForgeForm/feature/exercise_demo/data/exercise_demo_store.dart';
 import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 
 import 'demo_fakes.dart';
@@ -154,5 +156,245 @@ void main() {
     final url = await provider.urlFor('media-9');
     expect(api.calls, ['url:media-9']);
     expect(url.url.toString(), contains('media-9'));
+  });
+
+  group('on the device', () {
+    late Directory dir;
+    late ExerciseDemoStore store;
+    late FakeTransfer transfer;
+    late bool unmetered;
+    late List<bool> asked;
+
+    ClientDemoProvider build() => ClientDemoProvider(
+      api: api,
+      now: () => clock,
+      store: store,
+      transfer: transfer,
+      isUnmetered: () async {
+        asked.add(unmetered);
+        return unmetered;
+      },
+    );
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('client_demo_provider_test');
+      store = ExerciseDemoStore(baseDir: () async => dir.path);
+      transfer = FakeTransfer();
+      unmetered = true;
+      asked = [];
+    });
+
+    tearDown(() async {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+
+    test('a phone that starts offline still has its buttons', () async {
+      api.forMeList = [clientMedia(cues: 'Brace')];
+      final first = build();
+      addTearDown(first.dispose);
+      await first.refresh();
+
+      // Relaunched, with no network.
+      api.forMeError = Exception('offline');
+      final second = build();
+      addTearDown(second.dispose);
+      expect(second.hasAny, isFalse);
+      await second.restore();
+
+      expect(second.mediaFor('ex-squat')?.cues, 'Brace');
+      await second.refresh();
+      expect(
+        second.mediaFor('ex-squat'),
+        isNotNull,
+        reason: 'still, after a failed read',
+      );
+    });
+
+    test('what is restored never replaces what was read', () async {
+      api.forMeList = [clientMedia(mediaId: 'old')];
+      final first = build();
+      addTearDown(first.dispose);
+      await first.refresh();
+
+      api.forMeList = [clientMedia(mediaId: 'new')];
+      final second = build();
+      addTearDown(second.dispose);
+      await second.refresh();
+      await second.restore();
+
+      expect(second.mediaFor('ex-squat')?.mediaId, 'new');
+    });
+
+    test('a restore that finishes after a clear fills nothing', () async {
+      api.forMeList = [clientMedia()];
+      final first = build();
+      addTearDown(first.dispose);
+      await first.refresh();
+
+      final second = build();
+      addTearDown(second.dispose);
+      final restoring = second.restore();
+      await second.clear();
+      await restoring;
+
+      expect(second.hasAny, isFalse);
+    });
+
+    test('a read drops the stored videos the list no longer names', () async {
+      api.forMeList = [clientMedia(mediaId: 'm-1')];
+      final provider = build();
+      addTearDown(provider.dispose);
+      await provider.refresh();
+      await provider.prefetch(['ex-squat']);
+      expect(await provider.cachedPath('m-1'), isNotNull);
+
+      api.forMeList = [clientMedia(mediaId: 'm-2')];
+      await provider.refresh(force: true);
+
+      expect(await provider.cachedPath('m-1'), isNull);
+    });
+
+    group('prefetch', () {
+      Future<ClientDemoProvider> withTwo() async {
+        api.forMeList = [
+          clientMedia(exerciseId: 'e1', mediaId: 'm-1'),
+          clientMedia(exerciseId: 'e2', mediaId: 'm-2'),
+        ];
+        final provider = build();
+        addTearDown(provider.dispose);
+        await provider.refresh();
+        return provider;
+      }
+
+      test('on Wi-Fi downloads each missing demo, once', () async {
+        final provider = await withTwo();
+
+        await provider.prefetch(['e1', 'e2', 'e-with-no-demo', null]);
+
+        expect(transfer.downloads.map((u) => u.path), [
+          '/play/m-1',
+          '/play/m-2',
+        ]);
+        expect(await provider.cachedPath('m-1'), isNotNull);
+        expect(await provider.cachedPath('m-2'), isNotNull);
+
+        await provider.prefetch(['e1', 'e2']);
+        expect(transfer.downloads, hasLength(2), reason: 'already stored');
+      });
+
+      test('on mobile data downloads nothing', () async {
+        final provider = await withTwo();
+        unmetered = false;
+
+        await provider.prefetch(['e1', 'e2']);
+
+        expect(transfer.downloads, isEmpty);
+        expect(
+          api.calls.where((c) => c.startsWith('url:')),
+          isEmpty,
+          reason: 'not even an address is asked for',
+        );
+      });
+
+      test(
+        'stops where the phone leaves Wi-Fi, keeping what arrived',
+        () async {
+          final provider = await withTwo();
+          transfer.onDownload = (_) async => unmetered = false;
+
+          await provider.prefetch(['e1', 'e2']);
+
+          expect(transfer.downloads, hasLength(1));
+          expect(await provider.cachedPath('m-1'), isNotNull);
+          expect(await provider.cachedPath('m-2'), isNull);
+          expect(asked, [true, false], reason: 'asked again before the second');
+        },
+      );
+
+      test('a failed download is silent and leaves nothing stored', () async {
+        final provider = await withTwo();
+        transfer.downloadError = Exception('connection reset');
+
+        await provider.prefetch(['e1', 'e2']);
+
+        expect(transfer.downloads, hasLength(1), reason: 'the queue stops');
+        expect(await provider.cachedPath('m-1'), isNull);
+      });
+
+      test('a second call while one is running does nothing', () async {
+        final provider = await withTwo();
+        final gate = Completer<void>();
+        transfer.onDownload = (_) => gate.future;
+
+        final first = provider.prefetch(['e1']);
+        await provider.prefetch(['e2']);
+        gate.complete();
+        await first;
+
+        expect(transfer.downloads.map((u) => u.path), ['/play/m-1']);
+      });
+
+      test(
+        'a sign-out during a download keeps its bytes off the disk',
+        () async {
+          final provider = await withTwo();
+          final gate = Completer<void>();
+          transfer.onDownload = (_) => gate.future;
+
+          final running = provider.prefetch(['e1']);
+          await Future<void>.delayed(Duration.zero);
+          await provider.clear(wipeFiles: true);
+          gate.complete();
+          await running;
+
+          expect(await provider.cachedPath('m-1'), isNull);
+        },
+      );
+
+      test('with no store (the web) nothing is asked of anyone', () async {
+        final provider = ClientDemoProvider(api: api, transfer: transfer);
+        addTearDown(provider.dispose);
+        api.forMeList = [clientMedia()];
+        await provider.refresh();
+
+        await provider.prefetch(['ex-squat']);
+
+        expect(transfer.downloads, isEmpty);
+        expect(await provider.cachedPath('media-1'), isNull);
+      });
+    });
+
+    group('clear', () {
+      test(
+        'for a sign-in keeps the videos, for a sign-out wipes them',
+        () async {
+          api.forMeList = [clientMedia(mediaId: 'm-1')];
+          final provider = build();
+          addTearDown(provider.dispose);
+          await provider.refresh();
+          await provider.prefetch(['ex-squat']);
+
+          await provider.clear();
+          expect(await provider.cachedPath('m-1'), isNotNull);
+          expect(provider.hasAny, isFalse);
+
+          await provider.clear(wipeFiles: true);
+          expect(await provider.cachedPath('m-1'), isNull);
+        },
+      );
+
+      test('the next account does not inherit the saved list', () async {
+        api.forMeList = [clientMedia()];
+        final provider = build();
+        addTearDown(provider.dispose);
+        await provider.refresh();
+        await provider.clear();
+
+        final next = build();
+        addTearDown(next.dispose);
+        await next.restore();
+        expect(next.hasAny, isFalse);
+      });
+    });
   });
 }

@@ -119,8 +119,8 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   // §8); a library of somebody's progress photos and form-check videos must
   // not — see docs/chat-attachments.md §C.4.
   await AttachmentStore().clearAll();
-  // The previous trainer's demo list: not the next account's to see.
-  demos?.clear();
+  // The previous trainer's demo list and videos: not the next account's to see.
+  await demos?.clear(wipeFiles: true);
   await goals.reload();
   return true;
 }

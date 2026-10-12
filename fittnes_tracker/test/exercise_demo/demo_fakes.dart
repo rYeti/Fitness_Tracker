@@ -207,6 +207,22 @@ class FakeTransfer extends ChatAttachmentTransfer {
   Completer<void>? gate;
   List<(int, int)> progress = const [];
 
+  /// Addresses downloaded, in order; [downloadError] fails the next one.
+  final List<Uri> downloads = [];
+  Object? downloadError;
+  Future<void> Function(Uri url)? onDownload;
+
+  @override
+  Future<Uint8List> download(
+    Uri url, {
+    void Function(int received, int total)? onProgress,
+  }) async {
+    downloads.add(url);
+    await onDownload?.call(url);
+    if (downloadError != null) throw downloadError!;
+    return Uint8List.fromList([1, 2, 3, 4]);
+  }
+
   @override
   Future<void> uploadStream(
     Uri url,

@@ -16,7 +16,7 @@ the **reasoning and the schema**. Each later stage appends its own section.
 | Authorization and endpoints | §8 | done |
 | Trainer upload (Flutter) | §9 | done |
 | Client playback (Flutter) | §10 | done, except the browser pass (see §10) |
-| Caching | §11 | to come |
+| Caching | §11 | done, except a device run (see §11) |
 
 It assumes `docs/chat-attachments.md`. The store, the presigned-URL mechanics
 and the reaper are all reused and none of them is re-explained here.
@@ -574,4 +574,95 @@ of that is established beyond the trainer-side checks of §9, which already cove
 player and the `206`. The sign-out, login and register clears are not under a widget test
 either: those screens carry a database, a keychain and a push service, and the clear itself
 is a one-line call to a method that is tested.
+
+---
+
+## 11. Keeping the videos on the device
+
+Until now every watch streamed the video again. A trainee in a gym basement with one bar
+of signal wants the squat demo to be there, and a trainee on a metered plan does not want
+40 MB fetched without being asked. The owner chose: **download ahead only on Wi-Fi or
+ethernet; on mobile data, only what is actually watched.** That needed one new package,
+`connectivity_plus`, because nothing already installed can tell Wi-Fi from mobile data
+(Dio, path_provider and media_kit do not expose the network type). Only
+`checkConnectivity()` is used. On Android it adds `ACCESS_NETWORK_STATE`, a normal
+permission that asks the user nothing and implies no `<uses-feature>`; the merged manifest
+has not been checked against Play's device filter here (no Android build in this
+environment), which `docs/chat-attachments.md` §14 says to do before a release.
+
+### What was kept small, and what it cost
+
+The rule was to build only what that requirement needs, and each cut has a stated limit.
+
+* **One class, `ExerciseDemoStore`**, over the file helpers chat already has
+  (`chat_attachment_file.dart`: write, read, delete, delete a directory), rather than a
+  drift table (the list is not a synced root, §10) or a new file layer. Native only; on the
+  web every method is a no-op, as chat's permanent store is.
+* **The index is the commit.** A video counts as stored only once `index.json` says so, and
+  the index is written after the bytes. A download that dies half-way leaves a file nobody
+  can reach, so there is no `.part` file and no rename: the thing a rename would protect
+  against is already protected by the order of two writes. The price is an orphaned
+  half-file for a video that is then removed, which lingers until sign-out
+  (`shortcut:` in the class comment).
+* **Whole file in memory.** The existing `ChatAttachmentTransfer.download` returns bytes,
+  and the server caps a demo at 40 MB, so a streaming `downloadToFile` was not added. Revisit
+  if the cap rises.
+* **The cache key is the media id**, which never changes (a replacement is a new id), so
+  there is no invalidation, only pruning: each successful read of the list deletes the
+  stored videos it no longer names (replaced, removed, or the trainer is no longer theirs).
+* **The list is saved with the videos** in the same index, so a phone that starts offline
+  has its buttons (`restore()`), and shows nothing it was not given.
+
+### Not built, on purpose
+
+Prefetch also on app resume for "the next scheduled workout" was in the plan and is not
+here: it needs a lookup of that workout from the schedule, for a gain the trainee mostly
+gets anyway, because the list is read and the workout's demos are fetched the moment a
+workout opens. A dedicated "Not downloaded yet, connect to load it" message is not here
+either: an offline trainee with nothing stored gets the sheet's ordinary "Couldn't load the
+video, check your connection" with a Retry, which says the same thing.
+
+### The rules that are easy to break
+
+1. **Ask the network again before every download.** A phone leaves Wi-Fi in the middle of a
+   queue, and checking once at the start would spend mobile data on the second video.
+   `prefetch` asks before each one, stops at the first "no", and keeps what arrived.
+2. **Sign-in and sign-out are different clears.** Signing out wipes the videos (they are the
+   previous account's trainer's content, and a library of someone's coaching material should
+   not outlive their session, the same argument as `AttachmentStore().clearAll()` for chat).
+   Signing in only forgets the *list*: a video costs a download, the next read prunes any
+   that is not the new account's, and a trainee who re-signs in after an expired session
+   does not re-download everything.
+3. **A download that outlives its account does not land.** `clear` bumps a generation that
+   `prefetch` compares before writing, and `saveList` compares it too, so a response that
+   arrives after a sign-out never writes into the next account's folder.
+4. **A stored file the player cannot open is not retried; the address is.** The sheet looks
+   in the store only on its first try. A corrupt or truncated file therefore costs one failed
+   open and then streams, instead of failing the same way every time.
+5. **Offline, a stored video asks for nothing.** The sheet plays the stored file before it
+   asks the server for an address, so it works with no network at all. The cost: a demo the
+   trainer removed stays playable from the device until the next successful read of the list
+   prunes it, which is the same staleness §10 accepts for the buttons.
+
+> **The general lesson.** When a requirement says "only on Wi-Fi", the rule is a property of
+> every single transfer, not of the feature: a check made once at the start of a queue is
+> a check about the past. And a cache that holds another person's content needs its
+> lifetime written down per event (sign-out, sign-in, a download still in flight), because
+> none of the three is the one you were thinking about when you wrote it.
+
+### What was and was not checked
+
+Unit tests cover the store (round trip, restart, pruning, clear both ways, a corrupt index,
+no storage, a hostile id), the provider (restore, Wi-Fi, mobile data, leaving Wi-Fi
+mid-queue, a failed download, two calls at once, a sign-out mid-download, no store) and the
+sheet (a stored file plays with no network call, and falls back to the address). Each rule
+was broken on purpose and a test failed: ignoring the network, no pruning, sign-in wiping,
+the sheet ignoring the store, a download landing after sign-out.
+
+**Not checked:** a real phone. `connectivity_plus` reports what the OS says; whether
+"Wi-Fi" on a hotspot a phone is tethered to counts as unmetered is the OS's answer and not
+this code's. The web bundle does compile with this change (the store and the connectivity check are
+inert there), but it was not run, and the trainee's browser pass that §10 owes is still
+owed, so web playback of a presigned address remains established only by §9's
+trainer-side run.
 

@@ -43,6 +43,18 @@ class ClientExerciseMedia {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+    'exerciseId': exerciseId,
+    'mediaId': mediaId,
+    'contentType': contentType,
+    'byteLength': byteLength,
+    'durationMs': durationMs,
+    'width': width,
+    'height': height,
+    'cues': cues,
+    'updatedAt': updatedAt.toIso8601String(),
+  };
+
   Duration get duration => Duration(milliseconds: durationMs);
 
   /// Width over height, or 16:9 when the trainer's device did not report one.

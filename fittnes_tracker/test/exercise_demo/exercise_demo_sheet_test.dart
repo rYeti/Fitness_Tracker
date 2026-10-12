@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:ForgeForm/feature/exercise_demo/data/exercise_demo_store.dart';
 import 'package:ForgeForm/feature/exercise_demo/domain/demo_video_check.dart';
 import 'package:ForgeForm/feature/exercise_demo/domain/models/client_exercise_media.dart';
 import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
@@ -38,8 +41,9 @@ Future<ClientDemoProvider> _pump(
   required _PlayerProbe player,
   ClientExerciseMedia? media,
   Locale locale = const Locale('en'),
+  ExerciseDemoStore? store,
 }) async {
-  final demos = ClientDemoProvider(api: api);
+  final demos = ClientDemoProvider(api: api, store: store);
   addTearDown(demos.dispose);
   final shown = media ?? clientMedia(cues: 'Brace first, then lower slowly');
 
@@ -224,6 +228,56 @@ void main() {
         hasLength(4),
         reason: 'a failure after a retry gets its fresh address again',
       );
+    });
+
+    group('a video already on the device', () {
+      Future<ExerciseDemoStore> stored(WidgetTester tester) async {
+        final dir =
+            (await tester.runAsync(
+              () => Directory.systemTemp.createTemp('sheet_store'),
+            ))!;
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final store = ExerciseDemoStore(baseDir: () async => dir.path);
+        await tester.runAsync(
+          () => store.put('media-1', Uint8List.fromList([1, 2, 3])),
+        );
+        return store;
+      }
+
+      testWidgets('is played from there, without asking for an address', (
+        tester,
+      ) async {
+        final store = await stored(tester);
+        await _pump(tester, api: api, player: player, store: store);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(api.calls, isEmpty, reason: 'works with no network at all');
+        expect(player.opened.single, endsWith('media-1.mp4'));
+        expect(player.opened.single, isNot(startsWith('http')));
+      });
+
+      testWidgets('that the player cannot open falls back to the address', (
+        tester,
+      ) async {
+        final store = await stored(tester);
+        await _pump(tester, api: api, player: player, store: store);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+
+        player.fail!();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(api.calls, ['url:media-1']);
+        expect(player.opened.last, 'https://bucket.test/play/media-1');
+      });
     });
 
     testWidgets('reads in German', (tester) async {
