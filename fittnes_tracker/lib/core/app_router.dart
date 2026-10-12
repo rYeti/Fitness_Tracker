@@ -142,6 +142,7 @@ class AppRouter {
     return switch (segment) {
       'messages' => TrainerConsoleRoute.messages,
       'builder' => TrainerConsoleRoute.builder,
+      'programmes' => TrainerConsoleRoute.programmes,
       'nutrition' => TrainerConsoleRoute.nutrition,
       'session-review' => TrainerConsoleRoute.sessionReview,
       _ => TrainerConsoleRoute.dashboard,
@@ -155,6 +156,7 @@ class AppRouter {
       TrainerConsoleRoute.dashboard => 'dashboard',
       TrainerConsoleRoute.messages => 'messages',
       TrainerConsoleRoute.builder => 'builder',
+      TrainerConsoleRoute.programmes => 'programmes',
       TrainerConsoleRoute.nutrition => 'nutrition',
       TrainerConsoleRoute.sessionReview => 'session-review',
     };

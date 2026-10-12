@@ -42,7 +42,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   );
 
   bool _isNew = false;
-  List<WorkoutPlanTemplateSummary> _templates = [];
+  List<ProgrammeSummary> _programmes = [];
 
   /// Every plan the client has, newest first — as the summary returned it.
   List<WorkoutPlanSummary> _plans = [];
@@ -78,7 +78,8 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   int _clientGeneration = 0;
 
   bool get isNew => _isNew;
-  List<WorkoutPlanTemplateSummary> get templates => _templates;
+  /// The trainer's library, to start a client's plan from.
+  List<ProgrammeSummary> get programmes => _programmes;
   List<WorkoutPlanSummary> get plans => _plans;
 
   WorkoutPlanSummary? get currentPlan {
@@ -167,7 +168,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     return !draft.sameContentAs(snapshot);
   }
 
-  /// Loads the templates for the create flow plus the client's active plan for
+  /// Loads the trainer's programmes for the create flow plus the client's active plan for
   /// the read-only view, then the plan's days.
   ///
   /// [keepShown] is a refresh ([refresh]). One that arrives while a load or
@@ -217,14 +218,14 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
 
     try {
       final results = await Future.wait([
-        _repository.getWorkoutPlanTemplates(),
+        _ownProgrammes(),
         _repository.getClientWorkoutSummary(clientId),
       ]);
       if (!read.settle()) {
         _endOvertakenLoad(generation);
         return;
       }
-      _templates = results[0] as List<WorkoutPlanTemplateSummary>;
+      _programmes = results[0] as List<ProgrammeSummary>;
       final summary = results[1] as ClientWorkoutSummary;
       _plans = summary.effectivePlans;
       _selectedPlanId =
@@ -342,7 +343,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   /// flight, whose job — the days, and the loading state it raised — it then
   /// finishes.
   Future<void> _refreshInPlace(String clientId, PaneRead read) async {
-    // A first load that failed never got the templates, and the create flow
+    // A first load that failed never got the programmes, and the create flow
     // a refresh may land in needs them. No change of the client's moves them
     // otherwise, so a builder that has them doesn't ask again.
     final withTemplates = !_planLoaded;
@@ -365,7 +366,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
         _repository.getClientWorkoutSummary(clientId),
         _repository.getClientWorkouts(clientId),
         if (withLibrary) _repository.getClientExerciseLibrary(clientId),
-        if (withTemplates) _repository.getWorkoutPlanTemplates(),
+        if (withTemplates) _ownProgrammes(),
       ]);
     } catch (_) {
       if (!read.settle(failed: true)) return;
@@ -387,7 +388,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
       workouts: results[1] as List<ClientWorkout>,
       library: withLibrary ? results[2] as List<ClientExerciseOption> : null,
       templates: withTemplates
-          ? results.last as List<WorkoutPlanTemplateSummary>
+          ? results.last as List<ProgrammeSummary>
           : null,
     );
     notifyListeners();
@@ -398,7 +399,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     required WorkoutPlanSummary? currentPlan,
     required List<ClientWorkout> workouts,
     required List<ClientExerciseOption>? library,
-    required List<WorkoutPlanTemplateSummary>? templates,
+    required List<ProgrammeSummary>? templates,
   }) {
     final dirty = isDraftDirty;
     final previousSelectedId = _selectedPlanId;
@@ -415,7 +416,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     // left open by the `dirty` return further down.
     if (plans.isEmpty && previousPlan != null && dirty) return;
 
-    if (templates != null) _templates = templates;
+    if (templates != null) _programmes = templates;
     // A refresh is also how a builder whose first load failed recovers.
     if (!_planLoaded) _error = null;
     _planLoaded = true;
@@ -845,6 +846,46 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     // it settles, and the days read, started after, is the one that wins.
     if (created) unawaited(loadDays(clientId));
     return created;
+  }
+
+  /// The trainer's programmes, or none when they can't be read: they are only
+  /// a starting point for a new plan, and a library that failed to load must not
+  /// take the whole builder down with it.
+  Future<List<ProgrammeSummary>> _ownProgrammes() async {
+    try {
+      return await _repository.getProgrammes();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Takes up a plan that was just made for [clientId] elsewhere — a programme
+  /// assigned from the library — as the open plan, where [createPlan] would have
+  /// left a new one: the plan is the current one (the assign made it so), and
+  /// its days are read.
+  ///
+  /// Only while [clientId] is still the client shown. The plan exists either
+  /// way, and is listed when the trainer next opens that client.
+  Future<void> takeAssignedPlan(String clientId, WorkoutPlanSummary plan) async {
+    if (_loadedClientId != clientId) return;
+    // The plan is the client's active one when the assign made it so; the server
+    // cleared the others in the same save.
+    _plans = [
+      plan,
+      for (final p in _plans)
+        if (p.id != plan.id) plan.isActive ? p.copyWith(isActive: false) : p,
+    ];
+    _selectedPlanId = plan.id;
+    _isNew = false;
+    // A clean draft belonged to whatever plan was open before; a dirty one is
+    // the trainer's unsaved edit and is left exactly as it is (see createPlan).
+    if (!isDraftDirty) {
+      _selectedWorkoutId = null;
+      _draft = null;
+      _savedSnapshot = null;
+    }
+    notifyListeners();
+    await loadDays(clientId);
   }
 
   /// Makes the builder's currently open plan the client's active one,

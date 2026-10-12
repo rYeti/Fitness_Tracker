@@ -56,11 +56,6 @@ class TrainerConsoleApi {
     return response.data as Map<String, dynamic>;
   }
 
-  Future<List<Map<String, dynamic>>> fetchWorkoutPlanTemplates() async {
-    final response = await _client.get('api/WorkoutPlanTemplate');
-    return (response.data as List).cast<Map<String, dynamic>>();
-  }
-
   Future<Map<String, dynamic>> createClientWorkoutPlan(
     String clientId,
     Map<String, dynamic> plan,
@@ -215,6 +210,72 @@ class TrainerConsoleApi {
       'api/TrainerConsole/$clientId/meal-templates',
       data: {'templateId': templateId, 'id': copyId},
     );
+  }
+
+  // ── Programme library (`api/TrainerConsole/programmes`) ────────────────
+
+  Future<List<Map<String, dynamic>>> fetchProgrammes() async {
+    final response = await _client.get('api/TrainerConsole/programmes');
+    return (response.data as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> fetchProgramme(String programmeId) async {
+    final response = await _client.get(
+      'api/TrainerConsole/programmes/$programmeId',
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createProgramme(Map<String, dynamic> body) async {
+    final response = await _client.post(
+      'api/TrainerConsole/programmes',
+      data: body,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updateProgramme(
+    String programmeId,
+    Map<String, dynamic> body,
+  ) async {
+    final response = await _client.put(
+      'api/TrainerConsole/programmes/$programmeId',
+      data: body,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<void> deleteProgramme(String programmeId) async {
+    await _client.delete('api/TrainerConsole/programmes/$programmeId');
+  }
+
+  Future<List<Map<String, dynamic>>> fetchLibraryExercises() async {
+    final response = await _client.get('api/TrainerConsole/programmes/exercises');
+    return (response.data as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> createLibraryExercise(
+    Map<String, dynamic> exercise,
+  ) async {
+    final response = await _client.post(
+      'api/TrainerConsole/programmes/exercises',
+      data: exercise,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Gives [clientId] a copy of the programme, stored as plan [planId].
+  Future<Map<String, dynamic>> assignProgramme(
+    String programmeId, {
+    required String clientId,
+    required String planId,
+    required bool makeActive,
+  }) async {
+    final response = await _client.post(
+      'api/TrainerConsole/programmes/$programmeId/assign',
+      data: {'clientId': clientId, 'planId': planId, 'makeActive': makeActive},
+    );
+    return response.data as Map<String, dynamic>;
   }
 
   /// Date-only, so a device in a timezone behind UTC doesn't ask the server

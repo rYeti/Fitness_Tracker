@@ -83,11 +83,6 @@ class TrainerConsoleRepository {
     required String copyId,
   }) => _api.sendMealTemplate(clientId, templateId: templateId, copyId: copyId);
 
-  Future<List<WorkoutPlanTemplateSummary>> getWorkoutPlanTemplates() async {
-    final raw = await _api.fetchWorkoutPlanTemplates();
-    return raw.map(WorkoutPlanTemplateSummary.fromJson).toList();
-  }
-
   /// Creates a plan for [clientId].
   ///
   /// Only plan-level metadata crosses the wire — `WorkoutPlanRequestDto` has no
@@ -144,25 +139,35 @@ class TrainerConsoleRepository {
     required String name,
     String? description,
   }) async {
-    final response = await _api.createTrainerExercise(clientId, {
-      'name': name,
-      'description': description ?? '',
-      'type': 0,
-      'targetMuscleGroups': '',
-      'imageUrl': '',
-      'isCustom': true,
-      // No German name: null, which the API stores as "". (It sent "" while
-      // the API refused a null.)
-      'nameDe': null,
-      'descriptionDe': null,
-    });
-    return ClientExerciseOption(
-      id: response['id'] as String,
-      name: response['name'] as String? ?? name,
-      description: response['description'] as String?,
-      isTrainerOwned: true,
+    final response = await _api.createTrainerExercise(
+      clientId,
+      _newExerciseBody(name, description),
     );
+    return _createdExerciseOption(response, name);
   }
+
+  Map<String, dynamic> _newExerciseBody(String name, String? description) => {
+    'name': name,
+    'description': description ?? '',
+    'type': 0,
+    'targetMuscleGroups': '',
+    'imageUrl': '',
+    'isCustom': true,
+    // No German name: null, which the API stores as "". (It sent "" while
+    // the API refused a null.)
+    'nameDe': null,
+    'descriptionDe': null,
+  };
+
+  ClientExerciseOption _createdExerciseOption(
+    Map<String, dynamic> response,
+    String name,
+  ) => ClientExerciseOption(
+    id: response['id'] as String,
+    name: response['name'] as String? ?? name,
+    description: response['description'] as String?,
+    isTrainerOwned: true,
+  );
 
   /// Throws a [WorkoutSaveException] when the server declines the write —
   /// the workout has logged history (409) or the prescription names an
@@ -273,6 +278,129 @@ class TrainerConsoleRepository {
     });
   }
 
+  // ── Programme library ────────────────────────────────────────────────────
+
+  /// The trainer's own programmes, by name.
+  Future<List<ProgrammeSummary>> getProgrammes() async {
+    final raw = await _api.fetchProgrammes();
+    return raw.map(ProgrammeSummary.fromJson).toList();
+  }
+
+  Future<Programme> getProgramme(String programmeId) async =>
+      Programme.fromJson(await _api.fetchProgramme(programmeId));
+
+  /// Creates a programme under [id], the id the console minted for it. A retry
+  /// of a create whose answer was lost names the same one and gets the
+  /// programme that is already there.
+  ///
+  /// Throws a [WorkoutSaveException] ([WorkoutSaveFailure.unknownExercise]) when
+  /// a day names an exercise the trainer can't use.
+  Future<Programme> createProgramme({
+    required String id,
+    required String name,
+    String? description,
+    required List<ProgrammeDayDraft> days,
+  }) async {
+    try {
+      return Programme.fromJson(
+        await _api.createProgramme(
+          _programmeBody(name: name, description: description, days: days)
+            ..['id'] = id,
+        ),
+      );
+    } on DioException catch (e) {
+      throw _unknownExerciseOr(e);
+    }
+  }
+
+  /// Replaces the whole programme with [days]. See [createProgramme] for the
+  /// exception.
+  Future<Programme> updateProgramme(
+    String programmeId, {
+    required String name,
+    String? description,
+    required List<ProgrammeDayDraft> days,
+  }) async {
+    try {
+      return Programme.fromJson(
+        await _api.updateProgramme(
+          programmeId,
+          _programmeBody(name: name, description: description, days: days),
+        ),
+      );
+    } on DioException catch (e) {
+      throw _unknownExerciseOr(e);
+    }
+  }
+
+  Future<void> deleteProgramme(String programmeId) =>
+      _api.deleteProgramme(programmeId);
+
+  /// The system catalogue and the trainer's own exercises: what a programme's
+  /// days may name.
+  Future<List<ClientExerciseOption>> getLibraryExercises() async {
+    final raw = await _api.fetchLibraryExercises();
+    return raw.map(ClientExerciseOption.fromJson).toList();
+  }
+
+  Future<ClientExerciseOption> createLibraryExercise({
+    required String name,
+    String? description,
+  }) async {
+    final response = await _api.createLibraryExercise(
+      _newExerciseBody(name, description),
+    );
+    return _createdExerciseOption(response, name);
+  }
+
+  /// Gives [clientId] their own copy of the programme as plan [planId], the id
+  /// the console minted for it: the same one for a retry of an assign that may
+  /// have reached the server, so a lost answer can't leave the client two
+  /// plans. Answers the client's plan.
+  ///
+  /// Throws a [WorkoutSaveException] ([WorkoutSaveFailure.unknownExercise]) when
+  /// a day names an exercise that no longer exists, in which case nothing was
+  /// created.
+  Future<WorkoutPlanSummary> assignProgramme(
+    String programmeId, {
+    required String clientId,
+    required String planId,
+    required bool makeActive,
+  }) async {
+    try {
+      return WorkoutPlanSummary.fromJson(
+        await _api.assignProgramme(
+          programmeId,
+          clientId: clientId,
+          planId: planId,
+          makeActive: makeActive,
+        ),
+      );
+    } on DioException catch (e) {
+      throw _unknownExerciseOr(e);
+    }
+  }
+
+  Map<String, dynamic> _programmeBody({
+    required String name,
+    String? description,
+    required List<ProgrammeDayDraft> days,
+  }) => {
+    'name': name,
+    'description': description,
+    'days': days.map((d) => d.toJson()).toList(),
+  };
+
+  /// A 400 from the programme library is an exercise the trainer can't use. Any
+  /// other failure is thrown as it came, unconverted: whether the request may
+  /// have reached the server (no answer, or a 5xx) decides whether a create or
+  /// an assign is retried under the same id, and [WorkoutSaveFailure.other]
+  /// would hide it.
+  Object _unknownExerciseOr(DioException e) =>
+      e.response?.statusCode == 400
+      ? const WorkoutSaveException(WorkoutSaveFailure.unknownExercise)
+      : e;
+
   Map<String, dynamic> _workoutRequestBody({
     required String name,
     String? description,
@@ -318,6 +446,36 @@ class ClientWorkoutExerciseDraft {
     'notes': notes,
     'supersetGroupId': supersetGroupId,
     'targetReps': targetReps,
+  };
+}
+
+/// One day of a programme as the library is about to save it. Unlike a client's
+/// day, it is sent inside the whole programme, so it carries its own id (null
+/// for a new one) to be kept rather than replaced.
+class ProgrammeDayDraft {
+  final String? id;
+  final String name;
+  final String? description;
+  final int difficulty;
+  final int estimatedDurationMinutes;
+  final List<ClientWorkoutExerciseDraft> exercises;
+
+  const ProgrammeDayDraft({
+    this.id,
+    required this.name,
+    this.description,
+    required this.difficulty,
+    required this.estimatedDurationMinutes,
+    required this.exercises,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'description': description,
+    'difficulty': difficulty,
+    'estimatedDurationMinutes': estimatedDurationMinutes,
+    'exercises': exercises.map((e) => e.toJson()).toList(),
   };
 }
 

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
+import 'package:ForgeForm/core/app_router.dart';
 import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/trainer_console_home.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/trainer_console_shell.dart';
@@ -87,6 +88,7 @@ void main() {
             final section = switch (state.pathParameters['section']) {
               'messages' => TrainerConsoleRoute.messages,
               'builder' => TrainerConsoleRoute.builder,
+              'programmes' => TrainerConsoleRoute.programmes,
               'nutrition' => TrainerConsoleRoute.nutrition,
               'session-review' => TrainerConsoleRoute.sessionReview,
               _ => TrainerConsoleRoute.dashboard,
@@ -119,6 +121,15 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  test('every section has an address of its own', () {
+    final segments = [
+      for (final route in TrainerConsoleRoute.values) AppRouter.segmentFor(route),
+    ];
+
+    expect(segments.toSet(), hasLength(TrainerConsoleRoute.values.length));
+    expect(AppRouter.segmentFor(TrainerConsoleRoute.programmes), 'programmes');
+  });
 
   testWidgets(
     'switching sections in a pushed console does not fall back to the '

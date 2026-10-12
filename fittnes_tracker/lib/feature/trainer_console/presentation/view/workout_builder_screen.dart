@@ -5,6 +5,7 @@ import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/programme_assigner.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/workout_builder_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_change.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
@@ -273,7 +274,10 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  String? _selectedTemplateId;
+
+  /// The programme being assigned, and why the last assign failed.
+  String? _assigningProgrammeId;
+  ConsoleError? _assignError;
 
   @override
   void dispose() {
@@ -304,16 +308,44 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
     }
   }
 
-  /// Picking a template pre-fills the name — the plan endpoint has no template
-  /// field, so this is a shortcut for the trainer, not a server-side link.
-  void _selectTemplate(WorkoutPlanTemplateSummary template) {
+  /// Starts the client's plan from one of the trainer's programmes: assigns them
+  /// a copy as their current plan, and opens it to adjust. One tap, as the
+  /// design's "start from a template" list is; what the copy is, and why it is
+  /// a copy, is in `docs/trainer-programme-library.md`.
+  Future<void> _startFrom(ProgrammeSummary programme) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final assigner = context.read<ProgrammeAssigner>();
     setState(() {
-      _selectedTemplateId = template.id;
-      _nameController.text = template.name;
-      if (_descriptionController.text.isEmpty) {
-        _descriptionController.text = template.description;
-      }
+      _assignError = null;
+      _assigningProgrammeId = programme.id;
     });
+
+    final outcome = await assigner.assign(
+      programme.id,
+      widget.clientId,
+      makeActive: true,
+    );
+    if (!mounted) return;
+    setState(() => _assigningProgrammeId = null);
+
+    switch (outcome) {
+      case ProgrammeAssigned(:final plan):
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.programmeAssignedToClient(programme.name, widget.clientName),
+            ),
+          ),
+        );
+        // This form is gone once the plan is taken up.
+        await widget.builder.takeAssignedPlan(widget.clientId, plan);
+      case ProgrammeAssignFailed(:final error):
+        setState(() => _assignError = error);
+      // A second tap while the first is in flight: its answer is the one that counts.
+      case ProgrammeAssignAlreadyRunning():
+        break;
+    }
   }
 
   @override
@@ -426,21 +458,46 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
               ),
             ),
             const SizedBox(height: 14),
-            if (builder.templates.isNotEmpty)
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionTitle(title: l10n.startFromTemplate),
-                    for (final template in builder.templates)
-                      _TemplateRow(
-                        template: template,
-                        selected: template.id == _selectedTemplateId,
-                        onTap: () => _selectTemplate(template),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SectionTitle(title: l10n.builderStartFromProgramme),
+                  if (builder.programmes.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        l10n.builderNoProgrammes,
+                        style: TextStyle(
+                          fontFamily: 'Exo 2',
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
+                    )
+                  else
+                    for (final programme in builder.programmes)
+                      _ProgrammeRow(
+                        programme: programme,
+                        busy: _assigningProgrammeId == programme.id,
+                        onTap: _assigningProgrammeId == null
+                            ? () => _startFrom(programme)
+                            : null,
+                      ),
+                  if (_assignError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _assignError!.localizedMessage(l10n),
+                      style: const TextStyle(
+                        fontFamily: 'Exo 2',
+                        fontSize: 12,
+                        color: ForgeColors.statusBad,
+                      ),
+                    ),
                   ],
-                ),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -448,35 +505,39 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
   }
 }
 
-class _TemplateRow extends StatelessWidget {
-  final WorkoutPlanTemplateSummary template;
-  final bool selected;
-  final VoidCallback onTap;
+/// One of the trainer's programmes in the create form. Tapping it assigns it.
+class _ProgrammeRow extends StatelessWidget {
+  final ProgrammeSummary programme;
+  final bool busy;
+  final VoidCallback? onTap;
 
-  const _TemplateRow({
-    required this.template,
-    required this.selected,
+  const _ProgrammeRow({
+    required this.programme,
+    required this.busy,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
+    final meta = [
+      l10n.programmeDayCount(programme.dayCount),
+      if (programme.description.trim().isNotEmpty) programme.description.trim(),
+    ].join(' · ');
+
     return Semantics(
-      selected: selected,
       button: true,
+      excludeSemantics: true,
+      label: programme.name,
+      value: meta,
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected
-                ? ForgeColors.forgeOrange.withValues(alpha: 0.1)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
           child: Row(
             children: [
               Container(
@@ -488,7 +549,7 @@ class _TemplateRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
-                  Icons.fitness_center_rounded,
+                  Icons.library_books_rounded,
                   size: 18,
                   color: ForgeColors.forgeOrange,
                 ),
@@ -499,7 +560,7 @@ class _TemplateRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      template.name,
+                      programme.name,
                       style: TextStyle(
                         fontFamily: 'Exo 2',
                         fontWeight: FontWeight.w700,
@@ -508,10 +569,7 @@ class _TemplateRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      AppLocalizations.of(context)!.templateDaysAndDescription(
-                        template.daysPerWeek,
-                        template.description,
-                      ),
+                      meta,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -523,11 +581,17 @@ class _TemplateRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (selected)
-                const Icon(
-                  Icons.check_rounded,
-                  size: 20,
-                  color: ForgeColors.forgeOrange,
+              const SizedBox(width: 8),
+              if (busy)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.onSurface.withValues(alpha: 0.6),
                 ),
             ],
           ),

@@ -531,13 +531,12 @@ void main() {
       final repository = FakeTrainerConsoleRepository(
         workoutSummary: _summaryWith('plan-1'),
         clientWorkouts: [_day('Push Day')],
-        templates: const [
-          WorkoutPlanTemplateSummary(
+        programmes: const [
+          Programme(
             id: 'ppl',
             name: 'Push / Pull / Legs',
             description: 'Hypertrophy',
-            icon: 'fitness_center',
-            daysPerWeek: 4,
+            days: [],
           ),
         ],
       )..throwOnWorkoutSummary = true;
@@ -549,7 +548,7 @@ void main() {
       await builder.refresh('client-1');
 
       expect(builder.error, isNull);
-      expect(builder.templates, isNotEmpty);
+      expect(builder.programmes, isNotEmpty);
       expect(builder.currentPlan?.id, 'plan-1');
       expect(builder.draft?.name, 'Push Day');
     });

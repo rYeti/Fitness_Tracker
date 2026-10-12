@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 import 'package:uuid/uuid.dart';
@@ -9,6 +8,7 @@ import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repositor
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/pane_reads.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/request_failure.dart';
 
 /// How [NutritionProvider.sendMealTemplate] ended.
 sealed class TemplateSend {
@@ -342,7 +342,7 @@ class NutritionProvider extends ChangeNotifier {
           stackTrace: stackTrace,
         );
         failure =
-            _licenceLapsed(e)
+            isLicenceLapsed(e)
                 ? ConsoleError.licenceLapsed
                 : (targets == null
                     ? ConsoleError.clearNutritionTargets
@@ -413,9 +413,9 @@ class NutritionProvider extends ChangeNotifier {
       // will — a 410 because the client deleted the copy, a 409, a 404 — a
       // kept id would be sent again and refused again, on every tap, until
       // the console was reloaded.
-      if (!_mayHaveReachedServer(e)) _copyIds.remove(key);
+      if (!mayHaveReachedServer(e)) _copyIds.remove(key);
       outcome = TemplateSendFailed(
-        _licenceLapsed(e)
+        isLicenceLapsed(e)
             ? ConsoleError.licenceLapsed
             : ConsoleError.sendMealTemplate,
       );
@@ -426,22 +426,6 @@ class NutritionProvider extends ChangeNotifier {
     }
     return outcome;
   }
-
-  /// Whether a failed request may still have created what it asked for: it
-  /// never got an answer (a timeout, a dropped connection), or the server
-  /// answered with an error of its own. Any other answer — a 4xx — is a
-  /// refusal, and nothing was made.
-  static bool _mayHaveReachedServer(Object e) {
-    if (e is! DioException) return false;
-    final status = e.response?.statusCode;
-    return status == null || status >= 500;
-  }
-
-  /// A write the server refused because the trainer's licence has lapsed
-  /// (`RequireEntitledLicenceFilter`'s 402) — worth saying, since retrying
-  /// can't help.
-  static bool _licenceLapsed(Object e) =>
-      e is DioException && e.response?.statusCode == 402;
 
   static ClientNutritionSummary _withPins(
     ClientNutritionSummary summary,

@@ -2319,19 +2319,6 @@
       }
     }
   },
-  "startFromTemplate": "Start from a template",
-  "@startFromTemplate": {},
-  "templateDaysAndDescription": "{days} days · {description}",
-  "@templateDaysAndDescription": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      },
-      "description": {
-        "type": "String"
-      }
-    }
-  },
   "noActivePlanTitle": "No active plan",
   "@noActivePlanTitle": {},
   "noActivePlanBody": "{name} isn’t on a plan yet.",
@@ -3079,5 +3066,9 @@
   "errorProgrammeNameRequired": "Give the programme a name.",
   "@errorProgrammeNameRequired": {},
   "errorProgrammeMissingExercise": "A day uses an exercise that no longer exists. Swap it, then assign again.",
-  "@errorProgrammeMissingExercise": {}
+  "@errorProgrammeMissingExercise": {},
+  "builderStartFromProgramme": "Start from a programme",
+  "@builderStartFromProgramme": {},
+  "programmeCreate": "Create",
+  "@programmeCreate": {}
 }

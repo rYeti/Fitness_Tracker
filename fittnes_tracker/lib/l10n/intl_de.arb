@@ -1734,8 +1734,6 @@
   "planNameRequired": "Gib dem Plan einen Namen",
   "planDescriptionOptional": "Beschreibung (optional)",
   "assignTo": "Zuweisen an {name}",
-  "startFromTemplate": "Mit einer Vorlage starten",
-  "templateDaysAndDescription": "{days} Tage · {description}",
   "noActivePlanTitle": "Kein aktiver Plan",
   "noActivePlanBody": "{name} hat noch keinen Plan.",
   "createAPlan": "Plan erstellen",
@@ -2126,5 +2124,7 @@
   "errorDeleteProgramme": "Das Programm konnte nicht gelöscht werden. Versuch es erneut.",
   "errorAssignProgramme": "Das Programm konnte nicht zugewiesen werden. Versuch es erneut.",
   "errorProgrammeNameRequired": "Gib dem Programm einen Namen.",
-  "errorProgrammeMissingExercise": "Ein Tag nutzt eine Übung, die es nicht mehr gibt. Ersetze sie und weise dann erneut zu."
+  "errorProgrammeMissingExercise": "Ein Tag nutzt eine Übung, die es nicht mehr gibt. Ersetze sie und weise dann erneut zu.",
+  "builderStartFromProgramme": "Mit einem Programm starten",
+  "programmeCreate": "Erstellen"
 }

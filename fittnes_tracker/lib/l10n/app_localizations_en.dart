@@ -3535,14 +3535,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get startFromTemplate => 'Start from a template';
-
-  @override
-  String templateDaysAndDescription(int days, String description) {
-    return '$days days · $description';
-  }
-
-  @override
   String get noActivePlanTitle => 'No active plan';
 
   @override
@@ -4375,4 +4367,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorProgrammeMissingExercise =>
       'A day uses an exercise that no longer exists. Swap it, then assign again.';
+
+  @override
+  String get builderStartFromProgramme => 'Start from a programme';
+
+  @override
+  String get programmeCreate => 'Create';
 }

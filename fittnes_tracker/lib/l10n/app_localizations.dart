@@ -6211,18 +6211,6 @@ abstract class AppLocalizations {
   /// **'Assign to {name}'**
   String assignTo(String name);
 
-  /// No description provided for @startFromTemplate.
-  ///
-  /// In en, this message translates to:
-  /// **'Start from a template'**
-  String get startFromTemplate;
-
-  /// No description provided for @templateDaysAndDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'{days} days · {description}'**
-  String templateDaysAndDescription(int days, String description);
-
   /// No description provided for @noActivePlanTitle.
   ///
   /// In en, this message translates to:
@@ -7566,6 +7554,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A day uses an exercise that no longer exists. Swap it, then assign again.'**
   String get errorProgrammeMissingExercise;
+
+  /// No description provided for @builderStartFromProgramme.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a programme'**
+  String get builderStartFromProgramme;
+
+  /// No description provided for @programmeCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get programmeCreate;
 }
 
 class _AppLocalizationsDelegate

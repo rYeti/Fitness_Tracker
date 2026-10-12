@@ -15,10 +15,12 @@ import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repositor
 import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_change.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/programme_assigner.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/client_detail_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/messages_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/nutrition_screen.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/view/programmes_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/session_review_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/trainer_dashboard_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/workout_builder_screen.dart';
@@ -98,6 +100,7 @@ class TrainerConsoleHome extends StatefulWidget {
 
 class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
   late final ActiveClientProvider _activeClient;
+  late final ProgrammeAssigner _assigner;
   /// Null when chat could not be constructed — see [initState]. Everything else
   /// in the console still works, so this is a missing tab, not a broken screen.
   ChatProvider? _chat;
@@ -134,6 +137,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     _route = widget.initialRoute;
     _activeClient = ActiveClientProvider(repository: widget.repository);
     _activeClient.loadClients();
+    _assigner = ProgrammeAssigner(repository: widget.repository);
 
     // Built here rather than inside MessagesScreen: it owns the SignalR
     // connection, which has to survive switching to Nutrition and back. A
@@ -217,6 +221,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     unawaited(_rosterRefreshes?.cancel() ?? Future<void>.value());
     if (_ownsLive) _live.dispose();
     _activeClient.dispose();
+    _assigner.dispose();
     _chat?.dispose();
     _attachments?.dispose();
     unawaited(_signalR?.dispose() ?? Future<void>.value());
@@ -270,6 +275,10 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
       providers: [
         ChangeNotifierProvider<ActiveClientProvider>.value(value: _activeClient),
         Provider<ConsoleLiveUpdates>.value(value: _live),
+        // One for the console, so an assign from the Programmes section and one
+        // from the Workout Builder share the copy ids of those that may have
+        // reached the server.
+        ChangeNotifierProvider<ProgrammeAssigner>.value(value: _assigner),
         if (chat != null)
           ChangeNotifierProvider<ChatProvider>.value(value: chat),
         if (attachments != null)
@@ -290,6 +299,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
             ),
             (_) => chat != null ? const MessagesScreen() : const _ChatUnavailable(),
             (_) => WorkoutBuilderScreen(repository: widget.repository),
+            (_) => ProgrammesScreen(repository: widget.repository),
             (_) => NutritionScreen(repository: widget.repository),
             (_) => SessionReviewScreen(repository: widget.repository),
           ],

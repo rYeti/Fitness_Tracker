@@ -731,32 +731,64 @@ class ClientSessionSummary {
   bool get isEmpty => exercises.every((e) => e.sets.isEmpty);
 }
 
-class WorkoutPlanTemplateSummary {
+/// One row of the trainer's programme library.
+class ProgrammeSummary {
   final String id;
   final String name;
   final String description;
-  final String icon;
-  final int daysPerWeek;
+  final int dayCount;
 
-  const WorkoutPlanTemplateSummary({
+  const ProgrammeSummary({
     required this.id,
     required this.name,
     required this.description,
-    required this.icon,
-    required this.daysPerWeek,
+    required this.dayCount,
   });
 
-  factory WorkoutPlanTemplateSummary.fromJson(Map<String, dynamic> json) {
-    return WorkoutPlanTemplateSummary(
+  factory ProgrammeSummary.fromJson(Map<String, dynamic> json) {
+    return ProgrammeSummary(
       id: json['id'] as String,
       name: json['name'] as String? ?? '',
       description: json['description'] as String? ?? '',
-      icon: json['icon'] as String? ?? '',
-      daysPerWeek: json['daysPerWeek'] as int? ?? 0,
+      dayCount: json['dayCount'] as int? ?? 0,
     );
   }
 }
 
+/// A programme in the trainer's library with its days. A day is a
+/// [ClientWorkout] — the same shape the Workout Builder edits — whose `planIds`
+/// is always empty: a library day belongs to no client's plan.
+class Programme {
+  final String id;
+  final String name;
+  final String description;
+  final List<ClientWorkout> days;
+
+  const Programme({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.days,
+  });
+
+  factory Programme.fromJson(Map<String, dynamic> json) {
+    return Programme(
+      id: json['id'] as String,
+      name: json['name'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      days: ((json['days'] as List?) ?? const [])
+          .map((d) => ClientWorkout.fromJson(d as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  ProgrammeSummary get summary => ProgrammeSummary(
+    id: id,
+    name: name,
+    description: description,
+    dayCount: days.length,
+  );
+}
 
 /// One prescribed set within a client's workout exercise — target reps only,
 /// no weight/RPE: neither `WorkoutSetTemplate` (server) nor its drift table
