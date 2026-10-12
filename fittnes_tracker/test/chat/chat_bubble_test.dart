@@ -28,6 +28,11 @@ import 'fakes.dart';
 
 /// Local DateTimes throughout: the widgets format in the reader's timezone, so a
 /// UTC fixture would make these assertions depend on where the test runs.
+/// The day these tests pretend it is: the day after the messages they build
+/// (26 August 2026). The real clock would age them past the 45-day retention
+/// window and every attachment would read "No longer available".
+DateTime _today() => DateTime.utc(2026, 8, 27);
+
 void main() {
   Future<void> pumpBubble(WidgetTester tester, ThreadMessage message) {
     return tester.pumpWidget(
@@ -166,6 +171,7 @@ void main() {
           // is checked against that assumption via the semantics value.
           create:
               (_) => ChatAttachmentProvider(
+                now: _today,
                 api: ChatAttachmentApi(
                   client: ApiClient(baseUrl: 'http://localhost'),
                 ),
@@ -207,6 +213,7 @@ void main() {
     OpenAttachmentExternally? openOverride,
   }) async {
     final provider = ChatAttachmentProvider(
+      now: _today,
       api: ChatAttachmentApi(client: ApiClient(baseUrl: 'http://localhost')),
       store: FakeAttachmentStore({message.attachment!.id: bytes}),
     );
@@ -254,6 +261,7 @@ void main() {
     (tester) async {
       final progress = UploadProgress();
       final provider = ChatAttachmentProvider(
+        now: _today,
         api: ChatAttachmentApi(client: ApiClient(baseUrl: 'http://localhost')),
         uploadProgress: progress,
       );
@@ -343,7 +351,7 @@ void main() {
       final msg = ThreadMessage(
         messageId: 'm1',
         body: null,
-        timestamp: DateTime.now().subtract(const Duration(days: 90)),
+        timestamp: _today().subtract(const Duration(days: 90)),
         isMine: false,
         status: ChatMessageStatus.sent,
         attachment: pictureRef(width: 800, height: 600),
@@ -563,6 +571,7 @@ void main() {
           uploadStatus: AttachmentUploadStatus.uploaded,
         );
         final provider = ChatAttachmentProvider(
+          now: _today,
           api: ChatAttachmentApi(
             client: ApiClient(baseUrl: 'http://localhost'),
           ),

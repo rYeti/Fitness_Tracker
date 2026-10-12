@@ -83,6 +83,11 @@ class ChatAttachmentProvider extends ChangeNotifier {
 
   final UploadProgress? _uploadProgress;
 
+  /// Today, as this provider reads it. A seam for tests: a bubble expires 45
+  /// days after its message, so a test that builds a message with a fixed date
+  /// passes on the day it is written and starts failing 45 days later.
+  final DateTime Function() _now;
+
   ChatAttachmentProvider({
     ChatAttachmentApi? api,
     ChatAttachmentTransfer? transfer,
@@ -91,13 +96,15 @@ class ChatAttachmentProvider extends ChangeNotifier {
     AttachmentCache? cache,
     int Function()? retentionDays,
     UploadProgress? uploadProgress,
+    DateTime Function()? now,
   }) : _api = api ?? ChatAttachmentApi(),
        _transfer = transfer ?? ChatAttachmentTransfer(),
        _crypto = crypto ?? WebCryptoAttachmentCrypto(),
        _store = store ?? AttachmentStore(),
        _cache = cache ?? AttachmentCache(),
        _retentionDays = retentionDays ?? (() => defaultRetentionDays),
-       _uploadProgress = uploadProgress {
+       _uploadProgress = uploadProgress,
+       _now = now ?? DateTime.now {
     _uploadProgress?.addListener(notifyListeners);
   }
 
@@ -159,7 +166,7 @@ class ChatAttachmentProvider extends ChangeNotifier {
   }
 
   bool _isExpired(ThreadMessage message) =>
-      DateTime.now().toUtc().difference(message.timestamp.toUtc()).inDays >
+      _now().toUtc().difference(message.timestamp.toUtc()).inDays >
       retentionDays;
 
   /// Images fetch the moment their bubble paints; every other kind waits for

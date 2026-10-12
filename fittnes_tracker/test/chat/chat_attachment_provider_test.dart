@@ -158,6 +158,25 @@ void main() {
   });
 
   group('retention', () {
+    test('how old a message is depends on the provider\'s clock, not the machine\'s', () {
+      final message = _message(
+        timestamp: DateTime.utc(2026, 8, 26),
+        attachment: _pictureRef(),
+      );
+
+      final theNextDay = ChatAttachmentProvider(
+        api: _CountingChatAttachmentApi(),
+        now: () => DateTime.utc(2026, 8, 27),
+      );
+      final aYearOn = ChatAttachmentProvider(
+        api: _CountingChatAttachmentApi(),
+        now: () => DateTime.utc(2027, 8, 27),
+      );
+
+      expect(theNextDay.stateFor(message).phase, isNot(AttachmentPhase.expired));
+      expect(aYearOn.stateFor(message).phase, AttachmentPhase.expired);
+    });
+
     test('the window is whatever the server last reported, not a constant', () {
       var days = 10;
       final provider = ChatAttachmentProvider(
