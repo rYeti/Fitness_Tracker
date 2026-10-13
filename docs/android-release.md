@@ -666,6 +666,108 @@ nothing to do with the workflow that filled the store. When you upload
 something, ask who will download it and when. If the answer is "only when
 something else failed", the upload's `if:` should say exactly that.
 
+## Optimisation 0%: one library's rule, applied to the whole app
+
+In October 2026 the Play Console put a "Needs attention" card on release
+1.0.2: *DEX code optimisation is below our threshold — Optimisation (0%)*,
+fix by February 2027. Play now scores every bundle with more than 10 MB of
+compiled code on three things R8 does — shrinking (removing unused code),
+obfuscation (renaming it) and optimisation (rewriting it: inlining, removing
+dead branches, merging classes) — and an app under 25% on any of them may lose
+store visibility.
+
+### Why it looked impossible
+
+The release build had run R8 all along: `isMinifyEnabled = true` and
+`isShrinkResources = true` in `android/app/build.gradle.kts`, and the Flutter
+Gradle plugin adds `proguard-android-optimize.txt`, the default rules file
+that *allows* optimisation. CI even uploads `mapping.txt` to Play. Shrinking
+and obfuscation passed. Only optimisation read zero — not low, zero.
+
+A score of exactly zero is the signature of a switch, not of a weak setting.
+R8 has three global switches, `-dontshrink`, `-dontobfuscate` and
+`-dontoptimize`, and the rules it reads are not only the app's. Every Android
+library (AAR) may carry a `proguard.txt` of *consumer rules*, and AGP merges
+all of them into the app's configuration without saying so. A `-keep` there is
+scoped to whatever it names; a global switch is not scoped to anything. One
+library writing `-dontoptimize` turns optimisation off for every class in the
+app.
+
+### Finding the line
+
+None of the repo's own files contained it, and neither did any Flutter plugin
+in `pubspec.lock` (every hosted package was downloaded and searched). The
+Maven libraries those plugins depend on were next. RevenueCat's
+`purchases-hybrid-common:18.1.0`, which `purchases_flutter` uses, depends on
+`com.revenuecat.purchases:purchases-store-amazon:10.2.0`, whose whole
+`proguard.txt` is:
+
+```
+-dontwarn com.amazon.**
+-keep class com.amazon.** {*;}
+-keepattributes *Annotation*
+-dontoptimize
+```
+
+The first three lines are about Amazon's SDK. The fourth is about everyone.
+
+### The fix, and why exclusion
+
+ForgeForm sells only on Google Play: nothing in `lib/` or `android/`
+configures RevenueCat for the Amazon store. The module holds one class,
+`AmazonConfiguration` (and its builder), and is the only thing that pulls in
+the Amazon Appstore SDK. Neither RevenueCat's core library nor the hybrid
+bridge refers to `AmazonConfiguration`; the core's own Amazon billing code
+refers only to `com.amazon.**`, which its consumer rules already
+`-dontwarn`, and is loaded only when the app is configured for the Amazon
+store. So `build.gradle.kts` excludes the module from every configuration,
+and the rule leaves with it.
+
+The alternative was to keep the module and tell AGP to ignore its consumer
+rules. Newer AGP versions have a DSL for that, but this project deliberately
+stays on AGP 8.13 (see `settings.gradle.kts`), and ignoring
+the file would also drop its legitimate `-keep class com.amazon.**`, keeping a
+library in the build only to strip its instructions. If the app ever sells on
+the Amazon Appstore, the exclusion has to go, and the `-dontoptimize` problem
+with it has to be solved by ignoring that library's rules instead.
+
+### What turning optimisation on can break
+
+Optimisation changes code that worked unoptimised. The risk is code that finds
+classes, methods or fields by name at runtime (reflection, JSON mappers such as
+Gson, JNI) without a keep rule naming them: R8 may inline, merge or remove what
+it can't see being used. Most libraries ship the keep rules they need, but some
+only ever ran unoptimised in this app. So the first release with this change
+gets a device pass over everything native: a purchase and a restore, a
+scheduled notification, a chat push, background sync, video playback and the
+barcode scanner. Check it in two places:
+
+```bash
+# The Amazon module and SDK are gone
+./gradlew :app:dependencies --configuration releaseRuntimeClasspath | grep -i amazon
+
+# The scores Play reads (AGP 8.10+ writes them into the bundle)
+unzip -p build/app/outputs/bundle/release/app-release.aab \
+  BUNDLE-METADATA/com.android.tools/r8.json
+```
+
+To see every rule R8 actually used, add `-printconfiguration build/r8-config.txt`
+to an `android/app/proguard-rules.pro` (the Flutter plugin picks the file up
+when it exists) and search the output for `-dont`.
+
+### The shape of the mistake
+
+Nobody wrote the line that broke this, and nothing in the repo showed it. A
+dependency's build configuration is part of your build configuration, and it
+arrives without a diff. The compiler had nothing to say, because unoptimised
+code is correct code. The tests had nothing to say either, because they don't
+run against an R8 build. The only signal was a score computed by the store,
+months after the dependency came in.
+
+When a setting you have turned on has no effect, look for a switch further
+down the tree before you tune the setting. With R8, that means reading the
+merged configuration, not your own `proguard-rules.pro`.
+
 ## Not covered
 
 - **iOS / App Store.** This workflow is Android only. iOS needs a macOS
