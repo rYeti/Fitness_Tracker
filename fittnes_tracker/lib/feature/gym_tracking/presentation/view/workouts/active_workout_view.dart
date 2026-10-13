@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
+import 'package:ForgeForm/feature/exercise_demo/presentation/widgets/exercise_demo_sheet.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
@@ -375,6 +377,19 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
         _currentSetIndex = restoredSetIndex;
         _isLoading = false;
       });
+      // Which of these have a demo from the trainee's trainer, and, on an
+      // unmetered network, fetch the ones not on the device yet. Silent.
+      final demos = context.read<ClientDemoProvider?>();
+      if (demos != null) {
+        unawaited(
+          demos.refresh().then(
+            (_) => demos.prefetch(
+              // A copy: the trainee can add or remove an exercise while it runs.
+              exercises.map((e) => e.exercise.serverId).toList(),
+            ),
+          ),
+        );
+      }
     } catch (e, stackTrace) {
       AppLogger.e('Error loading workout data', e, stackTrace);
       if (mounted) {
@@ -1432,6 +1447,15 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                           ),
                         ),
                       ],
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: WatchDemoButton(
+                          serverId: exercise.exercise.serverId,
+                          exerciseName: exercise.exercise.localizedName(
+                            Localizations.localeOf(context).languageCode,
+                          ),
+                        ),
+                      ),
                       if (exercise.workoutExercise.notes != null &&
                           exercise.workoutExercise.notes!.isNotEmpty) ...[
                         const SizedBox(height: 8),
@@ -1623,6 +1647,14 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
       exerciseData.workoutExercise.id,
     );
     final exerciseNoteController = _exerciseNoteControllers[exerciseNoteKey];
+    // A demo from the trainee's trainer, if there is one for this exercise.
+    // Its button is the icon alone in the card's corner: a row of its own
+    // would push the reps field under the action panel on a phone.
+    final hasDemo =
+        context.watch<ClientDemoProvider?>()?.mediaFor(
+          exerciseData.exercise.serverId,
+        ) !=
+        null;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -1633,8 +1665,15 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
           // that at raw Forge Orange, and white on it is 2.83:1.
           Card(
             color: ForgeColors.forgeOrangeFill,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
+            child: Stack(
+              children: [
+                Padding(
+              // The title is centred, so the room for the corner button is
+              // taken from both sides.
+              padding: EdgeInsets.symmetric(
+                horizontal: hasDemo ? 48.0 : 16.0,
+                vertical: 16.0,
+              ),
               child: Column(
                 children: [
                   Text(
@@ -1670,6 +1709,21 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                   ],
                 ],
               ),
+            ),
+                if (hasDemo)
+                  PositionedDirectional(
+                    top: 0,
+                    end: 0,
+                    child: WatchDemoButton(
+                      serverId: exerciseData.exercise.serverId,
+                      exerciseName: exerciseData.exercise.localizedName(
+                        Localizations.localeOf(context).languageCode,
+                      ),
+                      compact: true,
+                      foreground: Colors.white,
+                    ),
+                  ),
+              ],
             ),
           ),
 

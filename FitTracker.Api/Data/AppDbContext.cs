@@ -100,6 +100,7 @@ public class AppDbContext : DbContext
     /// <summary>Which nutrients a trainer has pinned to track, per client —
     /// Nutrition tab "Tracked nutrients".</summary>
     public DbSet<TrainerNutrientPin> TrainerNutrientPins { get; set; }
+    public DbSet<TrainerExerciseMedia> TrainerExerciseMedia { get; set; }
 
     /// <summary>Clients' weekly check-ins. Online-only — see
     /// docs/trainer-weekly-check-in.md.</summary>
@@ -374,6 +375,29 @@ public class AppDbContext : DbContext
             // The reaper's own query shape: uncommitted rows past their grace
             // period. See docs/chat-attachments.md §A.5.
             entity.HasIndex(a => new { a.CommittedAt, a.CreatedAt });
+        });
+
+        modelBuilder.Entity<TrainerExerciseMedia>(entity =>
+        {
+            entity.HasKey(m => m.Id);
+            entity.HasOne(m => m.Trainer)
+                  .WithMany()
+                  .HasForeignKey(m => m.TrainerId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            // ExerciseId has no foreign key: it is a built-in or the trainer's own exercise,
+            // and exercises can be seeded outside EF (see WorkoutExercise.ExerciseId).
+            entity.Property(m => m.ObjectKey).HasMaxLength(200).IsRequired();
+            entity.Property(m => m.ContentType).HasMaxLength(32).IsRequired();
+            entity.Property(m => m.Cues).HasMaxLength(500);
+            entity.HasIndex(m => m.ObjectKey).IsUnique();
+            // One live video per (trainer, exercise). Filtered so a replacement can sit beside
+            // the current video, unconfirmed, until its bytes are verified; only then does
+            // confirming swap them in one transaction. See docs/exercise-demo-videos.md.
+            entity.HasIndex(m => new { m.TrainerId, m.ExerciseId })
+                  .IsUnique()
+                  .HasFilter("\"ConfirmedAt\" IS NOT NULL");
+            // The reaper's query shape: unconfirmed rows past their grace period.
+            entity.HasIndex(m => new { m.ConfirmedAt, m.CreatedAt });
         });
 
         modelBuilder.Entity<UserChatKey>(entity =>

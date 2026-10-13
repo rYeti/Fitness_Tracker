@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/core/providers/theme_provider.dart';
+import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/active_workout_view.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
@@ -76,11 +77,15 @@ Future<void> pumpActiveWorkout(
   AppDatabase db,
   ScheduledWorkoutWithDetails scheduled, {
   ThemeData? theme,
+  ClientDemoProvider? demos,
+  bool isReadOnly = false,
 }) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: [
         Provider<AppDatabase>.value(value: db),
+        if (demos != null)
+          ChangeNotifierProvider<ClientDemoProvider>.value(value: demos),
         ChangeNotifierProvider(create: (_) => AccessProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider(db)),
       ],
@@ -100,15 +105,19 @@ Future<void> pumpActiveWorkout(
         home: ActiveWorkoutScreen(
           scheduledWorkout: scheduled,
           scheduledDate: DateTime(2026, 10, 5),
+          isReadOnly: isReadOnly,
         ),
       ),
     ),
   );
-  for (var i = 0; i < 20 && find.text('Next Set').evaluate().isEmpty; i++) {
+  // A read-only review has no "Next Set"; it is loaded when the exercise's
+  // name is on screen.
+  final loaded = isReadOnly ? find.text('Back Squat') : find.text('Next Set');
+  for (var i = 0; i < 20 && loaded.evaluate().isEmpty; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pump();
   }
-  expect(find.text('Next Set'), findsOneWidget);
+  expect(loaded, findsOneWidget);
 }

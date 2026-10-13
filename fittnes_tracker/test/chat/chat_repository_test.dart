@@ -1065,6 +1065,65 @@ void main() {
 
   group('attachments', () {
     test(
+      'upload progress reaches uploadProgress while sending and is gone after',
+      () async {
+        final sender =
+            FakeChatAttachmentSender()
+              ..progressToReport = const [
+                (100, 1000),
+                (500, 1000),
+                (1000, 1000),
+              ];
+        final repository = build(attachmentSender: sender);
+        final seen = <double?>[];
+        late String id;
+        repository.uploadProgress.addListener(
+          () => seen.add(repository.uploadProgress.of(id)),
+        );
+
+        final sealed = await sender.seal(
+          plaintext: Uint8List.fromList([1, 2, 3]),
+          kind: MediaType.video,
+          mime: 'video/mp4',
+          name: 'clip.mp4',
+        );
+        id = sealed.ref.id;
+
+        await repository.sendMessage(
+          otherPartyId: otherParty,
+          body: '',
+          attachment: sealed,
+        );
+
+        expect(seen, containsAllInOrder([0.1, 0.5, 1.0]));
+        expect(repository.uploadProgress.of(id), isNull);
+      },
+    );
+
+    test('a failed upload does not leave its progress behind', () async {
+      final sender =
+          FakeChatAttachmentSender()
+            ..progressToReport = const [(500, 1000)]
+            ..throwOnUpload = Exception('network');
+      final repository = build(attachmentSender: sender);
+
+      final sealed = await sender.seal(
+        plaintext: Uint8List.fromList([1, 2, 3]),
+        kind: MediaType.picture,
+        mime: 'image/jpeg',
+        name: 'photo.jpg',
+      );
+
+      await repository.sendMessage(
+        otherPartyId: otherParty,
+        body: '',
+        attachment: sealed,
+      );
+
+      expect(repository.uploadProgress.of(sealed.ref.id), isNull);
+    });
+
+    test(
       'an upload failure (what a 503 from a disabled store looks like from '
       'here) marks the row failed rather than leaving it stuck uploading',
       () async {

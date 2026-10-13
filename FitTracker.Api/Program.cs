@@ -252,6 +252,8 @@ builder.Services.AddScoped<IUserChatKeyRepository, UserChatKeyRepository>();
 builder.Services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
 builder.Services.AddScoped<IPushNotificationService, PushNotificationService>();
 builder.Services.AddScoped<IChatAttachmentRepository, ChatAttachmentRepository>();
+builder.Services.AddScoped<IExerciseMediaRepository, ExerciseMediaRepository>();
+builder.Services.AddScoped<IExerciseMediaService, ExerciseMediaService>();
 builder.Services.AddScoped<IChatAttachmentService, ChatAttachmentService>();
 builder.Services.AddHostedService<ChatAttachmentReaper>();
 

@@ -2,6 +2,8 @@ import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/feature/check_in/presentation/view/check_in_screen.dart';
 import 'dart:convert';
 
+import 'package:ForgeForm/feature/exercise_demo/data/exercise_demo_store.dart';
+import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:media_kit/media_kit.dart';
@@ -325,6 +327,10 @@ void main() async {
           ),
           provider.ChangeNotifierProvider<AccessProvider>.value(
             value: accessProvider,
+          ),
+          provider.ChangeNotifierProvider(
+            create: (_) =>
+                ClientDemoProvider(store: ExerciseDemoStore())..restore(),
           ),
           provider.ChangeNotifierProvider(create: (_) => CheckInProvider()),
         ],

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/core/widgets/form_pane.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
@@ -83,6 +84,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         unawaited(sl<PushService>().registerForCurrentUser());
 
         if (!context.mounted) return;
+        // Whoever signed in last had a different trainer, or none; the list is
+        // cheap to read again and is never the next account's to inherit.
+        // After push registration, so a screen that went away costs nothing.
+        unawaited(context.read<ClientDemoProvider?>()?.clear());
         context.read<AccessProvider>().initialize(
           userId: next.user!.id,
           serverBaseUrl: serverUrl,

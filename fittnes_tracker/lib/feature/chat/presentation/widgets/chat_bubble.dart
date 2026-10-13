@@ -209,6 +209,7 @@ class ChatBubble extends StatelessWidget {
             textColor: textColor,
             onTap: attachmentTap,
             onOpen: attachmentOpen,
+            uploadProgress: attachmentState.progress,
           ),
           if (caption != null && caption.isNotEmpty) ...[
             const SizedBox(height: 6),

@@ -108,6 +108,11 @@ class ChatAttachmentContent extends StatelessWidget {
   /// `ChatBubble`'s doc comment on `attachmentOpen`.
   final VoidCallback? onOpen;
 
+  /// How much of an outgoing upload has gone up, 0..1, while [phase] is
+  /// [AttachmentPhase.uploading]. Null draws an indeterminate ring, which is
+  /// also what a document shows (its subtitle already says "Uploading").
+  final double? uploadProgress;
+
   const ChatAttachmentContent({
     super.key,
     required this.message,
@@ -117,6 +122,7 @@ class ChatAttachmentContent extends StatelessWidget {
     required this.textColor,
     this.onTap,
     this.onOpen,
+    this.uploadProgress,
   });
 
   @override
@@ -129,6 +135,7 @@ class ChatAttachmentContent extends StatelessWidget {
           bytes: bytes,
           onTap: onTap,
           onOpen: onOpen,
+          uploadProgress: uploadProgress,
         );
       case MediaType.document:
         return _DocumentTile(
@@ -146,9 +153,16 @@ class ChatAttachmentContent extends StatelessWidget {
           bytes: bytes,
           textColor: textColor,
           onTap: onTap,
+          uploadProgress: uploadProgress,
         );
       case MediaType.video:
-        return _VideoTile(ref: ref, phase: phase, bytes: bytes, onTap: onTap);
+        return _VideoTile(
+          ref: ref,
+          phase: phase,
+          bytes: bytes,
+          onTap: onTap,
+          uploadProgress: uploadProgress,
+        );
     }
   }
 }
@@ -162,6 +176,7 @@ class _PhotoTile extends StatelessWidget {
   /// Expands the photo full screen — see `ChatAttachmentContent.onOpen`.
   /// Non-null only once stored.
   final VoidCallback? onOpen;
+  final double? uploadProgress;
 
   const _PhotoTile({
     required this.ref,
@@ -169,6 +184,7 @@ class _PhotoTile extends StatelessWidget {
     required this.bytes,
     this.onTap,
     this.onOpen,
+    this.uploadProgress,
   });
 
   @override
@@ -207,7 +223,14 @@ class _PhotoTile extends StatelessWidget {
                 const _CenteredIcon(icon: Icons.no_photography_outlined)
               else if (phase == AttachmentPhase.downloading ||
                   phase == AttachmentPhase.uploading)
-                const _CenteredIcon(icon: null, showSpinner: true)
+                _CenteredIcon(
+                  icon: null,
+                  showSpinner: true,
+                  progress:
+                      phase == AttachmentPhase.uploading
+                          ? uploadProgress
+                          : null,
+                )
               else if (phase == AttachmentPhase.downloadFailed ||
                   phase == AttachmentPhase.uploadFailed)
                 const _CenteredIcon(icon: Icons.error_outline_rounded),
@@ -223,17 +246,21 @@ class _CenteredIcon extends StatelessWidget {
   final IconData? icon;
   final bool showSpinner;
 
-  const _CenteredIcon({this.icon, this.showSpinner = false});
+  /// 0..1 for a ring that fills; null for one that only spins.
+  final double? progress;
+
+  const _CenteredIcon({this.icon, this.showSpinner = false, this.progress});
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child:
           showSpinner
-              ? const SizedBox(
+              ? SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
+                  value: progress,
                   strokeWidth: 2.5,
                   color: Colors.white,
                 ),
@@ -260,12 +287,14 @@ class _VideoTile extends StatefulWidget {
   final AttachmentPhase phase;
   final Uint8List? bytes;
   final VoidCallback? onTap;
+  final double? uploadProgress;
 
   const _VideoTile({
     required this.ref,
     required this.phase,
     required this.bytes,
     this.onTap,
+    this.uploadProgress,
   });
 
   @override
@@ -422,7 +451,14 @@ class _VideoTileState extends State<_VideoTile> {
                 Container(color: _parseAvgColor(widget.ref.avgColor)),
                 if (widget.phase == AttachmentPhase.downloading ||
                     widget.phase == AttachmentPhase.uploading)
-                  const _CenteredIcon(icon: null, showSpinner: true)
+                  _CenteredIcon(
+                    icon: null,
+                    showSpinner: true,
+                    progress:
+                        widget.phase == AttachmentPhase.uploading
+                            ? widget.uploadProgress
+                            : null,
+                  )
                 else if (widget.phase == AttachmentPhase.expired)
                   const _CenteredIcon(icon: Icons.videocam_off_outlined)
                 else if (widget.phase == AttachmentPhase.downloadFailed ||
@@ -559,6 +595,7 @@ class _AudioTile extends StatefulWidget {
   final Uint8List? bytes;
   final Color textColor;
   final VoidCallback? onTap;
+  final double? uploadProgress;
 
   const _AudioTile({
     required this.ref,
@@ -566,6 +603,7 @@ class _AudioTile extends StatefulWidget {
     required this.bytes,
     required this.textColor,
     this.onTap,
+    this.uploadProgress,
   });
 
   @override
@@ -683,6 +721,10 @@ class _AudioTileState extends State<_AudioTile> {
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
+                          value:
+                              widget.phase == AttachmentPhase.uploading
+                                  ? widget.uploadProgress
+                                  : null,
                           strokeWidth: 2,
                           color: widget.textColor,
                         ),

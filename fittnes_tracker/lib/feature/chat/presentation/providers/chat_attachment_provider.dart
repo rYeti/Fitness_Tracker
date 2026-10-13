@@ -11,6 +11,7 @@ import 'package:ForgeForm/feature/chat/data/attachment_cache.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_store.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_api.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_transfer.dart';
+import 'package:ForgeForm/feature/chat/data/upload_progress.dart';
 import 'package:ForgeForm/feature/chat/data/webcrypto_attachment_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/models/thread_message.dart';
@@ -44,7 +45,11 @@ class AttachmentState {
   final AttachmentPhase phase;
   final Uint8List? bytes;
 
-  const AttachmentState(this.phase, {this.bytes});
+  /// 0..1 while [phase] is [AttachmentPhase.uploading] and the transport has
+  /// reported a total; null otherwise, which renders as an indeterminate ring.
+  final double? progress;
+
+  const AttachmentState(this.phase, {this.bytes, this.progress});
 }
 
 /// Per CLAUDE.md's shared-state rule: registered at the app shell alongside
@@ -62,10 +67,26 @@ class ChatAttachmentProvider extends ChangeNotifier {
   final AttachmentStore _store;
   final AttachmentCache _cache;
 
-  /// Mirrors `Attachments__RetentionDays` on the API. A blob past this many
-  /// days old is gone from R2 whether or not a request would 404 — so a
-  /// bubble this old must never issue one. See docs/chat-attachments.md §A.8.
-  static const retentionDays = 45;
+  /// What the retention window was before the server has said otherwise. The
+  /// API's `Attachments__RetentionDays` default, and what
+  /// `ChatAttachmentCapabilities.disabled` carries.
+  static const defaultRetentionDays = 45;
+
+  /// How long the server keeps a blob, asked at the moment it is needed. A blob
+  /// past this many days old is gone from R2 whether or not a request would 404
+  /// — so a bubble this old must never issue one. See docs/chat-attachments.md
+  /// §A.8. A getter rather than a value so a server that changes its window is
+  /// heard on the next capabilities refresh; it used to be a constant 45 that
+  /// ignored what the server reported.
+  final int Function() _retentionDays;
+  int get retentionDays => _retentionDays();
+
+  final UploadProgress? _uploadProgress;
+
+  /// Today, as this provider reads it. A seam for tests: a bubble expires 45
+  /// days after its message, so a test that builds a message with a fixed date
+  /// passes on the day it is written and starts failing 45 days later.
+  final DateTime Function() _now;
 
   ChatAttachmentProvider({
     ChatAttachmentApi? api,
@@ -73,11 +94,25 @@ class ChatAttachmentProvider extends ChangeNotifier {
     AttachmentCrypto? crypto,
     AttachmentStore? store,
     AttachmentCache? cache,
+    int Function()? retentionDays,
+    UploadProgress? uploadProgress,
+    DateTime Function()? now,
   }) : _api = api ?? ChatAttachmentApi(),
        _transfer = transfer ?? ChatAttachmentTransfer(),
        _crypto = crypto ?? WebCryptoAttachmentCrypto(),
        _store = store ?? AttachmentStore(),
-       _cache = cache ?? AttachmentCache();
+       _cache = cache ?? AttachmentCache(),
+       _retentionDays = retentionDays ?? (() => defaultRetentionDays),
+       _uploadProgress = uploadProgress,
+       _now = now ?? DateTime.now {
+    _uploadProgress?.addListener(notifyListeners);
+  }
+
+  @override
+  void dispose() {
+    _uploadProgress?.removeListener(notifyListeners);
+    super.dispose();
+  }
 
   final Map<String, AttachmentState> _states = {};
 
@@ -111,10 +146,12 @@ class ChatAttachmentProvider extends ChangeNotifier {
     if (message.isMine &&
         message.uploadStatus != AttachmentUploadStatus.uploaded &&
         message.uploadStatus != AttachmentUploadStatus.none) {
+      if (message.uploadStatus == AttachmentUploadStatus.failed) {
+        return const AttachmentState(AttachmentPhase.uploadFailed);
+      }
       return AttachmentState(
-        message.uploadStatus == AttachmentUploadStatus.failed
-            ? AttachmentPhase.uploadFailed
-            : AttachmentPhase.uploading,
+        AttachmentPhase.uploading,
+        progress: _uploadProgress?.of(ref.id),
       );
     }
 
@@ -129,7 +166,7 @@ class ChatAttachmentProvider extends ChangeNotifier {
   }
 
   bool _isExpired(ThreadMessage message) =>
-      DateTime.now().toUtc().difference(message.timestamp.toUtc()).inDays >
+      _now().toUtc().difference(message.timestamp.toUtc()).inDays >
       retentionDays;
 
   /// Images fetch the moment their bubble paints; every other kind waits for

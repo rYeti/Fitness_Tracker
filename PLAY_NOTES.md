@@ -24,11 +24,13 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-Your trainer can now set your calorie and macro targets, with separate training and rest day targets, and send you meal templates. Your diary and dashboard show them while they're set.
+Your trainer can now set your calorie and macro targets, including rest days, and send you meal templates.
 
-New: a weekly check-in from your trainer, already filled in with your week's sessions, calories, protein and weight. Answer three quick questions; a reminder arrives on check-in day.
+New: a weekly check-in from your trainer, already filled with your week's sessions, calories, protein and weight. A reminder arrives on check-in day.
 
-Fixed: Premium users can choose their own tracked nutrients on the Food tab.
+Trainers can add demo videos to exercises: tap play in your workout or exercise list. They download on Wi-Fi and work offline.
+
+Premium: choose your own tracked nutrients. Chat uploads show progress.
 
 ## 1.0.2+33
 

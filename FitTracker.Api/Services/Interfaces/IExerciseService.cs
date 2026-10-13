@@ -48,4 +48,8 @@ public interface IExerciseService
     /// <returns>The copy, or <c>null</c> if <paramref name="sourceExerciseId"/> doesn't exist.</returns>
     Task<ExerciseResponseDto?> CopyExerciseAsync(Guid sourceExerciseId, Guid targetUserId);
 
+    /// <summary>For each of these exercises that is a copy, the exercise it was copied from.
+    /// Lets the Trainer Console tell which of a client's exercises is the trainer's own.</summary>
+    Task<Dictionary<Guid, Guid>> GetSourceExerciseIdsAsync(IReadOnlyCollection<Guid> exerciseIds);
+
 }

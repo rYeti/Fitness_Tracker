@@ -7357,6 +7357,294 @@ abstract class AppLocalizations {
   /// **'Your licence has lapsed, so the console is read-only. Renew it to make changes.'**
   String get errorLicenceLapsedWrite;
 
+  /// No description provided for @demoVideoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo video'**
+  String get demoVideoTitle;
+
+  /// No description provided for @demoVideoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add demo video'**
+  String get demoVideoAdd;
+
+  /// No description provided for @demoVideoView.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo video'**
+  String get demoVideoView;
+
+  /// No description provided for @demoVideoAddFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Add demo video for {exercise}'**
+  String demoVideoAddFor(String exercise);
+
+  /// No description provided for @demoVideoViewFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo video for {exercise}'**
+  String demoVideoViewFor(String exercise);
+
+  /// No description provided for @demoVideoLockedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo video for {exercise}, needs a paid plan'**
+  String demoVideoLockedFor(String exercise);
+
+  /// No description provided for @demoVideoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to all your clients for this exercise.'**
+  String get demoVideoSubtitle;
+
+  /// No description provided for @demoVideoEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No demo yet'**
+  String get demoVideoEmptyTitle;
+
+  /// No description provided for @demoVideoEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clients see it when they train this exercise.'**
+  String get demoVideoEmptyBody;
+
+  /// No description provided for @demoVideoLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'MP4 or MOV, up to {seconds} s and {size}. 1080p at 30 fps is plenty.'**
+  String demoVideoLimits(String seconds, String size);
+
+  /// No description provided for @demoVideoChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose video'**
+  String get demoVideoChoose;
+
+  /// No description provided for @demoVideoRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record video'**
+  String get demoVideoRecord;
+
+  /// No description provided for @demoVideoReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get demoVideoReplace;
+
+  /// No description provided for @demoVideoRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this demo?'**
+  String get demoVideoRemoveTitle;
+
+  /// No description provided for @demoVideoRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clients will no longer see it. This can\'t be undone.'**
+  String get demoVideoRemoveBody;
+
+  /// No description provided for @demoVideoChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the video…'**
+  String get demoVideoChecking;
+
+  /// No description provided for @demoVideoUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… {percent}'**
+  String demoVideoUploading(String percent);
+
+  /// No description provided for @demoVideoConfirming.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing up…'**
+  String get demoVideoConfirming;
+
+  /// No description provided for @demoVideoCuesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching cues'**
+  String get demoVideoCuesLabel;
+
+  /// No description provided for @demoVideoCuesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Brace first, then lower slowly'**
+  String get demoVideoCuesHint;
+
+  /// No description provided for @demoVideoLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo videos come with a paid plan'**
+  String get demoVideoLockedTitle;
+
+  /// No description provided for @demoVideoLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo, Pro and Studio plans let you attach your own demonstration videos.'**
+  String get demoVideoLockedBody;
+
+  /// No description provided for @demoVideoSeePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'See plans'**
+  String get demoVideoSeePlans;
+
+  /// No description provided for @demoVideoLapsedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan has lapsed. Your clients can still watch this demo; renew to change it.'**
+  String get demoVideoLapsedNote;
+
+  /// No description provided for @demoVideoMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get demoVideoMute;
+
+  /// No description provided for @demoVideoUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sound on'**
+  String get demoVideoUnmute;
+
+  /// No description provided for @demoVideoBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a demo video'**
+  String get demoVideoBadge;
+
+  /// No description provided for @demoErrorUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an MP4 or MOV file.'**
+  String get demoErrorUnsupported;
+
+  /// No description provided for @demoErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is {size}. Demos can be up to {max}. Export it at 1080p and 30 fps.'**
+  String demoErrorTooLarge(String size, String max);
+
+  /// No description provided for @demoErrorTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is {seconds} s long. Demos can be up to {max} s.'**
+  String demoErrorTooLong(String seconds, String max);
+
+  /// No description provided for @demoErrorUnplayable.
+  ///
+  /// In en, this message translates to:
+  /// **'This device can\'t play that file. Export it as MP4 (H.264). On iPhone: Settings, Camera, Formats, Most Compatible.'**
+  String get demoErrorUnplayable;
+
+  /// No description provided for @demoErrorUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'The upload didn\'t finish. Check your connection and try again.'**
+  String get demoErrorUpload;
+
+  /// No description provided for @demoErrorPaidPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo videos come with Solo, Pro and Studio.'**
+  String get demoErrorPaidPlan;
+
+  /// No description provided for @demoErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That exercise can\'t have a demo.'**
+  String get demoErrorNotFound;
+
+  /// No description provided for @demoErrorDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo videos aren\'t available right now.'**
+  String get demoErrorDisabled;
+
+  /// No description provided for @demoErrorLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your demo videos.'**
+  String get demoErrorLoad;
+
+  /// No description provided for @demoErrorSaveCues.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the cues. Try again.'**
+  String get demoErrorSaveCues;
+
+  /// No description provided for @demoErrorRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t remove the demo. Try again.'**
+  String get demoErrorRemove;
+
+  /// No description provided for @demoErrorPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the preview.'**
+  String get demoErrorPreview;
+
+  /// No description provided for @demoVideosIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo videos included'**
+  String get demoVideosIncluded;
+
+  /// No description provided for @demoVideosNotIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo videos not included — upgrade to attach your own'**
+  String get demoVideosNotIncluded;
+
+  /// No description provided for @demoWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch demo'**
+  String get demoWatch;
+
+  /// No description provided for @demoWatchWithLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch demo · {length}'**
+  String demoWatchWithLength(String length);
+
+  /// No description provided for @demoWatchFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch demo for {exercise}'**
+  String demoWatchFor(String exercise);
+
+  /// No description provided for @demoFromCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'From your coach'**
+  String get demoFromCoach;
+
+  /// No description provided for @demoLoadingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the video…'**
+  String get demoLoadingVideo;
+
+  /// No description provided for @demoPlayError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the video. Check your connection and try again.'**
+  String get demoPlayError;
+
+  /// No description provided for @demoGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This demo is no longer available.'**
+  String get demoGone;
+
   /// No description provided for @checkInTitle.
   ///
   /// In en, this message translates to:

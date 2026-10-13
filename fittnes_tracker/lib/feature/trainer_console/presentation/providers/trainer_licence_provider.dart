@@ -47,8 +47,14 @@ class TrainerLicenceProvider extends ChangeNotifier {
       _licence != null && _licence!.isEntitled && !_licence!.isFull;
 
   Future<void> load() async {
+    // State first, notification a microtask later. `LicenceScreen` and the
+    // dashboard start this from `initState`; telling a listener synchronously
+    // there marks it dirty mid-build. Set before the wait, so the first frame
+    // reads "loading" and shows the skeleton rather than a flash of the empty
+    // "trainer access only" state.
     _isLoading = true;
     _error = null;
+    await Future<void>.value();
     notifyListeners();
 
     try {

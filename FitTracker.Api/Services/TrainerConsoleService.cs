@@ -1183,10 +1183,26 @@ public class TrainerConsoleService(
         foreach (var e in clientVisible) byId[e.id] = e;
         foreach (var e in trainerOwned) byId.TryAdd(e.id, e);
 
+        // Where a demo for each exercise is filed. The client's own copy of a trainer's exercise
+        // answers with the trainer's original, but only when the original really is this
+        // trainer's: a copy of someone else's exercise answers null.
+        var trainerOwnedIds = trainerOwned.Select(e => e.id).ToHashSet();
+        var clientOwnedIds = byId.Values.Where(e => e.UserId == clientId).Select(e => e.id).ToList();
+        var sources = await _exerciseService.GetSourceExerciseIdsAsync(clientOwnedIds);
+
+        Guid? MediaExerciseIdFor(ExerciseResponseDto e)
+        {
+            if (e.UserId == null || e.UserId == trainerId) return e.id;
+            if (e.UserId == clientId && sources.TryGetValue(e.id, out var source) && trainerOwnedIds.Contains(source))
+                return source;
+            return null;
+        }
+
         return [.. byId.Values
             .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
             .Select(e => new ClientExerciseOptionDto
             {
+                MediaExerciseId = MediaExerciseIdFor(e),
                 Id = e.id,
                 Name = e.Name,
                 NameDe = e.NameDe,

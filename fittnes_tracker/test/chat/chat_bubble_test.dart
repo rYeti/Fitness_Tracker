@@ -13,6 +13,7 @@ import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_opener.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_api.dart';
+import 'package:ForgeForm/feature/chat/data/upload_progress.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_open_outcome.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_ref.dart';
 import 'package:ForgeForm/feature/chat/domain/models/thread_message.dart';
@@ -27,6 +28,11 @@ import 'fakes.dart';
 
 /// Local DateTimes throughout: the widgets format in the reader's timezone, so a
 /// UTC fixture would make these assertions depend on where the test runs.
+/// The day these tests pretend it is: the day after the messages they build
+/// (26 August 2026). The real clock would age them past the 45-day retention
+/// window and every attachment would read "No longer available".
+DateTime _today() => DateTime.utc(2026, 8, 27);
+
 void main() {
   Future<void> pumpBubble(WidgetTester tester, ThreadMessage message) {
     return tester.pumpWidget(
@@ -165,6 +171,7 @@ void main() {
           // is checked against that assumption via the semantics value.
           create:
               (_) => ChatAttachmentProvider(
+                now: _today,
                 api: ChatAttachmentApi(
                   client: ApiClient(baseUrl: 'http://localhost'),
                 ),
@@ -206,6 +213,7 @@ void main() {
     OpenAttachmentExternally? openOverride,
   }) async {
     final provider = ChatAttachmentProvider(
+      now: _today,
       api: ChatAttachmentApi(client: ApiClient(baseUrl: 'http://localhost')),
       store: FakeAttachmentStore({message.attachment!.id: bytes}),
     );
@@ -247,6 +255,53 @@ void main() {
 
     expect(findBubbleSemantics(tester).properties.value, contains('uploading'));
   });
+
+  testWidgets(
+    'an uploading photo draws a ring that fills, not one that only spins',
+    (tester) async {
+      final progress = UploadProgress();
+      final provider = ChatAttachmentProvider(
+        now: _today,
+        api: ChatAttachmentApi(client: ApiClient(baseUrl: 'http://localhost')),
+        uploadProgress: progress,
+      );
+      final msg = ThreadMessage(
+        messageId: 'm1',
+        body: null,
+        timestamp: DateTime(2026, 8, 26, 9, 7),
+        isMine: true,
+        status: ChatMessageStatus.pending,
+        attachment: pictureRef(width: 800, height: 600),
+        uploadStatus: AttachmentUploadStatus.uploading,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ChangeNotifierProvider<ChatAttachmentProvider>.value(
+            value: provider,
+            child: Scaffold(
+              body: ChatBubble(message: msg, threadId: 'thread-1'),
+            ),
+          ),
+        ),
+      );
+
+      double? ringValue() =>
+          tester
+              .widget<CircularProgressIndicator>(
+                find.byType(CircularProgressIndicator),
+              )
+              .value;
+
+      expect(ringValue(), isNull);
+
+      progress.report('att-1', 400, 1000);
+      await tester.pump();
+
+      expect(ringValue(), 0.4);
+    },
+  );
 
   testWidgets('an upload failure is spelled out with the retry hint', (
     tester,
@@ -296,7 +351,7 @@ void main() {
       final msg = ThreadMessage(
         messageId: 'm1',
         body: null,
-        timestamp: DateTime.now().subtract(const Duration(days: 90)),
+        timestamp: _today().subtract(const Duration(days: 90)),
         isMine: false,
         status: ChatMessageStatus.sent,
         attachment: pictureRef(width: 800, height: 600),
@@ -516,6 +571,7 @@ void main() {
           uploadStatus: AttachmentUploadStatus.uploaded,
         );
         final provider = ChatAttachmentProvider(
+          now: _today,
           api: ChatAttachmentApi(
             client: ApiClient(baseUrl: 'http://localhost'),
           ),

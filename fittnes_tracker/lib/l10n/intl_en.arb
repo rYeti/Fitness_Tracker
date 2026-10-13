@@ -2963,6 +2963,165 @@
   "@errorSendMealTemplate": {},
   "errorLicenceLapsedWrite": "Your licence has lapsed, so the console is read-only. Renew it to make changes.",
   "@errorLicenceLapsedWrite": {},
+  "demoVideoTitle": "Demo video",
+  "@demoVideoTitle": {},
+  "demoVideoAdd": "Add demo video",
+  "@demoVideoAdd": {},
+  "demoVideoView": "Demo video",
+  "@demoVideoView": {},
+  "demoVideoAddFor": "Add demo video for {exercise}",
+  "@demoVideoAddFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoViewFor": "Demo video for {exercise}",
+  "@demoVideoViewFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoLockedFor": "Demo video for {exercise}, needs a paid plan",
+  "@demoVideoLockedFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoSubtitle": "Shown to all your clients for this exercise.",
+  "@demoVideoSubtitle": {},
+  "demoVideoEmptyTitle": "No demo yet",
+  "@demoVideoEmptyTitle": {},
+  "demoVideoEmptyBody": "Your clients see it when they train this exercise.",
+  "@demoVideoEmptyBody": {},
+  "demoVideoLimits": "MP4 or MOV, up to {seconds} s and {size}. 1080p at 30 fps is plenty.",
+  "@demoVideoLimits": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoChoose": "Choose video",
+  "@demoVideoChoose": {},
+  "demoVideoRecord": "Record video",
+  "@demoVideoRecord": {},
+  "demoVideoReplace": "Replace",
+  "@demoVideoReplace": {},
+  "demoVideoRemoveTitle": "Remove this demo?",
+  "@demoVideoRemoveTitle": {},
+  "demoVideoRemoveBody": "Your clients will no longer see it. This can't be undone.",
+  "@demoVideoRemoveBody": {},
+  "demoVideoChecking": "Checking the video…",
+  "@demoVideoChecking": {},
+  "demoVideoUploading": "Uploading… {percent}",
+  "@demoVideoUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoConfirming": "Finishing up…",
+  "@demoVideoConfirming": {},
+  "demoVideoCuesLabel": "Coaching cues",
+  "@demoVideoCuesLabel": {},
+  "demoVideoCuesHint": "e.g. Brace first, then lower slowly",
+  "@demoVideoCuesHint": {},
+  "demoVideoLockedTitle": "Demo videos come with a paid plan",
+  "@demoVideoLockedTitle": {},
+  "demoVideoLockedBody": "Solo, Pro and Studio plans let you attach your own demonstration videos.",
+  "@demoVideoLockedBody": {},
+  "demoVideoSeePlans": "See plans",
+  "@demoVideoSeePlans": {},
+  "demoVideoLapsedNote": "Your plan has lapsed. Your clients can still watch this demo; renew to change it.",
+  "@demoVideoLapsedNote": {},
+  "demoVideoMute": "Mute",
+  "@demoVideoMute": {},
+  "demoVideoUnmute": "Turn sound on",
+  "@demoVideoUnmute": {},
+  "demoVideoBadge": "Has a demo video",
+  "@demoVideoBadge": {},
+  "demoErrorUnsupported": "Use an MP4 or MOV file.",
+  "@demoErrorUnsupported": {},
+  "demoErrorTooLarge": "This video is {size}. Demos can be up to {max}. Export it at 1080p and 30 fps.",
+  "@demoErrorTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "demoErrorTooLong": "This video is {seconds} s long. Demos can be up to {max} s.",
+  "@demoErrorTooLong": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "demoErrorUnplayable": "This device can't play that file. Export it as MP4 (H.264). On iPhone: Settings, Camera, Formats, Most Compatible.",
+  "@demoErrorUnplayable": {},
+  "demoErrorUpload": "The upload didn't finish. Check your connection and try again.",
+  "@demoErrorUpload": {},
+  "demoErrorPaidPlan": "Demo videos come with Solo, Pro and Studio.",
+  "@demoErrorPaidPlan": {},
+  "demoErrorNotFound": "That exercise can't have a demo.",
+  "@demoErrorNotFound": {},
+  "demoErrorDisabled": "Demo videos aren't available right now.",
+  "@demoErrorDisabled": {},
+  "demoErrorLoad": "Couldn't load your demo videos.",
+  "@demoErrorLoad": {},
+  "demoErrorSaveCues": "Couldn't save the cues. Try again.",
+  "@demoErrorSaveCues": {},
+  "demoErrorRemove": "Couldn't remove the demo. Try again.",
+  "@demoErrorRemove": {},
+  "demoErrorPreview": "Couldn't load the preview.",
+  "@demoErrorPreview": {},
+  "demoVideosIncluded": "Demo videos included",
+  "@demoVideosIncluded": {},
+  "demoVideosNotIncluded": "Demo videos not included — upgrade to attach your own",
+  "@demoVideosNotIncluded": {},
+  "demoWatch": "Watch demo",
+  "@demoWatch": {},
+  "demoWatchWithLength": "Watch demo · {length}",
+  "@demoWatchWithLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "demoWatchFor": "Watch demo for {exercise}",
+  "@demoWatchFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoFromCoach": "From your coach",
+  "@demoFromCoach": {},
+  "demoLoadingVideo": "Loading the video…",
+  "@demoLoadingVideo": {},
+  "demoPlayError": "Couldn't load the video. Check your connection and try again.",
+  "@demoPlayError": {},
+  "demoGone": "This demo is no longer available.",
+  "@demoGone": {},
   "checkInTitle": "Weekly check-in",
   "@checkInTitle": {},
   "checkInDueCardTitle": "Weekly check-in due",

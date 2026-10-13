@@ -85,6 +85,13 @@ public class ClientExerciseOptionDto
     /// <summary>True for an exercise that belongs to the trainer rather than to the client
     /// or the system catalogue. Prescribing it copies it into the client's library.</summary>
     public bool IsTrainerOwned { get; set; }
+
+    /// <summary>The exercise id this trainer's demo video for it is filed under, or null when a
+    /// demo cannot be attached here: the exercise itself for a built-in or the trainer's own, the
+    /// trainer's original for the client's copy of it, and nothing for the client's own exercise
+    /// or one copied from anyone else. Computed server-side so the console never sees provenance
+    /// it does not own. See docs/exercise-demo-videos.md.</summary>
+    public Guid? MediaExerciseId { get; set; }
 }
 
 /// <summary>A whole workout as the trainer wants it to be, exercises and sets included.</summary>

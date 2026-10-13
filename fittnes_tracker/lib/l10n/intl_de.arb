@@ -2092,6 +2092,165 @@
   "errorLoadMealTemplates": "Deine Mahlzeitvorlagen konnten nicht geladen werden.",
   "errorSendMealTemplate": "Die Vorlage konnte nicht gesendet werden. Versuch es erneut.",
   "errorLicenceLapsedWrite": "Deine Lizenz ist abgelaufen, die Konsole ist nur lesbar. Erneuere sie, um etwas zu ändern.",
+  "demoVideoTitle": "Demo-Video",
+  "@demoVideoTitle": {},
+  "demoVideoAdd": "Demo-Video hinzufügen",
+  "@demoVideoAdd": {},
+  "demoVideoView": "Demo-Video",
+  "@demoVideoView": {},
+  "demoVideoAddFor": "Demo-Video für {exercise} hinzufügen",
+  "@demoVideoAddFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoViewFor": "Demo-Video für {exercise}",
+  "@demoVideoViewFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoLockedFor": "Demo-Video für {exercise}, braucht einen Bezahltarif",
+  "@demoVideoLockedFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoSubtitle": "Wird allen deinen Kunden bei dieser Übung gezeigt.",
+  "@demoVideoSubtitle": {},
+  "demoVideoEmptyTitle": "Noch kein Demo-Video",
+  "@demoVideoEmptyTitle": {},
+  "demoVideoEmptyBody": "Deine Kunden sehen es, wenn sie diese Übung trainieren.",
+  "@demoVideoEmptyBody": {},
+  "demoVideoLimits": "MP4 oder MOV, bis zu {seconds} s und {size}. 1080p mit 30 fps reicht völlig.",
+  "@demoVideoLimits": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoChoose": "Video auswählen",
+  "@demoVideoChoose": {},
+  "demoVideoRecord": "Video aufnehmen",
+  "@demoVideoRecord": {},
+  "demoVideoReplace": "Ersetzen",
+  "@demoVideoReplace": {},
+  "demoVideoRemoveTitle": "Dieses Demo-Video entfernen?",
+  "@demoVideoRemoveTitle": {},
+  "demoVideoRemoveBody": "Deine Kunden sehen es dann nicht mehr. Das lässt sich nicht rückgängig machen.",
+  "@demoVideoRemoveBody": {},
+  "demoVideoChecking": "Video wird geprüft …",
+  "@demoVideoChecking": {},
+  "demoVideoUploading": "Wird hochgeladen … {percent}",
+  "@demoVideoUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoConfirming": "Wird abgeschlossen …",
+  "@demoVideoConfirming": {},
+  "demoVideoCuesLabel": "Hinweise zur Ausführung",
+  "@demoVideoCuesLabel": {},
+  "demoVideoCuesHint": "z. B. Rumpf anspannen, dann langsam absenken",
+  "@demoVideoCuesHint": {},
+  "demoVideoLockedTitle": "Demo-Videos gibt es mit einem Bezahltarif",
+  "@demoVideoLockedTitle": {},
+  "demoVideoLockedBody": "Mit den Tarifen Solo, Pro und Studio kannst du eigene Demo-Videos anhängen.",
+  "@demoVideoLockedBody": {},
+  "demoVideoSeePlans": "Tarife ansehen",
+  "@demoVideoSeePlans": {},
+  "demoVideoLapsedNote": "Dein Tarif ist abgelaufen. Deine Kunden können dieses Demo noch ansehen; verlängere, um es zu ändern.",
+  "@demoVideoLapsedNote": {},
+  "demoVideoMute": "Ton aus",
+  "@demoVideoMute": {},
+  "demoVideoUnmute": "Ton an",
+  "@demoVideoUnmute": {},
+  "demoVideoBadge": "Mit Demo-Video",
+  "@demoVideoBadge": {},
+  "demoErrorUnsupported": "Nimm eine MP4- oder MOV-Datei.",
+  "@demoErrorUnsupported": {},
+  "demoErrorTooLarge": "Dieses Video ist {size} groß. Demos dürfen bis zu {max} haben. Exportiere es mit 1080p und 30 fps.",
+  "@demoErrorTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "demoErrorTooLong": "Dieses Video ist {seconds} s lang. Demos dürfen bis zu {max} s lang sein.",
+  "@demoErrorTooLong": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "demoErrorUnplayable": "Dieses Gerät kann die Datei nicht abspielen. Exportiere sie als MP4 (H.264). Auf dem iPhone: Einstellungen, Kamera, Formate, Maximale Kompatibilität.",
+  "@demoErrorUnplayable": {},
+  "demoErrorUpload": "Der Upload wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.",
+  "@demoErrorUpload": {},
+  "demoErrorPaidPlan": "Demo-Videos gibt es mit Solo, Pro und Studio.",
+  "@demoErrorPaidPlan": {},
+  "demoErrorNotFound": "Für diese Übung ist kein Demo-Video möglich.",
+  "@demoErrorNotFound": {},
+  "demoErrorDisabled": "Demo-Videos sind gerade nicht verfügbar.",
+  "@demoErrorDisabled": {},
+  "demoErrorLoad": "Deine Demo-Videos konnten nicht geladen werden.",
+  "@demoErrorLoad": {},
+  "demoErrorSaveCues": "Die Hinweise konnten nicht gespeichert werden. Versuche es erneut.",
+  "@demoErrorSaveCues": {},
+  "demoErrorRemove": "Das Demo-Video konnte nicht entfernt werden. Versuche es erneut.",
+  "@demoErrorRemove": {},
+  "demoErrorPreview": "Die Vorschau konnte nicht geladen werden.",
+  "@demoErrorPreview": {},
+  "demoVideosIncluded": "Demo-Videos enthalten",
+  "@demoVideosIncluded": {},
+  "demoVideosNotIncluded": "Demo-Videos nicht enthalten — wechsle den Tarif, um eigene anzuhängen",
+  "@demoVideosNotIncluded": {},
+  "demoWatch": "Demo ansehen",
+  "@demoWatch": {},
+  "demoWatchWithLength": "Demo ansehen · {length}",
+  "@demoWatchWithLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "demoWatchFor": "Demo für {exercise} ansehen",
+  "@demoWatchFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoFromCoach": "Von deinem Trainer",
+  "@demoFromCoach": {},
+  "demoLoadingVideo": "Video wird geladen…",
+  "@demoLoadingVideo": {},
+  "demoPlayError": "Das Video konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+  "@demoPlayError": {},
+  "demoGone": "Dieses Demo ist nicht mehr verfügbar.",
+  "@demoGone": {},
   "checkInTitle": "Wöchentlicher Check-in",
   "checkInDueCardTitle": "Wöchentlicher Check-in fällig",
   "checkInDueCardBody": "{trainer} wartet auf deine Woche. Dauert nur eine Minute.",

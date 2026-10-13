@@ -8,6 +8,7 @@ import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_store.dart';
+import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -41,6 +42,7 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context)!;
   final access = context.read<AccessProvider>();
   final goals = context.read<UserGoalsProvider>();
+  final demos = context.read<ClientDemoProvider?>();
   final checkIn = context.read<CheckInProvider>();
   final db = sl<AppDatabase>();
 
@@ -121,6 +123,8 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   // §8); a library of somebody's progress photos and form-check videos must
   // not — see docs/chat-attachments.md §C.4.
   await AttachmentStore().clearAll();
+  // The previous trainer's demo list and videos: not the next account's to see.
+  await demos?.clear(wipeFiles: true);
   await goals.reload();
   return true;
 }

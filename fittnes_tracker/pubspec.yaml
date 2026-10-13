@@ -134,6 +134,7 @@ dependencies:
   # `pub get` for anyone on stable. 17.2.x is the newest release whose own
   # environment constraint (^3.9.0) is satisfied by stable.
   go_router: ^17.2.0
+  connectivity_plus: ^7.3.1
 
 dev_dependencies:
   flutter_test:

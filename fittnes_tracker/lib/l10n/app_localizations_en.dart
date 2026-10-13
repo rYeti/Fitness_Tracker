@@ -4245,6 +4245,177 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your licence has lapsed, so the console is read-only. Renew it to make changes.';
 
   @override
+  String get demoVideoTitle => 'Demo video';
+
+  @override
+  String get demoVideoAdd => 'Add demo video';
+
+  @override
+  String get demoVideoView => 'Demo video';
+
+  @override
+  String demoVideoAddFor(String exercise) {
+    return 'Add demo video for $exercise';
+  }
+
+  @override
+  String demoVideoViewFor(String exercise) {
+    return 'Demo video for $exercise';
+  }
+
+  @override
+  String demoVideoLockedFor(String exercise) {
+    return 'Demo video for $exercise, needs a paid plan';
+  }
+
+  @override
+  String get demoVideoSubtitle =>
+      'Shown to all your clients for this exercise.';
+
+  @override
+  String get demoVideoEmptyTitle => 'No demo yet';
+
+  @override
+  String get demoVideoEmptyBody =>
+      'Your clients see it when they train this exercise.';
+
+  @override
+  String demoVideoLimits(String seconds, String size) {
+    return 'MP4 or MOV, up to $seconds s and $size. 1080p at 30 fps is plenty.';
+  }
+
+  @override
+  String get demoVideoChoose => 'Choose video';
+
+  @override
+  String get demoVideoRecord => 'Record video';
+
+  @override
+  String get demoVideoReplace => 'Replace';
+
+  @override
+  String get demoVideoRemoveTitle => 'Remove this demo?';
+
+  @override
+  String get demoVideoRemoveBody =>
+      'Your clients will no longer see it. This can\'t be undone.';
+
+  @override
+  String get demoVideoChecking => 'Checking the video…';
+
+  @override
+  String demoVideoUploading(String percent) {
+    return 'Uploading… $percent';
+  }
+
+  @override
+  String get demoVideoConfirming => 'Finishing up…';
+
+  @override
+  String get demoVideoCuesLabel => 'Coaching cues';
+
+  @override
+  String get demoVideoCuesHint => 'e.g. Brace first, then lower slowly';
+
+  @override
+  String get demoVideoLockedTitle => 'Demo videos come with a paid plan';
+
+  @override
+  String get demoVideoLockedBody =>
+      'Solo, Pro and Studio plans let you attach your own demonstration videos.';
+
+  @override
+  String get demoVideoSeePlans => 'See plans';
+
+  @override
+  String get demoVideoLapsedNote =>
+      'Your plan has lapsed. Your clients can still watch this demo; renew to change it.';
+
+  @override
+  String get demoVideoMute => 'Mute';
+
+  @override
+  String get demoVideoUnmute => 'Turn sound on';
+
+  @override
+  String get demoVideoBadge => 'Has a demo video';
+
+  @override
+  String get demoErrorUnsupported => 'Use an MP4 or MOV file.';
+
+  @override
+  String demoErrorTooLarge(String size, String max) {
+    return 'This video is $size. Demos can be up to $max. Export it at 1080p and 30 fps.';
+  }
+
+  @override
+  String demoErrorTooLong(String seconds, String max) {
+    return 'This video is $seconds s long. Demos can be up to $max s.';
+  }
+
+  @override
+  String get demoErrorUnplayable =>
+      'This device can\'t play that file. Export it as MP4 (H.264). On iPhone: Settings, Camera, Formats, Most Compatible.';
+
+  @override
+  String get demoErrorUpload =>
+      'The upload didn\'t finish. Check your connection and try again.';
+
+  @override
+  String get demoErrorPaidPlan => 'Demo videos come with Solo, Pro and Studio.';
+
+  @override
+  String get demoErrorNotFound => 'That exercise can\'t have a demo.';
+
+  @override
+  String get demoErrorDisabled => 'Demo videos aren\'t available right now.';
+
+  @override
+  String get demoErrorLoad => 'Couldn\'t load your demo videos.';
+
+  @override
+  String get demoErrorSaveCues => 'Couldn\'t save the cues. Try again.';
+
+  @override
+  String get demoErrorRemove => 'Couldn\'t remove the demo. Try again.';
+
+  @override
+  String get demoErrorPreview => 'Couldn\'t load the preview.';
+
+  @override
+  String get demoVideosIncluded => 'Demo videos included';
+
+  @override
+  String get demoVideosNotIncluded =>
+      'Demo videos not included — upgrade to attach your own';
+
+  @override
+  String get demoWatch => 'Watch demo';
+
+  @override
+  String demoWatchWithLength(String length) {
+    return 'Watch demo · $length';
+  }
+
+  @override
+  String demoWatchFor(String exercise) {
+    return 'Watch demo for $exercise';
+  }
+
+  @override
+  String get demoFromCoach => 'From your coach';
+
+  @override
+  String get demoLoadingVideo => 'Loading the video…';
+
+  @override
+  String get demoPlayError =>
+      'Couldn\'t load the video. Check your connection and try again.';
+
+  @override
+  String get demoGone => 'This demo is no longer available.';
+
+  @override
   String get checkInTitle => 'Weekly check-in';
 
   @override

@@ -39,12 +39,37 @@ class ChatAttachmentTransfer {
     Uri url,
     Uint8List ciphertext, {
     void Function(int sent, int total)? onProgress,
+  }) => uploadStream(
+    url,
+    Stream.fromIterable([ciphertext]),
+    length: ciphertext.length,
+    onProgress: onProgress,
+  );
+
+  /// PUTs [body] — [length] bytes — to [url].
+  ///
+  /// Chat's own ciphertext goes through [upload] above, with no content type
+  /// of its own. A trainer's demo video comes through here directly, as a
+  /// stream read from disk, so a 40 MB file never sits in memory on a phone,
+  /// and with the [contentType] its presigned URL was signed for: the
+  /// signature binds the header, and a PUT that sends another one is refused.
+  ///
+  /// [cancelToken] stops a transfer the user abandoned; the request then fails
+  /// with a cancellation, which [Dio] reports as [DioExceptionType.cancel].
+  Future<void> uploadStream(
+    Uri url,
+    Stream<List<int>> body, {
+    required int length,
+    String contentType = 'application/octet-stream',
+    void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
   }) async {
     await _dio.putUri(
       url,
-      data: Stream.fromIterable([ciphertext]),
+      data: body,
+      cancelToken: cancelToken,
       options: Options(
-        contentType: 'application/octet-stream',
+        contentType: contentType,
         // Content-Length is a forbidden header name under the Fetch API,
         // which dio_web_adapter uses on web — setting it explicitly there
         // throws before the request ever leaves the page, failing every
@@ -52,10 +77,7 @@ class ChatAttachmentTransfer {
         // failed"). The browser computes it from the body itself; native
         // platforms still need it set explicitly because a bare Stream body
         // has no otherwise-known length.
-        headers:
-            kIsWeb
-                ? null
-                : {Headers.contentLengthHeader: ciphertext.length},
+        headers: kIsWeb ? null : {Headers.contentLengthHeader: length},
       ),
       onSendProgress: onProgress,
     );

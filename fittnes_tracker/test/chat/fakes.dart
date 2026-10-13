@@ -489,6 +489,10 @@ class FakeChatAttachmentSender implements ChatAttachmentSender {
   /// When set, the next [upload] call throws this instead of succeeding.
   Object? throwOnUpload;
 
+  /// What [upload] reports to its `onProgress` before it succeeds or throws,
+  /// as `(sent, total)` pairs — a stand-in for the transfer's send progress.
+  List<(int, int)> progressToReport = const [];
+
   /// What [capabilities] reports. Enabled by default so the existing send
   /// tests keep exercising the attachment path — a test that wants the
   /// disabled case sets this to [ChatAttachmentCapabilities.disabled].
@@ -559,6 +563,9 @@ class FakeChatAttachmentSender implements ChatAttachmentSender {
     void Function(int sent, int total)? onProgress,
   }) async {
     uploadCount++;
+    for (final (sent, total) in progressToReport) {
+      onProgress?.call(sent, total);
+    }
     if (throwOnUpload != null) {
       final error = throwOnUpload!;
       throwOnUpload = null;

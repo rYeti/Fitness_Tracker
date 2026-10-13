@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ForgeForm/core/app_database.dart' show ChatMessageStatus;
 import 'package:ForgeForm/feature/chat/data/chat_attachment_sender.dart';
 import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
+import 'package:ForgeForm/feature/chat/data/upload_progress.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_capabilities.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_message.dart';
@@ -21,6 +22,10 @@ export 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart'
 /// unsent + live, per ChatRepository).
 class ChatProvider extends ChangeNotifier {
   final ChatRepository _repository;
+
+  /// Where each in-flight upload has got to. Handed to `ChatAttachmentProvider`
+  /// so a bubble can show a ring that fills instead of one that only spins.
+  UploadProgress get uploadProgress => _repository.uploadProgress;
 
   ChatProvider({required ChatRepository repository})
     : _repository = repository {
@@ -128,7 +133,8 @@ class ChatProvider extends ChangeNotifier {
     final next = await _repository.attachmentCapabilities();
     if (next.enabled == _attachmentCapabilities.enabled &&
         next.maxImageBytes == _attachmentCapabilities.maxImageBytes &&
-        next.maxVideoBytes == _attachmentCapabilities.maxVideoBytes) {
+        next.maxVideoBytes == _attachmentCapabilities.maxVideoBytes &&
+        next.retentionDays == _attachmentCapabilities.retentionDays) {
       return;
     }
     _attachmentCapabilities = next;

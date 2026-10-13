@@ -22,9 +22,14 @@ public class InMemoryChatAttachmentStore : IChatAttachmentStore
     /// </summary>
     public bool IsConfigured { get; set; } = true;
 
-    public Uri CreateUploadUrl(string objectKey, TimeSpan ttl)
+    /// <summary>The content type each upload URL was bound to, by object key — null for
+    /// chat's, which binds none.</summary>
+    public readonly Dictionary<string, string?> UploadContentTypes = [];
+
+    public Uri CreateUploadUrl(string objectKey, TimeSpan ttl, string? contentType = null)
     {
         PutCount++;
+        UploadContentTypes[objectKey] = contentType;
         return new Uri($"https://fake-r2.test/{objectKey}?upload");
     }
 

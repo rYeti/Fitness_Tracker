@@ -31,7 +31,14 @@ public interface IChatAttachmentStore
     /// method is ever made <c>async</c>, that is a sign the implementation
     /// underneath it has stopped being a local computation.
     /// </remarks>
-    Uri CreateUploadUrl(string objectKey, TimeSpan ttl);
+    /// <param name="contentType">
+    /// When given, bound into the signature: the caller must PUT with exactly this
+    /// <c>Content-Type</c> and the stored object carries it. Chat passes null, because
+    /// its objects are ciphertext and every one is <c>application/octet-stream</c>; trainer demo
+    /// videos pass the real type so a browser will play what it downloads
+    /// (docs/exercise-demo-videos.md).
+    /// </param>
+    Uri CreateUploadUrl(string objectKey, TimeSpan ttl, string? contentType = null);
 
     /// <summary>A presigned URL the caller may GET the ciphertext from. Synchronous for the same reason as <see cref="CreateUploadUrl"/>.</summary>
     Uri CreateDownloadUrl(string objectKey, TimeSpan ttl);

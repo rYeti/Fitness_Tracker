@@ -4289,6 +4289,183 @@ class AppLocalizationsDe extends AppLocalizations {
       'Deine Lizenz ist abgelaufen, die Konsole ist nur lesbar. Erneuere sie, um etwas zu ändern.';
 
   @override
+  String get demoVideoTitle => 'Demo-Video';
+
+  @override
+  String get demoVideoAdd => 'Demo-Video hinzufügen';
+
+  @override
+  String get demoVideoView => 'Demo-Video';
+
+  @override
+  String demoVideoAddFor(String exercise) {
+    return 'Demo-Video für $exercise hinzufügen';
+  }
+
+  @override
+  String demoVideoViewFor(String exercise) {
+    return 'Demo-Video für $exercise';
+  }
+
+  @override
+  String demoVideoLockedFor(String exercise) {
+    return 'Demo-Video für $exercise, braucht einen Bezahltarif';
+  }
+
+  @override
+  String get demoVideoSubtitle =>
+      'Wird allen deinen Kunden bei dieser Übung gezeigt.';
+
+  @override
+  String get demoVideoEmptyTitle => 'Noch kein Demo-Video';
+
+  @override
+  String get demoVideoEmptyBody =>
+      'Deine Kunden sehen es, wenn sie diese Übung trainieren.';
+
+  @override
+  String demoVideoLimits(String seconds, String size) {
+    return 'MP4 oder MOV, bis zu $seconds s und $size. 1080p mit 30 fps reicht völlig.';
+  }
+
+  @override
+  String get demoVideoChoose => 'Video auswählen';
+
+  @override
+  String get demoVideoRecord => 'Video aufnehmen';
+
+  @override
+  String get demoVideoReplace => 'Ersetzen';
+
+  @override
+  String get demoVideoRemoveTitle => 'Dieses Demo-Video entfernen?';
+
+  @override
+  String get demoVideoRemoveBody =>
+      'Deine Kunden sehen es dann nicht mehr. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get demoVideoChecking => 'Video wird geprüft …';
+
+  @override
+  String demoVideoUploading(String percent) {
+    return 'Wird hochgeladen … $percent';
+  }
+
+  @override
+  String get demoVideoConfirming => 'Wird abgeschlossen …';
+
+  @override
+  String get demoVideoCuesLabel => 'Hinweise zur Ausführung';
+
+  @override
+  String get demoVideoCuesHint =>
+      'z. B. Rumpf anspannen, dann langsam absenken';
+
+  @override
+  String get demoVideoLockedTitle =>
+      'Demo-Videos gibt es mit einem Bezahltarif';
+
+  @override
+  String get demoVideoLockedBody =>
+      'Mit den Tarifen Solo, Pro und Studio kannst du eigene Demo-Videos anhängen.';
+
+  @override
+  String get demoVideoSeePlans => 'Tarife ansehen';
+
+  @override
+  String get demoVideoLapsedNote =>
+      'Dein Tarif ist abgelaufen. Deine Kunden können dieses Demo noch ansehen; verlängere, um es zu ändern.';
+
+  @override
+  String get demoVideoMute => 'Ton aus';
+
+  @override
+  String get demoVideoUnmute => 'Ton an';
+
+  @override
+  String get demoVideoBadge => 'Mit Demo-Video';
+
+  @override
+  String get demoErrorUnsupported => 'Nimm eine MP4- oder MOV-Datei.';
+
+  @override
+  String demoErrorTooLarge(String size, String max) {
+    return 'Dieses Video ist $size groß. Demos dürfen bis zu $max haben. Exportiere es mit 1080p und 30 fps.';
+  }
+
+  @override
+  String demoErrorTooLong(String seconds, String max) {
+    return 'Dieses Video ist $seconds s lang. Demos dürfen bis zu $max s lang sein.';
+  }
+
+  @override
+  String get demoErrorUnplayable =>
+      'Dieses Gerät kann die Datei nicht abspielen. Exportiere sie als MP4 (H.264). Auf dem iPhone: Einstellungen, Kamera, Formate, Maximale Kompatibilität.';
+
+  @override
+  String get demoErrorUpload =>
+      'Der Upload wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get demoErrorPaidPlan =>
+      'Demo-Videos gibt es mit Solo, Pro und Studio.';
+
+  @override
+  String get demoErrorNotFound =>
+      'Für diese Übung ist kein Demo-Video möglich.';
+
+  @override
+  String get demoErrorDisabled => 'Demo-Videos sind gerade nicht verfügbar.';
+
+  @override
+  String get demoErrorLoad => 'Deine Demo-Videos konnten nicht geladen werden.';
+
+  @override
+  String get demoErrorSaveCues =>
+      'Die Hinweise konnten nicht gespeichert werden. Versuche es erneut.';
+
+  @override
+  String get demoErrorRemove =>
+      'Das Demo-Video konnte nicht entfernt werden. Versuche es erneut.';
+
+  @override
+  String get demoErrorPreview => 'Die Vorschau konnte nicht geladen werden.';
+
+  @override
+  String get demoVideosIncluded => 'Demo-Videos enthalten';
+
+  @override
+  String get demoVideosNotIncluded =>
+      'Demo-Videos nicht enthalten — wechsle den Tarif, um eigene anzuhängen';
+
+  @override
+  String get demoWatch => 'Demo ansehen';
+
+  @override
+  String demoWatchWithLength(String length) {
+    return 'Demo ansehen · $length';
+  }
+
+  @override
+  String demoWatchFor(String exercise) {
+    return 'Demo für $exercise ansehen';
+  }
+
+  @override
+  String get demoFromCoach => 'Von deinem Trainer';
+
+  @override
+  String get demoLoadingVideo => 'Video wird geladen…';
+
+  @override
+  String get demoPlayError =>
+      'Das Video konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get demoGone => 'Dieses Demo ist nicht mehr verfügbar.';
+
+  @override
   String get checkInTitle => 'Wöchentlicher Check-in';
 
   @override

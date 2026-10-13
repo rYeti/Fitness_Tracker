@@ -235,7 +235,7 @@ public class ChatAttachmentControllerTests
     }
 
     [Fact]
-    public async Task A_stranger_cannot_mint_a_download_url()
+    public async Task A_stranger_is_told_the_same_thing_as_for_an_id_that_does_not_exist()
     {
         using var ctx = new ChatScenario();
         var attachment = ctx.AddAttachment(ctx.Relationship.Id, ctx.TrainerId);
@@ -243,9 +243,28 @@ public class ChatAttachmentControllerTests
         var (controller, store) = NewController(ctx, stranger.Id);
         store.SeedObject(attachment.ObjectKey, attachment.DeclaredByteLength);
 
-        var result = await controller.MintDownload(attachment.Id);
+        var forExisting = await controller.MintDownload(attachment.Id);
+        var forMissing = await controller.MintDownload(Guid.NewGuid());
 
-        Assert.IsType<ForbidResult>(result);
+        // A 403 here used to say "it exists, it is just not yours".
+        var existing = Assert.IsType<NotFoundObjectResult>(forExisting);
+        var missing = Assert.IsType<NotFoundObjectResult>(forMissing);
+        Assert.Equal(missing.Value?.ToString(), existing.Value?.ToString());
+        Assert.Empty(store.DeletedKeys);
+    }
+
+    [Fact]
+    public async Task A_member_of_an_ended_relationship_still_gets_403()
+    {
+        using var ctx = new ChatScenario();
+        var attachment = ctx.AddAttachment(ctx.Relationship.Id, ctx.TrainerId);
+        ctx.Relationship.Status = TrainerClientStatus.Revoked;
+        ctx.Db.SaveChanges();
+        var (controller, store) = NewController(ctx, ctx.ClientId);
+        store.SeedObject(attachment.ObjectKey, attachment.DeclaredByteLength);
+
+        // They already know the attachment exists, so there is nothing to hide.
+        Assert.IsType<ForbidResult>(await controller.MintDownload(attachment.Id));
     }
 
     [Fact]

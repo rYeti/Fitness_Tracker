@@ -79,6 +79,9 @@ public class ChatAttachmentReaper(
     /// </remarks>
     private int OrphanGraceHours => _configuration.GetValue("Attachments:OrphanGraceHours", 24 * 7);
 
+    /// <summary>How long an unconfirmed demo upload survives before the sweep deletes it.</summary>
+    private int PendingMediaGraceHours => _configuration.GetValue("ExerciseMedia:PendingGraceHours", 24);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(SweepInterval);
@@ -109,7 +112,8 @@ public class ChatAttachmentReaper(
     }
 
     /// <summary>One orphan-sweep pass, exposed so it can be tested and
-    /// triggered directly without running the background loop.</summary>
+    /// triggered directly without running the background loop. Sweeps abandoned chat uploads
+    /// and abandoned demo-video uploads.</summary>
     public async Task RunOrphanSweepAsync(CancellationToken cancellationToken = default)
     {
         using var scope = _scopeFactory.CreateScope();
@@ -120,12 +124,27 @@ public class ChatAttachmentReaper(
         var repo = provider.GetRequiredService<IChatAttachmentRepository>();
         var cutoff = DateTime.UtcNow.AddHours(-OrphanGraceHours);
         var orphans = await repo.FindOrphanedAsync(cutoff);
-        if (orphans.Count == 0) return;
+        if (orphans.Count > 0)
+        {
+            await store.DeleteManyAsync([.. orphans.Select(a => a.ObjectKey)], cancellationToken);
+            await repo.DeleteRowsAsync([.. orphans.Select(a => a.Id)], cancellationToken);
 
-        await store.DeleteManyAsync([.. orphans.Select(a => a.ObjectKey)], cancellationToken);
-        await repo.DeleteRowsAsync([.. orphans.Select(a => a.Id)], cancellationToken);
+            _logger.LogInformation("Chat attachment reaper: swept {Count} orphaned upload(s).", orphans.Count);
+        }
 
-        _logger.LogInformation("Chat attachment reaper: swept {Count} orphaned upload(s).", orphans.Count);
+        // A demo upload the trainer never confirmed. Much shorter than chat's seven days: nothing
+        // is waiting offline to send it, and the trainer who walked away sees "uploading" in
+        // their editor, not a message to deliver.
+        var mediaRepo = provider.GetRequiredService<IExerciseMediaRepository>();
+        var mediaCutoff = DateTime.UtcNow.AddHours(-PendingMediaGraceHours);
+        var abandoned = await mediaRepo.FindUnconfirmedOlderThanAsync(mediaCutoff);
+        if (abandoned.Count > 0)
+        {
+            await store.DeleteManyAsync([.. abandoned.Select(m => m.ObjectKey)], cancellationToken);
+            await mediaRepo.DeleteRowsAsync([.. abandoned.Select(m => m.Id)], cancellationToken);
+
+            _logger.LogInformation("Chat attachment reaper: swept {Count} unconfirmed demo upload(s).", abandoned.Count);
+        }
     }
 
     /// <summary>One reconciliation pass, exposed for the same reason as
@@ -137,18 +156,30 @@ public class ChatAttachmentReaper(
         var store = provider.GetRequiredService<IChatAttachmentStore>();
         if (!store.IsConfigured) return;
 
-        var repo = provider.GetRequiredService<IChatAttachmentRepository>();
-        var bucketKeys = await store.ListKeysAsync("chat/", cancellationToken);
+        var chat = provider.GetRequiredService<IChatAttachmentRepository>();
+        await ReconcilePrefixAsync(store, "chat/", chat.FindKnownObjectKeysAsync, cancellationToken);
+
+        var media = provider.GetRequiredService<IExerciseMediaRepository>();
+        await ReconcilePrefixAsync(store, "exercise-media/", media.FindKnownObjectKeysAsync, cancellationToken);
+    }
+
+    private async Task ReconcilePrefixAsync(
+        IChatAttachmentStore store,
+        string prefix,
+        Func<IReadOnlyList<string>, Task<IReadOnlyList<string>>> findKnown,
+        CancellationToken cancellationToken)
+    {
+        var bucketKeys = await store.ListKeysAsync(prefix, cancellationToken);
         if (bucketKeys.Count == 0) return;
 
-        var knownKeys = await repo.FindKnownObjectKeysAsync(bucketKeys);
+        var knownKeys = await findKnown(bucketKeys);
         var danglingKeys = bucketKeys.Except(knownKeys).ToList();
         if (danglingKeys.Count == 0) return;
 
         await store.DeleteManyAsync(danglingKeys, cancellationToken);
 
         _logger.LogInformation(
-            "Chat attachment reaper: reconciliation deleted {Count} object(s) with no matching row.",
-            danglingKeys.Count);
+            "Chat attachment reaper: reconciliation deleted {Count} object(s) under {Prefix} with no matching row.",
+            danglingKeys.Count, prefix);
     }
 }

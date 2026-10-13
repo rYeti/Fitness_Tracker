@@ -115,7 +115,10 @@ public class ChatAttachmentController(IChatAttachmentService attachmentService, 
         var stream = localStore.OpenRead(decodedKey);
         if (stream == null) return NotFound();
 
-        return File(stream, "application/octet-stream");
+        // Range requests on, so a <video> in the dev/E2E setup can seek the way it does against R2
+        // (whose presigned GET honours Range natively). Chat never sends a Range header, so for
+        // chat this changes nothing.
+        return File(stream, "application/octet-stream", enableRangeProcessing: true);
     }
 
     private Guid? GetUserId() => User.TryGetUserId(out var id) ? id : null;
