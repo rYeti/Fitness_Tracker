@@ -1306,6 +1306,8 @@
   "trackedNutrientsSubtitleTrainee": "What your coach is tracking, beyond macros",
   "trackedNutrientsEmptyTrainer": "Pin the nutrients you want to keep an eye on for this client.",
   "trackedNutrientsEmptyTrainee": "Your coach hasn't pinned any nutrients yet.",
+  "trackedNutrientsManagedByCoach": "Your coach chooses your tracked nutrients.",
+  "trackedNutrientsNeedsPremium": "Choosing your own tracked nutrients needs Premium.",
   "micronutrientsMealCaption": "In this meal \u00b7 bars show share of daily target",
   "micronutrientsNoData": "No data logged today",
   "nutrientBarSemantics": "{label}, {value}, {ofTarget}{state}",
