@@ -350,3 +350,111 @@ silent without throwing.
   delivery would have written had resolution worked at the time. Re-sending
   the event from RevenueCat's dashboard delivery log, or re-granting the
   entitlement, produces a fresh one.
+
+## A lifetime grant read as no grant at all
+
+After both fixes above, a Premium user on a German phone still saw the
+picker, tapped a nutrient, watched the pin snap back, and read
+"Choosing your own tracked nutrients requires Premium." — in English. Three
+separate things were wrong, and none of them was the one the earlier
+sections were about.
+
+### 1. "No expiry" meant "never", and the server read it as "nothing"
+
+`RevenueCatSubscription.IsEntitled` was
+
+```csharp
+ExpiresAt is DateTime exp && exp > DateTime.UtcNow
+```
+
+which treats a null `ExpiresAt` as not entitled. The model's own comment said
+why that looked safe: "Null means no event has ever been recorded for this
+user." But a row only exists because `RevenueCatStateMachine.Apply` wrote an
+event to it, and `Apply` copies the event's expiry verbatim — so a null on a
+row that *has* an event is not "unknown", it is what RevenueCat sent. And
+RevenueCat sends `expiration_at_ms: null` for exactly the entitlements that
+never end: a lifetime (non-subscription) purchase, and a "Lifetime" grant made
+from the dashboard — which is how an owner turns Premium on for their own
+test account. The app, reading the same customer through the SDK, said
+Premium; the server, holding the same event, said no.
+
+The two states the old code folded together are told apart by a column the
+row already had:
+
+| `LastEventAt` | `ExpiresAt` | Meaning | `IsEntitled` |
+|---|---|---|---|
+| null | null | no event recorded (a fresh row) | false |
+| set | null | RevenueCat said it never expires | **true** (was false) |
+| set | future | active until then | true |
+| set | past | lapsed | false |
+
+```csharp
+LastEventAt != null && (ExpiresAt is not DateTime exp || exp > DateTime.UtcNow)
+```
+
+Because the rule is computed at read time (see "Computed liveness, not a
+stored flag" above), a row that a lifetime grant already wrote starts counting
+the moment this deploys. No migration and no re-grant is needed. That is the
+payoff of not storing a derived flag: fixing the derivation fixes every row.
+
+Saying "null means forever" opens one hole: an event that *ends* a lifetime
+entitlement, such as a refund, also has no expiry to send.
+`RevenueCatService.ParseAsync` closes it where the event is read. A
+`CANCELLATION` or `EXPIRATION` with no expiry is stamped as expiring at the
+event's own time, so it lands as an ordinary lapse. A subscription's
+cancellation always carries an expiry (it means "auto-renew is off, access
+runs until then"), so this changes nothing for subscriptions.
+
+**Why nothing caught it.** There was a test for this exact case:
+`RevenueCatStateMachineTests.ANullExpiryLeavesTheSubscriptionNotEntitled`.
+It applied an event with a null expiry and asserted *not* entitled. The suite
+was green because it pinned the bug as the spec. A test written from the code's
+assumption ("null means nothing happened") rather than from the third
+party's contract ("null means it doesn't expire") can only confirm the
+assumption. It is now `ARecordedNullExpiryIsALifetimeEntitlement`, with
+`ASubscriptionWithNoEventIsNotEntitled` keeping the fresh-row case.
+`RevenueCatWebhookTests` drives both the lifetime grant and its refund
+from a raw payload.
+
+The general lesson: when a third party's field is nullable, find out what
+*they* mean by null before deciding what yours means. "Missing", "unknown"
+and "unbounded" are three different answers that share one value.
+
+### 2. The app's gate had two sources and the server's had one
+
+The picker's gate is `access.hasPremiumAccess && !access.isTrainerClient`,
+and `hasPremiumAccess` is `_isPremium || _proFromLicence`. The server checked
+only the first. A trainer with a paid licence is a ForgeForm user too, and
+uses the trainee app (`onExitConsole`). That trainer saw the picker and got a
+403 on every tap, with no way past it. "Two premium sources that stay
+siblings" above is about not merging them into one platform-wide method. It
+never meant that this endpoint should accept fewer sources than its own
+client gate offers.
+
+`TrainerClientService.OwnsPremiumAsync` accepts either source, only for the
+caller's own premium: a store entitlement, or their *own* licence's
+`GrantsPro`. It is asked only after the active-trainer branch has returned,
+so a client never borrows a trainer's licence here (`DerivesProAsync` would
+have done exactly that). A Free licence still doesn't count, since
+`GrantsPro` requires a paid tier (`AFreeLicenceIsStillNotPremium`).
+
+### 3. The server's English, shown verbatim
+
+`_toggleMyPin` displayed the 403 body's `message`, which the API writes in
+English, so a German phone showed English. The body also carries a stable
+`error` code (`has_active_trainer`, `not_entitled`). The app now chooses its
+own localised string from that code (`trackedNutrientsManagedByCoach`,
+`trackedNutrientsNeedsPremium`) and never shows `message`. This is the same
+split `trainer_licence_repository.dart` already uses: a code is for
+machines, and the words belong to the client, which knows the user's
+language. Any server `message` is a developer's note, not UI copy.
+
+### What this still doesn't do
+
+The server still learns about a store purchase only from the webhook. If a
+delivery was lost before any of these fixes, nothing re-reads RevenueCat. The
+remedy is still to re-send the event from the dashboard or re-grant the
+entitlement. A server-side `GET /v1/subscribers/{id}` fallback would remove
+that dependency, but it needs a secret API key and an outbound HTTP client
+that the API doesn't have today. It is left until a lost event is actually
+seen.

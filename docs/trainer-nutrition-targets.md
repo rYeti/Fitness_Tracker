@@ -190,9 +190,28 @@ query for the console's whole seven-day window, bucketed through
 `ClientDayWindow` because a session's date is a day marker stored as an instant
 (`docs/trainer-console-session-dates.md`). It only runs when the trainer set
 rest-day targets, because otherwise the answer can't change anything. The device's
-half is `ScheduledWorkoutDao.isTrainingDay`, SQL against local midnights. The two
-are pinned by matching test cases (`TrainerNutritionTargetTests.ARestDayIsMeasuredAgainstTheRestDayTarget`
+half is `ScheduledWorkoutDao.trainingDaysIn`, SQL against local midnights, with
+`isTrainingDay(day)` as one day of it — one query whether it answers a day or the
+Progress screen's whole range, so the rule exists once on the device. The two are
+pinned by matching test cases (`TrainerNutritionTargetTests.ARestDayIsMeasuredAgainstTheRestDayTarget`
 and `test/nutrition/training_day_test.dart`).
+
+"Change both or neither" has exactly two clauses worth knowing, because the first
+draft got both wrong in different directions:
+
+- **A plan id with no plan row.** The first draft counted it as the current
+  programme (`wp.id IS NULL`), on the thought that a missing plan means "no plan".
+  The server's foreign key is `ON DELETE SET NULL` and the device nulls
+  `workout_plan_id` when it deletes a plan, so a non-null id with no row behind it
+  can only be a dangling reference, which the server's `WorkoutPlan.IsActive` does
+  not count. The device now doesn't either.
+- **A session deleted here and not yet pushed** (`sync_status = 3`). The device
+  ignores it and the server, which can't know of it, still counts it. This is the
+  one intended difference, and it is lag, not drift: the app goes by what its user
+  has just done, the console catches up when the delete syncs (and is told, by
+  `ClientDataChanged`), and a session scheduled here and not yet pushed differs the
+  same way the other way round. Counting it on the device would make the app wrong
+  for its own user until the sync ran. Both doc comments say so, and a test pins it.
 
 ## 5. Which target applies: one rule per side
 
@@ -211,9 +230,31 @@ Settings field edits. The display sites changed from `calorieGoal` to
 `targetFor(...)`: the Food tab's summary, the dashboard's calorie bar and the
 progress chart's goal line. Nothing flags a site that was missed: the progress
 chart read `calorieGoal` too, and would have gone on drawing the user's own goal
-under a trainer's target, compiling and passing every test. It takes the
-training-day target as its one line, because a single reference line over several
-days can't be both.
+under a trainer's target, compiling and passing every test.
+
+The progress chart then repeated the same mistake one level down. Its first fix
+took the training-day target for the whole range, "because a single reference line
+over several days can't be both" — which counted a 2000 kcal rest day as off target
+and drew the line at 2600 for it, on a screen whose neighbours (the console's bars,
+the Food tab, the dashboard) measured that same day against 2000. A rule that says
+"each day against its own target" has to be applied to every day, so Progress now
+asks `trainingDaysIn` once for its range and takes each day's goal from it: a
+stepped goal line, `daysOnTarget` per day, and for the weekly view the mean of the
+goals of the days the weekly average is of. With no separate rest-day targets
+nothing is asked and the line is flat as before.
+
+### When the day's kind is looked up
+
+`UserGoalsProvider.isTrainingDay(day)` is the only way a screen asks, and it
+answers `true` without touching the database unless the trainer set separate
+rest-day targets. The first draft ran the query on every Food-tab load (every day
+switch, food change and pull) and the dashboard's, for everyone, and kept an unused
+`targetForDay` that duplicated the same gate inline. Both screens had asked
+unconditionally because of a real ordering problem: after a pull the goals provider
+was reloaded without being awaited, so a rest-day target that had just arrived
+wasn't in memory when the screen decided whether to ask. The fix is at the cause:
+`_pull` in `main.dart` awaits the goals reload (a local read, never waiting on
+`mounted`) before it refreshes the screens, and refreshes Progress too.
 
 `calorieGoal` was left meaning "the user's own goal" on purpose. Redefining it as
 "the effective goal" would have turned every existing caller that *writes* it back
@@ -236,6 +277,15 @@ only explains and hides:
   applying the estimate to a goal nobody is held to would do nothing visible.
 - The onboarding questionnaire still saves the computed goal as the client's own
   and says why it isn't the one in force.
+
+When no settings row exists the provider goes back to nothing, not to "whatever it
+last held". `loadCalorieGoal` used to assign only `if (settings != null)`, so after
+sign-out emptied the table and reloaded it, the next account — one whose settings
+the server doesn't hold yet — saw the previous account's targets, goal and name,
+with the calorie field locked to a trainer who isn't theirs, until the app was
+restarted. It is the same shape as the provider-reload rule in
+`docs/test-phone-findings-2026-10.md` §8.1, from the other side: a reload has to be
+able to clear, not only to fill.
 
 `TrainerTargetsNote` is the one widget for that note (icon plus words, never colour
 alone), shown on the Food tab and the dashboard too, with "Training day" or
@@ -326,7 +376,17 @@ still on the server.
 **Idempotent by id.** A send whose answer is lost is retried by a trainer who
 can't tell whether it worked. `docs/trainer-console-duplicate-rows.md` is the
 history of what that does without an idempotency key. The console mints a copy id
-per template and keeps it until a send succeeds, so a retry names the same copy.
+per template and keeps it until a send succeeds, so a retry names the same copy —
+but only after a failure that may have created it: no answer at all (a timeout, a
+dropped connection) or a 5xx. After any answer that says it never will — a 400, a
+404, a 409, a 402, and above all a **410**, which is what the server answers when
+the client has since deleted that very copy — the id is dropped, so the next tap
+starts afresh. Kept, it would be sent again and refused again on every tap until
+the console was reloaded. A second tap while a send is in flight is its own
+outcome (`TemplateSendAlreadySending`), not a `null` the caller reads as success:
+the first draft marked the row "Sent" on a double tap before anything had been
+answered, and then showed "Sent" and the failure together when the real request
+failed, with the button gone.
 The server resolves it through `ClientIds.CreateOrResolveAsync` with a resolve
 callback that returns the existing copy **unchanged**. Re-applying the source
 would overwrite whatever the client had edited since.
@@ -355,6 +415,13 @@ writes a value and reads it back:
   workout not named "Rest Day".
 - A relationship that ends without clearing the targets leaves nothing wrong on
   the trainer's side, which is the side anyone tests from.
+- A provider that reloads only when there's something to load keeps the last
+  account's values after sign-out, and every test signs in once.
+- A helper written for a call site and then inlined at it (`targetForDay`) isn't
+  caught by the compiler, only by someone noticing that nothing calls it — and the
+  inlined copies had already stopped agreeing with it.
+- A rule applied to some of the places it governs (the Progress goal line) is wrong
+  only where someone looks at that screen with rest-day targets set.
 
 The general lesson is about **ownership of fields, not rows**. Sync code in this
 repo reasons about rows (dirty, clean, held back, re-read), and that is right as

@@ -81,15 +81,30 @@ class DisplayFormat {
       '${kcal(calories)} · ${loc.proteinShort} ${grams(protein)} · '
       '${loc.carbsShort} ${grams(carbs)} · ${loc.fatShort} ${grams(fat)}';
 
+  /// A target's whole grams, grouped like every other number on the screen
+  /// ("2.000 g" in German), which `grams`' int placeholder is not.
+  String _gramsText(int value) => '${decimal(value, digits: 0)} ${loc.unitG}';
+
   /// One day's targets on one line, in [macroLine]'s spelling, leaving out a
   /// macro nobody set: "2.600 kcal · P 180 g · K 300 g".
   String dayTargets(DayTargets targets) => [
     kcal(targets.calories),
     if (targets.proteinG != null)
-      '${loc.proteinShort} ${grams(targets.proteinG!)}',
-    if (targets.carbsG != null) '${loc.carbsShort} ${grams(targets.carbsG!)}',
-    if (targets.fatG != null) '${loc.fatShort} ${grams(targets.fatG!)}',
+      '${loc.proteinShort} ${_gramsText(targets.proteinG!)}',
+    if (targets.carbsG != null)
+      '${loc.carbsShort} ${_gramsText(targets.carbsG!)}',
+    if (targets.fatG != null) '${loc.fatShort} ${_gramsText(targets.fatG!)}',
   ].join(' · ');
+
+  /// Grams eaten against a macro target: "120 / 160 g".
+  String gramsOfTarget(int grams, int target) => loc.gramsOfTarget(
+    decimal(grams, digits: 0),
+    decimal(target, digits: 0),
+    loc.unitG,
+  );
+
+  /// A macro target on its own, under what was eaten: "of 160 g".
+  String ofTargetGrams(int target) => loc.ofTargetGrams(_gramsText(target));
 
   // Dates. German takes the locale's own patterns ("3. Okt.", "Samstag,
   // 3. Oktober"). English takes day-first patterns spelled out, because the

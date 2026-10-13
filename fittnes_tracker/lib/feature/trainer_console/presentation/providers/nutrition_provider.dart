@@ -10,6 +10,26 @@ import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/pane_reads.dart';
 
+/// How [NutritionProvider.sendMealTemplate] ended.
+sealed class TemplateSend {
+  const TemplateSend();
+}
+
+/// The server took it.
+class TemplateSent extends TemplateSend {
+  const TemplateSent();
+}
+
+/// A send of the same template is already in flight; nothing was sent now.
+class TemplateSendAlreadySending extends TemplateSend {
+  const TemplateSendAlreadySending();
+}
+
+class TemplateSendFailed extends TemplateSend {
+  final ConsoleError error;
+  const TemplateSendFailed(this.error);
+}
+
 class NutritionProvider extends ChangeNotifier {
   final TrainerConsoleRepository _repository;
   final Logger _logger = Logger();
@@ -194,9 +214,10 @@ class NutritionProvider extends ChangeNotifier {
     if (current == null) return;
 
     final shown = current.pinnedNutrients;
-    final after = shown.contains(key)
-        ? shown.where((k) => k != key).toList()
-        : [...shown, key];
+    final after =
+        shown.contains(key)
+            ? shown.where((k) => k != key).toList()
+            : [...shown, key];
 
     _pinError = null;
     _summary = _withPins(current, after);
@@ -281,6 +302,16 @@ class NutritionProvider extends ChangeNotifier {
   /// Why the last targets write failed; null once another is attempted.
   ConsoleError? get targetsError => _targetsError;
 
+  /// Forgets a failed write's error. The editor calls it as it opens: the
+  /// error belongs to the attempt that made it, and is cleared only by the
+  /// next attempt or a client switch otherwise, so it came back on the next
+  /// visit to the sheet before anything had been touched.
+  void clearTargetsError() {
+    if (_targetsError == null) return;
+    _targetsError = null;
+    notifyListeners();
+  }
+
   /// Sets [clientId]'s targets, or clears them when [targets] is null.
   ///
   /// Nothing changes on screen until the server has answered: the targets
@@ -310,11 +341,12 @@ class NutritionProvider extends ChangeNotifier {
           error: e,
           stackTrace: stackTrace,
         );
-        failure = _licenceLapsed(e)
-            ? ConsoleError.licenceLapsed
-            : (targets == null
-                  ? ConsoleError.clearNutritionTargets
-                  : ConsoleError.saveNutritionTargets);
+        failure =
+            _licenceLapsed(e)
+                ? ConsoleError.licenceLapsed
+                : (targets == null
+                    ? ConsoleError.clearNutritionTargets
+                    : ConsoleError.saveNutritionTargets);
       }
     });
 
@@ -346,20 +378,23 @@ class NutritionProvider extends ChangeNotifier {
   bool isSendingTemplate(String templateId) =>
       _sendingTemplateIds.contains(templateId);
 
-  /// Sends [clientId] a copy of the trainer's template [templateId]. Returns
-  /// null on success, otherwise why it failed. Guarded per template before
-  /// its first await, so a double tap sends once.
-  Future<ConsoleError?> sendMealTemplate(
+  /// Sends [clientId] a copy of the trainer's template [templateId]. Guarded
+  /// per template before its first await, so a double tap sends once — and
+  /// answers [TemplateSend.alreadySending], which is not a success: the
+  /// first send is still in flight and its own answer is the one that counts.
+  Future<TemplateSend> sendMealTemplate(
     String clientId,
     String templateId,
   ) async {
-    if (!_sendingTemplateIds.add(templateId)) return null;
+    if (!_sendingTemplateIds.add(templateId)) {
+      return const TemplateSendAlreadySending();
+    }
     final generation = _clientGeneration;
     final key = '$clientId/$templateId';
     final copyId = _copyIds.putIfAbsent(key, () => const Uuid().v4());
     notifyListeners();
 
-    ConsoleError? failure;
+    TemplateSend outcome = const TemplateSent();
     try {
       await _repository.sendMealTemplate(
         clientId,
@@ -373,15 +408,33 @@ class NutritionProvider extends ChangeNotifier {
         error: e,
         stackTrace: stackTrace,
       );
-      failure = _licenceLapsed(e)
-          ? ConsoleError.licenceLapsed
-          : ConsoleError.sendMealTemplate;
+      // The id is kept only where the copy may exist: a retry then resolves
+      // to it instead of making a second. After an answer that says it never
+      // will — a 410 because the client deleted the copy, a 409, a 404 — a
+      // kept id would be sent again and refused again, on every tap, until
+      // the console was reloaded.
+      if (!_mayHaveReachedServer(e)) _copyIds.remove(key);
+      outcome = TemplateSendFailed(
+        _licenceLapsed(e)
+            ? ConsoleError.licenceLapsed
+            : ConsoleError.sendMealTemplate,
+      );
     }
     if (generation == _clientGeneration) {
       _sendingTemplateIds.remove(templateId);
       notifyListeners();
     }
-    return failure;
+    return outcome;
+  }
+
+  /// Whether a failed request may still have created what it asked for: it
+  /// never got an answer (a timeout, a dropped connection), or the server
+  /// answered with an error of its own. Any other answer — a 4xx — is a
+  /// refusal, and nothing was made.
+  static bool _mayHaveReachedServer(Object e) {
+    if (e is! DioException) return false;
+    final status = e.response?.statusCode;
+    return status == null || status >= 500;
   }
 
   /// A write the server refused because the trainer's licence has lapsed

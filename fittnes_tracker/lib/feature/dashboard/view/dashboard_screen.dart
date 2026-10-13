@@ -338,7 +338,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       dao.countInRange(start: weekStart, end: weekEnd, completed: true),
       dao.countCompleted(),
       NutritionRepository(db).getNutritionHistoryForToday(),
-      dao.isTrainingDay(now),
+      context.read<UserGoalsProvider>().isTrainingDay(now),
     ).wait;
 
     if (mounted) {

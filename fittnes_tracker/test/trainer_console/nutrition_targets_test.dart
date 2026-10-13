@@ -181,6 +181,31 @@ void main() {
     expect(find.text('No targets set'), findsOneWidget);
   });
 
+  testWidgets('a failed save is not shown again when the sheet is reopened', (
+    tester,
+  ) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      nutrition: fakeNutrition(),
+    )..targetsFailure = Exception('boom');
+    await _pump(tester, repository);
+
+    await tester.tap(find.text('Set targets'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_sheetField('Calories'), '2600');
+    await tester.tap(_sheetButton('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not save the targets. Try again.'), findsOneWidget);
+
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Set targets'));
+    await tester.pumpAndSettle();
+
+    // Before anything has been touched.
+    expect(find.text('Could not save the targets. Try again.'), findsNothing);
+  });
+
   testWidgets('a lapsed licence is named, not reported as a failed save', (
     tester,
   ) async {
@@ -296,7 +321,11 @@ void main() {
         nutrition: fakeNutrition(),
       )
         ..ownMealTemplates = const [oats]
-        ..sendTemplateFailure = Exception('lost answer');
+        // The answer never came back: the copy may exist.
+        ..sendTemplateFailure = DioException(
+          requestOptions: RequestOptions(path: 'api/TrainerConsole'),
+          type: DioExceptionType.receiveTimeout,
+        );
       await _pump(tester, repository);
 
       await tester.tap(find.text('Send a template'));
@@ -424,5 +453,135 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Overnight oats mit Beeren und Skyr'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('a send that is still in flight', () {
+    const oats = TrainerMealTemplate(
+      id: 'tpl-oats',
+      name: 'Overnight oats',
+      category: 'Breakfast',
+      itemCount: 3,
+      calories: 520,
+      protein: 32,
+      carbs: 64,
+      fat: 14,
+    );
+
+    test('answers a second tap as not sent, not as sent', () async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        nutrition: fakeNutrition(),
+      )..sendTemplateGate = Completer<void>();
+      final nutrition = NutritionProvider(repository: repository);
+      await nutrition.load('client-1');
+
+      final first = nutrition.sendMealTemplate('client-1', 'tpl-oats');
+      final second = await nutrition.sendMealTemplate('client-1', 'tpl-oats');
+
+      expect(second, isA<TemplateSendAlreadySending>());
+      expect(repository.sentTemplates, hasLength(1));
+      repository.sendTemplateGate!.complete();
+      expect(await first, isA<TemplateSent>());
+    });
+
+    testWidgets('a double tap that then fails shows the error and keeps the '
+        'Send button', (tester) async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        nutrition: fakeNutrition(),
+      )
+        ..ownMealTemplates = const [oats]
+        ..sendTemplateGate = Completer<void>()
+        ..sendTemplateFailure = Exception('boom');
+      await _pump(tester, repository);
+
+      await tester.tap(find.text('Send a template'));
+      await tester.pumpAndSettle();
+      // Two taps before the first send has answered.
+      await tester.tap(_sheetButton('Send'));
+      await tester.pump();
+      final button = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(OutlinedButton),
+      );
+      expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+      repository.sendTemplateGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not send the template. Try again.'), findsOneWidget);
+      expect(_sheetButton('Sent'), findsNothing);
+      expect(_sheetButton('Send'), findsOneWidget);
+    });
+  });
+
+  group('the copy id of a failed send', () {
+    DioException answered(int status) {
+      final options = RequestOptions(path: 'api/TrainerConsole');
+      return DioException(
+        requestOptions: options,
+        response: Response(requestOptions: options, statusCode: status),
+      );
+    }
+
+    Future<({String first, String second})> sendTwice(Object failure) async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        nutrition: fakeNutrition(),
+      )..sendTemplateFailure = failure;
+      final nutrition = NutritionProvider(repository: repository);
+      await nutrition.load('client-1');
+      await nutrition.sendMealTemplate('client-1', 'tpl-oats');
+      await nutrition.sendMealTemplate('client-1', 'tpl-oats');
+      return (
+        first: repository.sentTemplates[0].copyId,
+        second: repository.sentTemplates[1].copyId,
+      );
+    }
+
+    test('is kept when the request may have created the copy', () async {
+      final options = RequestOptions(path: 'api/TrainerConsole');
+      final timeout = DioException(
+        requestOptions: options,
+        type: DioExceptionType.receiveTimeout,
+      );
+      for (final failure in [timeout, answered(503)]) {
+        final ids = await sendTwice(failure);
+        // The retry resolves to the copy the first attempt may have made.
+        expect(ids.second, ids.first, reason: '$failure');
+      }
+    });
+
+    test('is dropped after an answer that says it never will succeed', () async {
+      for (final status in [400, 402, 404, 409, 410]) {
+        final ids = await sendTwice(answered(status));
+        // 410: the client deleted the copy. Resending its id would be refused
+        // on every tap; the next one starts afresh.
+        expect(ids.second, isNot(ids.first), reason: '$status');
+      }
+    });
+  });
+
+  testWidgets('grams are grouped like every other number, and the editor '
+      'holds plain digits', (tester) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      nutrition: fakeNutrition(
+        targets: const NutritionTargets(
+          trainingDay: DayTargets(calories: 5000, proteinG: 2000),
+        ),
+        dayTargets: const DayTargets(calories: 5000, proteinG: 2000),
+      ),
+    );
+    await _pump(tester, repository, locale: const Locale('de'));
+
+    // The legend against its target, and the card beside it.
+    expect(find.textContaining('140 / 2.000 g'), findsOneWidget);
+    expect(find.textContaining('2.000 g'), findsNWidgets(2));
+
+    await tester.tap(find.text('Bearbeiten'));
+    await tester.pumpAndSettle();
+    // Parsed back as it stands, so never grouped.
+    expect(find.text('2000'), findsOneWidget);
+    expect(find.text('2.000'), findsNothing);
   });
 }

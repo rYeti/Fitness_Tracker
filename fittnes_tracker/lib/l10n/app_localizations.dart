@@ -4010,6 +4010,18 @@ abstract class AppLocalizations {
   /// **'Your coach hasn\'t pinned any nutrients yet.'**
   String get trackedNutrientsEmptyTrainee;
 
+  /// No description provided for @trackedNutrientsManagedByCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach chooses your tracked nutrients.'**
+  String get trackedNutrientsManagedByCoach;
+
+  /// No description provided for @trackedNutrientsNeedsPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing your own tracked nutrients needs Premium.'**
+  String get trackedNutrientsNeedsPremium;
+
   /// No description provided for @micronutrientsMealCaption.
   ///
   /// In en, this message translates to:
@@ -7138,14 +7150,14 @@ abstract class AppLocalizations {
   /// No description provided for @ofTargetGrams.
   ///
   /// In en, this message translates to:
-  /// **'of {grams} g'**
-  String ofTargetGrams(int grams);
+  /// **'of {grams}'**
+  String ofTargetGrams(String grams);
 
   /// No description provided for @gramsOfTarget.
   ///
   /// In en, this message translates to:
-  /// **'{grams} / {target} g'**
-  String gramsOfTarget(int grams, int target);
+  /// **'{grams} / {target} {unit}'**
+  String gramsOfTarget(String grams, String target, String unit);
 
   /// No description provided for @profileSaved.
   ///

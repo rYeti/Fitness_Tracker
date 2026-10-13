@@ -104,15 +104,18 @@ void main() {
     expect(await db.scheduledWorkoutDao.isTrainingDay(day), isFalse);
   });
 
-  test('a date left from a plan the user moved off is not their programme', () async {
-    await schedule(
-      await workout('Push A'),
-      day,
-      planId: await plan(active: false),
-    );
+  test(
+    'a date left from a plan the user moved off is not their programme',
+    () async {
+      await schedule(
+        await workout('Push A'),
+        day,
+        planId: await plan(active: false),
+      );
 
-    expect(await db.scheduledWorkoutDao.isTrainingDay(day), isFalse);
-  });
+      expect(await db.scheduledWorkoutDao.isTrainingDay(day), isFalse);
+    },
+  );
 
   test('the active plan\'s day counts, skipped or not', () async {
     final push = await workout('Push A');
@@ -124,5 +127,44 @@ void main() {
       await db.scheduledWorkoutDao.isTrainingDay(DateTime(2026, 8, 22)),
       isTrue,
     );
+  });
+
+  test(
+    'a plan id with no plan row behind it is not the current programme',
+    () async {
+      // Foreign keys aren't enforced here, so this can be stored. The server's
+      // is ON DELETE SET NULL, and a plan's deletion nulls it here: only a
+      // dangling reference is left, which the server's IsActive wouldn't count.
+      await schedule(await workout('Push A'), day, planId: 9999);
+
+      expect(await db.scheduledWorkoutDao.isTrainingDay(day), isFalse);
+    },
+  );
+
+  test('a session deleted here and not yet pushed is ignored — the one '
+      'difference from the server, which cannot know of it', () async {
+    final push = await workout('Push A');
+    await schedule(push, day);
+    await db.customStatement(
+      'UPDATE scheduled_workout_table SET sync_status = 3',
+    );
+
+    expect(await db.scheduledWorkoutDao.isTrainingDay(day), isFalse);
+  });
+
+  test('trainingDaysIn answers a whole range with one set of days', () async {
+    final push = await workout('Push A');
+    final rest = await workout('Rest Day', exercises: 0);
+    await schedule(push, DateTime(2026, 8, 17));
+    await schedule(rest, DateTime(2026, 8, 18));
+    await schedule(push, DateTime(2026, 8, 19, 18)); // a time of day
+    await schedule(push, DateTime(2026, 8, 25)); // outside the range
+
+    final days = await db.scheduledWorkoutDao.trainingDaysIn(
+      DateTime(2026, 8, 17),
+      DateTime(2026, 8, 24),
+    );
+
+    expect(days, {DateTime(2026, 8, 17), DateTime(2026, 8, 19)});
   });
 }

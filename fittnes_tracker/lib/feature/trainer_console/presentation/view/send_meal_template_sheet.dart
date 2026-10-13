@@ -84,18 +84,21 @@ class _SendMealTemplateSheetState extends State<SendMealTemplateSheet> {
   Future<void> _send(TrainerMealTemplate template) async {
     final nutrition = context.read<NutritionProvider>();
     setState(() => _sendError = null);
-    final failure = await nutrition.sendMealTemplate(
+    final outcome = await nutrition.sendMealTemplate(
       widget.clientId,
       template.id,
     );
     if (!mounted) return;
-    setState(() {
-      if (failure == null) {
-        _sent.add(template.id);
-      } else {
-        _sendError = (templateId: template.id, error: failure);
-      }
-    });
+    switch (outcome) {
+      case TemplateSent():
+        setState(() => _sent.add(template.id));
+      case TemplateSendFailed(:final error):
+        setState(() => _sendError = (templateId: template.id, error: error));
+      // A second tap while the first send is in flight: its answer is the
+      // one that says whether this went.
+      case TemplateSendAlreadySending():
+        break;
+    }
   }
 
   @override

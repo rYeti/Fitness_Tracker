@@ -181,11 +181,12 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
           date: date,
         );
       }
-      // Asked whatever the targets are: after a pull this runs before the
-      // goals provider has reloaded, so the targets it holds may be the ones
-      // from before the pull — and a rest-day target that just arrived would
-      // otherwise find the day's kind never looked up.
-      final isTrainingDay = await db.scheduledWorkoutDao.isTrainingDay(date);
+      // The goals provider answers `true` without a query unless the trainer
+      // set separate rest-day targets. After a pull it has been reloaded
+      // before this runs (`main.dart`'s `_pull` awaits it).
+      final isTrainingDay = mounted
+          ? await context.read<UserGoalsProvider>().isTrainingDay(date)
+          : true;
 
       // A day switched to while this was loading starts a load of its own;
       // this one's answer is for a day no longer on screen.
@@ -337,18 +338,19 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _pinnedNutrients = before);
-      // The server's 403 body already names the exact reason (has an active
-      // trainer, or isn't entitled) in copy meant for this screen — show it
-      // rather than a generic failure, so the revert isn't silent.
-      final serverMessage = e is DioException && e.response?.data is Map
-          ? (e.response!.data as Map)['message'] as String?
+      // Name the reason the server gave by its code, so the revert isn't
+      // silent; its `message` is English-only, never shown.
+      final l10n = AppLocalizations.of(context)!;
+      final code = e is DioException && e.response?.data is Map
+          ? (e.response!.data as Map)['error']
           : null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            serverMessage ??
-                AppLocalizations.of(context)!.failedToSaveTrackedNutrients(e),
-          ),
+          content: Text(switch (code) {
+            'has_active_trainer' => l10n.trackedNutrientsManagedByCoach,
+            'not_entitled' => l10n.trackedNutrientsNeedsPremium,
+            _ => l10n.failedToSaveTrackedNutrients(e),
+          }),
         ),
       );
     }
@@ -388,7 +390,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     // one without stays a share of the day's calories.
     String subline(int? targetGrams, int kcal) => targetGrams == null
         ? shareOf(kcal)
-        : loc.ofTargetGrams(targetGrams);
+        : DisplayFormat.of(context).ofTargetGrams(targetGrams);
 
     // Flat like every other card (the theme's), keeping the 16px hero radius.
     return Card(

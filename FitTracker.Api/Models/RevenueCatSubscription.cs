@@ -29,7 +29,9 @@ public class RevenueCatSubscription
     public User User { get; set; } = null!;
 
     /// <summary>When the entitlement RevenueCat last reported expires. Null
-    /// means no event has ever been recorded for this user.</summary>
+    /// with an event recorded (<see cref="LastEventAt"/> set) means it never
+    /// expires — a lifetime purchase, or a "Lifetime" grant from the RevenueCat
+    /// dashboard, both of which arrive with no <c>expiration_at_ms</c>.</summary>
     public DateTime? ExpiresAt { get; set; }
 
     /// <summary>Timestamp of the most recent RevenueCat event applied. RevenueCat
@@ -45,5 +47,6 @@ public class RevenueCatSubscription
     /// function of "now" vs the last-reported expiry — an EXPIRATION event
     /// needs no special handling, because its own expiration timestamp
     /// already puts us in the past by the time anyone reads this.</summary>
-    public bool IsEntitled => ExpiresAt is DateTime exp && exp > DateTime.UtcNow;
+    public bool IsEntitled =>
+        LastEventAt != null && (ExpiresAt is not DateTime exp || exp > DateTime.UtcNow);
 }

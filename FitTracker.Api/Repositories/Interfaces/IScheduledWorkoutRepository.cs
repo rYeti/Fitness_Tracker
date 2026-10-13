@@ -75,8 +75,10 @@ public interface IScheduledWorkoutRepository
     /// schedule a "Rest Day" workout with no exercises, a trainer's plan schedules nothing,
     /// and a dead plan's leftover dates are not the client's programme. Completed or skipped
     /// doesn't matter — the day's target is set by the plan, not by how the day went. The app
-    /// asks the same question in <c>ScheduledWorkoutDao.isTrainingDay</c>; change both or
-    /// neither. See docs/trainer-nutrition-targets.md.</remarks>
+    /// asks the same question in <c>ScheduledWorkoutDao.trainingDaysIn</c>; change both or
+    /// neither — with one intended difference: the app ignores a session its user has deleted
+    /// and not yet pushed, which this side cannot know of until the delete syncs (and the
+    /// console then catches up). See docs/trainer-nutrition-targets.md.</remarks>
     Task<HashSet<DateTime>> GetTrainingDaysAsync(Guid userId, DateTime firstDay, DateTime lastDay);
 
     /// <summary>Returns a single scheduled workout owned by the specified user, including its exercises and sets.</summary>

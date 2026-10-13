@@ -2245,6 +2245,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your coach hasn\'t pinned any nutrients yet.';
 
   @override
+  String get trackedNutrientsManagedByCoach =>
+      'Your coach chooses your tracked nutrients.';
+
+  @override
+  String get trackedNutrientsNeedsPremium =>
+      'Choosing your own tracked nutrients needs Premium.';
+
+  @override
   String get micronutrientsMealCaption =>
       'In this meal · bars show share of daily target';
 
@@ -4103,13 +4111,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainingDay => 'Training day';
 
   @override
-  String ofTargetGrams(int grams) {
-    return 'of $grams g';
+  String ofTargetGrams(String grams) {
+    return 'of $grams';
   }
 
   @override
-  String gramsOfTarget(int grams, int target) {
-    return '$grams / $target g';
+  String gramsOfTarget(String grams, String target, String unit) {
+    return '$grams / $target $unit';
   }
 
   @override

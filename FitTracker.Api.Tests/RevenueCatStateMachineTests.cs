@@ -80,13 +80,22 @@ public class RevenueCatStateMachineTests
     }
 
     [Fact]
-    public void ANullExpiryLeavesTheSubscriptionNotEntitled()
+    public void ARecordedNullExpiryIsALifetimeEntitlement()
     {
+        // RevenueCat sends no expiry for a lifetime purchase or a "Lifetime"
+        // dashboard grant. Reading that as "not entitled" refused every such
+        // user — see docs/revenuecat-self-managed-pins.md.
         var subscription = FreshSubscription();
         var machine = new RevenueCatStateMachine();
 
         machine.Apply(subscription, Snapshot(expiresAt: null));
 
-        Assert.False(subscription.IsEntitled);
+        Assert.True(subscription.IsEntitled);
+    }
+
+    [Fact]
+    public void ASubscriptionWithNoEventIsNotEntitled()
+    {
+        Assert.False(FreshSubscription().IsEntitled);
     }
 }
