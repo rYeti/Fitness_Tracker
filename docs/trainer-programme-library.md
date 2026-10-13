@@ -254,6 +254,15 @@ copy id kept only after an answer that may not have arrived — and owned by
 Workout Builder's "Start from a programme" card. A failed assign in one that is retried
 from the other names the same copy.
 
+**The card's list is the trainer's, not the client's.** The builder's programme list used to
+be read once per client and then only while the first load had not landed, and any failure
+was turned into an empty list, so the card said "No programmes yet" for a read that failed
+and never saw one built in the Programmes section. The read now returns null on failure
+(`programmesFailed`: the card says so and offers Retry, and keeps what it had), and the list
+is read again whenever the create flow is what is shown, on every refresh, when the builder
+is shown again after another section (`Visibility`), and on Retry. Nothing about the client
+moves the list, so no live event would ever have refreshed it for the right reason.
+
 The two helpers it needs — `mayHaveReachedServer` and `isLicenceLapsed` — moved out of
 `NutritionProvider` into `request_failure.dart` rather than being copied, and the meal
 template send now uses them too.

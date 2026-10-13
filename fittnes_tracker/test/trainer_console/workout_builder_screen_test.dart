@@ -8,6 +8,7 @@ import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/programme_assigner.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/workout_builder_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/workout_builder_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
@@ -266,6 +267,98 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Build one under Programmes'), findsOneWidget);
+  });
+
+  testWidgets('programmes that failed to load say so and can be read again, '
+      'rather than reading as none', (tester) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      programmes: const [
+        Programme(id: 'prog-1', name: 'Full Body 3x', description: '', days: []),
+      ],
+    )..throwOnProgrammes = true;
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not load your programmes'), findsOneWidget);
+    expect(find.textContaining('Build one under Programmes'), findsNothing);
+
+    repository.throwOnProgrammes = false;
+    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Full Body 3x'), findsOneWidget);
+    expect(find.textContaining('Could not load your programmes'), findsNothing);
+  });
+
+  testWidgets('a programme made meanwhile is there on the next refresh', (
+    tester,
+  ) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+    );
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Build one under Programmes'), findsOneWidget);
+
+    // Built in the Programmes section; a focus or reconnect refresh follows.
+    repository.programmes.add(
+      const Programme(id: 'prog-2', name: 'Fat-loss 3-day', description: '', days: []),
+    );
+    final builder = tester
+        .element(find.byType(Scaffold).first)
+        .read<WorkoutBuilderProvider>();
+    await builder.refresh('client-1');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fat-loss 3-day'), findsOneWidget);
+  });
+
+  testWidgets('a programme built in another section is there when the builder '
+      'is shown again', (tester) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+    );
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    tester.view.physicalSize = const Size(1400, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final activeClient = ActiveClientProvider(repository: repository);
+    await activeClient.loadClients();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ActiveClientProvider>.value(value: activeClient),
+          ChangeNotifierProvider<ProgrammeAssigner>(
+            create: (_) => ProgrammeAssigner(repository: repository),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ValueListenableBuilder(
+            valueListenable: shown,
+            builder: (_, visible, _) => Visibility(
+              visible: visible,
+              maintainState: true,
+              child: WorkoutBuilderScreen(repository: repository),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    shown.value = false;
+    await tester.pump();
+    repository.programmes.add(
+      const Programme(id: 'prog-2', name: 'Fat-loss 3-day', description: '', days: []),
+    );
+    shown.value = true;
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fat-loss 3-day'), findsOneWidget);
   });
 
   testWidgets('a plan with no days yet offers to add the first one', (

@@ -56,9 +56,17 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncToActiveClient());
   }
 
+  bool _wasShown = true;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Back from another section: the trainer may have built a programme there,
+    // and nothing else tells this pane (the create flow's list is the trainer's,
+    // not the client's).
+    final shown = Visibility.of(context);
+    if (shown && !_wasShown) _provider.reloadProgrammes();
+    _wasShown = shown;
     _syncToActiveClient();
   }
 
@@ -463,7 +471,32 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SectionTitle(title: l10n.builderStartFromProgramme),
-                  if (builder.programmes.isEmpty)
+                  if (builder.programmesFailed && builder.programmes.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              ConsoleError.loadProgrammes.localizedMessage(l10n),
+                              style: TextStyle(
+                                fontFamily: 'Exo 2',
+                                fontSize: 13,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: builder.reloadProgrammes,
+                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            label: Text(l10n.retry),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (builder.programmes.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(

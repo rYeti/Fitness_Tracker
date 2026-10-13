@@ -43,6 +43,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
 
   bool _isNew = false;
   List<ProgrammeSummary> _programmes = [];
+  bool _programmesFailed = false;
 
   /// Every plan the client has, newest first — as the summary returned it.
   List<WorkoutPlanSummary> _plans = [];
@@ -80,6 +81,10 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   bool get isNew => _isNew;
   /// The trainer's library, to start a client's plan from.
   List<ProgrammeSummary> get programmes => _programmes;
+
+  /// Whether the last read of the programmes failed: the create flow then says
+  /// so and offers [reloadProgrammes], rather than claiming there are none.
+  bool get programmesFailed => _programmesFailed;
   List<WorkoutPlanSummary> get plans => _plans;
 
   WorkoutPlanSummary? get currentPlan {
@@ -225,7 +230,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
         _endOvertakenLoad(generation);
         return;
       }
-      _programmes = results[0] as List<ProgrammeSummary>;
+      _takeProgrammes(results[0] as List<ProgrammeSummary>?);
       final summary = results[1] as ClientWorkoutSummary;
       _plans = summary.effectivePlans;
       _selectedPlanId =
@@ -343,10 +348,12 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   /// flight, whose job — the days, and the loading state it raised — it then
   /// finishes.
   Future<void> _refreshInPlace(String clientId, PaneRead read) async {
-    // A first load that failed never got the programmes, and the create flow
-    // a refresh may land in needs them. No change of the client's moves them
-    // otherwise, so a builder that has them doesn't ask again.
-    final withTemplates = !_planLoaded;
+    // The programmes are the create flow's list, and nothing the client does
+    // moves them: a trainer builds one in the Programmes section and comes
+    // back. So they are read again whenever the create flow is what is shown
+    // (or a read of them failed, or the first load never got them) — a list of
+    // summaries, small beside the library below.
+    final withTemplates = !_planLoaded || _isNew || _programmesFailed;
     // The library is the whole built-in catalogue plus the client's and the
     // trainer's own — about 750 KB — and a refresh runs on every live event,
     // on focus and on reconnect. So it is read by `loadDays` for each client,
@@ -360,9 +367,9 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     // share the `workouts` area with every workout and plan change — and
     // reading the library again on each of those is the cost this removed.
     final withLibrary = _exerciseLibrary.isEmpty;
-    final List<Object> results;
+    final List<Object?> results;
     try {
-      results = await Future.wait<Object>([
+      results = await Future.wait<Object?>([
         _repository.getClientWorkoutSummary(clientId),
         _repository.getClientWorkouts(clientId),
         if (withLibrary) _repository.getClientExerciseLibrary(clientId),
@@ -387,9 +394,8 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
       currentPlan: summary.currentPlan,
       workouts: results[1] as List<ClientWorkout>,
       library: withLibrary ? results[2] as List<ClientExerciseOption> : null,
-      templates: withTemplates
-          ? results.last as List<ProgrammeSummary>
-          : null,
+      templates: withTemplates,
+      programmes: withTemplates ? results.last as List<ProgrammeSummary>? : null,
     );
     notifyListeners();
   }
@@ -399,7 +405,8 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     required WorkoutPlanSummary? currentPlan,
     required List<ClientWorkout> workouts,
     required List<ClientExerciseOption>? library,
-    required List<ProgrammeSummary>? templates,
+    required bool templates,
+    required List<ProgrammeSummary>? programmes,
   }) {
     final dirty = isDraftDirty;
     final previousSelectedId = _selectedPlanId;
@@ -416,7 +423,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     // left open by the `dirty` return further down.
     if (plans.isEmpty && previousPlan != null && dirty) return;
 
-    if (templates != null) _programmes = templates;
+    if (templates) _takeProgrammes(programmes);
     // A refresh is also how a builder whose first load failed recovers.
     if (!_planLoaded) _error = null;
     _planLoaded = true;
@@ -848,15 +855,30 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     return created;
   }
 
-  /// The trainer's programmes, or none when they can't be read: they are only
-  /// a starting point for a new plan, and a library that failed to load must not
-  /// take the whole builder down with it.
-  Future<List<ProgrammeSummary>> _ownProgrammes() async {
+  /// The trainer's programmes: they are only a starting point for a new plan,
+  /// and a library that failed to load must not take the whole builder down
+  /// with it.
+  /// Null when they can't be read, which is not the same as none.
+  Future<List<ProgrammeSummary>?> _ownProgrammes() async {
     try {
       return await _repository.getProgrammes();
     } catch (_) {
-      return const [];
+      return null;
     }
+  }
+
+  /// A failed read keeps the list that was there and says it failed.
+  void _takeProgrammes(List<ProgrammeSummary>? read) {
+    _programmesFailed = read == null;
+    if (read != null) _programmes = read;
+  }
+
+  /// Reads the programmes again, for the create flow's retry and for when the
+  /// builder is shown again after the trainer was in the Programmes section.
+  Future<void> reloadProgrammes() async {
+    if (!_isNew && !_programmesFailed) return;
+    _takeProgrammes(await _ownProgrammes());
+    notifyListeners();
   }
 
   /// Takes up a plan that was just made for [clientId] elsewhere — a programme
