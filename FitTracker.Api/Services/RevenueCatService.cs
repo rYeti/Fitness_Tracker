@@ -129,11 +129,19 @@ public class RevenueCatService(
             && tsProp.ValueKind == JsonValueKind.Number
                 ? tsProp.GetInt64()
                 : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var eventTime = DateTimeOffset.FromUnixTimeMilliseconds(eventTimeMs).UtcDateTime;
+
+        // No expiry means lifetime (RevenueCatSubscription.IsEntitled), except
+        // on an event that ends the entitlement — a refunded lifetime purchase.
+        if (expiresAt == null && type is "CANCELLATION" or "EXPIRATION")
+        {
+            expiresAt = eventTime;
+        }
 
         return new RevenueCatSnapshot(
             UserId: userId.Value,
             ExpiresAt: expiresAt,
-            EventTime: DateTimeOffset.FromUnixTimeMilliseconds(eventTimeMs).UtcDateTime);
+            EventTime: eventTime);
     }
 
     /// <summary>Resolves a RevenueCat customer identifier to a real user's

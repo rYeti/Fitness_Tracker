@@ -182,7 +182,7 @@ public class TrainerClientService(
             return trainerPins.Count == 0 ? [.. NutrientKeys.Defaults] : trainerPins;
         }
 
-        if (await _revenueCat.IsEntitledAsync(userId))
+        if (await OwnsPremiumAsync(userId))
         {
             var ownPins = await _userNutrientPins.GetPinsAsync(userId);
             return ownPins.Count == 0 ? [.. NutrientKeys.Defaults] : ownPins;
@@ -200,7 +200,7 @@ public class TrainerClientService(
             return new SetMyNutrientPinsResult { Status = SetMyNutrientPinsStatus.HasActiveTrainer };
         }
 
-        if (!await _revenueCat.IsEntitledAsync(userId))
+        if (!await OwnsPremiumAsync(userId))
         {
             return new SetMyNutrientPinsResult { Status = SetMyNutrientPinsStatus.NotEntitled };
         }
@@ -217,6 +217,15 @@ public class TrainerClientService(
             PinnedNutrients = nutrientKeys,
         };
     }
+
+    /// <summary>Premium of the caller's own, from either source the app's
+    /// <c>AccessProvider.hasPremiumAccess</c> shows the picker for: a store
+    /// purchase, or their own paid trainer licence. Asked only once the caller
+    /// is known to have no active trainer, so a trainer's licence is never
+    /// borrowed here.</summary>
+    private async Task<bool> OwnsPremiumAsync(Guid userId) =>
+        await _revenueCat.IsEntitledAsync(userId)
+        || ((await _licences.GetByTrainerAsync(userId))?.GrantsPro ?? false);
 
     /// <inheritdoc/>
     private static TrainerClientResponseDto ToDto(TrainerClient t) => new()

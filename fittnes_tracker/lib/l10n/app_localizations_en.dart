@@ -2245,6 +2245,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your coach hasn\'t pinned any nutrients yet.';
 
   @override
+  String get trackedNutrientsManagedByCoach =>
+      'Your coach chooses your tracked nutrients.';
+
+  @override
+  String get trackedNutrientsNeedsPremium =>
+      'Choosing your own tracked nutrients needs Premium.';
+
+  @override
   String get micronutrientsMealCaption =>
       'In this meal · bars show share of daily target';
 

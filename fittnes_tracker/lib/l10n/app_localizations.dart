@@ -4010,6 +4010,18 @@ abstract class AppLocalizations {
   /// **'Your coach hasn\'t pinned any nutrients yet.'**
   String get trackedNutrientsEmptyTrainee;
 
+  /// No description provided for @trackedNutrientsManagedByCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach chooses your tracked nutrients.'**
+  String get trackedNutrientsManagedByCoach;
+
+  /// No description provided for @trackedNutrientsNeedsPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing your own tracked nutrients needs Premium.'**
+  String get trackedNutrientsNeedsPremium;
+
   /// No description provided for @micronutrientsMealCaption.
   ///
   /// In en, this message translates to:

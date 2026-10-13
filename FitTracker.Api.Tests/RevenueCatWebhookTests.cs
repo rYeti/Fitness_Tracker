@@ -95,6 +95,43 @@ public class RevenueCatWebhookTests : IDisposable
         Assert.True(await repo.IsEntitledAsync(user.Id));
     }
 
+    private static string NoExpiryPayload(string appUserId, string type) =>
+        $$"""
+        {
+          "event": {
+            "type": "{{type}}",
+            "app_user_id": "{{appUserId}}",
+            "entitlement_ids": ["ForgeForm Pro"],
+            "expiration_at_ms": null,
+            "event_timestamp_ms": {{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}}
+          }
+        }
+        """;
+
+    [Fact]
+    public async Task ALifetimeGrantWithNoExpiryIsEntitled()
+    {
+        // A "Lifetime" grant from the dashboard, or a lifetime purchase, has no
+        // expiry — which used to read as never entitled.
+        var user = _fx.AddUser();
+
+        await Service().HandleWebhookAsync(NoExpiryPayload(user.Id.ToString(), "INITIAL_PURCHASE"), Secret);
+
+        Assert.True(await new RevenueCatSubscriptionRepository(_fx.Db).IsEntitledAsync(user.Id));
+    }
+
+    [Fact]
+    public async Task ARefundedLifetimeGrantEndsTheEntitlement()
+    {
+        var user = _fx.AddUser();
+        await Service().HandleWebhookAsync(NoExpiryPayload(user.Id.ToString(), "INITIAL_PURCHASE"), Secret);
+        await Task.Delay(5); // a later event_timestamp_ms
+
+        await Service().HandleWebhookAsync(NoExpiryPayload(user.Id.ToString(), "CANCELLATION"), Secret);
+
+        Assert.False(await new RevenueCatSubscriptionRepository(_fx.Db).IsEntitledAsync(user.Id));
+    }
+
     [Fact]
     public async Task AWellFormedGuidForNoRealUserIsDroppedWithoutThrowing()
     {

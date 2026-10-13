@@ -2259,6 +2259,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dein Coach hat noch keine Nährstoffe angepinnt.';
 
   @override
+  String get trackedNutrientsManagedByCoach =>
+      'Dein Coach wählt deine erfassten Nährstoffe aus.';
+
+  @override
+  String get trackedNutrientsNeedsPremium =>
+      'Für eigene erfasste Nährstoffe brauchst du Premium.';
+
+  @override
   String get micronutrientsMealCaption =>
       'In dieser Mahlzeit · Balken zeigen Anteil am Tagesziel';
 
