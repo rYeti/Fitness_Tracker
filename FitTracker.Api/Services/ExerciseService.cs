@@ -58,6 +58,10 @@ public class ExerciseService : IExerciseService
     }
 
     /// <inheritdoc/>
+    public Task<HashSet<Guid>> GetVisibleIdsAsync(Guid userId, IReadOnlyCollection<Guid> ids) =>
+        _exerciseRepository.GetVisibleIdsAsync(userId, ids);
+
+    /// <inheritdoc/>
     public Task<Dictionary<Guid, string>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds) =>
         _exerciseRepository.GetNamesByIdsAsync(exerciseIds);
 
@@ -82,15 +86,23 @@ public class ExerciseService : IExerciseService
     /// <inheritdoc/>
     public async Task<ExerciseResponseDto?> CopyExerciseAsync(Guid sourceExerciseId, Guid targetUserId)
     {
-        // Idempotent: a trainer prescribing the same exercise to the same client twice must
-        // land on one copy, not grow their library by one every save.
+        var (copy, isNew) = await FindOrBuildCopyAsync(sourceExerciseId, targetUserId);
+        if (copy == null) return null;
+        return ToResponseDto(isNew ? await _exerciseRepository.CreateExercisesAsync(copy) : copy);
+    }
+
+    /// <summary>The target's existing copy of the source (idempotent: a trainer prescribing the
+    /// same exercise to the same client twice must land on one copy, not grow their library by
+    /// one every save), or a new unsaved one; null when the source doesn't exist.</summary>
+    private async Task<(Exercise? Copy, bool IsNew)> FindOrBuildCopyAsync(Guid sourceExerciseId, Guid targetUserId)
+    {
         var existing = await _exerciseRepository.GetCopyAsync(sourceExerciseId, targetUserId);
-        if (existing != null) return ToResponseDto(existing);
+        if (existing != null) return (existing, false);
 
         var source = await _exerciseRepository.GetByIdAsync(sourceExerciseId);
-        if (source == null) return null;
+        if (source == null) return (null, false);
 
-        var copy = new Exercise
+        return (new Exercise
         {
             Id = Guid.NewGuid(),
             UserId = targetUserId,
@@ -105,15 +117,12 @@ public class ExerciseService : IExerciseService
             // No FK — see the property's remarks. The copy must stay resolvable even if
             // the source is later edited or deleted.
             SourceExerciseId = sourceExerciseId,
-        };
-
-        var created = await _exerciseRepository.CreateExercisesAsync(copy);
-        return ToResponseDto(created);
+        }, true);
     }
 
     /// <inheritdoc/>
     public async Task<(List<Guid> UnknownIds, Dictionary<Guid, Guid> Resolved)> ResolvePrescriptionAsync(
-        Guid trainerId, Guid clientId, IEnumerable<Guid> exerciseIds)
+        Guid trainerId, Guid clientId, IEnumerable<Guid> exerciseIds, List<Exercise>? unsavedCopies = null)
     {
         var distinctIds = exerciseIds.Distinct().ToList();
         var resolved = new Dictionary<Guid, Guid>();
@@ -142,9 +151,11 @@ public class ExerciseService : IExerciseService
 
         foreach (var id in toCopy)
         {
-            var copy = await CopyExerciseAsync(id, clientId);
-            if (copy == null) unknown.Add(id);
-            else resolved[id] = copy.id;
+            var (copy, isNew) = await FindOrBuildCopyAsync(id, clientId);
+            if (copy == null) { unknown.Add(id); continue; }
+            if (isNew && unsavedCopies != null) unsavedCopies.Add(copy);
+            else if (isNew) copy = await _exerciseRepository.CreateExercisesAsync(copy);
+            resolved[id] = copy.Id;
         }
 
         return unknown.Count > 0 ? (unknown, new Dictionary<Guid, Guid>()) : (unknown, resolved);

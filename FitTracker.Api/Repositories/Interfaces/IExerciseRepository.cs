@@ -55,6 +55,9 @@ public interface IExerciseRepository
     /// <param name="userId">The ID of the requesting user.</param>
     Task<List<Exercise>> GetAllExercisesAsync(Guid userId);
 
+    /// <summary>Which of <paramref name="ids"/> are system exercises or <paramref name="userId"/>'s own.</summary>
+    Task<HashSet<Guid>> GetVisibleIdsAsync(Guid userId, IReadOnlyCollection<Guid> ids);
+
     /// <summary>Returns a single exercise by id, regardless of owner.</summary>
     /// <remarks>Every other read here is scoped to a caller's own visibility; this one isn't,
     /// because copying an exercise from a trainer to their client is exactly the one place

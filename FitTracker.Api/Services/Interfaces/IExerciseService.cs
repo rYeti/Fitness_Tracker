@@ -1,4 +1,5 @@
 using FitTracker.Api.DTOs;
+using FitTracker.Api.Models;
 
 namespace FitTracker.Api.Services.Interfaces;
 
@@ -14,6 +15,9 @@ public interface IExerciseService
     /// <summary>Returns all exercises — both system-provided and user-created — visible to the specified user.</summary>
     /// <param name="userId">The ID of the requesting user.</param>
     Task<List<ExerciseResponseDto>> GetAllExercisesAsync(Guid userId);
+
+    /// <summary>Which of <paramref name="ids"/> <paramref name="userId"/> can see: system exercises and their own.</summary>
+    Task<HashSet<Guid>> GetVisibleIdsAsync(Guid userId, IReadOnlyCollection<Guid> ids);
 
     /// <summary>The names of the given exercises, keyed by exercise id.</summary>
     Task<Dictionary<Guid, string>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds);
@@ -52,12 +56,13 @@ public interface IExerciseService
     /// through unchanged if the client can already see it, copied in if it is the trainer's
     /// own (see <see cref="CopyExerciseAsync"/>), and reported back as unknown for anything
     /// else — a third party's private exercise, or an id that doesn't exist.</summary>
-    /// <remarks>Every id is classified before anything is copied, so a prescription that names
+    /// <remarks>With <paramref name="unsavedCopies"/>, new copies are only built and added to it, for
+    /// the caller to store in its own save (an assign stores them with the plan). Every id is classified before anything is copied, so a prescription that names
     /// an unknown exercise copies nothing — the caller refuses it and the client's library is
     /// exactly as it was. Ownership is checked against the trainer's own library
     /// <em>before</em> copying, so a stranger's private exercise can't be smuggled onto the
     /// client through this path.</remarks>
     Task<(List<Guid> UnknownIds, Dictionary<Guid, Guid> Resolved)> ResolvePrescriptionAsync(
-        Guid trainerId, Guid clientId, IEnumerable<Guid> exerciseIds);
+        Guid trainerId, Guid clientId, IEnumerable<Guid> exerciseIds, List<Exercise>? unsavedCopies = null);
 
 }

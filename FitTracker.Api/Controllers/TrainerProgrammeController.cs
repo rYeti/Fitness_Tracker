@@ -93,7 +93,8 @@ public class TrainerProgrammeController(ITrainerProgrammeService service) : Cont
     /// the caller isn't the client's Active trainer or the programme isn't theirs; 400 with
     /// <c>unknownExerciseIds</c> when a day names an exercise that no longer exists, in which
     /// case nothing is created. A retry that names the same <c>planId</c> returns the plan
-    /// that is already there; 409 and 410 come from the id filters.</summary>
+    /// that is already there; 409 (an id that is someone else's) and 410 (a plan the client deleted)
+    /// come from the id filters.</summary>
     [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
     [HttpPost("{programmeId:guid}/assign")]
     public async Task<IActionResult> Assign(Guid programmeId, [FromBody] AssignProgrammeRequestDto dto)

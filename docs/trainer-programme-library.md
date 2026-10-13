@@ -185,6 +185,14 @@ copies only if none is unknown**, which fixes the Workout Builder's save path to
 test asserts the client has no plan, no workouts *and no exercise copy* afterwards; the
 last assertion is the one the old order would have failed.
 
+Classifying first only covered an unknown id. A plan that then **failed to save** (a database
+error, a lost primary-key race) still left the copies, because each had been saved on its own
+before the plan was tried, and the client's phone would sync two custom exercises from an assign
+that reported failure. The assign now passes `ResolvePrescriptionAsync` a list
+(`unsavedCopies`): the copies are built, not saved, and `CreatePlanWithWorkoutsAsync` adds them
+to the plan's own `SaveChanges` (§6). `FindOrBuildCopyAsync` is the one place a copy is made, so
+the Workout Builder's path, which passes no list, still saves as it did.
+
 ## 6. Assigning is one write, and "idempotent" has to survive a whole plan
 
 A client's copy is a plan, its days, their exercises and their sets: dozens of rows. The
@@ -203,7 +211,15 @@ It does, because the copy is built in memory and stored with **one `SaveChanges`
 (`CreatePlanWithWorkoutsAsync`). One save is one transaction, so a plan is either there
 with every day it was created with or not there at all. "The plan id exists" can be
 trusted to mean "the copy is whole", and that is why the workouts need no console-minted
-ids of their own — only the plan is the retry's identity.
+ids of their own — only the plan is the retry's identity. The exercise copies the days
+need are in that same save, so they are as whole as the rest: all or nothing.
+
+A plan id the client has **deleted** is refused with `410` (the `WorkoutPlan` tombstone,
+checked the way the meal-template send checks its copy's). Without it, a retry that arrives
+after the client deleted the copy would insert it again under the tombstoned id, deactivate
+the client's current plan if `makeActive`, and give a phone whose cursor predates the
+tombstone both the row and its deletion. The `ClientIdGoneFilter` makes it a 410 from the
+action, as everywhere else.
 
 ### Why there is no outer transaction
 
@@ -223,6 +239,11 @@ is cheapest to test it.
 So the concurrent case was tested where it can fail. Against a real Postgres 16 with the
 migration applied, three simultaneous assigns naming one new plan id all answered `200`
 with that plan, and the client had exactly one plan with exactly two workouts under it.
+
+The same was run again for the copies: a second request commits the plan id between the
+loser's lookup and its insert, so the loser's one save fails and Postgres aborts it. The
+loser resolves the id again without throwing, answers the winner's plan, and the client has
+**no** orphan exercise copy; with the copies saved ahead of the plan, as they were, there is one.
 
 ## 7. The console
 

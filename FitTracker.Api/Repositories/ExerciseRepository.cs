@@ -90,6 +90,17 @@ public class ExerciseRepository : IExerciseRepository
     }
 
     /// <inheritdoc/>
+    public async Task<HashSet<Guid>> GetVisibleIdsAsync(Guid userId, IReadOnlyCollection<Guid> ids)
+    {
+        var wanted = ids.ToList();
+        return (await _context.Exercise
+            .AsNoTracking()
+            .Where(e => wanted.Contains(e.Id) && (e.UserId == null || e.UserId == userId))
+            .Select(e => e.Id)
+            .ToListAsync()).ToHashSet();
+    }
+
+    /// <inheritdoc/>
     public async Task<Exercise?> GetByIdAsync(Guid id)
     {
         return await _context.Exercise.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);

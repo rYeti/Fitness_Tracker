@@ -48,7 +48,8 @@ public class TrainerProgrammeLibraryTests : IDisposable
             new WorkoutPlanTemplateRepository(_fx.Db),
             _exercises,
             new WorkoutPlanRepository(_fx.Db),
-            plans);
+            plans,
+            new SyncTombstoneRepository(_fx.Db));
 
         _console = new TrainerConsoleService(
             relationship,
@@ -229,6 +230,23 @@ public class TrainerProgrammeLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task OnlySystemAndOwnExercisesCanBeNamedAndAnythingElseIsRefusedWhole()
+    {
+        var system = AddExercise(null, "Back Squat");
+        var own = AddExercise(_trainer.Id, "Cable Row");
+        var foreign = AddExercise(_client.Id, "Their Private Move");
+        var missing = Guid.NewGuid();
+
+        var result = await _programmes.CreateProgrammeAsync(_trainer.Id,
+            Programme("Block", Day("A", Ex(system.Id, "5"), Ex(own.Id, "8"), Ex(foreign.Id, "8"), Ex(missing, "8"))));
+
+        Assert.Equal(TrainerWorkoutStatus.UnknownExercise, result.Status);
+        Assert.Equal(new HashSet<Guid> { foreign.Id, missing }, result.UnknownExerciseIds!.ToHashSet());
+        Assert.Equal(TrainerWorkoutStatus.Ok,
+            (await _programmes.CreateProgrammeAsync(_trainer.Id, Programme("Fine", Day("A", Ex(system.Id, "5"), Ex(own.Id, "8"))))).Status);
+    }
+
+    [Fact]
     public async Task AnExerciseDeletedLaterIsFlaggedAndDoesNotBlockSavingTheRestOfTheProgramme()
     {
         var bench = AddExercise(null, "Bench Press");
@@ -382,7 +400,8 @@ public class TrainerProgrammeLibraryTests : IDisposable
             new ActiveRelationshipStub(_trainer.Id, second.Id),
             new WorkoutPlanTemplateRepository(_fx.Db), _exercises,
             new WorkoutPlanRepository(_fx.Db),
-            new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)));
+            new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+            new SyncTombstoneRepository(_fx.Db));
 
         await _programmes.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto { ClientId = _client.Id });
         await forSecond.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto { ClientId = second.Id });
@@ -418,6 +437,24 @@ public class TrainerProgrammeLibraryTests : IDisposable
         Assert.Equal("My own name", retry.Value.Name);
         Assert.Equal(1, await _fx.Db.WorkoutPlans.AsNoTracking().CountAsync(p => p.UserId == _client.Id));
         Assert.Equal(2, await _fx.Db.Workouts.AsNoTracking().CountAsync(w => w.UserId == _client.Id));
+    }
+
+    [Fact]
+    public async Task ARetriedAssignDoesNotBringBackAPlanTheClientDeleted()
+    {
+        var bench = AddExercise(null, "Bench Press");
+        var saved = await Create(_trainer.Id, Programme("Block", Day("Push", Ex(bench.Id, "8"))));
+        var planId = Guid.NewGuid();
+        var request = new AssignProgrammeRequestDto { ClientId = _client.Id, PlanId = planId };
+        await _programmes.AssignAsync(_trainer.Id, saved.Id, request);
+
+        // The client deletes their copy (a tombstone), then the console, which never heard the
+        // first answer, sends the same assign again.
+        _fx.Db.WorkoutPlans.Remove(await _fx.Db.WorkoutPlans.SingleAsync(p => p.Id == planId));
+        _fx.Db.SaveChanges();
+
+        await Assert.ThrowsAsync<ClientIdGoneException>(() => _programmes.AssignAsync(_trainer.Id, saved.Id, request));
+        Assert.Empty(await _fx.Db.WorkoutPlans.AsNoTracking().Where(p => p.UserId == _client.Id).ToListAsync());
     }
 
     [Fact]
@@ -468,6 +505,40 @@ public class TrainerProgrammeLibraryTests : IDisposable
         Assert.Empty(await _fx.Db.Workouts.AsNoTracking().Where(w => w.UserId == _client.Id).ToListAsync());
         // Not even the copy of the exercise that was fine: a refused prescription copies nothing.
         Assert.Empty(await _fx.Db.Exercise.AsNoTracking().Where(e => e.UserId == _client.Id).ToListAsync());
+    }
+
+    [Fact]
+    public async Task AnAssignWhosePlanFailsToSaveLeavesNoExerciseCopyBehind()
+    {
+        var mine = AddExercise(_trainer.Id, "Cable Bench Press");
+        var saved = await Create(_trainer.Id, Programme("Block", Day("Push", Ex(mine.Id, "8"))));
+        var db = _fx.NewContext(new FailOnPlanInsert());
+        var failing = new TrainerProgrammeService(
+            new ActiveRelationshipStub(_trainer.Id, _client.Id),
+            new WorkoutPlanTemplateRepository(db),
+            new ExerciseService(new ExerciseRepository(db), new SyncTombstoneRepository(db)),
+            new WorkoutPlanRepository(db),
+            new WorkoutPlanService(new WorkoutPlanRepository(db), new SyncTombstoneRepository(db)),
+            new SyncTombstoneRepository(db));
+
+        await Assert.ThrowsAsync<DbUpdateException>(() =>
+            failing.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto { ClientId = _client.Id }));
+
+        // The copy is the client's exercise, synced to their phone: an assign that reported
+        // failure must not have given them one.
+        Assert.Empty(await _fx.Db.Exercise.AsNoTracking().Where(e => e.UserId == _client.Id).ToListAsync());
+    }
+
+    /// <summary>Fails the save that inserts a plan, as a database error would.</summary>
+    private sealed class FailOnPlanInsert : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
+    {
+        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
+            Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result,
+            CancellationToken cancellationToken = default) =>
+            eventData.Context!.ChangeTracker.Entries<WorkoutPlan>().Any(e => e.State == EntityState.Added)
+                ? throw new DbUpdateException("plan insert failed")
+                : base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 
     [Fact]

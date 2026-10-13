@@ -13,13 +13,15 @@ public class TrainerProgrammeService(
     IWorkoutPlanTemplateRepository programmes,
     IExerciseService exerciseService,
     IWorkoutPlanRepository planRepository,
-    IWorkoutPlanService workoutPlanService) : ITrainerProgrammeService
+    IWorkoutPlanService workoutPlanService,
+    ISyncTombstoneRepository tombstones) : ITrainerProgrammeService
 {
     private readonly ITrainerClientService _trainerClientService = trainerClientService;
     private readonly IWorkoutPlanTemplateRepository _programmes = programmes;
     private readonly IExerciseService _exerciseService = exerciseService;
     private readonly IWorkoutPlanRepository _planRepository = planRepository;
     private readonly IWorkoutPlanService _workoutPlanService = workoutPlanService;
+    private readonly ISyncTombstoneRepository _tombstones = tombstones;
 
     /// <inheritdoc/>
     public async Task<List<ProgrammeSummaryDto>> GetProgrammesAsync(Guid trainerId)
@@ -136,7 +138,9 @@ public class TrainerProgrammeService(
             dto.PlanId,
             clientId,
             _planRepository.GetOwnerAsync,
-            _ => Task.FromResult(false),
+            // A plan the client deleted is gone, not free: assigning again under its id would
+            // bring it back for a device that has not pulled the delete (answered 410).
+            id => _tombstones.WasDeletedAsync(clientId, id),
             // A retry after a lost answer: the copy is there already. It is returned as it
             // is now — applying the programme again would overwrite whatever the client or
             // a later edit has done to it since (the same rule as a sent meal template).
@@ -144,7 +148,10 @@ public class TrainerProgrammeService(
             async id =>
             {
                 var exerciseIds = programme.Days.SelectMany(d => d.Exercises).Select(e => e.ExerciseId);
-                var (unknown, resolved) = await _exerciseService.ResolvePrescriptionAsync(trainerId, clientId, exerciseIds);
+                // The copies are built, not saved: they go in the plan's own save below, so a plan
+                // that fails to save leaves the client no exercise they never asked for.
+                var copies = new List<Exercise>();
+                var (unknown, resolved) = await _exerciseService.ResolvePrescriptionAsync(trainerId, clientId, exerciseIds, copies);
                 if (unknown.Count > 0) return new AssignOutcome(null, unknown);
 
                 var plan = new WorkoutPlan
@@ -160,7 +167,7 @@ public class TrainerProgrammeService(
                     IsFreeChoice = true,
                     AssignedByTrainerId = trainerId,
                 };
-                await _planRepository.CreatePlanWithWorkoutsAsync(plan, BuildWorkouts(programme, clientId, trainerId, resolved));
+                await _planRepository.CreatePlanWithWorkoutsAsync(plan, BuildWorkouts(programme, clientId, trainerId, resolved), copies);
                 return new AssignOutcome(await _workoutPlanService.GetPlanByIdAsync(id, clientId));
             });
 
@@ -233,7 +240,7 @@ public class TrainerProgrammeService(
         var requested = dto.Days.SelectMany(d => d.Exercises).Select(e => e.ExerciseId).Distinct().ToList();
         if (requested.Count == 0) return [];
 
-        var allowed = (await _exerciseService.GetAllExercisesAsync(trainerId)).Select(e => e.id).ToHashSet();
+        var allowed = await _exerciseService.GetVisibleIdsAsync(trainerId, requested);
         return [.. requested.Where(id => !allowed.Contains(id) && !storedIds.Contains(id))];
     }
 

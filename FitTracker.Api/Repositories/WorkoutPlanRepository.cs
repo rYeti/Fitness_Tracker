@@ -68,8 +68,10 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
     }
 
     /// <inheritdoc/>
-    public async Task<WorkoutPlan> CreatePlanWithWorkoutsAsync(WorkoutPlan plan, IReadOnlyList<Workout> workouts)
+    public async Task<WorkoutPlan> CreatePlanWithWorkoutsAsync(
+        WorkoutPlan plan, IReadOnlyList<Workout> workouts, IReadOnlyList<Exercise> exerciseCopies)
     {
+        _context.Exercise.AddRange(exerciseCopies);
         _context.WorkoutPlans.Add(plan);
 
         foreach (var workout in workouts)
