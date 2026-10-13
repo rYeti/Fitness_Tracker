@@ -10,6 +10,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Android: R8 optimisation is on again in release builds. Play vitals reported "DEX code optimisation 0%", which from February 2027 can cost store visibility. RevenueCat's Amazon Appstore module (`purchases-store-amazon`, pulled in by `purchases_flutter`) ships `-dontoptimize` as a library keep rule, and that one line turned optimisation off for the whole app. The app sells only on Google Play, so the module (and the Amazon Appstore SDK behind it) is now excluded in `android/app/build.gradle.kts`. Optimised code can break reflection that was fine unoptimised, so this release needs a device pass over purchases, notifications, chat push, background sync, video and the barcode scanner. See `docs/android-release.md`, "Optimisation 0%".
+
 ## 1.0.2+34
 
 - iOS: the app declares why it uses the microphone (`NSMicrophoneUsageDescription`), so recording a chat voice note no longer closes the app on an iPhone.

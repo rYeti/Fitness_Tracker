@@ -88,6 +88,14 @@ flutter {
     source = "../.."
 }
 
+// RevenueCat's Amazon Appstore module ships `-dontoptimize` as a consumer keep
+// rule, which switches R8 optimisation off for the whole app (Play vitals:
+// "Optimisation 0%"). ForgeForm sells only on Google Play. See
+// docs/android-release.md, "Optimisation 0%".
+configurations.configureEach {
+    exclude(group = "com.revenuecat.purchases", module = "purchases-store-amazon")
+}
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
