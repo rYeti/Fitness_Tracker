@@ -314,6 +314,20 @@ void main() {
       expect(await db.countUnsyncedChanges(includeChat: false), 0);
     });
 
+    test('a new entry lands on the day it was recorded, whatever the '
+        'time zone', () async {
+      // The push sends wall-clock time with no offset and the server echoes it
+      // as UTC: stored as that instant, the day moves back west of Greenwich.
+      nextAnswer((c) {
+        c['bodyMeasurements'] = [serverEntry('server-m1', waist: 84.5)];
+      });
+
+      await sync.pullAll();
+
+      final r = (await db.select(db.bodyMeasurementRecord).get()).single;
+      expect(r.date, day);
+    });
+
     test('a clean entry takes the server\'s values, a value the server no '
         'longer holds included, and keeps its date', () async {
       final id = await syncedEntry('server-m1');

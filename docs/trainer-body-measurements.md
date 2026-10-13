@@ -186,6 +186,12 @@ here, west of Greenwich, it would move the entry to the day before. Measurements
 follow the same rule: the pull writes every field **except** the date, and the
 console never calls `toLocal()` on one (`docs/trainer-console-session-dates.md`).
 
+A row pulled **new** (a second device, a reinstall) has no local date to keep, so it
+takes the echoed one, but not as the instant it parses to: `DateTime.parse('…Z')` is
+UTC, and stored as that instant the day reads one earlier at UTC-5. The pull rebuilds
+the same clock face in the device's zone (`_wallClock`). The test asserts the day, and
+only fails outside UTC (`TZ=America/New_York flutter test …`), which CI is not.
+
 ## 8. The trainee screen
 
 The provider reads the database as a stream (`watchAll`), where the weight

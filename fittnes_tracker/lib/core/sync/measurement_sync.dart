@@ -101,7 +101,7 @@ extension MeasurementSync on SyncService {
       if (existing == null) {
         await _db.bodyMeasurementDao.add(
           fields.copyWith(
-            date: Value(DateTime.parse(m['date'] as String)),
+            date: Value(_wallClock(DateTime.parse(m['date'] as String))),
             syncStatus: Value(SyncStatus.synced.index),
             serverId: Value(serverId),
           ),
@@ -121,6 +121,18 @@ extension MeasurementSync on SyncService {
     });
     _logger.i('Pulled ${list.length} body measurements');
   }
+
+  /// The server echoes the device's wall-clock time as a UTC instant; read as one, the day
+  /// moves back west of Greenwich. Same clock face, in this device's zone.
+  static DateTime _wallClock(DateTime echoed) => DateTime(
+    echoed.year,
+    echoed.month,
+    echoed.day,
+    echoed.hour,
+    echoed.minute,
+    echoed.second,
+    echoed.millisecond,
+  );
 
   static double? _cm(Object? value) => (value as num?)?.toDouble();
 }
