@@ -77,6 +77,10 @@ public class ExerciseService : IExerciseService
     }
 
     /// <inheritdoc/>
+    public Task<Dictionary<Guid, Guid>> GetSourceExerciseIdsAsync(IReadOnlyCollection<Guid> exerciseIds) =>
+        _exerciseRepository.GetSourceExerciseIdsAsync(exerciseIds);
+
+    /// <inheritdoc/>
     public async Task<ExerciseResponseDto?> UpdateExercise(Guid id, Guid userId, ExerciseRequestDto exercise)
     {
         var updated = await _exerciseRepository.UpdateExerciseAsync(exercise, userId, id);

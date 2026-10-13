@@ -3176,5 +3176,353 @@
   "consolePhotosErrorTitle": "Couldn't load progress photos",
   "@consolePhotosErrorTitle": {},
   "consolePhotosErrorBody": "The rest of this client's picture is up to date. Try again.",
-  "@consolePhotosErrorBody": {}
+  "@consolePhotosErrorBody": {},
+  "trackedNutrientsManagedByCoach": "Your coach chooses your tracked nutrients.",
+  "trackedNutrientsNeedsPremium": "Choosing your own tracked nutrients needs Premium.",
+  "startFromTemplate": "Start from a template",
+  "@startFromTemplate": {},
+  "templateDaysAndDescription": "{days} days · {description}",
+  "@templateDaysAndDescription": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoTitle": "Demo video",
+  "@demoVideoTitle": {},
+  "demoVideoAdd": "Add demo video",
+  "@demoVideoAdd": {},
+  "demoVideoView": "Demo video",
+  "@demoVideoView": {},
+  "demoVideoAddFor": "Add demo video for {exercise}",
+  "@demoVideoAddFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoViewFor": "Demo video for {exercise}",
+  "@demoVideoViewFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoLockedFor": "Demo video for {exercise}, needs a paid plan",
+  "@demoVideoLockedFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoSubtitle": "Shown to all your clients for this exercise.",
+  "@demoVideoSubtitle": {},
+  "demoVideoEmptyTitle": "No demo yet",
+  "@demoVideoEmptyTitle": {},
+  "demoVideoEmptyBody": "Your clients see it when they train this exercise.",
+  "@demoVideoEmptyBody": {},
+  "demoVideoLimits": "MP4 or MOV, up to {seconds} s and {size}. 1080p at 30 fps is plenty.",
+  "@demoVideoLimits": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoChoose": "Choose video",
+  "@demoVideoChoose": {},
+  "demoVideoRecord": "Record video",
+  "@demoVideoRecord": {},
+  "demoVideoReplace": "Replace",
+  "@demoVideoReplace": {},
+  "demoVideoRemoveTitle": "Remove this demo?",
+  "@demoVideoRemoveTitle": {},
+  "demoVideoRemoveBody": "Your clients will no longer see it. This can't be undone.",
+  "@demoVideoRemoveBody": {},
+  "demoVideoChecking": "Checking the video…",
+  "@demoVideoChecking": {},
+  "demoVideoUploading": "Uploading… {percent}",
+  "@demoVideoUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoConfirming": "Finishing up…",
+  "@demoVideoConfirming": {},
+  "demoVideoCuesLabel": "Coaching cues",
+  "@demoVideoCuesLabel": {},
+  "demoVideoCuesHint": "e.g. Brace first, then lower slowly",
+  "@demoVideoCuesHint": {},
+  "demoVideoLockedTitle": "Demo videos come with a paid plan",
+  "@demoVideoLockedTitle": {},
+  "demoVideoLockedBody": "Solo, Pro and Studio plans let you attach your own demonstration videos.",
+  "@demoVideoLockedBody": {},
+  "demoVideoSeePlans": "See plans",
+  "@demoVideoSeePlans": {},
+  "demoVideoLapsedNote": "Your plan has lapsed. Your clients can still watch this demo; renew to change it.",
+  "@demoVideoLapsedNote": {},
+  "demoVideoMute": "Mute",
+  "@demoVideoMute": {},
+  "demoVideoUnmute": "Turn sound on",
+  "@demoVideoUnmute": {},
+  "demoVideoBadge": "Has a demo video",
+  "@demoVideoBadge": {},
+  "demoErrorUnsupported": "Use an MP4 or MOV file.",
+  "@demoErrorUnsupported": {},
+  "demoErrorTooLarge": "This video is {size}. Demos can be up to {max}. Export it at 1080p and 30 fps.",
+  "@demoErrorTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "demoErrorTooLong": "This video is {seconds} s long. Demos can be up to {max} s.",
+  "@demoErrorTooLong": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "demoErrorUnplayable": "This device can't play that file. Export it as MP4 (H.264). On iPhone: Settings, Camera, Formats, Most Compatible.",
+  "@demoErrorUnplayable": {},
+  "demoErrorUpload": "The upload didn't finish. Check your connection and try again.",
+  "@demoErrorUpload": {},
+  "demoErrorPaidPlan": "Demo videos come with Solo, Pro and Studio.",
+  "@demoErrorPaidPlan": {},
+  "demoErrorNotFound": "That exercise can't have a demo.",
+  "@demoErrorNotFound": {},
+  "demoErrorDisabled": "Demo videos aren't available right now.",
+  "@demoErrorDisabled": {},
+  "demoErrorLoad": "Couldn't load your demo videos.",
+  "@demoErrorLoad": {},
+  "demoErrorSaveCues": "Couldn't save the cues. Try again.",
+  "@demoErrorSaveCues": {},
+  "demoErrorRemove": "Couldn't remove the demo. Try again.",
+  "@demoErrorRemove": {},
+  "demoErrorPreview": "Couldn't load the preview.",
+  "@demoErrorPreview": {},
+  "demoVideosIncluded": "Demo videos included",
+  "@demoVideosIncluded": {},
+  "demoVideosNotIncluded": "Demo videos not included — upgrade to attach your own",
+  "@demoVideosNotIncluded": {},
+  "demoWatch": "Watch demo",
+  "@demoWatch": {},
+  "demoWatchWithLength": "Watch demo · {length}",
+  "@demoWatchWithLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "demoWatchFor": "Watch demo for {exercise}",
+  "@demoWatchFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoFromCoach": "From your coach",
+  "@demoFromCoach": {},
+  "demoLoadingVideo": "Loading the video…",
+  "@demoLoadingVideo": {},
+  "demoPlayError": "Couldn't load the video. Check your connection and try again.",
+  "@demoPlayError": {},
+  "demoGone": "This demo is no longer available.",
+  "@demoGone": {},
+  "checkInTitle": "Weekly check-in",
+  "@checkInTitle": {},
+  "checkInDueCardTitle": "Weekly check-in due",
+  "@checkInDueCardTitle": {},
+  "checkInDueCardBody": "{trainer} is waiting for your week. It takes a minute.",
+  "@checkInDueCardBody": {"placeholders": {"trainer": {"type": "String"}}},
+  "checkInSentCardTitle": "Check-in sent",
+  "@checkInSentCardTitle": {},
+  "checkInSentCardBody": "{trainer} will look at your week.",
+  "@checkInSentCardBody": {"placeholders": {"trainer": {"type": "String"}}},
+  "checkInReviewedCardTitle": "Your coach reviewed your check-in",
+  "@checkInReviewedCardTitle": {},
+  "checkInNextOn": "Next check-in: {day}",
+  "@checkInNextOn": {"placeholders": {"day": {"type": "String"}}},
+  "checkInOpen": "Open check-in",
+  "@checkInOpen": {},
+  "checkInWeekRange": "Week {from} – {to}",
+  "@checkInWeekRange": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "checkInYourWeek": "Your week",
+  "@checkInYourWeek": {},
+  "checkInSessions": "Sessions",
+  "@checkInSessions": {},
+  "checkInOfValue": "{done} of {total}",
+  "@checkInOfValue": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "checkInAvgCalories": "Avg. calories",
+  "@checkInAvgCalories": {},
+  "checkInCaloriesValue": "{average} / {target}",
+  "@checkInCaloriesValue": {"placeholders": {"average": {"type": "String"}, "target": {"type": "String"}}},
+  "checkInNoMeals": "No meals logged",
+  "@checkInNoMeals": {},
+  "checkInProteinOnTarget": "Protein on target",
+  "@checkInProteinOnTarget": {},
+  "checkInCarbsOnTarget": "Carbs on target",
+  "@checkInCarbsOnTarget": {},
+  "checkInFatOnTarget": "Fat on target",
+  "@checkInFatOnTarget": {},
+  "checkInDaysValue": "{hit} of {logged} days",
+  "@checkInDaysValue": {"placeholders": {"hit": {"type": "int"}, "logged": {"type": "int"}}},
+  "checkInNoMacroTarget": "No target",
+  "@checkInNoMacroTarget": {},
+  "checkInWeightTrend": "Weight trend",
+  "@checkInWeightTrend": {},
+  "checkInWeightVsLastWeek": "Weight vs last week",
+  "@checkInWeightVsLastWeek": {},
+  "checkInNoWeighIns": "No weigh-ins",
+  "@checkInNoWeighIns": {},
+  "checkInEnergyQuestion": "How was your energy this week?",
+  "@checkInEnergyQuestion": {},
+  "checkInSleepQuestion": "How did you sleep this week?",
+  "@checkInSleepQuestion": {},
+  "checkInNoteQuestion": "Anything your coach should know?",
+  "@checkInNoteQuestion": {},
+  "checkInNoteHint": "Optional",
+  "@checkInNoteHint": {},
+  "checkInRatingScale": "1 = poor · 5 = great",
+  "@checkInRatingScale": {},
+  "checkInRatingSemantics": "{rating} of 5",
+  "@checkInRatingSemantics": {"placeholders": {"rating": {"type": "int"}}},
+  "checkInRatingShort": "{rating}/5",
+  "@checkInRatingShort": {"placeholders": {"rating": {"type": "int"}}},
+  "checkInPickRating": "Choose 1 to 5",
+  "@checkInPickRating": {},
+  "checkInNoteTooLong": "Keep it under {max} characters",
+  "@checkInNoteTooLong": {"placeholders": {"max": {"type": "int"}}},
+  "checkInSend": "Send check-in",
+  "@checkInSend": {},
+  "checkInSentTo": "Check-in sent to {trainer}",
+  "@checkInSentTo": {"placeholders": {"trainer": {"type": "String"}}},
+  "checkInAlreadySent": "This week's check-in was already sent.",
+  "@checkInAlreadySent": {},
+  "checkInWeekClosed": "This week's check-in has closed.",
+  "@checkInWeekClosed": {},
+  "checkInSendFailed": "Could not send. Check your connection and try again.",
+  "@checkInSendFailed": {},
+  "checkInLoadFailed": "Could not load your check-in.",
+  "@checkInLoadFailed": {},
+  "checkInLoading": "Loading your week",
+  "@checkInLoading": {},
+  "checkInNotScheduledTitle": "No check-ins yet",
+  "@checkInNotScheduledTitle": {},
+  "checkInNotScheduledBody": "{trainer} hasn't set a check-in day.",
+  "@checkInNotScheduledBody": {"placeholders": {"trainer": {"type": "String"}}},
+  "checkInUpcomingBody": "Your first check-in opens {day}.",
+  "@checkInUpcomingBody": {"placeholders": {"day": {"type": "String"}}},
+  "checkInYourAnswers": "Your answers",
+  "@checkInYourAnswers": {},
+  "checkInAnswers": "Answers",
+  "@checkInAnswers": {},
+  "checkInEnergy": "Energy",
+  "@checkInEnergy": {},
+  "checkInSleep": "Sleep",
+  "@checkInSleep": {},
+  "checkInNote": "Note",
+  "@checkInNote": {},
+  "checkInReminderTitle": "Weekly check-in",
+  "@checkInReminderTitle": {},
+  "checkInReminderBody": "{trainer} is waiting for your week.",
+  "@checkInReminderBody": {"placeholders": {"trainer": {"type": "String"}}},
+  "consoleNavCheckIns": "Check-ins",
+  "@consoleNavCheckIns": {},
+  "consoleNavCheckInsShort": "Check-ins",
+  "@consoleNavCheckInsShort": {},
+  "kpiCheckInsToReview": "Check-ins to review",
+  "@kpiCheckInsToReview": {},
+  "checkInsToReviewCount": "{count} to review",
+  "@checkInsToReviewCount": {"placeholders": {"count": {"type": "int"}}},
+  "checkInStatusDue": "Due",
+  "@checkInStatusDue": {},
+  "checkInStatusMissed": "Missed",
+  "@checkInStatusMissed": {},
+  "checkInStatusSubmitted": "To review",
+  "@checkInStatusSubmitted": {},
+  "checkInStatusReviewed": "Reviewed",
+  "@checkInStatusReviewed": {},
+  "checkInStatusNotScheduled": "No day set",
+  "@checkInStatusNotScheduled": {},
+  "checkInStatusUpcoming": "Upcoming",
+  "@checkInStatusUpcoming": {},
+  "checkInInboxSubtitle": "This week, client by client",
+  "@checkInInboxSubtitle": {},
+  "checkInInboxLoading": "Loading check-ins",
+  "@checkInInboxLoading": {},
+  "checkInCardLoading": "Loading check-in",
+  "@checkInCardLoading": {},
+  "errorLoadCheckIns": "Could not load check-ins.",
+  "@errorLoadCheckIns": {},
+  "errorLoadCheckIn": "Could not load this check-in.",
+  "@errorLoadCheckIn": {},
+  "errorSaveCheckInSettings": "Could not save the check-in settings. Try again.",
+  "@errorSaveCheckInSettings": {},
+  "errorMarkReviewed": "Could not mark it reviewed. Try again.",
+  "@errorMarkReviewed": {},
+  "checkInSettingsSummary": "{day} · {macro}",
+  "@checkInSettingsSummary": {"placeholders": {"day": {"type": "String"}, "macro": {"type": "String"}}},
+  "checkInEditSettings": "Edit check-in settings",
+  "@checkInEditSettings": {},
+  "checkInSettingsTitle": "Check-in settings",
+  "@checkInSettingsTitle": {},
+  "checkInDayLabel": "Check-in day",
+  "@checkInDayLabel": {},
+  "checkInDayOff": "Off",
+  "@checkInDayOff": {},
+  "checkInMacroLabel": "Count days on target for",
+  "@checkInMacroLabel": {},
+  "checkInMacroProtein": "Protein",
+  "@checkInMacroProtein": {},
+  "checkInMacroCarbs": "Carbs",
+  "@checkInMacroCarbs": {},
+  "checkInMacroFat": "Fat",
+  "@checkInMacroFat": {},
+  "checkInSetDayTitle": "No check-in day set",
+  "@checkInSetDayTitle": {},
+  "checkInSetDayBody": "Pick a day and {name} gets a weekly check-in with their week already filled in.",
+  "@checkInSetDayBody": {"placeholders": {"name": {"type": "String"}}},
+  "checkInSetDay": "Set check-in day",
+  "@checkInSetDay": {},
+  "checkInMarkReviewed": "Mark reviewed",
+  "@checkInMarkReviewed": {},
+  "checkInMessageClient": "Message {name}",
+  "@checkInMessageClient": {"placeholders": {"name": {"type": "String"}}},
+  "checkInWaitingFor": "Waiting for {name}'s answers",
+  "@checkInWaitingFor": {"placeholders": {"name": {"type": "String"}}},
+  "checkInNotSubmitted": "Not submitted",
+  "@checkInNotSubmitted": {},
+  "checkInPreviousWeek": "Previous week",
+  "@checkInPreviousWeek": {},
+  "checkInNextWeek": "Next week",
+  "@checkInNextWeek": {},
+  "checkInNextClient": "Next client",
+  "@checkInNextClient": {},
+  "checkInQueuePosition": "{position} of {total}",
+  "@checkInQueuePosition": {"placeholders": {"position": {"type": "int"}, "total": {"type": "int"}}},
+  "checkInSubmittedOn": "Sent {date}",
+  "@checkInSubmittedOn": {"placeholders": {"date": {"type": "String"}}}
 }

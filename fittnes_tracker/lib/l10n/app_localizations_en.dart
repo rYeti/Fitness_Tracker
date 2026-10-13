@@ -4566,4 +4566,496 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get consolePhotosErrorBody =>
       'The rest of this client\'s picture is up to date. Try again.';
+
+  @override
+  String get trackedNutrientsManagedByCoach =>
+      'Your coach chooses your tracked nutrients.';
+
+  @override
+  String get trackedNutrientsNeedsPremium =>
+      'Choosing your own tracked nutrients needs Premium.';
+
+  @override
+  String get startFromTemplate => 'Start from a template';
+
+  @override
+  String templateDaysAndDescription(int days, String description) {
+    return '$days days · $description';
+  }
+
+  @override
+  String get demoVideoTitle => 'Demo video';
+
+  @override
+  String get demoVideoAdd => 'Add demo video';
+
+  @override
+  String get demoVideoView => 'Demo video';
+
+  @override
+  String demoVideoAddFor(String exercise) {
+    return 'Add demo video for $exercise';
+  }
+
+  @override
+  String demoVideoViewFor(String exercise) {
+    return 'Demo video for $exercise';
+  }
+
+  @override
+  String demoVideoLockedFor(String exercise) {
+    return 'Demo video for $exercise, needs a paid plan';
+  }
+
+  @override
+  String get demoVideoSubtitle =>
+      'Shown to all your clients for this exercise.';
+
+  @override
+  String get demoVideoEmptyTitle => 'No demo yet';
+
+  @override
+  String get demoVideoEmptyBody =>
+      'Your clients see it when they train this exercise.';
+
+  @override
+  String demoVideoLimits(String seconds, String size) {
+    return 'MP4 or MOV, up to $seconds s and $size. 1080p at 30 fps is plenty.';
+  }
+
+  @override
+  String get demoVideoChoose => 'Choose video';
+
+  @override
+  String get demoVideoRecord => 'Record video';
+
+  @override
+  String get demoVideoReplace => 'Replace';
+
+  @override
+  String get demoVideoRemoveTitle => 'Remove this demo?';
+
+  @override
+  String get demoVideoRemoveBody =>
+      'Your clients will no longer see it. This can\'t be undone.';
+
+  @override
+  String get demoVideoChecking => 'Checking the video…';
+
+  @override
+  String demoVideoUploading(String percent) {
+    return 'Uploading… $percent';
+  }
+
+  @override
+  String get demoVideoConfirming => 'Finishing up…';
+
+  @override
+  String get demoVideoCuesLabel => 'Coaching cues';
+
+  @override
+  String get demoVideoCuesHint => 'e.g. Brace first, then lower slowly';
+
+  @override
+  String get demoVideoLockedTitle => 'Demo videos come with a paid plan';
+
+  @override
+  String get demoVideoLockedBody =>
+      'Solo, Pro and Studio plans let you attach your own demonstration videos.';
+
+  @override
+  String get demoVideoSeePlans => 'See plans';
+
+  @override
+  String get demoVideoLapsedNote =>
+      'Your plan has lapsed. Your clients can still watch this demo; renew to change it.';
+
+  @override
+  String get demoVideoMute => 'Mute';
+
+  @override
+  String get demoVideoUnmute => 'Turn sound on';
+
+  @override
+  String get demoVideoBadge => 'Has a demo video';
+
+  @override
+  String get demoErrorUnsupported => 'Use an MP4 or MOV file.';
+
+  @override
+  String demoErrorTooLarge(String size, String max) {
+    return 'This video is $size. Demos can be up to $max. Export it at 1080p and 30 fps.';
+  }
+
+  @override
+  String demoErrorTooLong(String seconds, String max) {
+    return 'This video is $seconds s long. Demos can be up to $max s.';
+  }
+
+  @override
+  String get demoErrorUnplayable =>
+      'This device can\'t play that file. Export it as MP4 (H.264). On iPhone: Settings, Camera, Formats, Most Compatible.';
+
+  @override
+  String get demoErrorUpload =>
+      'The upload didn\'t finish. Check your connection and try again.';
+
+  @override
+  String get demoErrorPaidPlan => 'Demo videos come with Solo, Pro and Studio.';
+
+  @override
+  String get demoErrorNotFound => 'That exercise can\'t have a demo.';
+
+  @override
+  String get demoErrorDisabled => 'Demo videos aren\'t available right now.';
+
+  @override
+  String get demoErrorLoad => 'Couldn\'t load your demo videos.';
+
+  @override
+  String get demoErrorSaveCues => 'Couldn\'t save the cues. Try again.';
+
+  @override
+  String get demoErrorRemove => 'Couldn\'t remove the demo. Try again.';
+
+  @override
+  String get demoErrorPreview => 'Couldn\'t load the preview.';
+
+  @override
+  String get demoVideosIncluded => 'Demo videos included';
+
+  @override
+  String get demoVideosNotIncluded =>
+      'Demo videos not included — upgrade to attach your own';
+
+  @override
+  String get demoWatch => 'Watch demo';
+
+  @override
+  String demoWatchWithLength(String length) {
+    return 'Watch demo · $length';
+  }
+
+  @override
+  String demoWatchFor(String exercise) {
+    return 'Watch demo for $exercise';
+  }
+
+  @override
+  String get demoFromCoach => 'From your coach';
+
+  @override
+  String get demoLoadingVideo => 'Loading the video…';
+
+  @override
+  String get demoPlayError =>
+      'Couldn\'t load the video. Check your connection and try again.';
+
+  @override
+  String get demoGone => 'This demo is no longer available.';
+
+  @override
+  String get checkInTitle => 'Weekly check-in';
+
+  @override
+  String get checkInDueCardTitle => 'Weekly check-in due';
+
+  @override
+  String checkInDueCardBody(String trainer) {
+    return '$trainer is waiting for your week. It takes a minute.';
+  }
+
+  @override
+  String get checkInSentCardTitle => 'Check-in sent';
+
+  @override
+  String checkInSentCardBody(String trainer) {
+    return '$trainer will look at your week.';
+  }
+
+  @override
+  String get checkInReviewedCardTitle => 'Your coach reviewed your check-in';
+
+  @override
+  String checkInNextOn(String day) {
+    return 'Next check-in: $day';
+  }
+
+  @override
+  String get checkInOpen => 'Open check-in';
+
+  @override
+  String checkInWeekRange(String from, String to) {
+    return 'Week $from – $to';
+  }
+
+  @override
+  String get checkInYourWeek => 'Your week';
+
+  @override
+  String get checkInSessions => 'Sessions';
+
+  @override
+  String checkInOfValue(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get checkInAvgCalories => 'Avg. calories';
+
+  @override
+  String checkInCaloriesValue(String average, String target) {
+    return '$average / $target';
+  }
+
+  @override
+  String get checkInNoMeals => 'No meals logged';
+
+  @override
+  String get checkInProteinOnTarget => 'Protein on target';
+
+  @override
+  String get checkInCarbsOnTarget => 'Carbs on target';
+
+  @override
+  String get checkInFatOnTarget => 'Fat on target';
+
+  @override
+  String checkInDaysValue(int hit, int logged) {
+    return '$hit of $logged days';
+  }
+
+  @override
+  String get checkInNoMacroTarget => 'No target';
+
+  @override
+  String get checkInWeightTrend => 'Weight trend';
+
+  @override
+  String get checkInWeightVsLastWeek => 'Weight vs last week';
+
+  @override
+  String get checkInNoWeighIns => 'No weigh-ins';
+
+  @override
+  String get checkInEnergyQuestion => 'How was your energy this week?';
+
+  @override
+  String get checkInSleepQuestion => 'How did you sleep this week?';
+
+  @override
+  String get checkInNoteQuestion => 'Anything your coach should know?';
+
+  @override
+  String get checkInNoteHint => 'Optional';
+
+  @override
+  String get checkInRatingScale => '1 = poor · 5 = great';
+
+  @override
+  String checkInRatingSemantics(int rating) {
+    return '$rating of 5';
+  }
+
+  @override
+  String checkInRatingShort(int rating) {
+    return '$rating/5';
+  }
+
+  @override
+  String get checkInPickRating => 'Choose 1 to 5';
+
+  @override
+  String checkInNoteTooLong(int max) {
+    return 'Keep it under $max characters';
+  }
+
+  @override
+  String get checkInSend => 'Send check-in';
+
+  @override
+  String checkInSentTo(String trainer) {
+    return 'Check-in sent to $trainer';
+  }
+
+  @override
+  String get checkInAlreadySent => 'This week\'s check-in was already sent.';
+
+  @override
+  String get checkInWeekClosed => 'This week\'s check-in has closed.';
+
+  @override
+  String get checkInSendFailed =>
+      'Could not send. Check your connection and try again.';
+
+  @override
+  String get checkInLoadFailed => 'Could not load your check-in.';
+
+  @override
+  String get checkInLoading => 'Loading your week';
+
+  @override
+  String get checkInNotScheduledTitle => 'No check-ins yet';
+
+  @override
+  String checkInNotScheduledBody(String trainer) {
+    return '$trainer hasn\'t set a check-in day.';
+  }
+
+  @override
+  String checkInUpcomingBody(String day) {
+    return 'Your first check-in opens $day.';
+  }
+
+  @override
+  String get checkInYourAnswers => 'Your answers';
+
+  @override
+  String get checkInAnswers => 'Answers';
+
+  @override
+  String get checkInEnergy => 'Energy';
+
+  @override
+  String get checkInSleep => 'Sleep';
+
+  @override
+  String get checkInNote => 'Note';
+
+  @override
+  String get checkInReminderTitle => 'Weekly check-in';
+
+  @override
+  String checkInReminderBody(String trainer) {
+    return '$trainer is waiting for your week.';
+  }
+
+  @override
+  String get consoleNavCheckIns => 'Check-ins';
+
+  @override
+  String get consoleNavCheckInsShort => 'Check-ins';
+
+  @override
+  String get kpiCheckInsToReview => 'Check-ins to review';
+
+  @override
+  String checkInsToReviewCount(int count) {
+    return '$count to review';
+  }
+
+  @override
+  String get checkInStatusDue => 'Due';
+
+  @override
+  String get checkInStatusMissed => 'Missed';
+
+  @override
+  String get checkInStatusSubmitted => 'To review';
+
+  @override
+  String get checkInStatusReviewed => 'Reviewed';
+
+  @override
+  String get checkInStatusNotScheduled => 'No day set';
+
+  @override
+  String get checkInStatusUpcoming => 'Upcoming';
+
+  @override
+  String get checkInInboxSubtitle => 'This week, client by client';
+
+  @override
+  String get checkInInboxLoading => 'Loading check-ins';
+
+  @override
+  String get checkInCardLoading => 'Loading check-in';
+
+  @override
+  String get errorLoadCheckIns => 'Could not load check-ins.';
+
+  @override
+  String get errorLoadCheckIn => 'Could not load this check-in.';
+
+  @override
+  String get errorSaveCheckInSettings =>
+      'Could not save the check-in settings. Try again.';
+
+  @override
+  String get errorMarkReviewed => 'Could not mark it reviewed. Try again.';
+
+  @override
+  String checkInSettingsSummary(String day, String macro) {
+    return '$day · $macro';
+  }
+
+  @override
+  String get checkInEditSettings => 'Edit check-in settings';
+
+  @override
+  String get checkInSettingsTitle => 'Check-in settings';
+
+  @override
+  String get checkInDayLabel => 'Check-in day';
+
+  @override
+  String get checkInDayOff => 'Off';
+
+  @override
+  String get checkInMacroLabel => 'Count days on target for';
+
+  @override
+  String get checkInMacroProtein => 'Protein';
+
+  @override
+  String get checkInMacroCarbs => 'Carbs';
+
+  @override
+  String get checkInMacroFat => 'Fat';
+
+  @override
+  String get checkInSetDayTitle => 'No check-in day set';
+
+  @override
+  String checkInSetDayBody(String name) {
+    return 'Pick a day and $name gets a weekly check-in with their week already filled in.';
+  }
+
+  @override
+  String get checkInSetDay => 'Set check-in day';
+
+  @override
+  String get checkInMarkReviewed => 'Mark reviewed';
+
+  @override
+  String checkInMessageClient(String name) {
+    return 'Message $name';
+  }
+
+  @override
+  String checkInWaitingFor(String name) {
+    return 'Waiting for $name\'s answers';
+  }
+
+  @override
+  String get checkInNotSubmitted => 'Not submitted';
+
+  @override
+  String get checkInPreviousWeek => 'Previous week';
+
+  @override
+  String get checkInNextWeek => 'Next week';
+
+  @override
+  String get checkInNextClient => 'Next client';
+
+  @override
+  String checkInQueuePosition(int position, int total) {
+    return '$position of $total';
+  }
+
+  @override
+  String checkInSubmittedOn(String date) {
+    return 'Sent $date';
+  }
 }

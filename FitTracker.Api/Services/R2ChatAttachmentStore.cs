@@ -40,13 +40,13 @@ public class R2ChatAttachmentStore : IChatAttachmentStore
 
     public bool IsConfigured => true;
 
-    public Uri CreateUploadUrl(string objectKey, TimeSpan ttl) =>
-        Presign(objectKey, ttl, HttpVerb.PUT);
+    public Uri CreateUploadUrl(string objectKey, TimeSpan ttl, string? contentType = null) =>
+        Presign(objectKey, ttl, HttpVerb.PUT, contentType);
 
     public Uri CreateDownloadUrl(string objectKey, TimeSpan ttl) =>
         Presign(objectKey, ttl, HttpVerb.GET);
 
-    private Uri Presign(string objectKey, TimeSpan ttl, HttpVerb verb)
+    private Uri Presign(string objectKey, TimeSpan ttl, HttpVerb verb, string? contentType = null)
     {
         // GetPreSignedURL is a local SigV4 computation — no request leaves this
         // process. See IChatAttachmentStore.CreateUploadUrl for why that matters.
@@ -56,6 +56,8 @@ public class R2ChatAttachmentStore : IChatAttachmentStore
             Key = objectKey,
             Verb = verb,
             Expires = DateTime.UtcNow.Add(ttl),
+            // Null leaves it out of the signature, which is what chat relies on.
+            ContentType = contentType,
         });
         return new Uri(url);
     }

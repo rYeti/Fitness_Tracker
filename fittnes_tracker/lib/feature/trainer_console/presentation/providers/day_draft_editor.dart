@@ -27,6 +27,11 @@ abstract interface class DayDraftEditor implements Listenable {
   /// Every exercise the day may name.
   List<ClientExerciseOption> get exerciseLibrary;
 
+  /// The id a demo video for [exerciseId] is filed under, or null where none can
+  /// be: the exercise is the client's own, or demos are off. A programme has no
+  /// client, so its editor never has one.
+  String? mediaExerciseIdFor(String exerciseId);
+
   void updateDayName(String name);
   void updateDayDescription(String? description);
   void updateDayDifficulty(int difficulty);

@@ -74,13 +74,29 @@ public class ChatAttachmentRepository(AppDbContext context) : IChatAttachmentRep
         await _context.ChatAttachments.Where(a => ids.Contains(a.Id)).ExecuteDeleteAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// How many keys one lookup sends. The reconciliation sweep hands this the
+    /// whole bucket's listing, and one <c>IN</c> list over every key is one SQL
+    /// parameter per key: past Postgres's 65,535-parameter ceiling the query
+    /// throws, the weekly pass fails every time, and the blobs it exists to
+    /// collect pile up. Nothing in the suite had a bucket that large, so
+    /// nothing noticed.
+    /// </summary>
+    public const int KeyLookupChunkSize = 1000;
+
     /// <inheritdoc/>
     public async Task<IReadOnlyList<string>> FindKnownObjectKeysAsync(IReadOnlyList<string> objectKeys)
     {
         if (objectKeys.Count == 0) return [];
-        return await _context.ChatAttachments
-            .Where(a => objectKeys.Contains(a.ObjectKey))
-            .Select(a => a.ObjectKey)
-            .ToListAsync();
+
+        var known = new List<string>();
+        foreach (var chunk in objectKeys.Chunk(KeyLookupChunkSize))
+        {
+            known.AddRange(await _context.ChatAttachments
+                .Where(a => chunk.Contains(a.ObjectKey))
+                .Select(a => a.ObjectKey)
+                .ToListAsync());
+        }
+        return known;
     }
 }

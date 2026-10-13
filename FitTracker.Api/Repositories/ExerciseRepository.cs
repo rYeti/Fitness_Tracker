@@ -114,6 +114,16 @@ public class ExerciseRepository : IExerciseRepository
     }
 
     /// <inheritdoc/>
+    public async Task<Dictionary<Guid, Guid>> GetSourceExerciseIdsAsync(IReadOnlyCollection<Guid> exerciseIds)
+    {
+        if (exerciseIds.Count == 0) return [];
+        var ids = exerciseIds.ToList();
+        return await _context.Exercise.AsNoTracking()
+            .Where(e => ids.Contains(e.Id) && e.SourceExerciseId != null)
+            .ToDictionaryAsync(e => e.Id, e => e.SourceExerciseId!.Value);
+    }
+
+    /// <inheritdoc/>
     public async Task<Dictionary<Guid, string>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds)
     {
         if (exerciseIds.Count == 0) return [];

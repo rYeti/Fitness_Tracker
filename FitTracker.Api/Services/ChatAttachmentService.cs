@@ -107,7 +107,14 @@ public class ChatAttachmentService(
 
         var relationship = attachment.TrainerClient;
         var isMember = relationship.TrainerId == callerId || relationship.ClientId == callerId;
-        if (!isMember || relationship.Status != TrainerClientStatus.Active)
+
+        // A stranger is told exactly what they would be told about an id that
+        // does not exist. A 403 here said "this attachment exists, it just is
+        // not yours" to anyone who guessed an id. A member of a relationship
+        // that has since ended already knows the attachment exists, so for
+        // them 403 stays the honest answer.
+        if (!isMember) return new MintDownloadResult(MintDownloadOutcome.Missing, null);
+        if (relationship.Status != TrainerClientStatus.Active)
             return new MintDownloadResult(MintDownloadOutcome.NotAuthorized, null);
 
         var realLength = await _store.GetObjectLengthAsync(attachment.ObjectKey);

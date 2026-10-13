@@ -6,6 +6,7 @@ import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/feature/food_tracking/data/repositories/nutrition_repository.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/active_workout_view.dart';
 import 'package:ForgeForm/core/widgets/trainer_targets_note.dart';
+import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_due_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/user_goals_provider.dart';
@@ -189,6 +190,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           )
                         : null,
                   ),
+                  const CheckInDueCard(),
                   const SizedBox(height: 8),
                   _todayWorkout(),
                   const SizedBox(height: 8),

@@ -340,7 +340,7 @@ public class ProgressPhotoTests : IDisposable
     public async Task TheConsoleEndpointAnswers404ForAStrangerAnd401ForNoUser()
     {
         await AddPhoto(_client);
-        var console = new TrainerConsoleController(null!)
+        var console = new TrainerConsoleController(null!, null!)
         {
             ControllerContext = new ControllerContext
             {
@@ -398,7 +398,7 @@ public class ProgressPhotoTests : IDisposable
 
     private AuthService Auth(IChatAttachmentStore store) => new(
         new UserRepository(_fx.Db), new ConfigurationBuilder().Build(), _fx.Db, null!,
-        new TrainerLicenceRepository(_fx.Db), NullLogger<AuthService>.Instance, Photos(store));
+        new TrainerLicenceRepository(_fx.Db), store, NullLogger<AuthService>.Instance, Photos(store));
 
     private User SignUp(string password)
     {
@@ -454,7 +454,7 @@ public class ProgressPhotoTests : IDisposable
     private sealed class FailingStore(InMemoryChatAttachmentStore inner) : IChatAttachmentStore
     {
         public bool IsConfigured => true;
-        public Uri CreateUploadUrl(string objectKey, TimeSpan ttl) => inner.CreateUploadUrl(objectKey, ttl);
+        public Uri CreateUploadUrl(string objectKey, TimeSpan ttl, string? contentType = null) => inner.CreateUploadUrl(objectKey, ttl, contentType);
         public Uri CreateDownloadUrl(string objectKey, TimeSpan ttl) => inner.CreateDownloadUrl(objectKey, ttl);
         public Task<long?> GetObjectLengthAsync(string objectKey, CancellationToken cancellationToken = default) =>
             inner.GetObjectLengthAsync(objectKey, cancellationToken);

@@ -746,4 +746,38 @@ public class TrainerWorkoutBuilderTests : IDisposable
         _fx.Db.SaveChanges();
         return exercise;
     }
+
+    // ── Where a demo video is filed ─────────────────────────────────────────
+
+    [Fact]
+    public async Task The_library_says_where_each_exercises_demo_video_is_filed()
+    {
+        var builtIn = new Exercise { Id = Guid.NewGuid(), Name = "Back Squat", UserId = null };
+        var trainerOwn = new Exercise { Id = Guid.NewGuid(), Name = "Cable Iso Row", UserId = _trainer.Id, IsCustom = true };
+        var clientsCopy = new Exercise
+        {
+            Id = Guid.NewGuid(), Name = "Cable Iso Row", UserId = _client.Id, IsCustom = true, SourceExerciseId = trainerOwn.Id,
+        };
+        var clientsOwn = new Exercise { Id = Guid.NewGuid(), Name = "My Own Thing", UserId = _client.Id, IsCustom = true };
+        var otherTrainer = _fx.AddUser("Mara", "Vogel");
+        var othersExercise = new Exercise { Id = Guid.NewGuid(), Name = "Landmine Press", UserId = otherTrainer.Id, IsCustom = true };
+        var copyOfOthers = new Exercise
+        {
+            Id = Guid.NewGuid(), Name = "Landmine Press", UserId = _client.Id, IsCustom = true, SourceExerciseId = othersExercise.Id,
+        };
+        _fx.Db.Exercise.AddRange(builtIn, trainerOwn, clientsCopy, clientsOwn, othersExercise, copyOfOthers);
+        await _fx.Db.SaveChangesAsync();
+
+        var library = await _console.GetClientExerciseLibraryAsync(_trainer.Id, _client.Id);
+
+        Guid? FiledUnder(Guid id) => library!.Single(o => o.Id == id).MediaExerciseId;
+        Assert.Equal(builtIn.Id, FiledUnder(builtIn.Id));
+        Assert.Equal(trainerOwn.Id, FiledUnder(trainerOwn.Id));
+        // The client's copy answers with the trainer's original, so the console files it there.
+        Assert.Equal(trainerOwn.Id, FiledUnder(clientsCopy.Id));
+        // Nothing to attach to: the client's own exercise, or a copy of another trainer's.
+        Assert.Null(FiledUnder(clientsOwn.Id));
+        Assert.Null(FiledUnder(copyOfOthers.Id));
+        Assert.DoesNotContain(library!, o => o.Id == othersExercise.Id);
+    }
 }

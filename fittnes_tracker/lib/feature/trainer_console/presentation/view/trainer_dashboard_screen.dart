@@ -7,6 +7,7 @@ import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repositor
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/check_ins_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_console_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
@@ -34,11 +35,15 @@ class TrainerDashboardScreen extends StatefulWidget {
   /// navigation.
   final ValueChanged<TrainerRosterEntry>? onClientSelected;
 
+  /// Opens the Check-ins section, from the "to review" strip.
+  final VoidCallback? onOpenCheckIns;
+
   const TrainerDashboardScreen({
     super.key,
     this.repository,
     this.licenceProvider,
     this.onClientSelected,
+    this.onOpenCheckIns,
   });
 
   @override
@@ -102,6 +107,7 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen>
                   activeClient: activeClient,
                   isDesktop: isDesktop,
                   onClientSelected: widget.onClientSelected,
+                  onOpenCheckIns: widget.onOpenCheckIns,
                 ),
               ),
             ),
@@ -121,6 +127,7 @@ class _Body extends StatelessWidget {
 
   final bool isDesktop;
   final ValueChanged<TrainerRosterEntry>? onClientSelected;
+  final VoidCallback? onOpenCheckIns;
 
   const _Body({
     required this.provider,
@@ -128,6 +135,7 @@ class _Body extends StatelessWidget {
     required this.activeClient,
     required this.isDesktop,
     required this.onClientSelected,
+    required this.onOpenCheckIns,
   });
 
   @override
@@ -213,6 +221,7 @@ class _Body extends StatelessWidget {
               semanticsLabel: l10n.kpisLoading,
             ),
           ),
+        _CheckInsStrip(onOpen: onOpenCheckIns),
         const SizedBox(height: 24),
         Row(
           children: [
@@ -248,6 +257,59 @@ class _Body extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "3 check-ins to review", opening the Check-ins section. Absent when there is
+/// nothing waiting, or no inbox to count (a console mounted without one).
+class _CheckInsStrip extends StatelessWidget {
+  final VoidCallback? onOpen;
+
+  const _CheckInsStrip({required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final toReview = context.watch<CheckInsProvider?>()?.toReview ?? 0;
+    if (toReview == 0 || onOpen == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    final brightness = Theme.of(context).brightness;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Material(
+        color: StatusBadge.tintOf(StatusTone.warn, brightness),
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onOpen,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.event_available_rounded,
+                  color: StatusBadge.foregroundOf(StatusTone.warn, brightness),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l10n.checkInsToReviewCount(toReview),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: StatusBadge.foregroundOf(StatusTone.warn, brightness),
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: StatusBadge.foregroundOf(StatusTone.warn, brightness),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

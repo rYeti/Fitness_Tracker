@@ -6,6 +6,20 @@ import 'package:timezone/timezone.dart' as tz;
 class NotificationService {
   static const _planExpiryId = 1001;
 
+  /// The weekly check-in reminders take ids 1002 to 1002 + [checkInReminderCount] − 1,
+  /// one per upcoming check-in day.
+  static const _checkInFirstId = 1002;
+
+  /// How many check-in days ahead are armed at once. See
+  /// [scheduleCheckInReminders] for why these are one-offs, not a repeat.
+  static const checkInReminderCount = 4;
+
+  /// A tap on a check-in reminder carries this payload, so the tap handler can
+  /// tell it from a chat notification, whose payload is a thread id.
+  static const checkInPayload = 'check_in';
+
+  static const _checkInChannelId = 'check_in';
+
   /// The Android channel every chat notification is drawn on.
   ///
   /// Wholly this app's business now. It used to have to match a constant on the
@@ -31,6 +45,11 @@ class NotificationService {
   /// set after initialisation — which it is, since initialisation is lazy.
   void Function(String? threadId)? onChatNotificationTap;
 
+  /// Invoked when the user taps a weekly check-in reminder. Wired up in
+  /// `main.dart`, read at tap time for the same reason as
+  /// [onChatNotificationTap].
+  void Function()? onCheckInNotificationTap;
+
   /// Initialises the plugin at most once, on first use.
   ///
   /// Deliberately not called from `main()`: this loads the full timezone
@@ -53,6 +72,10 @@ class NotificationService {
       // opened the app and did nothing else. Chat needs the tap to land
       // somewhere, so the payload is routed out to whoever is listening.
       onDidReceiveNotificationResponse: (response) {
+        if (response.payload == checkInPayload) {
+          onCheckInNotificationTap?.call();
+          return;
+        }
         onChatNotificationTap?.call(response.payload);
       },
     );
@@ -134,6 +157,66 @@ class NotificationService {
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
     );
+  }
+
+  /// Arms one reminder for each of [times], replacing any armed before.
+  ///
+  /// One-offs at absolute instants rather than one weekly repeat. A repeat
+  /// (`matchDateTimeComponents: dayOfWeekAndTime`) is matched in the
+  /// [tz.TZDateTime]'s own zone, and this app has no way to name the device's
+  /// zone (it only loads the database; `tz.local` stays UTC), so 18:00 in
+  /// Berlin would repeat as 16:00 UTC and ring at 17:00 all winter. Each of
+  /// [times] is a local wall-clock time the caller computed with [DateTime],
+  /// which knows the device's offset on that date, so every one is right. The
+  /// caller re-arms whenever it learns the check-in's state, which also drops
+  /// the reminder for a week already answered.
+  ///
+  /// Never asks for the notification permission: that is asked at sign-in
+  /// (docs/push-notifications.md). Without it Android simply shows nothing.
+  Future<void> scheduleCheckInReminders({
+    required List<DateTime> times,
+    required String title,
+    required String body,
+  }) async {
+    if (kIsWeb) return;
+    await _ensureInitialized();
+    await cancelCheckInReminders();
+
+    const androidDetails = AndroidNotificationDetails(
+      _checkInChannelId,
+      'Weekly check-in',
+      channelDescription: 'Reminds you when your weekly check-in is due',
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+    );
+
+    final now = DateTime.now();
+    final upcoming = times.where((t) => t.isAfter(now)).take(checkInReminderCount);
+    var id = _checkInFirstId;
+    for (final at in upcoming) {
+      await _plugin.zonedSchedule(
+        id++,
+        title,
+        body,
+        tz.TZDateTime.from(at, tz.local),
+        const NotificationDetails(android: androidDetails),
+        // Inexact: a reminder a few minutes late is fine, and exact alarms
+        // need a permission of their own on Android 14.
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: checkInPayload,
+      );
+    }
+  }
+
+  /// Removes every armed check-in reminder.
+  Future<void> cancelCheckInReminders() async {
+    if (kIsWeb) return;
+    await _ensureInitialized();
+    for (var i = 0; i < checkInReminderCount; i++) {
+      await _plugin.cancel(_checkInFirstId + i);
+    }
   }
 
   Future<void> cancelPlanExpiryWarning() async {

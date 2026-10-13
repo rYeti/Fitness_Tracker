@@ -40,7 +40,8 @@ public class LocalDiskChatAttachmentStore : IChatAttachmentStore
 
     public bool IsConfigured => true;
 
-    public Uri CreateUploadUrl(string objectKey, TimeSpan ttl) => Sign(objectKey, ttl, "PUT");
+    // The content type is not enforced here: this dev store keeps bytes, not headers.
+    public Uri CreateUploadUrl(string objectKey, TimeSpan ttl, string? contentType = null) => Sign(objectKey, ttl, "PUT");
 
     public Uri CreateDownloadUrl(string objectKey, TimeSpan ttl) => Sign(objectKey, ttl, "GET");
 
@@ -128,8 +129,12 @@ public class LocalDiskChatAttachmentStore : IChatAttachmentStore
     // path traversal onto the local filesystem.
     private string PathFor(string objectKey)
     {
-        var combined = Path.GetFullPath(Path.Combine(_root, objectKey));
-        if (!combined.StartsWith(Path.GetFullPath(_root), StringComparison.Ordinal))
+        var root = Path.GetFullPath(_root);
+        var combined = Path.GetFullPath(Path.Combine(root, objectKey));
+        // The separator matters: "/data/store2/x" starts with "/data/store" but
+        // is not inside it.
+        var rootWithSeparator = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
+        if (combined != root && !combined.StartsWith(rootWithSeparator, StringComparison.Ordinal))
             throw new InvalidOperationException($"Object key resolves outside the local attachment root: {objectKey}");
         return combined;
     }

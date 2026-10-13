@@ -1,5 +1,9 @@
+import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
+import 'package:ForgeForm/feature/check_in/presentation/view/check_in_screen.dart';
 import 'dart:convert';
 
+import 'package:ForgeForm/feature/exercise_demo/data/exercise_demo_store.dart';
+import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:media_kit/media_kit.dart';
@@ -324,6 +328,11 @@ void main() async {
           provider.ChangeNotifierProvider<AccessProvider>.value(
             value: accessProvider,
           ),
+          provider.ChangeNotifierProvider(
+            create: (_) =>
+                ClientDemoProvider(store: ExerciseDemoStore())..restore(),
+          ),
+          provider.ChangeNotifierProvider(create: (_) => CheckInProvider()),
         ],
         child: const MyApp(),
       ),
@@ -467,8 +476,21 @@ void _wirePushNotifications() {
   // A tap on one we drew ourselves comes back through the plugin instead of
   // through FCM, so it is funnelled into the same stream.
   notifications.onChatNotificationTap = push.handleLocalTap;
+  notifications.onCheckInNotificationTap = _openCheckIn;
 
   push.onNotificationTap.listen(_openChatFor);
+}
+
+/// Opens the weekly check-in for a tapped reminder.
+void _openCheckIn() {
+  final nav = navigatorKey.currentState;
+  if (nav == null) {
+    // A tap that launched the app from cold arrives before the navigator
+    // exists — the same retry [_openChatFor] makes.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openCheckIn());
+    return;
+  }
+  nav.push(MaterialPageRoute(builder: (_) => const CheckInScreen()));
 }
 
 /// Opens the right chat surface for a tapped notification.

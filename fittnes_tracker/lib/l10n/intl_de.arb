@@ -2179,5 +2179,255 @@
   "photoCount": "{count, plural, =1{1 Foto} other{{count} Fotos}}",
   "consolePhotosEmptyBody": "Dieser Kunde hat noch keine Fortschrittsfotos hinzugefügt.",
   "consolePhotosErrorTitle": "Fortschrittsfotos ließen sich nicht laden",
-  "consolePhotosErrorBody": "Der Rest vom Bild dieses Kunden ist aktuell. Versuche es erneut."
+  "consolePhotosErrorBody": "Der Rest vom Bild dieses Kunden ist aktuell. Versuche es erneut.",
+  "trackedNutrientsManagedByCoach": "Dein Coach w\u00e4hlt deine erfassten N\u00e4hrstoffe aus.",
+  "trackedNutrientsNeedsPremium": "F\u00fcr eigene erfasste N\u00e4hrstoffe brauchst du Premium.",
+  "startFromTemplate": "Mit einer Vorlage starten",
+  "templateDaysAndDescription": "{days} Tage · {description}",
+  "demoVideoTitle": "Demo-Video",
+  "@demoVideoTitle": {},
+  "demoVideoAdd": "Demo-Video hinzufügen",
+  "@demoVideoAdd": {},
+  "demoVideoView": "Demo-Video",
+  "@demoVideoView": {},
+  "demoVideoAddFor": "Demo-Video für {exercise} hinzufügen",
+  "@demoVideoAddFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoViewFor": "Demo-Video für {exercise}",
+  "@demoVideoViewFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoLockedFor": "Demo-Video für {exercise}, braucht einen Bezahltarif",
+  "@demoVideoLockedFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoSubtitle": "Wird allen deinen Kunden bei dieser Übung gezeigt.",
+  "@demoVideoSubtitle": {},
+  "demoVideoEmptyTitle": "Noch kein Demo-Video",
+  "@demoVideoEmptyTitle": {},
+  "demoVideoEmptyBody": "Deine Kunden sehen es, wenn sie diese Übung trainieren.",
+  "@demoVideoEmptyBody": {},
+  "demoVideoLimits": "MP4 oder MOV, bis zu {seconds} s und {size}. 1080p mit 30 fps reicht völlig.",
+  "@demoVideoLimits": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoChoose": "Video auswählen",
+  "@demoVideoChoose": {},
+  "demoVideoRecord": "Video aufnehmen",
+  "@demoVideoRecord": {},
+  "demoVideoReplace": "Ersetzen",
+  "@demoVideoReplace": {},
+  "demoVideoRemoveTitle": "Dieses Demo-Video entfernen?",
+  "@demoVideoRemoveTitle": {},
+  "demoVideoRemoveBody": "Deine Kunden sehen es dann nicht mehr. Das lässt sich nicht rückgängig machen.",
+  "@demoVideoRemoveBody": {},
+  "demoVideoChecking": "Video wird geprüft …",
+  "@demoVideoChecking": {},
+  "demoVideoUploading": "Wird hochgeladen … {percent}",
+  "@demoVideoUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "demoVideoConfirming": "Wird abgeschlossen …",
+  "@demoVideoConfirming": {},
+  "demoVideoCuesLabel": "Hinweise zur Ausführung",
+  "@demoVideoCuesLabel": {},
+  "demoVideoCuesHint": "z. B. Rumpf anspannen, dann langsam absenken",
+  "@demoVideoCuesHint": {},
+  "demoVideoLockedTitle": "Demo-Videos gibt es mit einem Bezahltarif",
+  "@demoVideoLockedTitle": {},
+  "demoVideoLockedBody": "Mit den Tarifen Solo, Pro und Studio kannst du eigene Demo-Videos anhängen.",
+  "@demoVideoLockedBody": {},
+  "demoVideoSeePlans": "Tarife ansehen",
+  "@demoVideoSeePlans": {},
+  "demoVideoLapsedNote": "Dein Tarif ist abgelaufen. Deine Kunden können dieses Demo noch ansehen; verlängere, um es zu ändern.",
+  "@demoVideoLapsedNote": {},
+  "demoVideoMute": "Ton aus",
+  "@demoVideoMute": {},
+  "demoVideoUnmute": "Ton an",
+  "@demoVideoUnmute": {},
+  "demoVideoBadge": "Mit Demo-Video",
+  "@demoVideoBadge": {},
+  "demoErrorUnsupported": "Nimm eine MP4- oder MOV-Datei.",
+  "@demoErrorUnsupported": {},
+  "demoErrorTooLarge": "Dieses Video ist {size} groß. Demos dürfen bis zu {max} haben. Exportiere es mit 1080p und 30 fps.",
+  "@demoErrorTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "demoErrorTooLong": "Dieses Video ist {seconds} s lang. Demos dürfen bis zu {max} s lang sein.",
+  "@demoErrorTooLong": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "demoErrorUnplayable": "Dieses Gerät kann die Datei nicht abspielen. Exportiere sie als MP4 (H.264). Auf dem iPhone: Einstellungen, Kamera, Formate, Maximale Kompatibilität.",
+  "@demoErrorUnplayable": {},
+  "demoErrorUpload": "Der Upload wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.",
+  "@demoErrorUpload": {},
+  "demoErrorPaidPlan": "Demo-Videos gibt es mit Solo, Pro und Studio.",
+  "@demoErrorPaidPlan": {},
+  "demoErrorNotFound": "Für diese Übung ist kein Demo-Video möglich.",
+  "@demoErrorNotFound": {},
+  "demoErrorDisabled": "Demo-Videos sind gerade nicht verfügbar.",
+  "@demoErrorDisabled": {},
+  "demoErrorLoad": "Deine Demo-Videos konnten nicht geladen werden.",
+  "@demoErrorLoad": {},
+  "demoErrorSaveCues": "Die Hinweise konnten nicht gespeichert werden. Versuche es erneut.",
+  "@demoErrorSaveCues": {},
+  "demoErrorRemove": "Das Demo-Video konnte nicht entfernt werden. Versuche es erneut.",
+  "@demoErrorRemove": {},
+  "demoErrorPreview": "Die Vorschau konnte nicht geladen werden.",
+  "@demoErrorPreview": {},
+  "demoVideosIncluded": "Demo-Videos enthalten",
+  "@demoVideosIncluded": {},
+  "demoVideosNotIncluded": "Demo-Videos nicht enthalten — wechsle den Tarif, um eigene anzuhängen",
+  "@demoVideosNotIncluded": {},
+  "demoWatch": "Demo ansehen",
+  "@demoWatch": {},
+  "demoWatchWithLength": "Demo ansehen · {length}",
+  "@demoWatchWithLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "demoWatchFor": "Demo für {exercise} ansehen",
+  "@demoWatchFor": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "demoFromCoach": "Von deinem Trainer",
+  "@demoFromCoach": {},
+  "demoLoadingVideo": "Video wird geladen…",
+  "@demoLoadingVideo": {},
+  "demoPlayError": "Das Video konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+  "@demoPlayError": {},
+  "demoGone": "Dieses Demo ist nicht mehr verfügbar.",
+  "@demoGone": {},
+  "checkInTitle": "Wöchentlicher Check-in",
+  "checkInDueCardTitle": "Wöchentlicher Check-in fällig",
+  "checkInDueCardBody": "{trainer} wartet auf deine Woche. Dauert nur eine Minute.",
+  "checkInSentCardTitle": "Check-in gesendet",
+  "checkInSentCardBody": "{trainer} sieht sich deine Woche an.",
+  "checkInReviewedCardTitle": "Dein Coach hat deinen Check-in angesehen",
+  "checkInNextOn": "Nächster Check-in: {day}",
+  "checkInOpen": "Check-in öffnen",
+  "checkInWeekRange": "Woche {from} – {to}",
+  "checkInYourWeek": "Deine Woche",
+  "checkInSessions": "Einheiten",
+  "checkInOfValue": "{done} von {total}",
+  "checkInAvgCalories": "Ø Kalorien",
+  "checkInCaloriesValue": "{average} / {target}",
+  "checkInNoMeals": "Keine Mahlzeiten erfasst",
+  "checkInProteinOnTarget": "Protein im Ziel",
+  "checkInCarbsOnTarget": "KH im Ziel",
+  "checkInFatOnTarget": "Fett im Ziel",
+  "checkInDaysValue": "{hit} von {logged} Tagen",
+  "checkInNoMacroTarget": "Kein Ziel",
+  "checkInWeightTrend": "Gewichtstrend",
+  "checkInWeightVsLastWeek": "Gewicht zur Vorwoche",
+  "checkInNoWeighIns": "Keine Wiegungen",
+  "checkInEnergyQuestion": "Wie war deine Energie diese Woche?",
+  "checkInSleepQuestion": "Wie hast du diese Woche geschlafen?",
+  "checkInNoteQuestion": "Gibt es etwas, das dein Coach wissen sollte?",
+  "checkInNoteHint": "Optional",
+  "checkInRatingScale": "1 = schlecht · 5 = sehr gut",
+  "checkInRatingSemantics": "{rating} von 5",
+  "checkInRatingShort": "{rating}/5",
+  "checkInPickRating": "Wähle 1 bis 5",
+  "checkInNoteTooLong": "Bitte unter {max} Zeichen bleiben",
+  "checkInSend": "Check-in senden",
+  "checkInSentTo": "Check-in an {trainer} gesendet",
+  "checkInAlreadySent": "Der Check-in für diese Woche wurde schon gesendet.",
+  "checkInWeekClosed": "Der Check-in für diese Woche ist geschlossen.",
+  "checkInSendFailed": "Senden fehlgeschlagen. Prüf deine Verbindung und versuch es erneut.",
+  "checkInLoadFailed": "Dein Check-in konnte nicht geladen werden.",
+  "checkInLoading": "Deine Woche wird geladen",
+  "checkInNotScheduledTitle": "Noch keine Check-ins",
+  "checkInNotScheduledBody": "{trainer} hat noch keinen Check-in-Tag festgelegt.",
+  "checkInUpcomingBody": "Dein erster Check-in startet am {day}.",
+  "checkInYourAnswers": "Deine Antworten",
+  "checkInAnswers": "Antworten",
+  "checkInEnergy": "Energie",
+  "checkInSleep": "Schlaf",
+  "checkInNote": "Notiz",
+  "checkInReminderTitle": "Wöchentlicher Check-in",
+  "checkInReminderBody": "{trainer} wartet auf deine Woche.",
+  "consoleNavCheckIns": "Check-ins",
+  "consoleNavCheckInsShort": "Check-ins",
+  "kpiCheckInsToReview": "Check-ins zu prüfen",
+  "checkInsToReviewCount": "{count} zu prüfen",
+  "checkInStatusDue": "Fällig",
+  "checkInStatusMissed": "Verpasst",
+  "checkInStatusSubmitted": "Zu prüfen",
+  "checkInStatusReviewed": "Geprüft",
+  "checkInStatusNotScheduled": "Kein Tag",
+  "checkInStatusUpcoming": "Bald",
+  "checkInInboxSubtitle": "Diese Woche, Kunde für Kunde",
+  "checkInInboxLoading": "Check-ins werden geladen",
+  "checkInCardLoading": "Check-in wird geladen",
+  "errorLoadCheckIns": "Check-ins konnten nicht geladen werden.",
+  "errorLoadCheckIn": "Dieser Check-in konnte nicht geladen werden.",
+  "errorSaveCheckInSettings": "Die Check-in-Einstellungen konnten nicht gespeichert werden. Versuch es erneut.",
+  "errorMarkReviewed": "Konnte nicht als geprüft markiert werden. Versuch es erneut.",
+  "checkInSettingsSummary": "{day} · {macro}",
+  "checkInEditSettings": "Check-in-Einstellungen bearbeiten",
+  "checkInSettingsTitle": "Check-in-Einstellungen",
+  "checkInDayLabel": "Check-in-Tag",
+  "checkInDayOff": "Aus",
+  "checkInMacroLabel": "Tage im Ziel zählen für",
+  "checkInMacroProtein": "Protein",
+  "checkInMacroCarbs": "KH",
+  "checkInMacroFat": "Fett",
+  "checkInSetDayTitle": "Kein Check-in-Tag festgelegt",
+  "checkInSetDayBody": "Wähl einen Tag, und {name} bekommt jede Woche einen Check-in, in dem die Woche schon eingetragen ist.",
+  "checkInSetDay": "Check-in-Tag festlegen",
+  "checkInMarkReviewed": "Als geprüft markieren",
+  "checkInMessageClient": "Nachricht an {name}",
+  "checkInWaitingFor": "Warten auf die Antworten von {name}",
+  "checkInNotSubmitted": "Nicht gesendet",
+  "checkInPreviousWeek": "Vorherige Woche",
+  "checkInNextWeek": "Nächste Woche",
+  "checkInNextClient": "Nächster Kunde",
+  "checkInQueuePosition": "{position} von {total}",
+  "checkInSubmittedOn": "Gesendet am {date}"
 }

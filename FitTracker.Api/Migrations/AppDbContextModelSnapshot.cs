@@ -632,6 +632,16 @@ namespace FitTracker.Api.Migrations
                     b.Property<DateTime?>("AcceptedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("CheckInDay")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CheckInMacro")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("protein");
+
                     b.Property<Guid?>("ClientId")
                         .HasColumnType("uuid");
 
@@ -667,6 +677,67 @@ namespace FitTracker.Api.Migrations
                     b.HasIndex("TrainerId", "Status");
 
                     b.ToTable("TrainerClients");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.TrainerExerciseMedia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("ByteLength")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Cues")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("TrainerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ObjectKey")
+                        .IsUnique();
+
+                    b.HasIndex("ConfirmedAt", "CreatedAt");
+
+                    b.HasIndex("TrainerId", "ExerciseId")
+                        .IsUnique()
+                        .HasFilter("\"ConfirmedAt\" IS NOT NULL");
+
+                    b.ToTable("TrainerExerciseMedia");
                 });
 
             modelBuilder.Entity("FitTracker.Api.Models.TrainerLicence", b =>
@@ -934,6 +1005,53 @@ namespace FitTracker.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("UserSettings");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.WeeklyCheckIn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Energy")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Sleep")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StatsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TrainerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("WeekEnding")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("TrainerId", "ReviewedAt");
+
+                    b.HasIndex("TrainerId", "ClientId", "WeekEnding")
+                        .IsUnique();
+
+                    b.ToTable("WeeklyCheckIns");
                 });
 
             modelBuilder.Entity("FitTracker.Api.Models.WeightTracking", b =>
@@ -1503,6 +1621,17 @@ namespace FitTracker.Api.Migrations
                     b.Navigation("Trainer");
                 });
 
+            modelBuilder.Entity("FitTracker.Api.Models.TrainerExerciseMedia", b =>
+                {
+                    b.HasOne("FitTracker.Api.Models.User", "Trainer")
+                        .WithMany()
+                        .HasForeignKey("TrainerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Trainer");
+                });
+
             modelBuilder.Entity("FitTracker.Api.Models.TrainerLicence", b =>
                 {
                     b.HasOne("FitTracker.Api.Models.User", "Trainer")
@@ -1564,6 +1693,25 @@ namespace FitTracker.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.WeeklyCheckIn", b =>
+                {
+                    b.HasOne("FitTracker.Api.Models.User", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FitTracker.Api.Models.User", "Trainer")
+                        .WithMany()
+                        .HasForeignKey("TrainerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Trainer");
                 });
 
             modelBuilder.Entity("FitTracker.Api.Models.WeightTracking", b =>

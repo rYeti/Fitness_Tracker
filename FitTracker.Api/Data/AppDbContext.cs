@@ -112,6 +112,11 @@ public class AppDbContext : DbContext
     /// <summary>Which nutrients a trainer has pinned to track, per client —
     /// Nutrition tab "Tracked nutrients".</summary>
     public DbSet<TrainerNutrientPin> TrainerNutrientPins { get; set; }
+    public DbSet<TrainerExerciseMedia> TrainerExerciseMedia { get; set; }
+
+    /// <summary>Clients' weekly check-ins. Online-only — see
+    /// docs/trainer-weekly-check-in.md.</summary>
+    public DbSet<WeeklyCheckIn> WeeklyCheckIns { get; set; }
 
     /// <summary>Which nutrients a user with no trainer has pinned to track for
     /// themselves — the self-service counterpart to <see cref="TrainerNutrientPins"/>.</summary>
@@ -399,6 +404,7 @@ public class AppDbContext : DbContext
             entity.HasIndex(t => t.InviteCode).IsUnique();
             // Both the roster read and the seat count filter on exactly this pair.
             entity.HasIndex(t => new { t.TrainerId, t.Status });
+            entity.Property(t => t.CheckInMacro).HasMaxLength(16).HasDefaultValue(CheckIns.CheckInMacros.Protein);
         });
 
         modelBuilder.Entity<TrainerLicence>(entity =>
@@ -433,6 +439,29 @@ public class AppDbContext : DbContext
             // The reaper's own query shape: uncommitted rows past their grace
             // period. See docs/chat-attachments.md §A.5.
             entity.HasIndex(a => new { a.CommittedAt, a.CreatedAt });
+        });
+
+        modelBuilder.Entity<TrainerExerciseMedia>(entity =>
+        {
+            entity.HasKey(m => m.Id);
+            entity.HasOne(m => m.Trainer)
+                  .WithMany()
+                  .HasForeignKey(m => m.TrainerId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            // ExerciseId has no foreign key: it is a built-in or the trainer's own exercise,
+            // and exercises can be seeded outside EF (see WorkoutExercise.ExerciseId).
+            entity.Property(m => m.ObjectKey).HasMaxLength(200).IsRequired();
+            entity.Property(m => m.ContentType).HasMaxLength(32).IsRequired();
+            entity.Property(m => m.Cues).HasMaxLength(500);
+            entity.HasIndex(m => m.ObjectKey).IsUnique();
+            // One live video per (trainer, exercise). Filtered so a replacement can sit beside
+            // the current video, unconfirmed, until its bytes are verified; only then does
+            // confirming swap them in one transaction. See docs/exercise-demo-videos.md.
+            entity.HasIndex(m => new { m.TrainerId, m.ExerciseId })
+                  .IsUnique()
+                  .HasFilter("\"ConfirmedAt\" IS NOT NULL");
+            // The reaper's query shape: unconfirmed rows past their grace period.
+            entity.HasIndex(m => new { m.ConfirmedAt, m.CreatedAt });
         });
 
         modelBuilder.Entity<UserChatKey>(entity =>
@@ -483,6 +512,26 @@ public class AppDbContext : DbContext
             // messages going to that phone.
             entity.HasIndex(d => d.Token).IsUnique();
             entity.HasIndex(d => d.UserId);
+        });
+
+        modelBuilder.Entity<WeeklyCheckIn>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.HasOne(c => c.Trainer)
+                  .WithMany()
+                  .HasForeignKey(c => c.TrainerId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(c => c.Client)
+                  .WithMany()
+                  .HasForeignKey(c => c.ClientId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.Property(c => c.Note).HasMaxLength(CheckIns.CheckInWeeks.NoteMaxLength);
+            // One answer per client per week. The submit path checks first and answers 409,
+            // but two taps racing each other both pass that check; this is what stops the
+            // second from becoming a second row.
+            entity.HasIndex(c => new { c.TrainerId, c.ClientId, c.WeekEnding }).IsUnique();
+            // The dashboard's "to review" count.
+            entity.HasIndex(c => new { c.TrainerId, c.ReviewedAt });
         });
 
         modelBuilder.Entity<TrainerNutrientPin>(entity =>

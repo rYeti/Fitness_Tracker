@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/feature/chat/data/chat_api.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_sender.dart';
+import 'package:ForgeForm/feature/chat/data/upload_progress.dart';
 import 'package:ForgeForm/feature/chat/data/chat_key_store.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
 import 'package:ForgeForm/feature/chat/data/signalr_hub_chat_client.dart';
@@ -48,6 +49,9 @@ class ChatRepository {
   /// docs/chat-attachments.md §B.2 for why attachment sealing is a separate
   /// interface rather than two more methods on [ChatCrypto].
   final ChatAttachmentSender _attachmentSender;
+
+  /// How far each in-flight attachment upload has got — see [UploadProgress].
+  final UploadProgress uploadProgress = UploadProgress();
 
   /// How many reconnect-driven resends a message gets before it is marked
   /// `failed` and handed to the user to retry manually.
@@ -296,7 +300,11 @@ class ChatRepository {
           otherPartyId: row.otherPartyId,
           ref: attachment,
           ciphertext: bytes,
+          onProgress:
+              (sent, total) =>
+                  uploadProgress.report(attachment.id, sent, total),
         );
+        uploadProgress.finish(attachment.id);
         await _db.chatoutboxDao.markUploadStatus(
           row.messageId,
           AttachmentUploadStatus.uploaded,
@@ -317,6 +325,7 @@ class ChatRepository {
           );
         }
       } catch (_) {
+        uploadProgress.finish(attachment.id);
         // Left at `uploading` rather than marked `failed`: the next
         // reconnect or launch tries again, same as a pending text message
         // being left for the next replay rather than guessed at.
@@ -511,12 +520,17 @@ class ChatRepository {
           otherPartyId: otherPartyId,
           ref: attachment.ref,
           ciphertext: attachment.ciphertext,
+          onProgress:
+              (sent, total) =>
+                  uploadProgress.report(attachment.ref.id, sent, total),
         );
+        uploadProgress.finish(attachment.ref.id);
         await _db.chatoutboxDao.markUploadStatus(
           messageId,
           AttachmentUploadStatus.uploaded,
         );
       } catch (_) {
+        uploadProgress.finish(attachment.ref.id);
         // The message stays `pending` — nothing was ever attempted on the
         // wire, because SendMessageV2's commit step needs the attachment to
         // already exist server-side. `resumeAttachmentUploads` and a manual
@@ -722,13 +736,17 @@ class ChatRepository {
         otherPartyId: row.otherPartyId,
         ref: attachment,
         ciphertext: bytes,
+        onProgress:
+            (sent, total) => uploadProgress.report(attachment.id, sent, total),
       );
+      uploadProgress.finish(attachment.id);
       await _db.chatoutboxDao.markUploadStatus(
         row.messageId,
         AttachmentUploadStatus.uploaded,
       );
       return true;
     } catch (_) {
+      uploadProgress.finish(attachment.id);
       await _db.chatoutboxDao.markUploadStatus(
         row.messageId,
         AttachmentUploadStatus.failed,

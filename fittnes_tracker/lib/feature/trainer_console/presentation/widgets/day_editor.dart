@@ -5,6 +5,7 @@ import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/day_draft_editor.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/view/exercise_demo_editor.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
@@ -872,6 +873,19 @@ class ExerciseEditorCard extends StatelessWidget {
               ),
             ],
           ),
+          // A demo video, only where one can be filed: not for an exercise
+          // the client made themselves. Hidden entirely until the trainer's
+          // videos have loaded and the server has said the feature is on.
+          if (editor.mediaExerciseIdFor(entry.exerciseId) case final mediaId?) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ExerciseDemoButton(
+                mediaExerciseId: mediaId,
+                exerciseName: entry.exerciseName,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           TextFormField(
             key: ValueKey('note-${entry.id}-${entry.exerciseId}-$index'),

@@ -4,6 +4,7 @@
 // are still NotImplementedException stubs.
 
 import 'package:ForgeForm/core/measurements/body_measure.dart';
+import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
@@ -977,11 +978,20 @@ class ClientExerciseOption {
   /// copy (see `docs/trainer-workout-builder.md`).
   final bool isTrainerOwned;
 
+  /// The exercise id this trainer's demo video for it is filed under, which
+  /// the server works out: the exercise itself for a built-in or the trainer's
+  /// own, the trainer's original for the client's copy of it, and null where a
+  /// demo cannot be attached (the client's own exercise). The console never
+  /// sees the copy's provenance, only where to file. See
+  /// `docs/exercise-demo-videos.md`.
+  final String? mediaExerciseId;
+
   const ClientExerciseOption({
     required this.id,
     required this.name,
     this.description,
     required this.isTrainerOwned,
+    this.mediaExerciseId,
   });
 
   factory ClientExerciseOption.fromJson(Map<String, dynamic> json) {
@@ -990,6 +1000,86 @@ class ClientExerciseOption {
       name: json['name'] as String? ?? '',
       description: json['description'] as String?,
       isTrainerOwned: json['isTrainerOwned'] as bool? ?? false,
+      mediaExerciseId: json['mediaExerciseId'] as String?,
     );
   }
+}
+
+/// One client's check-in for one week, as the console's Client Detail card
+/// shows it. See docs/trainer-weekly-check-in.md.
+class TrainerCheckIn {
+  /// ISO weekday, 1 = Monday … 7 = Sunday; null when check-ins are off.
+  final int? checkInDay;
+  final CheckInMacro macro;
+  final CheckInStatus status;
+  final DateTime? weekEnding;
+  final DateTime? previousWeekEnding;
+  final DateTime? nextWeekEnding;
+  final CheckInWeekStats? stats;
+  final CheckInSubmission? submission;
+
+  const TrainerCheckIn({
+    this.checkInDay,
+    this.macro = CheckInMacro.protein,
+    this.status = CheckInStatus.notScheduled,
+    this.weekEnding,
+    this.previousWeekEnding,
+    this.nextWeekEnding,
+    this.stats,
+    this.submission,
+  });
+
+  factory TrainerCheckIn.fromJson(Map<String, dynamic> json) => TrainerCheckIn(
+    checkInDay: (json['checkInDay'] as num?)?.toInt(),
+    macro: CheckInMacro.parse(json['macro']),
+    status: CheckInStatus.parse(json['status']),
+    weekEnding: parseCheckInDay(json['weekEnding']),
+    previousWeekEnding: parseCheckInDay(json['previousWeekEnding']),
+    nextWeekEnding: parseCheckInDay(json['nextWeekEnding']),
+    stats: json['stats'] is Map<String, dynamic>
+        ? CheckInWeekStats.fromJson(json['stats'] as Map<String, dynamic>)
+        : null,
+    submission: json['submission'] is Map<String, dynamic>
+        ? CheckInSubmission.fromJson(json['submission'] as Map<String, dynamic>)
+        : null,
+  );
+}
+
+/// One row of the check-in inbox: a client and where their current week stands.
+class CheckInInboxRow {
+  final String clientId;
+  final String clientName;
+  final int? checkInDay;
+  final CheckInStatus status;
+  final DateTime? weekEnding;
+  final DateTime? submittedAt;
+
+  const CheckInInboxRow({
+    required this.clientId,
+    required this.clientName,
+    this.checkInDay,
+    this.status = CheckInStatus.notScheduled,
+    this.weekEnding,
+    this.submittedAt,
+  });
+
+  factory CheckInInboxRow.fromJson(Map<String, dynamic> json) => CheckInInboxRow(
+    clientId: json['clientId'] as String,
+    clientName: json['clientName'] as String? ?? '',
+    checkInDay: (json['checkInDay'] as num?)?.toInt(),
+    status: CheckInStatus.parse(json['status']),
+    weekEnding: parseCheckInDay(json['weekEnding']),
+    submittedAt: DateTime.tryParse(json['submittedAt'] as String? ?? ''),
+  );
+
+  /// What the inbox sorts by: answers waiting for the coach first, then the
+  /// ones still owed, then everyone else.
+  int get sortRank => switch (status) {
+    CheckInStatus.submitted => 0,
+    CheckInStatus.due => 1,
+    CheckInStatus.reviewed => 2,
+    CheckInStatus.missed => 3,
+    CheckInStatus.upcoming => 4,
+    CheckInStatus.notScheduled => 5,
+  };
 }

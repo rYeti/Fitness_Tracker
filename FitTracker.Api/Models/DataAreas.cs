@@ -24,6 +24,11 @@ public static class DataAreas
     /// Detail can read the one card again without reading the weight trend with it.</summary>
     public const string Measurements = "measurements";
 
+    /// <summary>Weekly check-ins. Not a synced type, so it has no row in the table below:
+    /// <c>SyncChangeInterceptor</c> records a new <see cref="WeeklyCheckIn"/> under it by
+    /// name. See docs/trainer-weekly-check-in.md.</summary>
+    public const string CheckIns = "checkIns";
+
     /// <summary>
     /// Every synced type a change is recorded against, once: the type, the
     /// <see cref="SyncTombstone.EntityType"/> its deletes are buried under, and its area.

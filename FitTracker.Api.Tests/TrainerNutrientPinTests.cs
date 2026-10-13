@@ -247,6 +247,31 @@ public class SelfManagedNutrientPinTests : IDisposable
     }
 
     [Fact]
+    public async Task APaidLicenceOfTheirOwnLetsAnUnlinkedUserChoose()
+    {
+        // The app shows the picker for licence Pro too (hasPremiumAccess), so
+        // refusing it here was a 403 the user could never get past.
+        var user = _fx.AddUser().Id;
+        _fx.AddLicence(user, LicenceTier.Pro, seatLimit: 30);
+
+        var result = await BuildService().SetMyNutrientPinsAsync(user, ["iron"]);
+
+        Assert.Equal(SetMyNutrientPinsStatus.Ok, result.Status);
+        Assert.Equal(["iron"], await BuildService().GetMyNutrientPinsAsync(user));
+    }
+
+    [Fact]
+    public async Task AFreeLicenceIsStillNotPremium()
+    {
+        var user = _fx.AddUser().Id;
+        _fx.AddLicence(user, LicenceTier.Free);
+
+        var result = await BuildService().SetMyNutrientPinsAsync(user, ["iron"]);
+
+        Assert.Equal(SetMyNutrientPinsStatus.NotEntitled, result.Status);
+    }
+
+    [Fact]
     public async Task ALapsedEntitlementIsTreatedAsNotEntitled()
     {
         var user = _fx.AddUser().Id;

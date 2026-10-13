@@ -296,4 +296,45 @@ class TrainerConsoleApi {
       '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
+
+  /// One row per Active client: where their current check-in week stands.
+  Future<List<Map<String, dynamic>>> fetchCheckInInbox() async {
+    final response = await _client.get('api/TrainerConsole/check-ins');
+    return (response.data as List).cast<Map<String, dynamic>>();
+  }
+
+  /// [clientId]'s check-in for the week ending on [weekEnding] (`yyyy-MM-dd`),
+  /// or their current week when null.
+  Future<Map<String, dynamic>> fetchClientCheckIn(
+    String clientId, {
+    String? weekEnding,
+  }) async {
+    final response = await _client.get(
+      'api/TrainerConsole/$clientId/check-in',
+      queryParameters: {if (weekEnding != null) 'weekEnding': weekEnding},
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Replaces [clientId]'s check-in day (ISO weekday, null for off) and macro.
+  Future<void> setClientCheckInSettings(
+    String clientId, {
+    required int? day,
+    required String macro,
+  }) async {
+    await _client.put(
+      'api/TrainerConsole/$clientId/check-in-settings',
+      data: {'day': day, 'macro': macro},
+    );
+  }
+
+  Future<Map<String, dynamic>> markCheckInReviewed(
+    String clientId,
+    String weekEnding,
+  ) async {
+    final response = await _client.post(
+      'api/TrainerConsole/$clientId/check-ins/$weekEnding/reviewed',
+    );
+    return response.data as Map<String, dynamic>;
+  }
 }

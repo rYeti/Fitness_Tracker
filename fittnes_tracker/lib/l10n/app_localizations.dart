@@ -7884,6 +7884,840 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The rest of this client\'s picture is up to date. Try again.'**
   String get consolePhotosErrorBody;
+
+  /// No description provided for @trackedNutrientsManagedByCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach chooses your tracked nutrients.'**
+  String get trackedNutrientsManagedByCoach;
+
+  /// No description provided for @trackedNutrientsNeedsPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing your own tracked nutrients needs Premium.'**
+  String get trackedNutrientsNeedsPremium;
+
+  /// No description provided for @startFromTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a template'**
+  String get startFromTemplate;
+
+  /// No description provided for @templateDaysAndDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days · {description}'**
+  String templateDaysAndDescription(int days, String description);
+
+  /// No description provided for @demoVideoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo video'**
+  String get demoVideoTitle;
+
+  /// No description provided for @demoVideoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add demo video'**
+  String get demoVideoAdd;
+
+  /// No description provided for @demoVideoView.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo video'**
+  String get demoVideoView;
+
+  /// No description provided for @demoVideoAddFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Add demo video for {exercise}'**
+  String demoVideoAddFor(String exercise);
+
+  /// No description provided for @demoVideoViewFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo video for {exercise}'**
+  String demoVideoViewFor(String exercise);
+
+  /// No description provided for @demoVideoLockedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo video for {exercise}, needs a paid plan'**
+  String demoVideoLockedFor(String exercise);
+
+  /// No description provided for @demoVideoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to all your clients for this exercise.'**
+  String get demoVideoSubtitle;
+
+  /// No description provided for @demoVideoEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No demo yet'**
+  String get demoVideoEmptyTitle;
+
+  /// No description provided for @demoVideoEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clients see it when they train this exercise.'**
+  String get demoVideoEmptyBody;
+
+  /// No description provided for @demoVideoLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'MP4 or MOV, up to {seconds} s and {size}. 1080p at 30 fps is plenty.'**
+  String demoVideoLimits(String seconds, String size);
+
+  /// No description provided for @demoVideoChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose video'**
+  String get demoVideoChoose;
+
+  /// No description provided for @demoVideoRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record video'**
+  String get demoVideoRecord;
+
+  /// No description provided for @demoVideoReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get demoVideoReplace;
+
+  /// No description provided for @demoVideoRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this demo?'**
+  String get demoVideoRemoveTitle;
+
+  /// No description provided for @demoVideoRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clients will no longer see it. This can\'t be undone.'**
+  String get demoVideoRemoveBody;
+
+  /// No description provided for @demoVideoChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the video…'**
+  String get demoVideoChecking;
+
+  /// No description provided for @demoVideoUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… {percent}'**
+  String demoVideoUploading(String percent);
+
+  /// No description provided for @demoVideoConfirming.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing up…'**
+  String get demoVideoConfirming;
+
+  /// No description provided for @demoVideoCuesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching cues'**
+  String get demoVideoCuesLabel;
+
+  /// No description provided for @demoVideoCuesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Brace first, then lower slowly'**
+  String get demoVideoCuesHint;
+
+  /// No description provided for @demoVideoLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo videos come with a paid plan'**
+  String get demoVideoLockedTitle;
+
+  /// No description provided for @demoVideoLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo, Pro and Studio plans let you attach your own demonstration videos.'**
+  String get demoVideoLockedBody;
+
+  /// No description provided for @demoVideoSeePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'See plans'**
+  String get demoVideoSeePlans;
+
+  /// No description provided for @demoVideoLapsedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan has lapsed. Your clients can still watch this demo; renew to change it.'**
+  String get demoVideoLapsedNote;
+
+  /// No description provided for @demoVideoMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get demoVideoMute;
+
+  /// No description provided for @demoVideoUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sound on'**
+  String get demoVideoUnmute;
+
+  /// No description provided for @demoVideoBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a demo video'**
+  String get demoVideoBadge;
+
+  /// No description provided for @demoErrorUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an MP4 or MOV file.'**
+  String get demoErrorUnsupported;
+
+  /// No description provided for @demoErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is {size}. Demos can be up to {max}. Export it at 1080p and 30 fps.'**
+  String demoErrorTooLarge(String size, String max);
+
+  /// No description provided for @demoErrorTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is {seconds} s long. Demos can be up to {max} s.'**
+  String demoErrorTooLong(String seconds, String max);
+
+  /// No description provided for @demoErrorUnplayable.
+  ///
+  /// In en, this message translates to:
+  /// **'This device can\'t play that file. Export it as MP4 (H.264). On iPhone: Settings, Camera, Formats, Most Compatible.'**
+  String get demoErrorUnplayable;
+
+  /// No description provided for @demoErrorUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'The upload didn\'t finish. Check your connection and try again.'**
+  String get demoErrorUpload;
+
+  /// No description provided for @demoErrorPaidPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo videos come with Solo, Pro and Studio.'**
+  String get demoErrorPaidPlan;
+
+  /// No description provided for @demoErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That exercise can\'t have a demo.'**
+  String get demoErrorNotFound;
+
+  /// No description provided for @demoErrorDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo videos aren\'t available right now.'**
+  String get demoErrorDisabled;
+
+  /// No description provided for @demoErrorLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your demo videos.'**
+  String get demoErrorLoad;
+
+  /// No description provided for @demoErrorSaveCues.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the cues. Try again.'**
+  String get demoErrorSaveCues;
+
+  /// No description provided for @demoErrorRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t remove the demo. Try again.'**
+  String get demoErrorRemove;
+
+  /// No description provided for @demoErrorPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the preview.'**
+  String get demoErrorPreview;
+
+  /// No description provided for @demoVideosIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo videos included'**
+  String get demoVideosIncluded;
+
+  /// No description provided for @demoVideosNotIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo videos not included — upgrade to attach your own'**
+  String get demoVideosNotIncluded;
+
+  /// No description provided for @demoWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch demo'**
+  String get demoWatch;
+
+  /// No description provided for @demoWatchWithLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch demo · {length}'**
+  String demoWatchWithLength(String length);
+
+  /// No description provided for @demoWatchFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch demo for {exercise}'**
+  String demoWatchFor(String exercise);
+
+  /// No description provided for @demoFromCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'From your coach'**
+  String get demoFromCoach;
+
+  /// No description provided for @demoLoadingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the video…'**
+  String get demoLoadingVideo;
+
+  /// No description provided for @demoPlayError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the video. Check your connection and try again.'**
+  String get demoPlayError;
+
+  /// No description provided for @demoGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This demo is no longer available.'**
+  String get demoGone;
+
+  /// No description provided for @checkInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly check-in'**
+  String get checkInTitle;
+
+  /// No description provided for @checkInDueCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly check-in due'**
+  String get checkInDueCardTitle;
+
+  /// No description provided for @checkInDueCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{trainer} is waiting for your week. It takes a minute.'**
+  String checkInDueCardBody(String trainer);
+
+  /// No description provided for @checkInSentCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in sent'**
+  String get checkInSentCardTitle;
+
+  /// No description provided for @checkInSentCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{trainer} will look at your week.'**
+  String checkInSentCardBody(String trainer);
+
+  /// No description provided for @checkInReviewedCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach reviewed your check-in'**
+  String get checkInReviewedCardTitle;
+
+  /// No description provided for @checkInNextOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Next check-in: {day}'**
+  String checkInNextOn(String day);
+
+  /// No description provided for @checkInOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open check-in'**
+  String get checkInOpen;
+
+  /// No description provided for @checkInWeekRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {from} – {to}'**
+  String checkInWeekRange(String from, String to);
+
+  /// No description provided for @checkInYourWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week'**
+  String get checkInYourWeek;
+
+  /// No description provided for @checkInSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get checkInSessions;
+
+  /// No description provided for @checkInOfValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String checkInOfValue(int done, int total);
+
+  /// No description provided for @checkInAvgCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg. calories'**
+  String get checkInAvgCalories;
+
+  /// No description provided for @checkInCaloriesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{average} / {target}'**
+  String checkInCaloriesValue(String average, String target);
+
+  /// No description provided for @checkInNoMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'No meals logged'**
+  String get checkInNoMeals;
+
+  /// No description provided for @checkInProteinOnTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein on target'**
+  String get checkInProteinOnTarget;
+
+  /// No description provided for @checkInCarbsOnTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs on target'**
+  String get checkInCarbsOnTarget;
+
+  /// No description provided for @checkInFatOnTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat on target'**
+  String get checkInFatOnTarget;
+
+  /// No description provided for @checkInDaysValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{hit} of {logged} days'**
+  String checkInDaysValue(int hit, int logged);
+
+  /// No description provided for @checkInNoMacroTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'No target'**
+  String get checkInNoMacroTarget;
+
+  /// No description provided for @checkInWeightTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight trend'**
+  String get checkInWeightTrend;
+
+  /// No description provided for @checkInWeightVsLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight vs last week'**
+  String get checkInWeightVsLastWeek;
+
+  /// No description provided for @checkInNoWeighIns.
+  ///
+  /// In en, this message translates to:
+  /// **'No weigh-ins'**
+  String get checkInNoWeighIns;
+
+  /// No description provided for @checkInEnergyQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How was your energy this week?'**
+  String get checkInEnergyQuestion;
+
+  /// No description provided for @checkInSleepQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How did you sleep this week?'**
+  String get checkInSleepQuestion;
+
+  /// No description provided for @checkInNoteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything your coach should know?'**
+  String get checkInNoteQuestion;
+
+  /// No description provided for @checkInNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get checkInNoteHint;
+
+  /// No description provided for @checkInRatingScale.
+  ///
+  /// In en, this message translates to:
+  /// **'1 = poor · 5 = great'**
+  String get checkInRatingScale;
+
+  /// No description provided for @checkInRatingSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} of 5'**
+  String checkInRatingSemantics(int rating);
+
+  /// No description provided for @checkInRatingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating}/5'**
+  String checkInRatingShort(int rating);
+
+  /// No description provided for @checkInPickRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose 1 to 5'**
+  String get checkInPickRating;
+
+  /// No description provided for @checkInNoteTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it under {max} characters'**
+  String checkInNoteTooLong(int max);
+
+  /// No description provided for @checkInSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send check-in'**
+  String get checkInSend;
+
+  /// No description provided for @checkInSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in sent to {trainer}'**
+  String checkInSentTo(String trainer);
+
+  /// No description provided for @checkInAlreadySent.
+  ///
+  /// In en, this message translates to:
+  /// **'This week\'s check-in was already sent.'**
+  String get checkInAlreadySent;
+
+  /// No description provided for @checkInWeekClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This week\'s check-in has closed.'**
+  String get checkInWeekClosed;
+
+  /// No description provided for @checkInSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send. Check your connection and try again.'**
+  String get checkInSendFailed;
+
+  /// No description provided for @checkInLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your check-in.'**
+  String get checkInLoadFailed;
+
+  /// No description provided for @checkInLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your week'**
+  String get checkInLoading;
+
+  /// No description provided for @checkInNotScheduledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No check-ins yet'**
+  String get checkInNotScheduledTitle;
+
+  /// No description provided for @checkInNotScheduledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{trainer} hasn\'t set a check-in day.'**
+  String checkInNotScheduledBody(String trainer);
+
+  /// No description provided for @checkInUpcomingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first check-in opens {day}.'**
+  String checkInUpcomingBody(String day);
+
+  /// No description provided for @checkInYourAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers'**
+  String get checkInYourAnswers;
+
+  /// No description provided for @checkInAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers'**
+  String get checkInAnswers;
+
+  /// No description provided for @checkInEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get checkInEnergy;
+
+  /// No description provided for @checkInSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get checkInSleep;
+
+  /// No description provided for @checkInNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get checkInNote;
+
+  /// No description provided for @checkInReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly check-in'**
+  String get checkInReminderTitle;
+
+  /// No description provided for @checkInReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{trainer} is waiting for your week.'**
+  String checkInReminderBody(String trainer);
+
+  /// No description provided for @consoleNavCheckIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-ins'**
+  String get consoleNavCheckIns;
+
+  /// No description provided for @consoleNavCheckInsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-ins'**
+  String get consoleNavCheckInsShort;
+
+  /// No description provided for @kpiCheckInsToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-ins to review'**
+  String get kpiCheckInsToReview;
+
+  /// No description provided for @checkInsToReviewCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to review'**
+  String checkInsToReviewCount(int count);
+
+  /// No description provided for @checkInStatusDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get checkInStatusDue;
+
+  /// No description provided for @checkInStatusMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get checkInStatusMissed;
+
+  /// No description provided for @checkInStatusSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get checkInStatusSubmitted;
+
+  /// No description provided for @checkInStatusReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed'**
+  String get checkInStatusReviewed;
+
+  /// No description provided for @checkInStatusNotScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'No day set'**
+  String get checkInStatusNotScheduled;
+
+  /// No description provided for @checkInStatusUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get checkInStatusUpcoming;
+
+  /// No description provided for @checkInInboxSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week, client by client'**
+  String get checkInInboxSubtitle;
+
+  /// No description provided for @checkInInboxLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading check-ins'**
+  String get checkInInboxLoading;
+
+  /// No description provided for @checkInCardLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading check-in'**
+  String get checkInCardLoading;
+
+  /// No description provided for @errorLoadCheckIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load check-ins.'**
+  String get errorLoadCheckIns;
+
+  /// No description provided for @errorLoadCheckIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this check-in.'**
+  String get errorLoadCheckIn;
+
+  /// No description provided for @errorSaveCheckInSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the check-in settings. Try again.'**
+  String get errorSaveCheckInSettings;
+
+  /// No description provided for @errorMarkReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not mark it reviewed. Try again.'**
+  String get errorMarkReviewed;
+
+  /// No description provided for @checkInSettingsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} · {macro}'**
+  String checkInSettingsSummary(String day, String macro);
+
+  /// No description provided for @checkInEditSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit check-in settings'**
+  String get checkInEditSettings;
+
+  /// No description provided for @checkInSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in settings'**
+  String get checkInSettingsTitle;
+
+  /// No description provided for @checkInDayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in day'**
+  String get checkInDayLabel;
+
+  /// No description provided for @checkInDayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get checkInDayOff;
+
+  /// No description provided for @checkInMacroLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Count days on target for'**
+  String get checkInMacroLabel;
+
+  /// No description provided for @checkInMacroProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get checkInMacroProtein;
+
+  /// No description provided for @checkInMacroCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get checkInMacroCarbs;
+
+  /// No description provided for @checkInMacroFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get checkInMacroFat;
+
+  /// No description provided for @checkInSetDayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No check-in day set'**
+  String get checkInSetDayTitle;
+
+  /// No description provided for @checkInSetDayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a day and {name} gets a weekly check-in with their week already filled in.'**
+  String checkInSetDayBody(String name);
+
+  /// No description provided for @checkInSetDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Set check-in day'**
+  String get checkInSetDay;
+
+  /// No description provided for @checkInMarkReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark reviewed'**
+  String get checkInMarkReviewed;
+
+  /// No description provided for @checkInMessageClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Message {name}'**
+  String checkInMessageClient(String name);
+
+  /// No description provided for @checkInWaitingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name}\'s answers'**
+  String checkInWaitingFor(String name);
+
+  /// No description provided for @checkInNotSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not submitted'**
+  String get checkInNotSubmitted;
+
+  /// No description provided for @checkInPreviousWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get checkInPreviousWeek;
+
+  /// No description provided for @checkInNextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get checkInNextWeek;
+
+  /// No description provided for @checkInNextClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Next client'**
+  String get checkInNextClient;
+
+  /// No description provided for @checkInQueuePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {total}'**
+  String checkInQueuePosition(int position, int total);
+
+  /// No description provided for @checkInSubmittedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {date}'**
+  String checkInSubmittedOn(String date);
 }
 
 class _AppLocalizationsDelegate

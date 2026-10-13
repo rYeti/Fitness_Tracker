@@ -13,9 +13,10 @@ namespace FitTracker.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class TrainerConsoleController(ITrainerConsoleService service) : ControllerBase
+public class TrainerConsoleController(ITrainerConsoleService service, ICheckInService checkIns) : ControllerBase
 {
     private readonly ITrainerConsoleService _service = service;
+    private readonly ICheckInService _checkIns = checkIns;
 
     [HttpGet("dashboard-kpis")]
     public async Task<IActionResult> GetDashboardKpis()
@@ -316,6 +317,59 @@ public class TrainerConsoleController(ITrainerConsoleService service) : Controll
         TrainerWorkoutStatus.HasLoggedHistory => Conflict("This workout has logged history and can't be replaced."),
         _ => NotFound(),
     };
+
+    /// <summary>The check-in inbox: one row per Active client, with where their current
+    /// week stands. See docs/trainer-weekly-check-in.md.</summary>
+    [HttpGet("check-ins")]
+    public async Task<IActionResult> GetCheckInInbox()
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        return Ok(await _checkIns.GetInboxAsync(trainerId.Value));
+    }
+
+    /// <summary>One client's check-in for the week ending on <paramref name="weekEnding"/>,
+    /// or their current week when it's omitted.</summary>
+    [HttpGet("{clientId}/check-in")]
+    public async Task<IActionResult> GetClientCheckIn(Guid clientId, [FromQuery] DateOnly? weekEnding)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var (outcome, detail) = await _checkIns.GetDetailAsync(trainerId.Value, clientId, weekEnding);
+        return outcome switch
+        {
+            CheckInOutcome.Ok => Ok(detail),
+            CheckInOutcome.WeekNotOpen => BadRequest(new { error = "week_not_open", message = "That week hasn't started." }),
+            _ => NotFound(),
+        };
+    }
+
+    /// <summary>Sets the client's check-in day and the macro it counts, replacing both.</summary>
+    [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
+    [HttpPut("{clientId}/check-in-settings")]
+    public async Task<IActionResult> SetClientCheckInSettings(Guid clientId, [FromBody] CheckInSettingsDto settings)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var (outcome, saved) = await _checkIns.SetSettingsAsync(trainerId.Value, clientId, settings);
+        return outcome switch
+        {
+            CheckInOutcome.Ok => Ok(saved),
+            CheckInOutcome.InvalidSettings => BadRequest(new { error = "invalid_check_in_settings", message = "day must be 1–7 or null, and macro protein, carbs or fat." }),
+            _ => NotFound(),
+        };
+    }
+
+    /// <summary>Marks a week's check-in reviewed. Repeating it keeps the first time.</summary>
+    [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
+    [HttpPost("{clientId}/check-ins/{weekEnding}/reviewed")]
+    public async Task<IActionResult> MarkCheckInReviewed(Guid clientId, DateOnly weekEnding)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var (outcome, detail) = await _checkIns.MarkReviewedAsync(trainerId.Value, clientId, weekEnding);
+        return outcome == CheckInOutcome.Ok ? Ok(detail) : NotFound();
+    }
 
     private Guid? GetUserId() => User.TryGetUserId(out var id) ? id : null;
 }

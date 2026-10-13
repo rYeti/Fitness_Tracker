@@ -58,6 +58,9 @@ class ProgrammeLibraryProvider extends ChangeNotifier implements DayDraftEditor 
   @override
   List<ClientExerciseOption> get exerciseLibrary => _exerciseLibrary;
 
+  @override
+  String? mediaExerciseIdFor(String exerciseId) => null;
+
   /// Reads the programmes and the exercises they may use.
   Future<void> load() async {
     final read = _reads.start();

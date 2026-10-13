@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
+import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
@@ -245,6 +246,99 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     final failure = sendTemplateFailure;
     sendTemplateFailure = null;
     if (failure != null) throw failure;
+  }
+
+  // ── Weekly check-ins ──────────────────────────────────────────────────────
+
+  /// What the inbox answers; set to change what the server holds between reads.
+  List<CheckInInboxRow> checkInInbox = const [];
+  bool throwOnCheckInInbox = false;
+
+  /// Each client's check-in, by client id, and by week for the stepper. A client
+  /// with none gets "check-ins off".
+  final Map<String, TrainerCheckIn> checkIns = {};
+  final Map<(String, DateTime), TrainerCheckIn> checkInWeeks = {};
+  bool throwOnCheckIn = false;
+
+  /// Set to make the next check-in write throw this.
+  Object? checkInWriteFailure;
+
+  /// Holds a check-in write open until completed.
+  Completer<void>? checkInWriteGate;
+
+  /// Every settings save and every review, newest last.
+  final List<({String clientId, int? day, CheckInMacro macro})> savedCheckInSettings = [];
+  final List<({String clientId, DateTime weekEnding})> reviewedCheckIns = [];
+
+  /// The weeks asked for, so a test can see a refresh keep the week on screen.
+  final List<({String clientId, DateTime? weekEnding})> checkInReads = [];
+
+  @override
+  Future<List<CheckInInboxRow>> getCheckInInbox() async {
+    _record('checkInInbox');
+    if (throwOnCheckInInbox) throw Exception('boom');
+    return checkInInbox;
+  }
+
+  @override
+  Future<TrainerCheckIn> getClientCheckIn(String clientId, {DateTime? weekEnding}) async {
+    _record('checkIn');
+    checkInReads.add((clientId: clientId, weekEnding: weekEnding));
+    if (throwOnCheckIn) throw Exception('boom');
+    if (weekEnding != null && checkInWeeks[(clientId, weekEnding)] != null) {
+      return checkInWeeks[(clientId, weekEnding)]!;
+    }
+    return checkIns[clientId] ?? const TrainerCheckIn();
+  }
+
+  @override
+  Future<void> setClientCheckInSettings(
+    String clientId, {
+    required int? day,
+    required CheckInMacro macro,
+  }) async {
+    _record('setCheckInSettings');
+    if (checkInWriteGate != null) await checkInWriteGate!.future;
+    final failure = checkInWriteFailure;
+    checkInWriteFailure = null;
+    if (failure != null) throw failure;
+    savedCheckInSettings.add((clientId: clientId, day: day, macro: macro));
+    final current = checkIns[clientId] ?? const TrainerCheckIn();
+    checkIns[clientId] = TrainerCheckIn(
+      checkInDay: day,
+      macro: macro,
+      status: day == null ? CheckInStatus.notScheduled : CheckInStatus.due,
+      weekEnding: day == null ? null : current.weekEnding ?? DateTime(2026, 8, 23),
+      stats: day == null ? null : current.stats,
+    );
+  }
+
+  @override
+  Future<TrainerCheckIn> markCheckInReviewed(String clientId, DateTime weekEnding) async {
+    _record('markCheckInReviewed');
+    if (checkInWriteGate != null) await checkInWriteGate!.future;
+    final failure = checkInWriteFailure;
+    checkInWriteFailure = null;
+    if (failure != null) throw failure;
+    reviewedCheckIns.add((clientId: clientId, weekEnding: weekEnding));
+    final current = checkIns[clientId]!;
+    final submission = current.submission!;
+    return checkIns[clientId] = TrainerCheckIn(
+      checkInDay: current.checkInDay,
+      macro: current.macro,
+      status: CheckInStatus.reviewed,
+      weekEnding: current.weekEnding,
+      previousWeekEnding: current.previousWeekEnding,
+      nextWeekEnding: current.nextWeekEnding,
+      stats: current.stats,
+      submission: CheckInSubmission(
+        energy: submission.energy,
+        sleep: submission.sleep,
+        note: submission.note,
+        submittedAt: submission.submittedAt,
+        reviewedAt: DateTime(2026, 8, 24, 9),
+      ),
+    );
   }
 
   @override
@@ -704,4 +798,63 @@ ClientNutritionSummary fakeNutrition({
   micronutrients: micronutrients,
   micronutrientsLocked: micronutrientsLocked,
   pinnedNutrients: pinnedNutrients,
+);
+
+/// A check-in as the console reads it, defaulting to one the client answered
+/// and nobody has reviewed.
+TrainerCheckIn fakeTrainerCheckIn({
+  CheckInStatus status = CheckInStatus.submitted,
+  int? day = 7,
+  CheckInMacro macro = CheckInMacro.protein,
+  DateTime? weekEnding,
+  DateTime? previous,
+  DateTime? next,
+  CheckInWeekStats? stats,
+  CheckInSubmission? submission,
+}) {
+  final week = weekEnding ?? DateTime(2026, 8, 23);
+  return TrainerCheckIn(
+    checkInDay: day,
+    macro: macro,
+    status: status,
+    weekEnding: week,
+    previousWeekEnding: previous,
+    nextWeekEnding: next,
+    stats: stats ??
+        CheckInWeekStats(
+          firstDay: DateTime(week.year, week.month, week.day - 6),
+          lastDay: week,
+          sessionsPlanned: 4,
+          sessionsCompleted: 3,
+          daysLogged: 6,
+          averageCalories: 2140,
+          averageCalorieTarget: 2300,
+          macro: macro,
+          macroDaysHit: 5,
+          weightChangeKg: -0.4,
+        ),
+    submission: submission ??
+        (status.isAnswered
+            ? CheckInSubmission(
+                energy: 4,
+                sleep: 3,
+                note: 'Knee felt better on Thursday.',
+                submittedAt: DateTime.utc(2026, 8, 23, 19),
+              )
+            : null),
+  );
+}
+
+CheckInInboxRow fakeInboxRow(
+  String id,
+  String name, {
+  CheckInStatus status = CheckInStatus.submitted,
+  int? day = 7,
+}) => CheckInInboxRow(
+  clientId: id,
+  clientName: name,
+  checkInDay: day,
+  status: status,
+  weekEnding: DateTime(2026, 8, 23),
+  submittedAt: status.isAnswered ? DateTime.utc(2026, 8, 23, 19) : null,
 );

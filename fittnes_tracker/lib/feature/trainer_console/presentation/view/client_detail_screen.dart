@@ -20,6 +20,7 @@ import 'package:ForgeForm/feature/trainer_console/presentation/widgets/macro_sum
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/stat_tile.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_failed_notice.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/check_in_card.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// Deep dive on one client: adherence, weight trend, attendance, strength
@@ -28,6 +29,9 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 /// Takes an explicit [clientId] rather than reading ActiveClientProvider —
 /// this screen is reached by tapping a specific roster row, and shouldn't
 /// change under the trainer if they switch the active client elsewhere.
+/// A client in the review queue.
+typedef CheckInQueueEntry = ({String clientId, String clientName});
+
 class ClientDetailScreen extends StatefulWidget {
   final String clientId;
   final String clientName;
@@ -35,11 +39,25 @@ class ClientDetailScreen extends StatefulWidget {
   /// Injection seam for tests.
   final TrainerConsoleRepository? repository;
 
+  /// The clients whose check-ins are waiting, in inbox order, when this screen
+  /// was opened from the Check-ins section; null when it was opened from the
+  /// roster. Gives the screen its "2 of 5" and its "Next client".
+  final List<CheckInQueueEntry>? reviewQueue;
+
+  /// Opens the next client in [reviewQueue], replacing this screen.
+  final ValueChanged<CheckInQueueEntry>? onOpenNext;
+
+  /// Takes the coach to this client's chat.
+  final ValueChanged<String>? onMessage;
+
   const ClientDetailScreen({
     super.key,
     required this.clientId,
     required this.clientName,
     this.repository,
+    this.reviewQueue,
+    this.onOpenNext,
+    this.onMessage,
   });
 
   @override
@@ -96,6 +114,22 @@ class _ClientDetailScreenState extends State<ClientDetailScreen>
 
   String get _initials => ClientAvatar.initialsFor(widget.clientName);
 
+  /// This client's place in the review queue, or null when not reviewing one.
+  _QueuePosition? get _queue {
+    final queue = widget.reviewQueue;
+    final onOpenNext = widget.onOpenNext;
+    if (queue == null || onOpenNext == null) return null;
+    final index = queue.indexWhere((c) => c.clientId == widget.clientId);
+    if (index < 0) return null;
+    return _QueuePosition(
+      position: index + 1,
+      total: queue.length,
+      onNext: index + 1 < queue.length
+          ? () => onOpenNext(queue[index + 1])
+          : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<ClientDetailProvider>.value(
@@ -131,7 +165,15 @@ class _ClientDetailScreenState extends State<ClientDetailScreen>
             body: SafeArea(
               child: Padding(
                 padding: EdgeInsets.all(isDesktop ? 32 : 16),
-                child: _Body(provider: provider, isDesktop: isDesktop),
+                child: _Body(
+                  provider: provider,
+                  isDesktop: isDesktop,
+                  clientName: widget.clientName,
+                  queue: _queue,
+                  onMessage: widget.onMessage == null
+                      ? null
+                      : () => widget.onMessage!(widget.clientId),
+                ),
               ),
             ),
           );
@@ -141,11 +183,28 @@ class _ClientDetailScreenState extends State<ClientDetailScreen>
   }
 }
 
+class _QueuePosition {
+  final int position;
+  final int total;
+  final VoidCallback? onNext;
+
+  const _QueuePosition({required this.position, required this.total, this.onNext});
+}
+
 class _Body extends StatelessWidget {
   final ClientDetailProvider provider;
   final bool isDesktop;
+  final String clientName;
+  final _QueuePosition? queue;
+  final VoidCallback? onMessage;
 
-  const _Body({required this.provider, required this.isDesktop});
+  const _Body({
+    required this.provider,
+    required this.isDesktop,
+    required this.clientName,
+    required this.queue,
+    required this.onMessage,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -164,6 +223,7 @@ class _Body extends StatelessWidget {
 
     final summary = provider.workoutSummary;
     final cards = <Widget>[
+      CheckInCard(provider: provider, clientName: clientName, onMessage: onMessage),
       _StatsRow(provider: provider),
       if (summary?.currentPlan != null) _PlanCard(plan: summary!.currentPlan!),
       _WeightCard(history: provider.weightHistory, delta: provider.weightDelta),
@@ -186,6 +246,7 @@ class _Body extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (queue != null) _QueueBar(queue: queue!),
           RefreshFailedNotice(
             failed: provider.refreshFailed,
             onRetry: () => provider.load(keepShown: true),
@@ -195,6 +256,42 @@ class _Body extends StatelessWidget {
             card,
             if (card != cards.last) const SizedBox(height: 14),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "2 of 5" and a way to the next client still waiting.
+class _QueueBar extends StatelessWidget {
+  final _QueuePosition queue;
+
+  const _QueueBar({required this.queue});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.checkInQueuePosition(queue.position, queue.total),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          if (queue.onNext != null)
+            TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: queue.onNext,
+              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+              iconAlignment: IconAlignment.end,
+              label: Text(l10n.checkInNextClient),
+            ),
         ],
       ),
     );

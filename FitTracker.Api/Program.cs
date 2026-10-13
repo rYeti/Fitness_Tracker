@@ -244,6 +244,9 @@ builder.Services.AddScoped<IRevenueCatSubscriptionRepository, RevenueCatSubscrip
 builder.Services.AddScoped<IRevenueCatService, RevenueCatService>();
 builder.Services.AddSingleton<RevenueCatStateMachine>();
 builder.Services.AddScoped<ITrainerConsoleService, TrainerConsoleService>();
+builder.Services.AddScoped<IWeeklyCheckInRepository, WeeklyCheckInRepository>();
+builder.Services.AddScoped<ICheckInService, CheckInService>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IWorkoutPlanTemplateRepository, WorkoutPlanTemplateRepository>();
 builder.Services.AddScoped<IWorkoutPlanTemplateService, WorkoutPlanTemplateService>();
 builder.Services.AddScoped<ITrainerProgrammeService, TrainerProgrammeService>();
@@ -254,6 +257,8 @@ builder.Services.AddScoped<IUserChatKeyRepository, UserChatKeyRepository>();
 builder.Services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
 builder.Services.AddScoped<IPushNotificationService, PushNotificationService>();
 builder.Services.AddScoped<IChatAttachmentRepository, ChatAttachmentRepository>();
+builder.Services.AddScoped<IExerciseMediaRepository, ExerciseMediaRepository>();
+builder.Services.AddScoped<IExerciseMediaService, ExerciseMediaService>();
 builder.Services.AddScoped<IChatAttachmentService, ChatAttachmentService>();
 builder.Services.AddHostedService<ChatAttachmentReaper>();
 

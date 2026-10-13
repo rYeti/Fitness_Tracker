@@ -1,3 +1,4 @@
+import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:dio/dio.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
@@ -77,6 +78,43 @@ class TrainerConsoleRepository {
 
   Future<void> clearClientNutritionTargets(String clientId) =>
       _api.clearClientNutritionTargets(clientId);
+
+  /// The check-in inbox, answers waiting for the trainer first and each group
+  /// by name.
+  Future<List<CheckInInboxRow>> getCheckInInbox() async {
+    final raw = await _api.fetchCheckInInbox();
+    return raw.map(CheckInInboxRow.fromJson).toList()..sort((a, b) {
+      final byRank = a.sortRank.compareTo(b.sortRank);
+      return byRank != 0
+          ? byRank
+          : a.clientName.toLowerCase().compareTo(b.clientName.toLowerCase());
+    });
+  }
+
+  /// [clientId]'s check-in for the week ending on [weekEnding], or their
+  /// current week when null.
+  Future<TrainerCheckIn> getClientCheckIn(
+    String clientId, {
+    DateTime? weekEnding,
+  }) async => TrainerCheckIn.fromJson(
+    await _api.fetchClientCheckIn(
+      clientId,
+      weekEnding: weekEnding == null ? null : checkInDayParam(weekEnding),
+    ),
+  );
+
+  Future<void> setClientCheckInSettings(
+    String clientId, {
+    required int? day,
+    required CheckInMacro macro,
+  }) => _api.setClientCheckInSettings(clientId, day: day, macro: macro.name);
+
+  Future<TrainerCheckIn> markCheckInReviewed(
+    String clientId,
+    DateTime weekEnding,
+  ) async => TrainerCheckIn.fromJson(
+    await _api.markCheckInReviewed(clientId, checkInDayParam(weekEnding)),
+  );
 
   /// The trainer's own meal templates, by name.
   Future<List<TrainerMealTemplate>> getOwnMealTemplates() async {
@@ -178,6 +216,8 @@ class TrainerConsoleRepository {
     name: response['name'] as String? ?? name,
     description: response['description'] as String?,
     isTrainerOwned: true,
+    // Freshly made and the trainer's own, so a demo is filed under it.
+    mediaExerciseId: response['id'] as String,
   );
 
   /// Throws a [WorkoutSaveException] when the server declines the write —

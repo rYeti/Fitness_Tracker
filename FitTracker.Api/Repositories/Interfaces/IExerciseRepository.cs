@@ -69,4 +69,8 @@ public interface IExerciseRepository
     /// <see cref="Exercise.SourceExerciseId"/> is <paramref name="sourceExerciseId"/>, if one
     /// exists. Backs the idempotency of <c>ExerciseService.CopyExerciseAsync</c>.</summary>
     Task<Exercise?> GetCopyAsync(Guid sourceExerciseId, Guid ownerId);
+
+    /// <summary>For each of these exercises that is a copy, the exercise it was copied from. An
+    /// id that is not a copy is simply absent.</summary>
+    Task<Dictionary<Guid, Guid>> GetSourceExerciseIdsAsync(IReadOnlyCollection<Guid> exerciseIds);
 }

@@ -65,4 +65,8 @@ public interface IExerciseService
     Task<(List<Guid> UnknownIds, Dictionary<Guid, Guid> Resolved)> ResolvePrescriptionAsync(
         Guid trainerId, Guid clientId, IEnumerable<Guid> exerciseIds, List<Exercise>? unsavedCopies = null);
 
+    /// <summary>For each of these exercises that is a copy, the exercise it was copied from.
+    /// Lets the Trainer Console tell which of a client's exercises is the trainer's own.</summary>
+    Task<Dictionary<Guid, Guid>> GetSourceExerciseIdsAsync(IReadOnlyCollection<Guid> exerciseIds);
+
 }

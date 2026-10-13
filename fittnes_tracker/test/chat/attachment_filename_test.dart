@@ -198,4 +198,40 @@ void main() {
       expect(safeAttachmentIdSegment('///', fallback: 'x'), 'x');
     });
   });
+
+  group('videoMimeFor', () {
+    test('an iPhone .mov is labelled quicktime, not mp4', () {
+      expect(videoMimeFor('IMG_0042.MOV'), 'video/quicktime');
+    });
+
+    test('an .mp4 and an unknown extension are mp4', () {
+      expect(videoMimeFor('clip.mp4'), 'video/mp4');
+      expect(videoMimeFor('clip'), 'video/mp4');
+    });
+
+    test('what the picker reported wins when it is a video type', () {
+      expect(
+        videoMimeFor('clip.mp4', reportedMime: 'video/quicktime'),
+        'video/quicktime',
+      );
+    });
+
+    test('a reported type that is not a video is ignored', () {
+      expect(
+        videoMimeFor('clip.mov', reportedMime: 'application/octet-stream'),
+        'video/quicktime',
+      );
+    });
+
+    test('a quicktime attachment is given a .mov name when it has none', () {
+      expect(
+        safeAttachmentFileName(
+          '',
+          fallbackId: 'att-1',
+          mime: 'video/quicktime',
+        ),
+        endsWith('.mov'),
+      );
+    });
+  });
 }

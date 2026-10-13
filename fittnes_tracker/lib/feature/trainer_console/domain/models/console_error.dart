@@ -44,6 +44,10 @@ enum ConsoleError {
   programmeNameRequired,
   programmeMissingExercise,
   licenceLapsed,
+  loadCheckIns,
+  loadCheckIn,
+  saveCheckInSettings,
+  markCheckInReviewed,
 }
 
 extension ConsoleErrorMessage on ConsoleError {
@@ -85,5 +89,9 @@ extension ConsoleErrorMessage on ConsoleError {
     ConsoleError.programmeNameRequired => l10n.errorProgrammeNameRequired,
     ConsoleError.programmeMissingExercise => l10n.errorProgrammeMissingExercise,
     ConsoleError.licenceLapsed => l10n.errorLicenceLapsedWrite,
+    ConsoleError.loadCheckIns => l10n.errorLoadCheckIns,
+    ConsoleError.loadCheckIn => l10n.errorLoadCheckIn,
+    ConsoleError.saveCheckInSettings => l10n.errorSaveCheckInSettings,
+    ConsoleError.markCheckInReviewed => l10n.errorMarkReviewed,
   };
 }

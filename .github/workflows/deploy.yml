@@ -77,6 +77,10 @@ jobs:
           # step, not something this workflow provisions — see
           # docs/chat-attachments.md §A.8). A variable, not a secret: it's a
           # plain number with a sane default in code (45) if unset.
+          # That rule must be scoped to the `chat/` prefix, never the whole
+          # bucket: trainer demo videos live in the same bucket under
+          # `exercise-media/` and a bucket-wide rule would delete them after
+          # this many days. See docs/exercise-demo-videos.md.
           ATTACHMENT_RETENTION_DAYS: ${{ vars.ATTACHMENT_RETENTION_DAYS }}
           # Stripe — trainer licences. The key and webhook secret are secrets
           # (the key can create customers and subscriptions; the webhook secret
