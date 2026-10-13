@@ -56,12 +56,27 @@ class _ClientDetailScreenState extends State<ClientDetailScreen>
   /// Every area: this screen shows the client's plan, attendance, weight and
   /// today's intake together.
   @override
-  bool concernsLive(ConsoleRefresh refresh) =>
-      refresh is ClientRefresh &&
-      refresh.concerns(liveClientId, ClientDataArea.values.toSet());
+  bool concernsLive(ConsoleRefresh refresh) {
+    final concerns =
+        refresh is ClientRefresh &&
+        refresh.concerns(liveClientId, ClientDataArea.values.toSet());
+    if (concerns && refresh.clientId == null) {
+      _everythingPending = true;
+    }
+    return concerns;
+  }
+
+  /// Whether a focus or reconnect refetch (every client, every area) is among
+  /// the ones this read stands for: those, unlike an area's change, read the
+  /// photos too.
+  bool _everythingPending = false;
 
   @override
-  void refreshLive() => _provider.load(keepShown: true);
+  void refreshLive() {
+    final everything = _everythingPending;
+    _everythingPending = false;
+    _provider.load(keepShown: true, includePhotos: everything);
+  }
 
   @override
   void initState() {

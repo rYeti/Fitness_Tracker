@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/feature/progress_photos/presentation/widgets/progress_photo_viewer.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/client_detail_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/client_detail_screen.dart';
@@ -129,6 +130,20 @@ void main() {
 
       expect(find.text("Couldn't load progress photos"), findsNothing);
       expect(find.byType(ProgressPhotoThumbnail), findsOneWidget);
+    });
+
+    testWidgets('the core reads failing is an error with a retry even when '
+        'the photos came back', (tester) async {
+      // Photos and measurements have cards of their own; they must not turn a
+      // failed load of the client's training into empty cards and dashes.
+      final repository = FakeTrainerConsoleRepository()
+        ..throwOnWorkoutSummary = true
+        ..throwOnNutrition = true
+        ..photos = photoList([photoJson('a', '2026-03-01T08:00:00Z')]);
+      await pump(tester, repository);
+
+      expect(find.byType(ErrorStateView), findsOneWidget);
+      expect(find.byType(ProgressPhotoThumbnail), findsNothing);
     });
 
     testWidgets('lays out at 360 dp in German', (tester) async {

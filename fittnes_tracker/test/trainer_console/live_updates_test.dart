@@ -473,6 +473,35 @@ void main() {
   });
 
   group('the fallback', () {
+    testWidgets('Client Detail reads its photos on focus but not for a data '
+        'area', (tester) async {
+      // Image.network caches by signed URL and every photos read mints new
+      // ones, so a client logging meals all day must not re-download the strip.
+      final repository = _repository();
+      final hub = await _pump(
+        tester,
+        repository,
+        initialRoute: TrainerConsoleRoute.dashboard,
+      );
+      await tester.tap(find.text('Robert Meyer').first);
+      await tester.pumpAndSettle();
+      expect(repository.calls['photos'], 1);
+
+      hub.changed('client-1', {ClientDataArea.nutrition});
+      await tester.pump(const Duration(seconds: 4));
+
+      expect(repository.calls['nutrition'], 2, reason: 'the area refreshed');
+      expect(repository.calls['photos'], 1);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 4));
+
+      expect(repository.calls['photos'], 2);
+
+      await hub.close(tester);
+    });
+
     testWidgets('refetches when the window comes back into focus', (
       tester,
     ) async {

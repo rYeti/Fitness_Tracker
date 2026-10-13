@@ -54,14 +54,15 @@ class ClientDetailProvider extends ChangeNotifier {
   /// older than it could be.
   bool get refreshFailed => _reads.refreshFailed;
 
-  /// Whether any of the sections came back. Lets the screen show what did load
-  /// instead of blanking on a single failed endpoint.
+  /// Whether any of the three core sections (training, weight, nutrition) came
+  /// back. Lets the screen show what did load instead of blanking on a single
+  /// failed endpoint. Measurements and photos are not counted: they have a failed
+  /// state and a retry of their own, and counting them would show a failed load
+  /// of the client's training as empty cards and dashes.
   bool get hasAnyData =>
       _workoutSummary != null ||
       _weightHistory.isNotEmpty ||
-      _nutrition != null ||
-      _measurements != null ||
-      _photos != null;
+      _nutrition != null;
 
   /// Fetches the five sources this screen composes, in parallel and
   /// independently of each other.
@@ -75,7 +76,12 @@ class ClientDetailProvider extends ChangeNotifier {
   /// changed. It raises no loading state, and a section whose read fails keeps
   /// what it showed and sets [refreshFailed] (`docs/sync-architecture.md`,
   /// part four).
-  Future<void> load({bool keepShown = false}) async {
+  ///
+  /// [includePhotos] false leaves the photos as they are. Each read of them
+  /// mints new signed URLs, `Image.network` caches by URL, and so every read
+  /// downloads the whole strip again: only focus, a reconnect, a retry and the
+  /// first load ask for it, never a change to one of the client's data areas.
+  Future<void> load({bool keepShown = false, bool includePhotos = true}) async {
     final read = _reads.start(keepShown: keepShown);
     if (read.isLoad) {
       _error = null;
@@ -108,13 +114,14 @@ class ClientDetailProvider extends ChangeNotifier {
         (measurements) => _measurements = measurements,
         onSettled: (failed) => _measurementsFailed = failed,
       ),
-      _loadSection(
-        read,
-        'progress photos',
-        () => _repository.getClientPhotos(clientId),
-        (photos) => _photos = photos,
-        onSettled: (failed) => _photosFailed = failed,
-      ),
+      if (includePhotos)
+        _loadSection(
+          read,
+          'progress photos',
+          () => _repository.getClientPhotos(clientId),
+          (photos) => _photos = photos,
+          onSettled: (failed) => _photosFailed = failed,
+        ),
     ]);
 
     // A later read has overtaken this one; its answers are the ones to show.

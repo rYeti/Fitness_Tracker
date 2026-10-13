@@ -385,6 +385,16 @@ learns of a new photo the way it learns of anything that sends no event, by its
 refetch on focus and on reconnect (`docs/sync-architecture.md` part four). A missed
 photo costs freshness, never correctness.
 
+**And only on those.** Client Detail reads its photos on the first load, on focus, on a
+reconnect and on a retry, **not** when a `ClientDataChanged` names one of the client's
+data areas. Every read mints new signed URLs and `Image.network` caches by URL, so a
+read re-downloads the whole strip of thumbnails; a client logging meals all day would
+cost the trainer that on every burst (the review caught it before it shipped).
+`ClientDetailProvider.load(includePhotos: false)` is the area-driven read, and the screen
+passes `true` only for a refresh that stands for every client (`ClientRefresh.clientId`
+null). Caching by photo id instead would keep the reads but is a second cache for a
+problem one skipped read solves.
+
 ## 11. The platforms
 
 **iOS crashes without a usage string.** `image_picker` opens the camera and the
