@@ -115,8 +115,9 @@ class ProgressPhotoProvider extends ChangeNotifier {
   }
 
   Future<PhotoAddResult> _upload(PendingPhoto photo) async {
+    final ProgressPhoto? created;
     try {
-      await _repository.add(
+      created = await _repository.add(
         id: photo.id,
         image: photo.prepared.image,
         thumbnail: photo.prepared.thumbnail,
@@ -127,6 +128,20 @@ class ProgressPhotoProvider extends ChangeNotifier {
       photo.failed = true;
       _notify();
       return PhotoAddResult.failed;
+    }
+    // The create's own answer goes on the grid first: the read below can fail,
+    // and a photo that landed must not vanish with its tile.
+    final list = _list;
+    if (created != null && list != null) {
+      _list = ProgressPhotoList(
+        enabled: list.enabled,
+        maxImageBytes: list.maxImageBytes,
+        photos: [
+          created,
+          for (final p in list.photos)
+            if (p.id != created.id) p,
+        ]..sort((a, b) => b.takenAt.compareTo(a.takenAt)),
+      );
     }
     // Read before dropping the tile, so the photo never leaves the grid for a moment.
     await load(keepShown: true);

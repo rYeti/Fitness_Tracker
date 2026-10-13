@@ -47,7 +47,7 @@ class FakeProgressPhotoRepository implements ProgressPhotoRepository {
   }
 
   @override
-  Future<void> add({
+  Future<ProgressPhoto> add({
     required String id,
     required Uint8List image,
     required Uint8List thumbnail,
@@ -62,6 +62,7 @@ class FakeProgressPhotoRepository implements ProgressPhotoRepository {
       for (final p in stored.photos)
         photoJson(p.id, p.takenAt.toIso8601String()),
     ]);
+    return stored.photos.first;
   }
 
   @override

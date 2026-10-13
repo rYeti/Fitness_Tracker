@@ -29,7 +29,9 @@ class ProgressPhotoRepository {
   /// Uploads a photo and records it: two presigned PUTs, then the create. Safe
   /// to call again with the same [id] after any failure — the PUTs overwrite,
   /// and a create for an id that already has its row answers with that row.
-  Future<void> add({
+  /// Answers the row the create made (null if the answer can't be read), so the
+  /// photo can be shown without a second read succeeding.
+  Future<ProgressPhoto?> add({
     required String id,
     required Uint8List image,
     required Uint8List thumbnail,
@@ -46,10 +48,12 @@ class ProgressPhotoRepository {
       Uri.parse(minted['thumbUploadUrl'] as String),
       thumbnail,
     );
-    await _client.post(
+    final created = await _client.post(
       'api/ProgressPhoto',
       data: {'id': id, 'takenAt': takenAt.toUtc().toIso8601String()},
     );
+    final body = created.data;
+    return body is Map<String, dynamic> ? ProgressPhoto.tryFromJson(body) : null;
   }
 
   Future<void> delete(String id) async {

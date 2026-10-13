@@ -129,6 +129,19 @@ void main() {
       expect(provider.photos.single.takenAt, DateTime.utc(2026, 10, 12, 9, 30));
     });
 
+    test('a photo whose create landed stays on the grid when the list cannot '
+        'be read afterwards', () async {
+      final repository = FakeProgressPhotoRepository();
+      final provider = build(repository);
+      await provider.load();
+      repository.listError = Exception('offline');
+
+      expect(await provider.add(bytes), PhotoAddResult.added);
+
+      expect(provider.photos.map((p) => p.id), repository.addedIds);
+      expect(provider.pending, isEmpty);
+    });
+
     test('a failed upload stays as a tile, and a retry sends the same id',
         () async {
       final repository = FakeProgressPhotoRepository()
