@@ -7356,6 +7356,528 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your licence has lapsed, so the console is read-only. Renew it to make changes.'**
   String get errorLicenceLapsedWrite;
+
+  /// No description provided for @checkInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly check-in'**
+  String get checkInTitle;
+
+  /// No description provided for @checkInDueCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly check-in due'**
+  String get checkInDueCardTitle;
+
+  /// No description provided for @checkInDueCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{trainer} is waiting for your week. It takes a minute.'**
+  String checkInDueCardBody(String trainer);
+
+  /// No description provided for @checkInSentCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in sent'**
+  String get checkInSentCardTitle;
+
+  /// No description provided for @checkInSentCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{trainer} will look at your week.'**
+  String checkInSentCardBody(String trainer);
+
+  /// No description provided for @checkInReviewedCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach reviewed your check-in'**
+  String get checkInReviewedCardTitle;
+
+  /// No description provided for @checkInNextOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Next check-in: {day}'**
+  String checkInNextOn(String day);
+
+  /// No description provided for @checkInOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open check-in'**
+  String get checkInOpen;
+
+  /// No description provided for @checkInWeekRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {from} – {to}'**
+  String checkInWeekRange(String from, String to);
+
+  /// No description provided for @checkInYourWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week'**
+  String get checkInYourWeek;
+
+  /// No description provided for @checkInSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get checkInSessions;
+
+  /// No description provided for @checkInOfValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String checkInOfValue(int done, int total);
+
+  /// No description provided for @checkInAvgCalories.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg. calories'**
+  String get checkInAvgCalories;
+
+  /// No description provided for @checkInCaloriesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{average} / {target}'**
+  String checkInCaloriesValue(String average, String target);
+
+  /// No description provided for @checkInNoMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'No meals logged'**
+  String get checkInNoMeals;
+
+  /// No description provided for @checkInProteinOnTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein on target'**
+  String get checkInProteinOnTarget;
+
+  /// No description provided for @checkInCarbsOnTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs on target'**
+  String get checkInCarbsOnTarget;
+
+  /// No description provided for @checkInFatOnTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat on target'**
+  String get checkInFatOnTarget;
+
+  /// No description provided for @checkInDaysValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{hit} of {logged} days'**
+  String checkInDaysValue(int hit, int logged);
+
+  /// No description provided for @checkInNoMacroTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'No target'**
+  String get checkInNoMacroTarget;
+
+  /// No description provided for @checkInWeightTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight trend'**
+  String get checkInWeightTrend;
+
+  /// No description provided for @checkInWeightVsLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight vs last week'**
+  String get checkInWeightVsLastWeek;
+
+  /// No description provided for @checkInNoWeighIns.
+  ///
+  /// In en, this message translates to:
+  /// **'No weigh-ins'**
+  String get checkInNoWeighIns;
+
+  /// No description provided for @checkInEnergyQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How was your energy this week?'**
+  String get checkInEnergyQuestion;
+
+  /// No description provided for @checkInSleepQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How did you sleep this week?'**
+  String get checkInSleepQuestion;
+
+  /// No description provided for @checkInNoteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything your coach should know?'**
+  String get checkInNoteQuestion;
+
+  /// No description provided for @checkInNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get checkInNoteHint;
+
+  /// No description provided for @checkInRatingScale.
+  ///
+  /// In en, this message translates to:
+  /// **'1 = poor · 5 = great'**
+  String get checkInRatingScale;
+
+  /// No description provided for @checkInRatingSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} of 5'**
+  String checkInRatingSemantics(int rating);
+
+  /// No description provided for @checkInRatingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating}/5'**
+  String checkInRatingShort(int rating);
+
+  /// No description provided for @checkInPickRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose 1 to 5'**
+  String get checkInPickRating;
+
+  /// No description provided for @checkInNoteTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it under {max} characters'**
+  String checkInNoteTooLong(int max);
+
+  /// No description provided for @checkInSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send check-in'**
+  String get checkInSend;
+
+  /// No description provided for @checkInSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in sent to {trainer}'**
+  String checkInSentTo(String trainer);
+
+  /// No description provided for @checkInAlreadySent.
+  ///
+  /// In en, this message translates to:
+  /// **'This week\'s check-in was already sent.'**
+  String get checkInAlreadySent;
+
+  /// No description provided for @checkInWeekClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This week\'s check-in has closed.'**
+  String get checkInWeekClosed;
+
+  /// No description provided for @checkInSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send. Check your connection and try again.'**
+  String get checkInSendFailed;
+
+  /// No description provided for @checkInLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your check-in.'**
+  String get checkInLoadFailed;
+
+  /// No description provided for @checkInLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your week'**
+  String get checkInLoading;
+
+  /// No description provided for @checkInNotScheduledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No check-ins yet'**
+  String get checkInNotScheduledTitle;
+
+  /// No description provided for @checkInNotScheduledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{trainer} hasn\'t set a check-in day.'**
+  String checkInNotScheduledBody(String trainer);
+
+  /// No description provided for @checkInUpcomingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first check-in opens {day}.'**
+  String checkInUpcomingBody(String day);
+
+  /// No description provided for @checkInYourAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers'**
+  String get checkInYourAnswers;
+
+  /// No description provided for @checkInAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers'**
+  String get checkInAnswers;
+
+  /// No description provided for @checkInEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get checkInEnergy;
+
+  /// No description provided for @checkInSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get checkInSleep;
+
+  /// No description provided for @checkInNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get checkInNote;
+
+  /// No description provided for @checkInReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly check-in'**
+  String get checkInReminderTitle;
+
+  /// No description provided for @checkInReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{trainer} is waiting for your week.'**
+  String checkInReminderBody(String trainer);
+
+  /// No description provided for @consoleNavCheckIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-ins'**
+  String get consoleNavCheckIns;
+
+  /// No description provided for @consoleNavCheckInsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-ins'**
+  String get consoleNavCheckInsShort;
+
+  /// No description provided for @kpiCheckInsToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-ins to review'**
+  String get kpiCheckInsToReview;
+
+  /// No description provided for @checkInsToReviewCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to review'**
+  String checkInsToReviewCount(int count);
+
+  /// No description provided for @checkInStatusDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get checkInStatusDue;
+
+  /// No description provided for @checkInStatusMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get checkInStatusMissed;
+
+  /// No description provided for @checkInStatusSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get checkInStatusSubmitted;
+
+  /// No description provided for @checkInStatusReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed'**
+  String get checkInStatusReviewed;
+
+  /// No description provided for @checkInStatusNotScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'No day set'**
+  String get checkInStatusNotScheduled;
+
+  /// No description provided for @checkInStatusUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get checkInStatusUpcoming;
+
+  /// No description provided for @checkInInboxSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week, client by client'**
+  String get checkInInboxSubtitle;
+
+  /// No description provided for @checkInInboxLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading check-ins'**
+  String get checkInInboxLoading;
+
+  /// No description provided for @checkInCardLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading check-in'**
+  String get checkInCardLoading;
+
+  /// No description provided for @errorLoadCheckIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load check-ins.'**
+  String get errorLoadCheckIns;
+
+  /// No description provided for @errorLoadCheckIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this check-in.'**
+  String get errorLoadCheckIn;
+
+  /// No description provided for @errorSaveCheckInSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the check-in settings. Try again.'**
+  String get errorSaveCheckInSettings;
+
+  /// No description provided for @errorMarkReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not mark it reviewed. Try again.'**
+  String get errorMarkReviewed;
+
+  /// No description provided for @checkInSettingsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} · {macro}'**
+  String checkInSettingsSummary(String day, String macro);
+
+  /// No description provided for @checkInEditSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit check-in settings'**
+  String get checkInEditSettings;
+
+  /// No description provided for @checkInSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in settings'**
+  String get checkInSettingsTitle;
+
+  /// No description provided for @checkInDayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in day'**
+  String get checkInDayLabel;
+
+  /// No description provided for @checkInDayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get checkInDayOff;
+
+  /// No description provided for @checkInMacroLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Count days on target for'**
+  String get checkInMacroLabel;
+
+  /// No description provided for @checkInMacroProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get checkInMacroProtein;
+
+  /// No description provided for @checkInMacroCarbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get checkInMacroCarbs;
+
+  /// No description provided for @checkInMacroFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get checkInMacroFat;
+
+  /// No description provided for @checkInSetDayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No check-in day set'**
+  String get checkInSetDayTitle;
+
+  /// No description provided for @checkInSetDayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a day and {name} gets a weekly check-in with their week already filled in.'**
+  String checkInSetDayBody(String name);
+
+  /// No description provided for @checkInSetDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Set check-in day'**
+  String get checkInSetDay;
+
+  /// No description provided for @checkInMarkReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark reviewed'**
+  String get checkInMarkReviewed;
+
+  /// No description provided for @checkInMessageClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Message {name}'**
+  String checkInMessageClient(String name);
+
+  /// No description provided for @checkInWaitingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name}\'s answers'**
+  String checkInWaitingFor(String name);
+
+  /// No description provided for @checkInNotSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not submitted'**
+  String get checkInNotSubmitted;
+
+  /// No description provided for @checkInPreviousWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get checkInPreviousWeek;
+
+  /// No description provided for @checkInNextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get checkInNextWeek;
+
+  /// No description provided for @checkInNextClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Next client'**
+  String get checkInNextClient;
+
+  /// No description provided for @checkInQueuePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {total}'**
+  String checkInQueuePosition(int position, int total);
+
+  /// No description provided for @checkInSubmittedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {date}'**
+  String checkInSubmittedOn(String date);
 }
 
 class _AppLocalizationsDelegate

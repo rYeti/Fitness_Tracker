@@ -144,6 +144,7 @@ class AppRouter {
       'builder' => TrainerConsoleRoute.builder,
       'nutrition' => TrainerConsoleRoute.nutrition,
       'session-review' => TrainerConsoleRoute.sessionReview,
+      'check-ins' => TrainerConsoleRoute.checkIns,
       _ => TrainerConsoleRoute.dashboard,
     };
   }
@@ -157,6 +158,7 @@ class AppRouter {
       TrainerConsoleRoute.builder => 'builder',
       TrainerConsoleRoute.nutrition => 'nutrition',
       TrainerConsoleRoute.sessionReview => 'session-review',
+      TrainerConsoleRoute.checkIns => 'check-ins',
     };
   }
 }

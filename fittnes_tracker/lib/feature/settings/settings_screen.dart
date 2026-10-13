@@ -26,6 +26,7 @@ import 'package:ForgeForm/feature/auth/presentation/view/user_settings_screen.da
 import 'package:ForgeForm/feature/food_tracking/presentation/view/food_tracking_screen.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/exercises/exercise_management_screen.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/providers/weight_provider.dart';
+import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1175,6 +1176,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             final token = ref.read(authProvider).user?.token;
                             if (token == null) return;
                             final access = context.read<AccessProvider>();
+                            final checkIn = context.read<CheckInProvider>();
                             try {
                               final serverUrl = ref.read(serverUrlProvider);
                               final repo = AuthRepository(
@@ -1185,6 +1187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 password: passwordController.text,
                               );
                               await access.reset();
+                              await checkIn.reset();
                               await ref.read(authProvider.notifier).logout();
                               if (context.mounted) {
                                 Navigator.of(context).pushAndRemoveUntil(

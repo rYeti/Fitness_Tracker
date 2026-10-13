@@ -116,4 +116,9 @@ public interface ITrainerConsoleService
     /// <returns><c>null</c> if the caller isn't an active trainer of the client, or the plan
     /// isn't the client's.</returns>
     Task<int?> ScheduleClientPlanAsync(Guid trainerId, Guid clientId, Guid planId, IReadOnlyList<string> cyclePattern, int durationWeeks);
+
+    /// <summary>The figures for the check-in week ending on <paramref name="weekEnding"/>,
+    /// counting days on target for <paramref name="macro"/>. No access check: for callers
+    /// that have already made one (<see cref="ICheckInService"/>).</summary>
+    Task<CheckInWeekStatsDto> ComputeCheckInWeekAsync(Guid clientId, DateOnly weekEnding, string macro);
 }
