@@ -383,7 +383,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
       if (demos != null) {
         unawaited(
           demos.refresh().then(
-            (_) => demos.prefetch(exercises.map((e) => e.exercise.serverId)),
+            (_) => demos.prefetch(
+              // A copy: the trainee can add or remove an exercise while it runs.
+              exercises.map((e) => e.exercise.serverId).toList(),
+            ),
           ),
         );
       }

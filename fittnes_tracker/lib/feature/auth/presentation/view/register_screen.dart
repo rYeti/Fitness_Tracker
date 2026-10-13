@@ -145,16 +145,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           await context.read<UserGoalsProvider>().reload();
         }
         await prefs.setString('last_logged_in_user', newUserId);
-        // Whoever signed in last had a different trainer, or none; the list is
-        // cheap to read again and is never the next account's to inherit.
-        if (!context.mounted) return;
-        context.read<ClientDemoProvider?>()?.clear();
 
         // This device now belongs to this user. Not awaited: a slow or failed
         // registration must not hold up landing on the app.
         unawaited(sl<PushService>().registerForCurrentUser());
 
         if (!context.mounted) return;
+        // Whoever signed in last had a different trainer, or none; the list is
+        // cheap to read again and is never the next account's to inherit.
+        // After push registration, so a screen that went away costs nothing.
+        unawaited(context.read<ClientDemoProvider?>()?.clear());
         context.read<AccessProvider>().initialize(
           userId: next.user!.id,
           serverBaseUrl: serverUrl,

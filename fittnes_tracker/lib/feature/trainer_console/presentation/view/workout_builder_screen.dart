@@ -63,6 +63,13 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen>
       // once, not per client. Absent in a console built without the feature.
       final demos = context.read<ExerciseDemoProvider?>();
       if (demos != null && !demos.isLoaded) demos.load();
+      // The plan decides whether the demo button is locked. The dashboard
+      // loads it, but a console opened straight on the builder (a reload, a
+      // deep link) never built the dashboard.
+      final licence = context.read<TrainerLicenceProvider?>();
+      if (licence != null && licence.licence == null && !licence.isLoading) {
+        licence.load();
+      }
     });
   }
 

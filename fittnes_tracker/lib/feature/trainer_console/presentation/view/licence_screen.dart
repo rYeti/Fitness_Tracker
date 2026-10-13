@@ -264,7 +264,7 @@ class _PlanCard extends StatelessWidget {
                 size: 18,
                 color: licence.grantsPro
                     ? ForgeColors.statusOk
-                    : colors.onSurface.withValues(alpha: 0.5),
+                    : colors.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
               Expanded(

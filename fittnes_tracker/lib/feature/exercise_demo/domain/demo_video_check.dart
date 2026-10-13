@@ -48,6 +48,29 @@ class DemoVideoInfo {
   const DemoVideoInfo({required this.duration, this.width, this.height});
 }
 
+/// A recorder stopped by the app's own 30 s camera cap overshoots it by a few
+/// frames, and a trainer who stayed inside the limit must not be refused. The
+/// server allows the same (`ExerciseMediaService.DurationLeewayMs`).
+const durationLeewayMs = 500;
+
+/// The MIME type to declare for a picked file: what the picker reported if it
+/// is a `video/*` type, else what the extension says for the two containers a
+/// demo may be, else empty. Never a guess of `video/mp4`: an `.mkv` or `.avi`
+/// that a desktop player opens fine would then pass the check and reach a
+/// trainee's phone labelled as something it cannot play. (Chat's
+/// `videoMimeFor` does fall back to MP4, which is right there: its bytes are
+/// ciphertext and nothing reads the label.)
+String demoVideoMime(String fileName, {String? reportedMime}) {
+  final reported = reportedMime?.trim().toLowerCase();
+  if (reported != null && reported.startsWith('video/')) return reported;
+  final dot = fileName.lastIndexOf('.');
+  return switch (dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase()) {
+    'mp4' || 'm4v' => 'video/mp4',
+    'mov' => 'video/quicktime',
+    _ => '',
+  };
+}
+
 /// The first thing wrong with a file against [caps], or null if nothing is.
 ///
 /// Checked here *and* by the server: the client check is what gives a specific
@@ -65,7 +88,8 @@ DemoFailure? checkDemoVideo({
     return DemoFailure.tooLarge;
   }
   if (info != null &&
-      info.duration.inMilliseconds > caps.maxDurationSeconds * 1000) {
+      info.duration.inMilliseconds >
+          caps.maxDurationSeconds * 1000 + durationLeewayMs) {
     return DemoFailure.tooLong;
   }
   return null;

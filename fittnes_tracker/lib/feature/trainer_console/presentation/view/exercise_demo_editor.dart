@@ -59,9 +59,20 @@ class ExerciseDemoButton extends StatelessWidget {
     // Nullable: a screen built without the provider (a test, or a console
     // without the feature) simply has no button.
     final demo = context.watch<ExerciseDemoProvider?>();
-    if (demo == null || !demo.isLoaded || !demo.capabilities.enabled) {
-      return const SizedBox.shrink();
+    if (demo == null) return const SizedBox.shrink();
+    if (!demo.isLoaded) {
+      // Never loaded and the read failed: say so, with a way to try again,
+      // rather than leave the trainer without the feature and without a hint.
+      if (!demo.loadFailed || demo.isLoading) return const SizedBox.shrink();
+      final l10n = AppLocalizations.of(context)!;
+      return IconButton(
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        tooltip: '${l10n.demoErrorLoad} ${l10n.retry}',
+        icon: const Icon(Icons.refresh_rounded, size: 20),
+        onPressed: demo.load,
+      );
     }
+    if (!demo.capabilities.enabled) return const SizedBox.shrink();
     final plan = demoPlanOf(context.watch<TrainerLicenceProvider?>()?.licence);
     final has = demo.mediaFor(mediaExerciseId) != null;
     final l10n = AppLocalizations.of(context)!;

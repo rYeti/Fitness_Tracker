@@ -126,4 +126,21 @@ void main() {
     expect(path.startsWith(dir.path), isTrue);
     expect(path.substring(dir.path.length + 1).contains('/'), isFalse);
   });
+
+  test('a call made while the index is still being read waits for it', () async {
+    await store.saveList([clientMedia(mediaId: 'm-1')]);
+    await store.put('m-1', bytes);
+
+    // A fresh start: the first call begins the read, and the second must not
+    // find the store empty (it used to) or be overwritten when the read lands.
+    final restarted = ExerciseDemoStore(baseDir: () async => dir.path);
+    final results = await Future.wait<Object?>([
+      restarted.saveList([clientMedia(mediaId: 'm-1')]),
+      restarted.pathFor('m-1'),
+    ]);
+
+    expect(results[1], isNotNull, reason: 'm-1 is stored');
+    expect(await restarted.pathFor('m-1'), isNotNull);
+    expect((await restarted.savedList()).single.mediaId, 'm-1');
+  });
 }

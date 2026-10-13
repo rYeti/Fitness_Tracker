@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:image_picker/image_picker.dart';
 
-import 'package:ForgeForm/feature/chat/domain/attachment_filename.dart';
+import 'package:ForgeForm/feature/exercise_demo/domain/demo_video_check.dart';
 import 'package:ForgeForm/feature/exercise_demo/data/demo_video_file.dart';
 
 /// A video the trainer chose, not yet looked at.
@@ -68,7 +68,7 @@ class PlatformDemoVideoPicker implements DemoVideoPicker {
       return PickedDemoVideo(
         name: file.name,
         length: await file.length(),
-        mime: videoMimeFor(file.name, reportedMime: file.mimeType),
+        mime: demoVideoMime(file.name, reportedMime: file.mimeType),
         path: file.path,
       );
     }
@@ -83,7 +83,7 @@ class PlatformDemoVideoPicker implements DemoVideoPicker {
     return PickedDemoVideo(
       name: file.name,
       length: file.size,
-      mime: videoMimeFor(file.name),
+      mime: demoVideoMime(file.name),
       path: kIsWeb ? null : file.path,
       bytes: kIsWeb ? file.bytes : null,
     );

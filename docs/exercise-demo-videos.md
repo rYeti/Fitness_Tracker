@@ -680,3 +680,39 @@ this code's. The web bundle compiles with this change and the §10 browser pass 
 store and the connectivity check are inert on the web, so it plays the presigned address
 directly, as §10 describes).
 
+---
+
+## 12. What review of the pull request found
+
+Ten findings, nine of them real, each a case where every test was green because the
+test and the code shared an assumption. One was answered rather than changed.
+
+| Finding | Why nothing caught it | Fix |
+|---|---|---|
+| A desktop `.mkv`, `.avi` or `.webm` was declared `video/mp4` and sailed through the "MP4 or MOV only" check | The picker reused chat's `videoMimeFor`, whose fallback to MP4 is right for ciphertext and wrong for a file a trainee must play. No test picked a third container | `demoVideoMime`: the two containers by name, anything else empty, which the check refuses. Chat's helper is untouched |
+| A clip from the app's own 30 s camera cap could come out at 30 030 ms and be refused as too long | The limit tests used exact values, never what a recorder produces | 500 ms of leeway on both sides (`durationLeewayMs`, `DurationLeewayMs`) |
+| A Free trainer who opened the builder directly saw "Add" instead of the locked button | Only the dashboard loaded the plan, and the tests loaded it before pumping | The builder loads it too when it has not been |
+| A failed first load hid the demo feature for the session with no hint | `loadFailed` existed and nothing read it | A 44 px retry in the button's place, only while never loaded and failed |
+| The store's index read could be overtaken by a second call, which saw an empty store and was then overwritten | `_loaded = true` was set before the read finished; tests only ever called one method at a time | One shared read future that every caller awaits |
+| Adding or removing an exercise mid-workout stopped the remaining demo downloads | `prefetch`'s catch-all swallowed the `ConcurrentModificationError` of a lazy `map` over a list the screen mutates | `.toList()` at the call site |
+| Login and register skipped push registration if the screen went away mid-await | My early `return` sat in front of the existing registration | The clear moved after it |
+| Cues counted in UTF-16 units by the server, characters by the field and the column | Every test used ASCII | The server counts code points, as `varchar(500)` does |
+| The "not included" icon at half opacity was too faint | A copied style | `onSurfaceVariant`, as this repo's rule says |
+
+**Answered, not changed: `id_in_use` is a 409, not a 404.** The reviewer is right that it
+confirms an id is taken. But a minted id that is *free* is answered 200, so answering the
+taken one 404 would not hide anything: the two would still differ. Client-minted ids make
+that inherent (chat's mint has it too), and the id is a random UUID the caller would have to
+already hold to probe. The path that matters, a stranger reading someone's video, is 404 for
+everyone and is tested.
+
+**Left as it was: a cues message for "too long".** After the code-point count a mismatch
+needs text of 70 or more joined emoji sequences, and a new string in two languages for it
+costs more than it saves.
+
+> **The general lesson.** Every one of these passed because the tests exercised the shape
+> the author had in mind: ASCII, one call at a time, an exact limit, a plan loaded first, a
+> list nobody mutates. Review found them by asking what a different caller does. When a test
+> fixture sets something up that the real path does not (the plan already loaded, the store
+> already read), the test is checking the fixture.
+

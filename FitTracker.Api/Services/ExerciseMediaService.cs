@@ -26,6 +26,10 @@ public class ExerciseMediaService(
 
     public const int MaxCuesLength = 500;
 
+    /// A recorder stopped by the app's 30 s camera cap overshoots it by a few frames;
+    /// the client allows the same (`durationLeewayMs`).
+    public const int DurationLeewayMs = 500;
+
     private readonly IChatAttachmentStore _store = store;
     private readonly IExerciseMediaRepository _repo = repo;
     private readonly IExerciseRepository _exercises = exercises;
@@ -76,7 +80,7 @@ public class ExerciseMediaService(
             return Fail(ExerciseMediaOutcome.UnsupportedType);
         if (request.ByteLength <= 0 || request.ByteLength > MaxBytes)
             return Fail(ExerciseMediaOutcome.TooLarge);
-        if (request.DurationMs <= 0 || request.DurationMs > MaxDurationSeconds * 1000L)
+        if (request.DurationMs <= 0 || request.DurationMs > MaxDurationSeconds * 1000L + DurationLeewayMs)
             return Fail(ExerciseMediaOutcome.TooLong);
         var cues = NormaliseCues(request.Cues, out var cuesOk);
         if (!cuesOk) return Fail(ExerciseMediaOutcome.InvalidCues);
@@ -251,7 +255,8 @@ public class ExerciseMediaService(
     private static string? NormaliseCues(string? cues, out bool ok)
     {
         var trimmed = string.IsNullOrWhiteSpace(cues) ? null : cues.Trim();
-        ok = trimmed == null || trimmed.Length <= MaxCuesLength;
+        // Code points, as Postgres counts the varchar(500): an emoji is two UTF-16 units, one character.
+        ok = trimmed == null || trimmed.EnumerateRunes().Count() <= MaxCuesLength;
         return trimmed;
     }
 

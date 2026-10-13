@@ -60,7 +60,7 @@ void main() {
       );
     });
 
-    test('the duration limit is inclusive too', () {
+    test('the duration limit has half a second of leeway, no more', () {
       DemoVideoInfo of(int ms) =>
           DemoVideoInfo(duration: Duration(milliseconds: ms));
       expect(
@@ -68,16 +68,17 @@ void main() {
           mime: 'video/mp4',
           byteLength: 1000,
           caps: caps,
-          info: of(30000),
+          info: of(30500),
         ),
         isNull,
+        reason: 'a recording stopped by the camera cap overshoots by frames',
       );
       expect(
         checkDemoVideo(
           mime: 'video/mp4',
           byteLength: 1000,
           caps: caps,
-          info: of(30001),
+          info: of(30501),
         ),
         DemoFailure.tooLong,
       );
@@ -128,6 +129,50 @@ void main() {
       expect(read.contentType, 'video/quicktime');
       expect(read.cues, 'Brace.');
       expect(read.updatedAt, DateTime.utc(2026, 10, 7, 10));
+    });
+  });
+
+  group('demoVideoMime', () {
+    test('keeps a reported video type', () {
+      expect(
+        demoVideoMime('a.mp4', reportedMime: 'video/quicktime'),
+        'video/quicktime',
+      );
+    });
+
+    test('names the two containers by their extension, any case', () {
+      expect(demoVideoMime('Squat.MP4'), 'video/mp4');
+      expect(demoVideoMime('squat.m4v'), 'video/mp4');
+      expect(demoVideoMime('squat.mov'), 'video/quicktime');
+    });
+
+    test('never guesses MP4 for anything else, so the check refuses it', () {
+      for (final name in [
+        'squat.mkv',
+        'squat.avi',
+        'squat.webm',
+        'squat',
+        '',
+      ]) {
+        final mime = demoVideoMime(name);
+        expect(mime, '', reason: name);
+        expect(
+          checkDemoVideo(mime: mime, byteLength: 1000, caps: caps),
+          DemoFailure.unsupportedType,
+          reason: name,
+        );
+      }
+    });
+
+    test('a reported type that is not a video is not trusted', () {
+      expect(
+        demoVideoMime('squat.mkv', reportedMime: 'application/octet-stream'),
+        '',
+      );
+      expect(
+        demoVideoMime('squat.mov', reportedMime: 'application/octet-stream'),
+        'video/quicktime',
+      );
     });
   });
 }

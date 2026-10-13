@@ -417,7 +417,7 @@ public sealed class ExerciseMediaTests : IDisposable
     [InlineData("video/webm", 5_000_000, 12_000, 1920, 1080, ExerciseMediaOutcome.UnsupportedType)]
     [InlineData("video/mp4", 40L * 1024 * 1024 + 1, 12_000, 1920, 1080, ExerciseMediaOutcome.TooLarge)]
     [InlineData("video/mp4", 0, 12_000, 1920, 1080, ExerciseMediaOutcome.TooLarge)]
-    [InlineData("video/mp4", 5_000_000, 30_001, 1920, 1080, ExerciseMediaOutcome.TooLong)]
+    [InlineData("video/mp4", 5_000_000, 30_501, 1920, 1080, ExerciseMediaOutcome.TooLong)]
     [InlineData("video/mp4", 5_000_000, 0, 1920, 1080, ExerciseMediaOutcome.TooLong)]
     [InlineData("video/mp4", 5_000_000, 12_000, 0, 1080, ExerciseMediaOutcome.InvalidRequest)]
     public async Task A_file_outside_the_limits_is_refused_before_anything_is_written(
@@ -434,11 +434,22 @@ public sealed class ExerciseMediaTests : IDisposable
     public async Task The_limits_are_the_boundary_not_beyond_it()
     {
         var atTheLimit = await _service.MintAsync(
-            _trainerA.Id, Mint(_builtIn.Id, byteLength: 40L * 1024 * 1024, durationMs: 30_000, cues: new string('x', 500)));
+            _trainerA.Id, Mint(_builtIn.Id, byteLength: 40L * 1024 * 1024, durationMs: 30_500, cues: new string('x', 500)));
 
         Assert.Equal(ExerciseMediaOutcome.Ok, atTheLimit.Outcome);
         Assert.Equal(ExerciseMediaOutcome.InvalidCues,
             (await _service.MintAsync(_trainerA.Id, Mint(_ownedByA.Id, cues: new string('x', 501)))).Outcome);
+    }
+
+    [Fact]
+    public async Task Cues_are_counted_in_characters_as_the_column_counts_them()
+    {
+        // An emoji is two UTF-16 units but one character: 500 of them fit varchar(500)
+        // and the editor's field, so they must not be refused for being "1000 long".
+        var emoji = string.Concat(Enumerable.Repeat("\U0001F3CB", 500));
+        Assert.Equal(ExerciseMediaOutcome.Ok, (await _service.MintAsync(_trainerA.Id, Mint(_builtIn.Id, cues: emoji))).Outcome);
+        Assert.Equal(ExerciseMediaOutcome.InvalidCues,
+            (await _service.MintAsync(_trainerA.Id, Mint(_ownedByA.Id, cues: emoji + "\U0001F3CB"))).Outcome);
     }
 
     [Fact]

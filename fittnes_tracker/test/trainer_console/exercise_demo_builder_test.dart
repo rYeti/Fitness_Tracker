@@ -79,6 +79,7 @@ Future<ExerciseDemoProvider> _pump(
   Size size = const Size(1400, 1200),
   FakeExerciseDemoApi? api,
   bool load = true,
+  bool loadLicence = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -107,7 +108,7 @@ Future<ExerciseDemoProvider> _pump(
   final licenceProvider = TrainerLicenceProvider(
     repository: FakeTrainerLicenceRepository(current: plan ?? licence()),
   );
-  await licenceProvider.load();
+  if (loadLicence) await licenceProvider.load();
 
   // The providers sit *inside* the app, under the navigator, as the console's
   // do. Above it, a pushed day-editor page would see them whether or not the
@@ -295,5 +296,33 @@ void main() {
       find.widgetWithText(OutlinedButton, 'Demo-Video hinzufügen'),
     );
     expect(button.width, lessThanOrEqualTo(360));
+  });
+
+  testWidgets('a console opened on the builder loads the plan itself, so Free '
+      'sees the locked button and not "Add"', (tester) async {
+    await _pump(tester, plan: freeLicence(), loadLicence: false);
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel(RegExp('needs a paid plan')), findsWidgets);
+    expect(find.text('Add demo video'), findsNothing);
+  });
+
+  testWidgets('a first load that failed shows a retry where the button would '
+      'be, and trying again brings the button', (tester) async {
+    final api = FakeExerciseDemoApi()..loadError = Exception('503');
+    await _pump(tester, api: api, load: false);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add demo video'), findsNothing);
+    final retry = find.byTooltip(RegExp("Couldn't load your demo videos"));
+    expect(retry, findsWidgets);
+    expect(tester.getSize(retry.first).height, greaterThanOrEqualTo(44));
+
+    api.loadError = null;
+    await tester.tap(retry.first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add demo video'), findsWidgets);
+    expect(find.byTooltip(RegExp("Couldn't load your demo videos")), findsNothing);
   });
 }

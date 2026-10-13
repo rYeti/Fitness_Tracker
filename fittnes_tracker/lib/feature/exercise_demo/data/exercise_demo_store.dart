@@ -36,16 +36,19 @@ class ExerciseDemoStore {
 
   List<ClientExerciseMedia> _list = const [];
   Set<String> _stored = {};
-  bool _loaded = false;
+  Future<void>? _loading;
 
   Future<String?> _base() => _baseDir();
 
   String _file(String base, String mediaId) =>
       '$base/${safeAttachmentIdSegment(mediaId)}.mp4';
 
-  Future<void> _load(String base) async {
-    if (_loaded) return;
-    _loaded = true;
+  /// One read, awaited by everyone: a caller that arrives while it is running
+  /// waits for it, rather than finding the store empty and then being
+  /// overwritten when the read lands.
+  Future<void> _load(String base) => _loading ??= _read(base);
+
+  Future<void> _read(String base) async {
     final bytes = await readAttachmentBytes('$base/index.json');
     if (bytes == null) return;
     try {
