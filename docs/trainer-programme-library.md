@@ -262,8 +262,10 @@ template send now uses them too.
 `_asWorkoutSaveException` turns every failure other than 400 and 409 into
 `WorkoutSaveFailure.other`. For a programme create or assign that is wrong: "a timeout"
 and "a 503" are exactly the failures after which the id must be *kept*, and `other`
-erases which one it was. So the programme calls convert only a 400 (a stale exercise)
-and rethrow everything else as the `DioException` it was.
+erases which one it was. So the programme calls convert only a 400 **whose body carries
+`unknownExerciseIds`** (a stale exercise) and rethrow everything else as the `DioException` it
+was. A bare status was not enough: the DTO's `[MaxLength]` and `[Range]` answer 400 too, and a
+trainer who typed a 201-character day name was told to look for a deleted exercise.
 
 **One day editor.** The Workout Builder's day form, exercise cards, set chips and picker
 were private widgets over `WorkoutBuilderProvider`. They are now

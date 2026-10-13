@@ -402,15 +402,19 @@ class TrainerConsoleRepository {
     'days': days.map((d) => d.toJson()).toList(),
   };
 
-  /// A 400 from the programme library is an exercise the trainer can't use. Any
-  /// other failure is thrown as it came, unconverted: whether the request may
-  /// have reached the server (no answer, or a 5xx) decides whether a create or
-  /// an assign is retried under the same id, and [WorkoutSaveFailure.other]
-  /// would hide it.
-  Object _unknownExerciseOr(DioException e) =>
-      e.response?.statusCode == 400
-      ? const WorkoutSaveException(WorkoutSaveFailure.unknownExercise)
-      : e;
+  /// A 400 that names `unknownExerciseIds` is an exercise the trainer can't use.
+  /// Any other failure, a model-validation 400 included, is thrown as it came,
+  /// unconverted: whether the request may have reached the server (no answer, or
+  /// a 5xx) decides whether a create or an assign is retried under the same id,
+  /// and [WorkoutSaveFailure.other] would hide it.
+  Object _unknownExerciseOr(DioException e) {
+    final body = e.response?.data;
+    return e.response?.statusCode == 400 &&
+            body is Map &&
+            body.containsKey('unknownExerciseIds')
+        ? const WorkoutSaveException(WorkoutSaveFailure.unknownExercise)
+        : e;
+  }
 
   Map<String, dynamic> _workoutRequestBody({
     required String name,
