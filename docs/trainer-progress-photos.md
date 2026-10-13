@@ -135,7 +135,10 @@ Chat pays for this with a lazy `HeadObject` on the download path. Here the
 check goes where it can be the gate: **the create**. `POST api/ProgressPhoto`
 reads both objects' real lengths (`GetObjectLengthAsync`) before it makes a row,
 answers `400 photo_not_uploaded` if either is missing, and for either over
-`Attachments:MaxImageBytes` deletes both and answers `400 attachment_too_large`.
+`Attachments:MaxImageBytes` deletes both and answers `400 attachment_too_large`. The thumbnail
+has a cap of its own, `Attachments:MaxThumbnailBytes` (256 KB; a 480 px JPEG is tens of KB):
+the grid and the console's strip load up to 200 of them, so a "thumbnail" as large as a full
+image would make every open cost 200 images.
 A photo with no row is invisible to the app, so a refused create leaves
 nothing to point at. Two things this does not do, and they are the limits:
 

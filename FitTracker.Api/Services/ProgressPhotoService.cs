@@ -31,6 +31,8 @@ public class ProgressPhotoService(
 
     // The same settings the chat attachments use: one bucket, one set of caps and lifetimes.
     private long MaxImageBytes => _configuration.GetValue("Attachments:MaxImageBytes", 8L * 1024 * 1024);
+    // A 480 px JPEG is tens of KB; the grid loads up to 200 of these, so a thumbnail is capped far below an image.
+    private long MaxThumbnailBytes => _configuration.GetValue("Attachments:MaxThumbnailBytes", 256L * 1024);
     private int UploadUrlSeconds => _configuration.GetValue("Attachments:UploadUrlSeconds", 600);
     private int DownloadUrlSeconds => _configuration.GetValue("Attachments:DownloadUrlSeconds", 900);
 
@@ -81,7 +83,7 @@ public class ProgressPhotoService(
         var full = await _store.GetObjectLengthAsync(fullKey);
         var thumb = await _store.GetObjectLengthAsync(thumbKey);
         if (full == null || thumb == null) return new(ProgressPhotoOutcome.NotUploaded);
-        if (full > MaxImageBytes || thumb > MaxImageBytes)
+        if (full > MaxImageBytes || thumb > MaxThumbnailBytes)
         {
             _logger.LogWarning("Progress photo {PhotoId} is over the cap ({Full} and {Thumb} bytes); deleting.", photoId, full, thumb);
             await _store.DeleteManyAsync([fullKey, thumbKey]);

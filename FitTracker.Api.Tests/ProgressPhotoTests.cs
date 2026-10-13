@@ -161,6 +161,20 @@ public class ProgressPhotoTests : IDisposable
     }
 
     [Fact]
+    public async Task AThumbnailHasACapOfItsOwnFarBelowTheImages()
+    {
+        // The grid loads up to 200 thumbnails: one that is as big as a full image is not one.
+        var id = Guid.NewGuid();
+        Upload(_client.Id, id, full: 200_000, thumb: 300_000);
+
+        var result = await Photos().CreateAsync(_client.Id, Create(id));
+
+        Assert.Equal(ProgressPhotoOutcome.TooLarge, result.Outcome);
+        Assert.Empty(_store.Objects);
+        Assert.Equal(0, await _fx.Db.ProgressPhotos.CountAsync());
+    }
+
+    [Fact]
     public async Task AnObjectAtTheCapIsAccepted()
     {
         var id = Guid.NewGuid();
