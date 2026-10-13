@@ -240,6 +240,9 @@ builder.Services.AddScoped<IRevenueCatSubscriptionRepository, RevenueCatSubscrip
 builder.Services.AddScoped<IRevenueCatService, RevenueCatService>();
 builder.Services.AddSingleton<RevenueCatStateMachine>();
 builder.Services.AddScoped<ITrainerConsoleService, TrainerConsoleService>();
+builder.Services.AddScoped<IWeeklyCheckInRepository, WeeklyCheckInRepository>();
+builder.Services.AddScoped<ICheckInService, CheckInService>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IWorkoutPlanTemplateRepository, WorkoutPlanTemplateRepository>();
 builder.Services.AddScoped<IWorkoutPlanTemplateService, WorkoutPlanTemplateService>();
 builder.Services.AddTransient<IEmailService, GmailApiEmailService>();

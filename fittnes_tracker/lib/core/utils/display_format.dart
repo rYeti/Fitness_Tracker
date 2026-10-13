@@ -156,6 +156,21 @@ class DisplayFormat {
     ];
   }
 
+  /// The ISO weekday [isoDay] (1 = Monday … 7 = Sunday, as
+  /// [DateTime.weekday] numbers it) by name: "Sunday" / "Sonntag".
+  String weekdayName(int isoDay) =>
+      // 1 January 2024 was a Monday.
+      DateFormat.EEEE(locale).format(DateTime(2024, 1, isoDay));
+
+  /// A change in body weight with its sign, so a loss and a gain can't be
+  /// mistaken for each other: "+0,4 kg", "−0,6 kg", "0 kg".
+  String signedKg(num change) {
+    final magnitude = compact(change.abs());
+    if (change == 0) return '$magnitude kg';
+    // U+2212, the minus sign, not a hyphen: a screen reader says "minus".
+    return '${change > 0 ? '+' : '\u2212'}$magnitude kg';
+  }
+
   /// "3/10" / "3.10." — a chart axis.
   String numericDayMonth(DateTime d) =>
       DateFormat(_english ? 'd/M' : 'd.M.', locale).format(d);

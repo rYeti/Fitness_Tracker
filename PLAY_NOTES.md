@@ -26,9 +26,11 @@ See `docs/android-release.md`.
 
 Your trainer can now set your calorie and macro targets, including rest days, and send you meal templates.
 
-Trainers can add demo videos to exercises. Tap play in your workout or exercise list. They download on Wi-Fi and work offline.
+New: a weekly check-in from your trainer, already filled with your week's sessions, calories, protein and weight. A reminder arrives on check-in day.
 
-Chat uploads show progress.
+Trainers can add demo videos to exercises: tap play in your workout or exercise list. They download on Wi-Fi and work offline.
+
+Premium: choose your own tracked nutrients. Chat uploads show progress.
 
 ## 1.0.2+33
 

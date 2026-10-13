@@ -38,6 +38,10 @@ enum ConsoleError {
   loadMealTemplates,
   sendMealTemplate,
   licenceLapsed,
+  loadCheckIns,
+  loadCheckIn,
+  saveCheckInSettings,
+  markCheckInReviewed,
 }
 
 extension ConsoleErrorMessage on ConsoleError {
@@ -73,5 +77,9 @@ extension ConsoleErrorMessage on ConsoleError {
     ConsoleError.loadMealTemplates => l10n.errorLoadMealTemplates,
     ConsoleError.sendMealTemplate => l10n.errorSendMealTemplate,
     ConsoleError.licenceLapsed => l10n.errorLicenceLapsedWrite,
+    ConsoleError.loadCheckIns => l10n.errorLoadCheckIns,
+    ConsoleError.loadCheckIn => l10n.errorLoadCheckIn,
+    ConsoleError.saveCheckInSettings => l10n.errorSaveCheckInSettings,
+    ConsoleError.markCheckInReviewed => l10n.errorMarkReviewed,
   };
 }

@@ -41,4 +41,8 @@ public interface ITrainerClientRepository
     Task<List<(Guid TrainerId, Guid ClientId)>> GetActivePairsAsync(Guid userId, IReadOnlyCollection<Guid> otherPartyIds);
 
     Task<TrainerClient?> GetActiveRelationshipAsync(Guid treinerId, Guid clientId);
+
+    /// <summary>Replaces the check-in day and macro on the pair's Active relationship.
+    /// Null when there is none.</summary>
+    Task<TrainerClient?> SetCheckInSettingsAsync(Guid trainerId, Guid clientId, int? day, string macro);
 }

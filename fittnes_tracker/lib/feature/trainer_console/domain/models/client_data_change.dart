@@ -4,7 +4,11 @@ enum ClientDataArea {
   workouts('workouts'),
   sessions('sessions'),
   nutrition('nutrition'),
-  weight('weight');
+  weight('weight'),
+
+  /// A client's weekly check-in was sent. Not a synced table; the server records
+  /// it by hand. See docs/trainer-weekly-check-in.md.
+  checkIns('checkIns');
 
   const ClientDataArea(this.wireName);
 

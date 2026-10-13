@@ -216,4 +216,15 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
     // pending invite is infeasible. e.g. "A3F2B891C7E4"
     private static string GenerateCode() =>
         Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
+
+    /// <inheritdoc/>
+    public async Task<TrainerClient?> SetCheckInSettingsAsync(Guid trainerId, Guid clientId, int? day, string macro)
+    {
+        var relationship = await GetActiveRelationshipAsync(trainerId, clientId);
+        if (relationship is null) return null;
+        relationship.CheckInDay = day;
+        relationship.CheckInMacro = macro;
+        await _context.SaveChangesAsync();
+        return relationship;
+    }
 }
