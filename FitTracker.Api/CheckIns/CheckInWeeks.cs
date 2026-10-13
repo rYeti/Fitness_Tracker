@@ -70,6 +70,13 @@ public static class CheckInWeeks
     public static DateOnly WeekEndingOnOrBefore(DateOnly today, int isoDay) =>
         today.AddDays(-((IsoWeekday(today) - isoDay + 7) % 7));
 
+    /// <summary>The end of the latest week open for any client on
+    /// <paramref name="serverToday"/>: a client <see cref="TodayToleranceDays"/> ahead of UTC
+    /// is already in it. The console's own "current week" is the server's date's; this is
+    /// the furthest a client's answer can be ahead of that.</summary>
+    public static DateOnly LatestOpenWeekEnding(DateOnly serverToday, int isoDay) =>
+        WeekEndingOnOrBefore(serverToday.AddDays(TodayToleranceDays), isoDay);
+
     /// <summary>The first day of the week that ends on <paramref name="weekEnding"/>.</summary>
     public static DateOnly FirstDay(DateOnly weekEnding) => weekEnding.AddDays(-6);
 

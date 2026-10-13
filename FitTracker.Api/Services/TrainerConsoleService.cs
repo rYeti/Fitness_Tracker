@@ -779,7 +779,15 @@ public class TrainerConsoleService(
         List<MealResponseDto> meals, Dictionary<Guid, FoodItemResponseDto> foodItemsById) =>
         meals
             .GroupBy(m => MealCategory.Key(m.Category))
-            .SelectMany(sameCategory => CollapseRepushedMeals([.. sameCategory.OrderBy(m => m.Date)]))
+            .SelectMany(sameCategory => FoodsInCategory(sameCategory, foodItemsById));
+
+    /// <summary>The foods in one day's meals of one category, with meals pushed twice counted
+    /// once.</summary>
+    /// <remarks>The one fold under <see cref="FoodsEaten"/> and the Nutrition pane's
+    /// per-meal list, so a meal's foods and the day's total can't be counted two ways.</remarks>
+    private static IEnumerable<FoodItemResponseDto> FoodsInCategory(
+        IEnumerable<MealResponseDto> sameCategory, Dictionary<Guid, FoodItemResponseDto> foodItemsById) =>
+        CollapseRepushedMeals([.. sameCategory.OrderBy(m => m.Date)])
             .SelectMany(m => m.FoodEntries)
             .Select(entry => foodItemsById.GetValueOrDefault(entry.FoodItemId))
             .Where(food => food is not null)
@@ -821,9 +829,13 @@ public class TrainerConsoleService(
         };
 
         var (mealsByDay, foodItemsById) = await LoadIntakeAsync(clientId, firstDay, lastDay);
+        // A day is logged when something was eaten on it, not when it has a meal row: the app
+        // keeps a meal's row after its last food is removed, and that day is missing data,
+        // not a day of eating nothing.
         var logged = days
             .Where(mealsByDay.ContainsKey)
             .Select(day => (Day: day, Foods: FoodsEaten(mealsByDay[day], foodItemsById).ToList()))
+            .Where(d => d.Foods.Count > 0)
             .ToList();
 
         var macroTargets = days.Select(day => MacroTarget(TargetsOn(day))).ToList();
@@ -945,12 +957,7 @@ public class TrainerConsoleService(
             IGrouping<string, MealResponseDto> sameCategory)
         {
             var meal = sameCategory.First();
-            var foods = CollapseRepushedMeals([.. sameCategory.OrderBy(m => m.Date)])
-                .SelectMany(m => m.FoodEntries)
-                .Select(entry => foodItemsById.GetValueOrDefault(entry.FoodItemId))
-                .Where(food => food is not null)
-                .Select(food => food!)
-                .ToList();
+            var foods = FoodsInCategory(sameCategory, foodItemsById).ToList();
 
             // Never parsed when locked: the values must be absent from the
             // payload, not merely unrendered client-side.

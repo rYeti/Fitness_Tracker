@@ -91,15 +91,18 @@ public class CheckInService(
         var today = ServerToday;
         var weekEndings = active
             .Where(c => c.CheckInDay is not null)
-            .ToDictionary(c => c.ClientId!.Value, c => CheckInWeeks.WeekEndingOnOrBefore(today, c.CheckInDay!.Value));
+            .ToDictionary(c => c.ClientId!.Value, c => (
+                Current: CheckInWeeks.WeekEndingOnOrBefore(today, c.CheckInDay!.Value),
+                Latest: CheckInWeeks.LatestOpenWeekEnding(today, c.CheckInDay!.Value)));
 
-        // Two reads for the whole roster, whatever its size.
+        // Two reads for the whole roster, whatever its size. The second starts from the
+        // earliest current week, so the latest open weeks, being later, come with it.
         var awaiting = (await _checkIns.GetAwaitingReviewAsync(trainerId))
             .GroupBy(c => c.ClientId)
             .ToDictionary(g => g.Key, g => g.First());
         var current = weekEndings.Count == 0
             ? []
-            : (await _checkIns.GetSinceAsync(trainerId, weekEndings.Values.Min()))
+            : (await _checkIns.GetSinceAsync(trainerId, weekEndings.Values.Min(w => w.Current)))
                 .ToDictionary(c => (c.ClientId, c.WeekEnding));
 
         return active.Select(relationship =>
@@ -119,8 +122,13 @@ public class CheckInService(
                 row.SubmittedAt = unreviewed.SubmittedAt;
                 return row;
             }
-            if (!weekEndings.TryGetValue(clientId, out var weekEnding)) return row;
+            if (!weekEndings.TryGetValue(clientId, out var weeks)) return row;
 
+            // A client a day ahead of UTC can already have answered the next week; once it is
+            // reviewed, that is their week, not the one the server's date is in.
+            var weekEnding = weeks.Latest != weeks.Current && current.ContainsKey((clientId, weeks.Latest))
+                ? weeks.Latest
+                : weeks.Current;
             row.WeekEnding = weekEnding;
             current.TryGetValue((clientId, weekEnding), out var checkIn);
             row.Status = StatusOf(checkIn, CheckInWeeks.IsOffered(weekEnding, relationship.AcceptedAt), isPast: false);
@@ -157,10 +165,12 @@ public class CheckInService(
     {
         var relationship = await _relationships.GetActiveRelationshipAsync(trainerId, clientId);
         if (relationship is null) return (CheckInOutcome.NotFound, null);
-        if (await _checkIns.MarkReviewedAsync(trainerId, clientId, weekEnding) is null)
+        if (await _checkIns.MarkReviewedAsync(trainerId, clientId, weekEnding, _clock.GetUtcNow().UtcDateTime) is null)
         {
             return (CheckInOutcome.NoCheckIn, null);
         }
+        // The week has a check-in now, and BuildDetailAsync opens any week that has one, so a
+        // review that was saved is never answered as a week that isn't open.
         return await BuildDetailAsync(relationship, weekEnding);
     }
 
@@ -203,32 +213,52 @@ public class CheckInService(
             Macro = relationship.CheckInMacro,
         };
         var clientId = relationship.ClientId!.Value;
-        var current = relationship.CheckInDay is int day
-            ? CheckInWeeks.WeekEndingOnOrBefore(ServerToday, day)
-            : (DateOnly?)null;
+        var day = relationship.CheckInDay;
+        // The week the server's date is in, and the latest one any client can be in: a client
+        // a day ahead of UTC is already in the next week, and Submit accepts it from them.
+        var current = day is int d ? CheckInWeeks.WeekEndingOnOrBefore(ServerToday, d) : (DateOnly?)null;
+        var latest = day is int l ? CheckInWeeks.LatestOpenWeekEnding(ServerToday, l) : (DateOnly?)null;
 
         // With check-ins off there is no current week, but an answered one can still be
-        // opened by its date: turning check-ins off hides nothing already written.
+        // opened by its date: turning check-ins off hides nothing already written. Nor does
+        // moving the check-in day, so a week with a check-in opens whatever day it is on.
         var weekEnding = requested ?? current;
         if (weekEnding is not DateOnly week) return (CheckInOutcome.Ok, detail);
-        if (current is DateOnly open && week > open) return (CheckInOutcome.WeekNotOpen, null);
 
         var checkIn = await _checkIns.GetAsync(relationship.TrainerId, clientId, week);
         var offered = CheckInWeeks.IsOffered(week, relationship.AcceptedAt);
-        if (checkIn is null && (current is null || !offered))
+        if (checkIn is null)
         {
-            // Nothing written, and a week that was never the client's to answer.
-            return requested is null ? (CheckInOutcome.Ok, detail) : (CheckInOutcome.NoCheckIn, null);
+            if (latest is DateOnly open && week > open) return (CheckInOutcome.WeekNotOpen, null);
+            // Nothing written, and a week that was never the client's to answer: before they
+            // joined, with check-ins off, or ending on a day that isn't their check-in day.
+            if (day is null || CheckInWeeks.IsoWeekday(week) != day || !offered)
+            {
+                return requested is null ? (CheckInOutcome.Ok, detail) : (CheckInOutcome.NoCheckIn, null);
+            }
         }
 
         detail.WeekEnding = week;
-        detail.Status = StatusOf(checkIn, offered, isPast: week != current);
+        detail.Status = StatusOf(checkIn, offered, isPast: current is DateOnly c && week < c);
         detail.Submission = SubmissionOf(checkIn);
         detail.Stats = checkIn is not null
             ? StatsOf(checkIn)
             : await _console.ComputeCheckInWeekAsync(clientId, week, relationship.CheckInMacro);
-        if (CheckInWeeks.IsOffered(week.AddDays(-7), relationship.AcceptedAt)) detail.PreviousWeekEnding = week.AddDays(-7);
-        if (current is DateOnly now && week.AddDays(7) <= now) detail.NextWeekEnding = week.AddDays(7);
+
+        // Stepping lands on the client's check-in day, also from a week answered on an
+        // earlier one.
+        var previous = day is int p ? CheckInWeeks.WeekEndingOnOrBefore(week.AddDays(-1), p) : week.AddDays(-7);
+        if (CheckInWeeks.IsOffered(previous, relationship.AcceptedAt)) detail.PreviousWeekEnding = previous;
+        if (day is int n && current is DateOnly now && latest is DateOnly last)
+        {
+            var next = CheckInWeeks.WeekEndingOnOrBefore(week.AddDays(7), n);
+            // The week after the server's is offered only once a client ahead of it answered.
+            if (next <= now
+                || (next <= last && await _checkIns.GetAsync(relationship.TrainerId, clientId, next) is not null))
+            {
+                detail.NextWeekEnding = next;
+            }
+        }
         return (CheckInOutcome.Ok, detail);
     }
 
