@@ -9,7 +9,15 @@ import 'package:ForgeForm/feature/chat/presentation/widgets/unread_badge.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/check_ins_provider.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
-enum TrainerConsoleRoute { dashboard, messages, builder, nutrition, sessionReview, checkIns }
+enum TrainerConsoleRoute {
+  dashboard,
+  messages,
+  builder,
+  programmes,
+  nutrition,
+  sessionReview,
+  checkIns,
+}
 
 /// Nav metadata in one place, so the sidebar and the bottom bar can't drift
 /// apart. `shortLabel` is what fits under a bottom-tab icon.
@@ -18,6 +26,7 @@ extension TrainerConsoleRouteInfo on TrainerConsoleRoute {
     TrainerConsoleRoute.dashboard => l10n.consoleNavDashboard,
     TrainerConsoleRoute.messages => l10n.consoleNavMessages,
     TrainerConsoleRoute.builder => l10n.consoleNavBuilder,
+    TrainerConsoleRoute.programmes => l10n.consoleNavProgrammes,
     TrainerConsoleRoute.nutrition => l10n.consoleNavNutrition,
     TrainerConsoleRoute.sessionReview => l10n.consoleNavSessionReview,
     TrainerConsoleRoute.checkIns => l10n.consoleNavCheckIns,
@@ -27,6 +36,7 @@ extension TrainerConsoleRouteInfo on TrainerConsoleRoute {
     TrainerConsoleRoute.dashboard => l10n.consoleNavDashboardShort,
     TrainerConsoleRoute.messages => l10n.consoleNavMessagesShort,
     TrainerConsoleRoute.builder => l10n.consoleNavBuilderShort,
+    TrainerConsoleRoute.programmes => l10n.consoleNavProgrammesShort,
     TrainerConsoleRoute.nutrition => l10n.consoleNavNutritionShort,
     TrainerConsoleRoute.sessionReview => l10n.consoleNavSessionReviewShort,
     TrainerConsoleRoute.checkIns => l10n.consoleNavCheckInsShort,
@@ -46,6 +56,7 @@ extension TrainerConsoleRouteInfo on TrainerConsoleRoute {
     TrainerConsoleRoute.dashboard => Icons.dashboard_outlined,
     TrainerConsoleRoute.messages => Icons.forum_outlined,
     TrainerConsoleRoute.builder => Icons.fitness_center_outlined,
+    TrainerConsoleRoute.programmes => Icons.library_books_outlined,
     TrainerConsoleRoute.nutrition => Icons.restaurant_outlined,
     TrainerConsoleRoute.sessionReview => Icons.assignment_turned_in_outlined,
     TrainerConsoleRoute.checkIns => Icons.event_available_outlined,
@@ -55,6 +66,7 @@ extension TrainerConsoleRouteInfo on TrainerConsoleRoute {
     TrainerConsoleRoute.dashboard => Icons.dashboard_rounded,
     TrainerConsoleRoute.messages => Icons.forum_rounded,
     TrainerConsoleRoute.builder => Icons.fitness_center_rounded,
+    TrainerConsoleRoute.programmes => Icons.library_books_rounded,
     TrainerConsoleRoute.nutrition => Icons.restaurant_rounded,
     TrainerConsoleRoute.sessionReview => Icons.assignment_turned_in_rounded,
     TrainerConsoleRoute.checkIns => Icons.event_available_rounded,

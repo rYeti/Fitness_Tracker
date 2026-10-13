@@ -244,7 +244,7 @@ void main() {
     final msg = ThreadMessage(
       messageId: 'm1',
       body: null,
-      timestamp: DateTime(2026, 8, 26, 9, 7),
+      timestamp: DateTime.now().subtract(const Duration(days: 1)),
       isMine: true,
       status: ChatMessageStatus.pending,
       attachment: pictureRef(width: 800, height: 600),
@@ -309,7 +309,7 @@ void main() {
     final msg = ThreadMessage(
       messageId: 'm1',
       body: null,
-      timestamp: DateTime(2026, 8, 26, 9, 7),
+      timestamp: DateTime.now().subtract(const Duration(days: 1)),
       isMine: true,
       status: ChatMessageStatus.pending,
       attachment: pictureRef(width: 800, height: 600),
@@ -329,7 +329,7 @@ void main() {
     final msg = ThreadMessage(
       messageId: 'm1',
       body: null,
-      timestamp: DateTime(2026, 8, 26, 9, 7),
+      timestamp: DateTime.now().subtract(const Duration(days: 1)),
       isMine: false,
       status: ChatMessageStatus.sent,
       attachment: documentRef(),
@@ -377,7 +377,7 @@ void main() {
       final msg = ThreadMessage(
         messageId: 'm1',
         body: null,
-        timestamp: DateTime(2026, 8, 26, 9, 7),
+        timestamp: DateTime.now().subtract(const Duration(days: 1)),
         isMine: false,
         status: ChatMessageStatus.sent,
         attachment: videoRef(durationSeconds: 42),
@@ -403,7 +403,7 @@ void main() {
     final msg = ThreadMessage(
       messageId: 'm1',
       body: 'great session today',
-      timestamp: DateTime(2026, 8, 26, 9, 7),
+      timestamp: DateTime.now().subtract(const Duration(days: 1)),
       isMine: true,
       status: ChatMessageStatus.pending,
       attachment: pictureRef(width: 800, height: 600),
@@ -422,7 +422,7 @@ void main() {
   ThreadMessage storedMessage(ChatAttachmentRef attachment) => ThreadMessage(
     messageId: 'm1',
     body: null,
-    timestamp: DateTime(2026, 8, 26, 9, 7),
+    timestamp: DateTime.now().subtract(const Duration(days: 1)),
     isMine: false,
     status: ChatMessageStatus.sent,
     attachment: attachment,
@@ -564,7 +564,7 @@ void main() {
         final msg = ThreadMessage(
           messageId: 'm1',
           body: null,
-          timestamp: DateTime(2026, 8, 26, 9, 7),
+          timestamp: DateTime.now().subtract(const Duration(days: 1)),
           isMine: false,
           status: ChatMessageStatus.sent,
           attachment: ref,

@@ -19,10 +19,12 @@ import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/check_ins_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/check_ins_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/programme_assigner.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/client_detail_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/messages_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/nutrition_screen.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/view/programmes_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/session_review_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/trainer_dashboard_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/workout_builder_screen.dart';
@@ -106,6 +108,7 @@ class TrainerConsoleHome extends StatefulWidget {
 
 class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
   late final ActiveClientProvider _activeClient;
+  late final ProgrammeAssigner _assigner;
 
   /// The check-in inbox, here and not in its section: its count is the nav
   /// badge and the Dashboard's strip, so it has to be right whichever section
@@ -152,6 +155,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     _route = widget.initialRoute;
     _activeClient = ActiveClientProvider(repository: widget.repository);
     _activeClient.loadClients();
+    _assigner = ProgrammeAssigner(repository: widget.repository);
     _checkIns = CheckInsProvider(repository: widget.repository)..load();
 
     // Built here rather than inside MessagesScreen: it owns the SignalR
@@ -249,6 +253,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     unawaited(_rosterRefreshes?.cancel() ?? Future<void>.value());
     if (_ownsLive) _live.dispose();
     _activeClient.dispose();
+    _assigner.dispose();
     _checkIns.dispose();
     _chat?.dispose();
     _attachments?.dispose();
@@ -342,6 +347,10 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
         ChangeNotifierProvider<TrainerLicenceProvider>.value(value: _licence),
         ChangeNotifierProvider<ExerciseDemoProvider>.value(value: _demos),
         Provider<ConsoleLiveUpdates>.value(value: _live),
+        // One for the console, so an assign from the Programmes section and one
+        // from the Workout Builder share the copy ids of those that may have
+        // reached the server.
+        ChangeNotifierProvider<ProgrammeAssigner>.value(value: _assigner),
         ChangeNotifierProvider<CheckInsProvider>.value(value: _checkIns),
         if (chat != null)
           ChangeNotifierProvider<ChatProvider>.value(value: chat),
@@ -364,6 +373,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
             ),
             (_) => chat != null ? const MessagesScreen() : const _ChatUnavailable(),
             (_) => WorkoutBuilderScreen(repository: widget.repository),
+            (_) => ProgrammesScreen(repository: widget.repository),
             (_) => NutritionScreen(repository: widget.repository),
             (_) => SessionReviewScreen(repository: widget.repository),
             (_) => CheckInsScreen(

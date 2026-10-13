@@ -2245,14 +2245,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your coach hasn\'t pinned any nutrients yet.';
 
   @override
-  String get trackedNutrientsManagedByCoach =>
-      'Your coach chooses your tracked nutrients.';
-
-  @override
-  String get trackedNutrientsNeedsPremium =>
-      'Choosing your own tracked nutrients needs Premium.';
-
-  @override
   String get micronutrientsMealCaption =>
       'In this meal · bars show share of daily target';
 
@@ -3543,14 +3535,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get startFromTemplate => 'Start from a template';
-
-  @override
-  String templateDaysAndDescription(int days, String description) {
-    return '$days days · $description';
-  }
-
-  @override
   String get noActivePlanTitle => 'No active plan';
 
   @override
@@ -4243,6 +4227,361 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorLicenceLapsedWrite =>
       'Your licence has lapsed, so the console is read-only. Renew it to make changes.';
+
+  @override
+  String get consoleNavProgrammes => 'Programmes';
+
+  @override
+  String get consoleNavProgrammesShort => 'Library';
+
+  @override
+  String get programmesTitle => 'Programme library';
+
+  @override
+  String get programmeNew => 'New programme';
+
+  @override
+  String get programmesEmptyTitle => 'No programmes yet';
+
+  @override
+  String get programmesEmptyBody =>
+      'Build a programme once, then assign it to as many clients as you like.';
+
+  @override
+  String get programmeSelectTitle => 'Choose a programme';
+
+  @override
+  String get programmeSelectBody =>
+      'Pick a programme on the left to edit it, or build a new one.';
+
+  @override
+  String get programmeNameLabel => 'Programme name';
+
+  @override
+  String programmeDayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get programmeEditDetails => 'Edit details';
+
+  @override
+  String get programmeSaveDetails => 'Save details';
+
+  @override
+  String get programmeDelete => 'Delete programme';
+
+  @override
+  String get programmeDeleteConfirmTitle => 'Delete this programme?';
+
+  @override
+  String programmeDeleteConfirmBody(String name) {
+    return '“$name” is removed from your library. Clients who already have it keep their copy.';
+  }
+
+  @override
+  String programmeDeletedConfirmation(String name) {
+    return '“$name” deleted';
+  }
+
+  @override
+  String programmeCreatedConfirmation(String name) {
+    return '“$name” created';
+  }
+
+  @override
+  String programmeSavedConfirmation(String name) {
+    return '“$name” saved';
+  }
+
+  @override
+  String get programmeAssign => 'Assign to clients';
+
+  @override
+  String programmeAssignTitle(String name) {
+    return 'Assign “$name”';
+  }
+
+  @override
+  String get programmeAssignHint =>
+      'Each client gets their own copy. Later changes to this programme don’t reach clients who already have it.';
+
+  @override
+  String get programmeMakeCurrent => 'Make it their current plan';
+
+  @override
+  String get programmeAssignButton => 'Assign';
+
+  @override
+  String get programmeAssignNoClients =>
+      'You have no active clients to assign to yet.';
+
+  @override
+  String get programmeAssigned => 'Assigned';
+
+  @override
+  String programmeAssignedToClient(String name, String client) {
+    return '“$name” assigned to $client';
+  }
+
+  @override
+  String get programmeExerciseMissingName => 'Deleted exercise';
+
+  @override
+  String get programmeExerciseMissing => 'Swap it before assigning';
+
+  @override
+  String get programmeNoDaysTitle => 'No days yet';
+
+  @override
+  String get programmeNoDaysBody => 'Add the first day of this programme.';
+
+  @override
+  String get builderNoProgrammes =>
+      'No programmes yet. Build one under Programmes to start from it here.';
+
+  @override
+  String get errorLoadProgrammes =>
+      'Could not load your programmes. Try again.';
+
+  @override
+  String get errorSaveProgramme => 'Could not save the programme. Try again.';
+
+  @override
+  String get errorDeleteProgramme =>
+      'Could not delete the programme. Try again.';
+
+  @override
+  String get errorAssignProgramme =>
+      'Could not assign the programme. Try again.';
+
+  @override
+  String get errorProgrammeNameRequired => 'Give the programme a name.';
+
+  @override
+  String get errorProgrammeMissingExercise =>
+      'A day uses an exercise that no longer exists. Swap it, then assign again.';
+
+  @override
+  String get builderStartFromProgramme => 'Start from a programme';
+
+  @override
+  String get programmeCreate => 'Create';
+
+  @override
+  String get bodyMeasurements => 'Body measurements';
+
+  @override
+  String get addMeasurement => 'Add measurements';
+
+  @override
+  String get editMeasurement => 'Edit measurements';
+
+  @override
+  String get deleteMeasurement => 'Delete measurements';
+
+  @override
+  String get deleteMeasurementConfirm =>
+      'This entry will be removed from your history.';
+
+  @override
+  String get measurementsEmptyTitle => 'No measurements yet';
+
+  @override
+  String get measurementsEmptyBody =>
+      'Track your waist, hips and more to see progress the scale can\'t show.';
+
+  @override
+  String get measurementsPremiumTooltip =>
+      'Body measurements are a Premium feature';
+
+  @override
+  String get measurementsEmptyLockedBody =>
+      'Body measurements are part of Premium. Unlock them to start tracking.';
+
+  @override
+  String get measureWaist => 'Waist';
+
+  @override
+  String get measureHips => 'Hips';
+
+  @override
+  String get measureChest => 'Chest';
+
+  @override
+  String get measureUpperArm => 'Upper arm';
+
+  @override
+  String get measureThigh => 'Thigh';
+
+  @override
+  String get measureBodyFat => 'Body fat';
+
+  @override
+  String measurementOutOfRange(String label, int min, int max, String unit) {
+    return '$label must be between $min and $max $unit';
+  }
+
+  @override
+  String measurementNotANumber(String label, String example) {
+    return 'Enter $label as a number, like $example';
+  }
+
+  @override
+  String get measurementNeedsOne => 'Enter at least one measurement.';
+
+  @override
+  String get measurementChartNotEnoughData =>
+      'Add two readings to see a trend.';
+
+  @override
+  String get measurementsLatest => 'Latest';
+
+  @override
+  String get measurementsChangeSinceFirst => 'Since first entry';
+
+  @override
+  String measurementsChartSemantics(String measure, String from, String to) {
+    return '$measure from $from to $to';
+  }
+
+  @override
+  String get exportMeasurementsCsv => 'Export body measurements (CSV)';
+
+  @override
+  String get paywallFeatureMeasurements =>
+      'Body measurements — waist, hips, chest, arm, thigh and body fat';
+
+  @override
+  String get consoleMeasurementsLockedTitle => 'Measurements are locked';
+
+  @override
+  String get consoleMeasurementsLockedBody =>
+      'Body measurements are part of Premium. They open when the client has Premium, or when you are on a paid plan.';
+
+  @override
+  String get consoleMeasurementsEmptyBody =>
+      'This client hasn\'t recorded any measurements yet.';
+
+  @override
+  String get consoleMeasurementsErrorTitle => 'Couldn\'t load measurements';
+
+  @override
+  String get consoleMeasurementsErrorBody =>
+      'The rest of this client\'s picture is up to date. Try again.';
+
+  @override
+  String get consoleMeasurementsSelectorLabel => 'Measure shown in the chart';
+
+  @override
+  String get progressPhotos => 'Progress photos';
+
+  @override
+  String get progressPhotosEmptyTitle => 'No progress photos yet';
+
+  @override
+  String get progressPhotosEmptyBody =>
+      'Add a photo now and then to see how you change over time. Only you and your trainer, if you have one, can see them.';
+
+  @override
+  String get progressPhotosUnavailableBody =>
+      'Photos can\'t be stored on this server right now.';
+
+  @override
+  String get addProgressPhoto => 'Add photo';
+
+  @override
+  String get progressPhotoTake => 'Take a photo';
+
+  @override
+  String get progressPhotoChoose => 'Choose from gallery';
+
+  @override
+  String get progressPhotoUploading => 'Uploading photo';
+
+  @override
+  String get progressPhotoUploadFailed => 'Upload failed';
+
+  @override
+  String get progressPhotoTooLarge => 'This photo is too large to upload.';
+
+  @override
+  String get progressPhotoPickFailed =>
+      'Couldn\'t open the camera or gallery. Check the app\'s permissions.';
+
+  @override
+  String progressPhotoSemantics(String date) {
+    return 'Progress photo from $date. Open';
+  }
+
+  @override
+  String get progressPhotoLoadFailed => 'This photo couldn\'t be loaded';
+
+  @override
+  String progressPhotoPosition(int position, int total) {
+    return 'Photo $position of $total';
+  }
+
+  @override
+  String get progressPhotoPrevious => 'Previous photo';
+
+  @override
+  String get progressPhotoNext => 'Next photo';
+
+  @override
+  String get deleteProgressPhoto => 'Delete photo';
+
+  @override
+  String get deleteProgressPhotoConfirm =>
+      'This deletes the photo for good. Your trainer can no longer see it either.';
+
+  @override
+  String get progressPhotoDeleteFailed =>
+      'Couldn\'t delete the photo. Try again.';
+
+  @override
+  String photoCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get consolePhotosEmptyBody =>
+      'This client hasn\'t added any progress photos yet.';
+
+  @override
+  String get consolePhotosErrorTitle => 'Couldn\'t load progress photos';
+
+  @override
+  String get consolePhotosErrorBody =>
+      'The rest of this client\'s picture is up to date. Try again.';
+
+  @override
+  String get trackedNutrientsManagedByCoach =>
+      'Your coach chooses your tracked nutrients.';
+
+  @override
+  String get trackedNutrientsNeedsPremium =>
+      'Choosing your own tracked nutrients needs Premium.';
+
+  @override
+  String get startFromTemplate => 'Start from a template';
+
+  @override
+  String templateDaysAndDescription(int days, String description) {
+    return '$days days · $description';
+  }
 
   @override
   String get demoVideoTitle => 'Demo video';

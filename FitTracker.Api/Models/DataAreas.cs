@@ -20,6 +20,10 @@ public static class DataAreas
     /// <summary>Weight entries.</summary>
     public const string Weight = "weight";
 
+    /// <summary>Body measurements. An area of their own, not <see cref="Weight"/>, so Client
+    /// Detail can read the one card again without reading the weight trend with it.</summary>
+    public const string Measurements = "measurements";
+
     /// <summary>Weekly check-ins. Not a synced type, so it has no row in the table below:
     /// <c>SyncChangeInterceptor</c> records a new <see cref="WeeklyCheckIn"/> under it by
     /// name. See docs/trainer-weekly-check-in.md.</summary>
@@ -49,6 +53,7 @@ public static class DataAreas
         // a setting. Settings are one row per user and never deleted on their own: no tombstone.
         (typeof(UserSettings), null, Nutrition),
         (typeof(WeightTracking), SyncEntityTypes.Weight, Weight),
+        (typeof(BodyMeasurement), SyncEntityTypes.BodyMeasurement, Measurements),
     ];
 
     private static readonly Dictionary<Type, string> ByType = Table.ToDictionary(r => r.Type, r => r.Area);

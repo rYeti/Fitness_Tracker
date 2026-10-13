@@ -11,6 +11,8 @@ import 'package:ForgeForm/feature/onboarding/welcome_screen.dart';
 import 'package:ForgeForm/feature/settings/settings_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/trainer_console_shell.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/trainer_console_gate.dart';
+import 'package:ForgeForm/feature/body_measurements/presentation/view/body_measurements_screen.dart';
+import 'package:ForgeForm/feature/progress_photos/presentation/view/progress_photos_screen.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/view/weight_goal_screen.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/view/weight_tracking_screen.dart';
 
@@ -102,6 +104,14 @@ class AppRouter {
           builder: (_, __) => const WeightTrackingScreen(),
         ),
         GoRoute(
+          path: '/body-measurements',
+          builder: (_, __) => const BodyMeasurementsScreen(),
+        ),
+        GoRoute(
+          path: '/progress-photos',
+          builder: (_, __) => const ProgressPhotosScreen(),
+        ),
+        GoRoute(
           path: '/weight-goals',
           builder: (_, __) => const WeightGoalScreen(),
         ),
@@ -142,6 +152,7 @@ class AppRouter {
     return switch (segment) {
       'messages' => TrainerConsoleRoute.messages,
       'builder' => TrainerConsoleRoute.builder,
+      'programmes' => TrainerConsoleRoute.programmes,
       'nutrition' => TrainerConsoleRoute.nutrition,
       'session-review' => TrainerConsoleRoute.sessionReview,
       'check-ins' => TrainerConsoleRoute.checkIns,
@@ -156,6 +167,7 @@ class AppRouter {
       TrainerConsoleRoute.dashboard => 'dashboard',
       TrainerConsoleRoute.messages => 'messages',
       TrainerConsoleRoute.builder => 'builder',
+      TrainerConsoleRoute.programmes => 'programmes',
       TrainerConsoleRoute.nutrition => 'nutrition',
       TrainerConsoleRoute.sessionReview => 'session-review',
       TrainerConsoleRoute.checkIns => 'check-ins',

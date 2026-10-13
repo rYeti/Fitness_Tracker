@@ -94,6 +94,7 @@ class FakeApiClient extends ApiClient {
     'meals': <dynamic>[],
     'mealTemplates': <dynamic>[],
     'weights': <dynamic>[],
+    'bodyMeasurements': <dynamic>[],
     'settings': null,
     'deleted': <dynamic>[],
     'cursor': cursor,

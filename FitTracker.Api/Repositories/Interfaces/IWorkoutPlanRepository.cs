@@ -30,6 +30,16 @@ public interface IWorkoutPlanRepository
     /// <returns>The newly created workout plan.</returns>
     Task<WorkoutPlan> CreatePlanAsync(WorkoutPlan plan);
 
+    /// <summary>Creates a plan together with its workouts — each with its exercises and their
+    /// set templates — and the links between them, in one save. Either all of it is stored or
+    /// none of it is, so a plan that exists always holds every day it was created with.</summary>
+    /// <remarks>The caller builds the graph: <c>UserId</c>, ids and foreign keys are set on the
+    /// rows it passes. When the plan is active, the user's other plans are deactivated in the
+    /// same save, as <see cref="CreatePlanAsync"/> does. <paramref name="exerciseCopies"/> are the
+    /// not-yet-saved exercises the plan's days use, stored in that same save.</remarks>
+    Task<WorkoutPlan> CreatePlanWithWorkoutsAsync(
+        WorkoutPlan plan, IReadOnlyList<Workout> workouts, IReadOnlyList<Exercise> exerciseCopies);
+
     /// <summary>Who owns the plan stored under <paramref name="id"/>, or null when there is
     /// none. Lets a create tell a repeat of its own id from someone else's (see
     /// <c>ClientIds</c>).</summary>

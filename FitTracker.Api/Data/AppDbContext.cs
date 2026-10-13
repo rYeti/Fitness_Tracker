@@ -27,6 +27,12 @@ public class AppDbContext : DbContext
     /// <summary>The weight tracking entries table.</summary>
     public DbSet<WeightTracking> WeightTrackings { get; set; }
 
+    /// <summary>The body measurement entries table.</summary>
+    public DbSet<BodyMeasurement> BodyMeasurements { get; set; }
+
+    /// <summary>The progress photo rows table. Not a synced root: see <see cref="ProgressPhoto"/>.</summary>
+    public DbSet<ProgressPhoto> ProgressPhotos { get; set; }
+
     /// <summary>The exercises table.</summary>
     public DbSet<Exercise> Exercise { get; set; }
 
@@ -72,9 +78,15 @@ public class AppDbContext : DbContext
     /// <summary>The meal template items table.</summary>
     public DbSet<MealTemplateItem> MealTemplateItems { get; set; }
 
-    // TODO: needs an EF migration + seed data (5 rows matching the design's
-    // template list) before this is usable.
+    /// <summary>Workout programmes: the trainer's own library (<c>TrainerId</c> set) and
+    /// built-in templates (<c>TrainerId</c> null). See docs/trainer-programme-library.md.</summary>
     public DbSet<WorkoutPlanTemplate> WorkoutPlanTemplates { get; set; }
+
+    /// <summary>The days of each programme.</summary>
+    public DbSet<WorkoutPlanTemplateDay> WorkoutPlanTemplateDays { get; set; }
+
+    /// <summary>The exercises of each programme day.</summary>
+    public DbSet<WorkoutPlanTemplateExercise> WorkoutPlanTemplateExercises { get; set; }
 
     /// <summary>Trainer–client relationships.</summary>
     public DbSet<TrainerClient> TrainerClients { get; set; }
@@ -148,6 +160,28 @@ public class AppDbContext : DbContext
             entity.HasIndex(w => new { w.UserId, w.UpdatedAt });
         });
 
+        modelBuilder.Entity<BodyMeasurement>(entity =>
+        {
+            entity.HasKey(m => m.Id);
+            entity.HasOne(m => m.User)
+                  .WithMany()
+                  .HasForeignKey(m => m.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            // The changes feed: this user's rows changed since a cursor.
+            entity.HasIndex(m => new { m.UserId, m.UpdatedAt });
+        });
+
+        modelBuilder.Entity<ProgressPhoto>(entity =>
+        {
+            entity.HasKey(p => p.Id);
+            entity.HasOne(p => p.User)
+                  .WithMany()
+                  .HasForeignKey(p => p.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            // The list: this user's photos, newest first.
+            entity.HasIndex(p => new { p.UserId, p.TakenAt });
+        });
+
         modelBuilder.Entity<Exercise>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -196,6 +230,36 @@ public class AppDbContext : DbContext
                   .OnDelete(DeleteBehavior.Cascade);
             // The changes feed: this user's rows changed since a cursor.
             entity.HasIndex(p => new { p.UserId, p.UpdatedAt });
+        });
+
+        modelBuilder.Entity<WorkoutPlanTemplate>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            // A trainer's library goes with their account. TrainerId is null for built-in
+            // rows, which no user owns, so the relationship is optional.
+            entity.HasOne<User>()
+                  .WithMany()
+                  .HasForeignKey(t => t.TrainerId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(t => t.TrainerId);
+        });
+
+        modelBuilder.Entity<WorkoutPlanTemplateDay>(entity =>
+        {
+            entity.HasKey(d => d.Id);
+            entity.HasOne(d => d.Template)
+                  .WithMany(t => t.Days)
+                  .HasForeignKey(d => d.TemplateId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WorkoutPlanTemplateExercise>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Day)
+                  .WithMany(d => d.Exercises)
+                  .HasForeignKey(e => e.DayId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<WorkoutPlanWorkout>(entity =>

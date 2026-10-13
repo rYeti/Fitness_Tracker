@@ -4010,18 +4010,6 @@ abstract class AppLocalizations {
   /// **'Your coach hasn\'t pinned any nutrients yet.'**
   String get trackedNutrientsEmptyTrainee;
 
-  /// No description provided for @trackedNutrientsManagedByCoach.
-  ///
-  /// In en, this message translates to:
-  /// **'Your coach chooses your tracked nutrients.'**
-  String get trackedNutrientsManagedByCoach;
-
-  /// No description provided for @trackedNutrientsNeedsPremium.
-  ///
-  /// In en, this message translates to:
-  /// **'Choosing your own tracked nutrients needs Premium.'**
-  String get trackedNutrientsNeedsPremium;
-
   /// No description provided for @micronutrientsMealCaption.
   ///
   /// In en, this message translates to:
@@ -6223,18 +6211,6 @@ abstract class AppLocalizations {
   /// **'Assign to {name}'**
   String assignTo(String name);
 
-  /// No description provided for @startFromTemplate.
-  ///
-  /// In en, this message translates to:
-  /// **'Start from a template'**
-  String get startFromTemplate;
-
-  /// No description provided for @templateDaysAndDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'{days} days · {description}'**
-  String templateDaysAndDescription(int days, String description);
-
   /// No description provided for @noActivePlanTitle.
   ///
   /// In en, this message translates to:
@@ -7356,6 +7332,582 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your licence has lapsed, so the console is read-only. Renew it to make changes.'**
   String get errorLicenceLapsedWrite;
+
+  /// No description provided for @consoleNavProgrammes.
+  ///
+  /// In en, this message translates to:
+  /// **'Programmes'**
+  String get consoleNavProgrammes;
+
+  /// No description provided for @consoleNavProgrammesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get consoleNavProgrammesShort;
+
+  /// No description provided for @programmesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Programme library'**
+  String get programmesTitle;
+
+  /// No description provided for @programmeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New programme'**
+  String get programmeNew;
+
+  /// No description provided for @programmesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No programmes yet'**
+  String get programmesEmptyTitle;
+
+  /// No description provided for @programmesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a programme once, then assign it to as many clients as you like.'**
+  String get programmesEmptyBody;
+
+  /// No description provided for @programmeSelectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a programme'**
+  String get programmeSelectTitle;
+
+  /// No description provided for @programmeSelectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a programme on the left to edit it, or build a new one.'**
+  String get programmeSelectBody;
+
+  /// No description provided for @programmeNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Programme name'**
+  String get programmeNameLabel;
+
+  /// No description provided for @programmeDayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String programmeDayCount(int count);
+
+  /// No description provided for @programmeEditDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit details'**
+  String get programmeEditDetails;
+
+  /// No description provided for @programmeSaveDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Save details'**
+  String get programmeSaveDetails;
+
+  /// No description provided for @programmeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete programme'**
+  String get programmeDelete;
+
+  /// No description provided for @programmeDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this programme?'**
+  String get programmeDeleteConfirmTitle;
+
+  /// No description provided for @programmeDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is removed from your library. Clients who already have it keep their copy.'**
+  String programmeDeleteConfirmBody(String name);
+
+  /// No description provided for @programmeDeletedConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” deleted'**
+  String programmeDeletedConfirmation(String name);
+
+  /// No description provided for @programmeCreatedConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” created'**
+  String programmeCreatedConfirmation(String name);
+
+  /// No description provided for @programmeSavedConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” saved'**
+  String programmeSavedConfirmation(String name);
+
+  /// No description provided for @programmeAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to clients'**
+  String get programmeAssign;
+
+  /// No description provided for @programmeAssignTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign “{name}”'**
+  String programmeAssignTitle(String name);
+
+  /// No description provided for @programmeAssignHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each client gets their own copy. Later changes to this programme don’t reach clients who already have it.'**
+  String get programmeAssignHint;
+
+  /// No description provided for @programmeMakeCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it their current plan'**
+  String get programmeMakeCurrent;
+
+  /// No description provided for @programmeAssignButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign'**
+  String get programmeAssignButton;
+
+  /// No description provided for @programmeAssignNoClients.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no active clients to assign to yet.'**
+  String get programmeAssignNoClients;
+
+  /// No description provided for @programmeAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get programmeAssigned;
+
+  /// No description provided for @programmeAssignedToClient.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” assigned to {client}'**
+  String programmeAssignedToClient(String name, String client);
+
+  /// No description provided for @programmeExerciseMissingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted exercise'**
+  String get programmeExerciseMissingName;
+
+  /// No description provided for @programmeExerciseMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap it before assigning'**
+  String get programmeExerciseMissing;
+
+  /// No description provided for @programmeNoDaysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No days yet'**
+  String get programmeNoDaysTitle;
+
+  /// No description provided for @programmeNoDaysBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the first day of this programme.'**
+  String get programmeNoDaysBody;
+
+  /// No description provided for @builderNoProgrammes.
+  ///
+  /// In en, this message translates to:
+  /// **'No programmes yet. Build one under Programmes to start from it here.'**
+  String get builderNoProgrammes;
+
+  /// No description provided for @errorLoadProgrammes.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your programmes. Try again.'**
+  String get errorLoadProgrammes;
+
+  /// No description provided for @errorSaveProgramme.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the programme. Try again.'**
+  String get errorSaveProgramme;
+
+  /// No description provided for @errorDeleteProgramme.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the programme. Try again.'**
+  String get errorDeleteProgramme;
+
+  /// No description provided for @errorAssignProgramme.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not assign the programme. Try again.'**
+  String get errorAssignProgramme;
+
+  /// No description provided for @errorProgrammeNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the programme a name.'**
+  String get errorProgrammeNameRequired;
+
+  /// No description provided for @errorProgrammeMissingExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'A day uses an exercise that no longer exists. Swap it, then assign again.'**
+  String get errorProgrammeMissingExercise;
+
+  /// No description provided for @builderStartFromProgramme.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a programme'**
+  String get builderStartFromProgramme;
+
+  /// No description provided for @programmeCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get programmeCreate;
+
+  /// No description provided for @bodyMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements'**
+  String get bodyMeasurements;
+
+  /// No description provided for @addMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Add measurements'**
+  String get addMeasurement;
+
+  /// No description provided for @editMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit measurements'**
+  String get editMeasurement;
+
+  /// No description provided for @deleteMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete measurements'**
+  String get deleteMeasurement;
+
+  /// No description provided for @deleteMeasurementConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry will be removed from your history.'**
+  String get deleteMeasurementConfirm;
+
+  /// No description provided for @measurementsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No measurements yet'**
+  String get measurementsEmptyTitle;
+
+  /// No description provided for @measurementsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Track your waist, hips and more to see progress the scale can\'t show.'**
+  String get measurementsEmptyBody;
+
+  /// No description provided for @measurementsPremiumTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements are a Premium feature'**
+  String get measurementsPremiumTooltip;
+
+  /// No description provided for @measurementsEmptyLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements are part of Premium. Unlock them to start tracking.'**
+  String get measurementsEmptyLockedBody;
+
+  /// No description provided for @measureWaist.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get measureWaist;
+
+  /// No description provided for @measureHips.
+  ///
+  /// In en, this message translates to:
+  /// **'Hips'**
+  String get measureHips;
+
+  /// No description provided for @measureChest.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get measureChest;
+
+  /// No description provided for @measureUpperArm.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper arm'**
+  String get measureUpperArm;
+
+  /// No description provided for @measureThigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Thigh'**
+  String get measureThigh;
+
+  /// No description provided for @measureBodyFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat'**
+  String get measureBodyFat;
+
+  /// No description provided for @measurementOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} must be between {min} and {max} {unit}'**
+  String measurementOutOfRange(String label, int min, int max, String unit);
+
+  /// No description provided for @measurementNotANumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter {label} as a number, like {example}'**
+  String measurementNotANumber(String label, String example);
+
+  /// No description provided for @measurementNeedsOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one measurement.'**
+  String get measurementNeedsOne;
+
+  /// No description provided for @measurementChartNotEnoughData.
+  ///
+  /// In en, this message translates to:
+  /// **'Add two readings to see a trend.'**
+  String get measurementChartNotEnoughData;
+
+  /// No description provided for @measurementsLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest'**
+  String get measurementsLatest;
+
+  /// No description provided for @measurementsChangeSinceFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Since first entry'**
+  String get measurementsChangeSinceFirst;
+
+  /// No description provided for @measurementsChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{measure} from {from} to {to}'**
+  String measurementsChartSemantics(String measure, String from, String to);
+
+  /// No description provided for @exportMeasurementsCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export body measurements (CSV)'**
+  String get exportMeasurementsCsv;
+
+  /// No description provided for @paywallFeatureMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements — waist, hips, chest, arm, thigh and body fat'**
+  String get paywallFeatureMeasurements;
+
+  /// No description provided for @consoleMeasurementsLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements are locked'**
+  String get consoleMeasurementsLockedTitle;
+
+  /// No description provided for @consoleMeasurementsLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements are part of Premium. They open when the client has Premium, or when you are on a paid plan.'**
+  String get consoleMeasurementsLockedBody;
+
+  /// No description provided for @consoleMeasurementsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This client hasn\'t recorded any measurements yet.'**
+  String get consoleMeasurementsEmptyBody;
+
+  /// No description provided for @consoleMeasurementsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load measurements'**
+  String get consoleMeasurementsErrorTitle;
+
+  /// No description provided for @consoleMeasurementsErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of this client\'s picture is up to date. Try again.'**
+  String get consoleMeasurementsErrorBody;
+
+  /// No description provided for @consoleMeasurementsSelectorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure shown in the chart'**
+  String get consoleMeasurementsSelectorLabel;
+
+  /// No description provided for @progressPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress photos'**
+  String get progressPhotos;
+
+  /// No description provided for @progressPhotosEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No progress photos yet'**
+  String get progressPhotosEmptyTitle;
+
+  /// No description provided for @progressPhotosEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo now and then to see how you change over time. Only you and your trainer, if you have one, can see them.'**
+  String get progressPhotosEmptyBody;
+
+  /// No description provided for @progressPhotosUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos can\'t be stored on this server right now.'**
+  String get progressPhotosUnavailableBody;
+
+  /// No description provided for @addProgressPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get addProgressPhoto;
+
+  /// No description provided for @progressPhotoTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get progressPhotoTake;
+
+  /// No description provided for @progressPhotoChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get progressPhotoChoose;
+
+  /// No description provided for @progressPhotoUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading photo'**
+  String get progressPhotoUploading;
+
+  /// No description provided for @progressPhotoUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed'**
+  String get progressPhotoUploadFailed;
+
+  /// No description provided for @progressPhotoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is too large to upload.'**
+  String get progressPhotoTooLarge;
+
+  /// No description provided for @progressPhotoPickFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the camera or gallery. Check the app\'s permissions.'**
+  String get progressPhotoPickFailed;
+
+  /// No description provided for @progressPhotoSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress photo from {date}. Open'**
+  String progressPhotoSemantics(String date);
+
+  /// No description provided for @progressPhotoLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo couldn\'t be loaded'**
+  String get progressPhotoLoadFailed;
+
+  /// No description provided for @progressPhotoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {position} of {total}'**
+  String progressPhotoPosition(int position, int total);
+
+  /// No description provided for @progressPhotoPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous photo'**
+  String get progressPhotoPrevious;
+
+  /// No description provided for @progressPhotoNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next photo'**
+  String get progressPhotoNext;
+
+  /// No description provided for @deleteProgressPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete photo'**
+  String get deleteProgressPhoto;
+
+  /// No description provided for @deleteProgressPhotoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes the photo for good. Your trainer can no longer see it either.'**
+  String get deleteProgressPhotoConfirm;
+
+  /// No description provided for @progressPhotoDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete the photo. Try again.'**
+  String get progressPhotoDeleteFailed;
+
+  /// No description provided for @photoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String photoCount(num count);
+
+  /// No description provided for @consolePhotosEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This client hasn\'t added any progress photos yet.'**
+  String get consolePhotosEmptyBody;
+
+  /// No description provided for @consolePhotosErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load progress photos'**
+  String get consolePhotosErrorTitle;
+
+  /// No description provided for @consolePhotosErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of this client\'s picture is up to date. Try again.'**
+  String get consolePhotosErrorBody;
+
+  /// No description provided for @trackedNutrientsManagedByCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach chooses your tracked nutrients.'**
+  String get trackedNutrientsManagedByCoach;
+
+  /// No description provided for @trackedNutrientsNeedsPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing your own tracked nutrients needs Premium.'**
+  String get trackedNutrientsNeedsPremium;
+
+  /// No description provided for @startFromTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a template'**
+  String get startFromTemplate;
+
+  /// No description provided for @templateDaysAndDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days · {description}'**
+  String templateDaysAndDescription(int days, String description);
 
   /// No description provided for @demoVideoTitle.
   ///

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
+import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 
@@ -19,7 +20,15 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   ClientNutritionSummary? nutrition;
   ClientWorkoutSummary? workoutSummary;
   final List<ClientWeightEntry> weightHistory;
-  final List<WorkoutPlanTemplateSummary> templates;
+
+  /// Not final, so a test can change what the server holds between two reads.
+  ClientMeasurements measurements;
+  ProgressPhotoList photos = const ProgressPhotoList(
+    enabled: true,
+    maxImageBytes: 8 * 1024 * 1024,
+    photos: [],
+  );
+  final List<Programme> programmes;
   final List<ClientWorkout> clientWorkouts;
   final List<ClientExerciseOption> exerciseLibrary;
 
@@ -33,6 +42,8 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   bool throwOnRoster;
   bool throwOnClientWorkouts;
   bool throwOnWorkoutSummary = false;
+  bool throwOnMeasurements = false;
+  bool throwOnPhotos = false;
   final bool throwOnExerciseLibrary;
 
   /// Set to make the next `createClientWorkout`/`updateClientWorkout` call
@@ -90,7 +101,8 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     this.nutrition,
     this.workoutSummary,
     this.weightHistory = const [],
-    this.templates = const [],
+    this.measurements = const ClientMeasurements(),
+    List<Programme> programmes = const [],
     List<ClientWorkout> clientWorkouts = const [],
     this.exerciseLibrary = const [],
     this.throwOnSessions = false,
@@ -103,7 +115,8 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     this.gate,
     this.rosterGate,
     this.kpiGate,
-  }) : clientWorkouts = List.of(clientWorkouts);
+  }) : clientWorkouts = List.of(clientWorkouts),
+       programmes = List.of(programmes);
 
   void _record(String name) => calls[name] = (calls[name] ?? 0) + 1;
 
@@ -344,10 +357,202 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   }
 
   @override
-  Future<List<WorkoutPlanTemplateSummary>> getWorkoutPlanTemplates() async {
-    _record('templates');
-    return templates;
+  Future<ClientMeasurements> getClientMeasurements(String clientId) async {
+    _record('measurements');
+    if (throwOnMeasurements) throw Exception('boom');
+    return measurements;
   }
+
+  @override
+  Future<ProgressPhotoList> getClientPhotos(String clientId) async {
+    _record('photos');
+    if (throwOnPhotos) throw Exception('boom');
+    return photos;
+  }
+
+  // ── Programme library ────────────────────────────────────────────────────
+
+  /// Makes the programme list's read throw, for the library's error state.
+  bool throwOnProgrammes = false;
+
+  /// Thrown by the next programme create, update or delete instead of
+  /// succeeding, then forgotten — so a test can fail one write and let its retry
+  /// through.
+  Object? programmeWriteFailure;
+
+  /// Thrown by the next assign, then forgotten.
+  Object? assignFailure;
+
+  /// Holds every assign until it completes, to look at a send in flight.
+  Completer<void>? assignGate;
+
+  /// Records every programme create or update, newest last.
+  final List<({String programmeId, String name, List<ProgrammeDayDraft> days})>
+  programmeSaves = [];
+
+  final List<String> deletedProgrammeIds = [];
+
+  /// Records every assign, newest last.
+  final List<({String programmeId, String clientId, String planId, bool makeActive})>
+  assigned = [];
+
+  /// Records what createLibraryExercise was called with.
+  final List<String> createdLibraryExercises = [];
+
+  var _dayCounter = 0;
+
+  @override
+  Future<List<ProgrammeSummary>> getProgrammes() async {
+    _record('programmes');
+    if (gate != null) await gate!.future;
+    if (throwOnProgrammes) throw Exception('boom');
+    return [for (final p in programmes) p.summary];
+  }
+
+  @override
+  Future<Programme> getProgramme(String programmeId) async {
+    _record('programme');
+    if (gate != null) await gate!.future;
+    return programmes.firstWhere((p) => p.id == programmeId);
+  }
+
+  void _failWrite() {
+    final failure = programmeWriteFailure;
+    programmeWriteFailure = null;
+    if (failure != null) throw failure;
+  }
+
+  @override
+  Future<Programme> createProgramme({
+    required String id,
+    required String name,
+    String? description,
+    required List<ProgrammeDayDraft> days,
+  }) async {
+    if (writeGate != null) await writeGate!.future;
+    // Recorded before it can fail: what the console sent, whether or not it took.
+    programmeSaves.add((programmeId: id, name: name, days: days));
+    _failWrite();
+    // A retry of a create names the same id and lands on the programme made.
+    final existing = programmes.where((p) => p.id == id).firstOrNull;
+    if (existing != null) return existing;
+    final created = Programme(
+      id: id,
+      name: name,
+      description: description ?? '',
+      days: _programmeDays(days),
+    );
+    programmes.add(created);
+    return created;
+  }
+
+  @override
+  Future<Programme> updateProgramme(
+    String programmeId, {
+    required String name,
+    String? description,
+    required List<ProgrammeDayDraft> days,
+  }) async {
+    if (writeGate != null) await writeGate!.future;
+    programmeSaves.add((programmeId: programmeId, name: name, days: days));
+    _failWrite();
+    final updated = Programme(
+      id: programmeId,
+      name: name,
+      description: description ?? '',
+      days: _programmeDays(days),
+    );
+    programmes
+      ..removeWhere((p) => p.id == programmeId)
+      ..add(updated);
+    return updated;
+  }
+
+  @override
+  Future<void> deleteProgramme(String programmeId) async {
+    if (writeGate != null) await writeGate!.future;
+    _failWrite();
+    deletedProgrammeIds.add(programmeId);
+    programmes.removeWhere((p) => p.id == programmeId);
+  }
+
+  @override
+  Future<List<ClientExerciseOption>> getLibraryExercises() async {
+    _record('libraryExercises');
+    if (gate != null) await gate!.future;
+    return exerciseLibrary;
+  }
+
+  @override
+  Future<ClientExerciseOption> createLibraryExercise({
+    required String name,
+    String? description,
+  }) async {
+    if (writeGate != null) await writeGate!.future;
+    createdLibraryExercises.add(name);
+    return ClientExerciseOption(
+      id: 'library-exercise-${createdLibraryExercises.length}',
+      name: name,
+      description: description,
+      isTrainerOwned: true,
+    );
+  }
+
+  @override
+  Future<WorkoutPlanSummary> assignProgramme(
+    String programmeId, {
+    required String clientId,
+    required String planId,
+    required bool makeActive,
+  }) async {
+    if (assignGate != null) await assignGate!.future;
+    assigned.add((
+      programmeId: programmeId,
+      clientId: clientId,
+      planId: planId,
+      makeActive: makeActive,
+    ));
+    final failure = assignFailure;
+    assignFailure = null;
+    if (failure != null) throw failure;
+    final programme = programmes.firstWhere((p) => p.id == programmeId);
+    // The client's copy: their own days under the plan the console named.
+    for (final day in programme.days) {
+      clientWorkouts.add(
+        ClientWorkout(
+          id: '$planId-${day.id}',
+          name: day.name,
+          description: day.description,
+          difficulty: day.difficulty,
+          estimatedDurationMinutes: day.estimatedDurationMinutes,
+          planIds: [planId],
+          exercises: day.exercises,
+        ),
+      );
+    }
+    return WorkoutPlanSummary(
+      id: planId,
+      name: programme.name,
+      description: programme.description,
+      isActive: makeActive,
+      startDate: DateTime(2026, 10, 7),
+    );
+  }
+
+  /// The days the server would hold for [days]: a day sent with an id keeps it,
+  /// a new one is given one.
+  List<ClientWorkout> _programmeDays(List<ProgrammeDayDraft> days) => [
+    for (final d in days)
+      ClientWorkout(
+        id: d.id ?? 'programme-day-${++_dayCounter}',
+        name: d.name,
+        description: d.description,
+        difficulty: d.difficulty,
+        estimatedDurationMinutes: d.estimatedDurationMinutes,
+        planIds: const [],
+        exercises: _draftsToExercises(d.exercises),
+      ),
+  ];
 
   @override
   Future<WorkoutPlanSummary> createClientWorkoutPlan({

@@ -101,6 +101,7 @@ public class ClientIdCreateTests : IDisposable
         var foods = new FoodItemService(new FoodItemRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
         var templates = new MealTemplateService(new MealTemplateRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
         var weights = new WeightTrackingService(new WeightTrackingRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
+        var measurements = new BodyMeasurementService(new BodyMeasurementRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
         var workout = await Workouts.CreateWorkoutAsync(Workout(Guid.NewGuid()), _me.Id);
 
         async Task Twice<T>(Func<Task<T>> create, Func<T, Guid> idOf, Guid expected)
@@ -135,6 +136,9 @@ public class ClientIdCreateTests : IDisposable
         var weightId = Guid.NewGuid();
         await Twice(() => weights.LogWeightAsync(
             new WeightTrackingRequestDto { Id = weightId, Date = DateTime.UtcNow, Weight = 81.4 }, _me.Id), w => w.Id, weightId);
+        var measurementId = Guid.NewGuid();
+        await Twice(() => measurements.LogAsync(
+            new BodyMeasurementRequestDto { Id = measurementId, Date = DateTime.UtcNow, WaistCm = 84.5 }, _me.Id), m => m.Id, measurementId);
 
         Assert.Equal(1, await _fx.Db.Exercise.CountAsync(e => e.UserId == _me.Id));
         Assert.Equal(1, await _fx.Db.WorkoutExercises.CountAsync());
@@ -144,6 +148,7 @@ public class ClientIdCreateTests : IDisposable
         Assert.Equal(1, await _fx.Db.Meals.CountAsync());
         Assert.Equal(1, await _fx.Db.MealTemplates.CountAsync());
         Assert.Equal(1, await _fx.Db.WeightTrackings.CountAsync());
+        Assert.Equal(1, await _fx.Db.BodyMeasurements.CountAsync());
     }
 
     [Fact]

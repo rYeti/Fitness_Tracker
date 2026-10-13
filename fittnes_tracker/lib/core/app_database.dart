@@ -13,12 +13,14 @@ import 'database/daos/scheduled_workout_dao.dart';
 import 'database/daos/scheduled_workout_exercise_dao.dart';
 import 'database/daos/search_cache_dao.dart';
 import 'database/daos/user_settings_dao.dart';
+import 'database/daos/body_measurement_dao.dart';
 import 'database/daos/weight_record_dao.dart';
 import 'database/daos/workout_dao.dart';
 import 'database/daos/workout_plan_dao.dart';
 import 'database/daos/workout_set_template_dao.dart';
 import 'database/tables/chatOutbox_table.dart';
 import 'database/tables/food_tables.dart';
+import 'database/tables/measurement_tables.dart';
 import 'database/tables/sync_tables.dart';
 import 'database/tables/weight_tables.dart';
 import 'database/tables/workout_tables.dart';
@@ -32,12 +34,14 @@ export 'database/daos/scheduled_workout_dao.dart';
 export 'database/daos/scheduled_workout_exercise_dao.dart';
 export 'database/daos/search_cache_dao.dart';
 export 'database/daos/user_settings_dao.dart';
+export 'database/daos/body_measurement_dao.dart';
 export 'database/daos/weight_record_dao.dart';
 export 'database/daos/workout_dao.dart';
 export 'database/daos/workout_plan_dao.dart';
 export 'database/daos/workout_set_template_dao.dart';
 export 'database/tables/chatOutbox_table.dart';
 export 'database/tables/food_tables.dart';
+export 'database/tables/measurement_tables.dart';
 export 'database/tables/sync_tables.dart';
 export 'database/tables/weight_tables.dart';
 export 'database/tables/workout_tables.dart';
@@ -53,6 +57,7 @@ part 'app_database.g.dart';
     MealFoodTable,
     SearchCacheTable,
     WeightRecord,
+    BodyMeasurementRecord,
     // Workout planning tables
     ExerciseTable,
     WorkoutTable,
@@ -77,6 +82,7 @@ part 'app_database.g.dart';
     MealDao,
     SearchCacheDao,
     WeightRecordDao,
+    BodyMeasurementDao,
     // Workout planning DAOs
     ExerciseDao,
     WorkoutDao,
@@ -129,6 +135,7 @@ class AppDatabase extends _$AppDatabase {
         (SELECT COUNT(*) FROM meal_table                        WHERE sync_status IN (0, 2, 3)) +
         (SELECT COUNT(*) FROM food_item                         WHERE sync_status IN (0, 2, 3)) +
         (SELECT COUNT(*) FROM weight_record                     WHERE sync_status IN (0, 2, 3)) +
+        (SELECT COUNT(*) FROM body_measurement_record           WHERE sync_status IN (0, 2, 3)) +
         (SELECT COUNT(*) FROM exercise_table                    WHERE sync_status IN (0, 2, 3) AND is_custom = 1) +
         (SELECT COUNT(*) FROM user_settings                     WHERE sync_status IN (0, 2)) +
         (SELECT COUNT(*) FROM sync_deletion_table) +
@@ -162,6 +169,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(workoutTable).go();
       await delete(workoutPlanTable).go();
       await delete(weightRecord).go();
+      await delete(bodyMeasurementRecord).go();
       await delete(userSettings).go();
       await delete(searchCacheTable).go();
       await delete(chatOutBoxTable).go();
@@ -294,8 +302,18 @@ class AppDatabase extends _$AppDatabase {
   /// settings in `sync_refetch`, and the next pull reads `api/UserSettings`
   /// once. Never by clearing the cursor, which would download the whole account
   /// (`docs/mobile-data-usage.md`). See `docs/trainer-nutrition-targets.md`.
+  ///
+  /// 49 adds `body_measurement_record`, a day's waist, hips, chest, upper arm,
+  /// thigh and body fat. No `if (from < 49)` branch: `createAll()` at the top
+  /// of `onUpgrade` makes the table, and a new table has no rows to heal and
+  /// no column to add. What the bump does is make `onUpgrade` run at all —
+  /// without it an installed app keeps opening version 48 and never gets the
+  /// table, while every test that opens a fresh database (which takes
+  /// `onCreate`) has it from the start. The pushed columns' triggers come from
+  /// `sync_triggers.dart` on every open. See
+  /// `docs/trainer-body-measurements.md`.
   @override
-  int get schemaVersion => 48;
+  int get schemaVersion => 49;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

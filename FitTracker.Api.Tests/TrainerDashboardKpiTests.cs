@@ -37,7 +37,7 @@ public class TrainerDashboardKpiTests : IDisposable
             null!,
             null!,
             null!,
-            null!, null!);
+            null!, null!, null!, null!);
     }
 
     public void Dispose() => _fx.Dispose();

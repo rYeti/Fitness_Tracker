@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:logger/logger.dart';
+import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
@@ -20,6 +21,10 @@ class ClientDetailProvider extends ChangeNotifier {
   ClientWorkoutSummary? _workoutSummary;
   List<ClientWeightEntry> _weightHistory = [];
   ClientNutritionSummary? _nutrition;
+  ClientMeasurements? _measurements;
+  bool _measurementsFailed = false;
+  ProgressPhotoList? _photos;
+  bool _photosFailed = false;
   ConsoleError? _error;
   final _reads = PaneReads();
 
@@ -39,6 +44,24 @@ class ClientDetailProvider extends ChangeNotifier {
   ClientWorkoutSummary? get workoutSummary => _workoutSummary;
   List<ClientWeightEntry> get weightHistory => _weightHistory;
   ClientNutritionSummary? get nutrition => _nutrition;
+
+  /// The client's body measurements, or null if they have not loaded.
+  /// [ClientMeasurements.locked] when the client is not entitled — the
+  /// server then sent no values.
+  ClientMeasurements? get measurements => _measurements;
+
+  /// Whether the last read of the measurements failed and there is nothing
+  /// older to show. Only this card has an error state of its own: one failing
+  /// endpoint costs its card, not the client's whole picture.
+  bool get measurementsFailed => _measurementsFailed && _measurements == null;
+
+  /// The client's progress photos, or null if they have not loaded. Not a
+  /// synced area: nothing tells the console a photo was added, so it is read
+  /// again with everything else on focus and reconnect.
+  ProgressPhotoList? get photos => _photos;
+
+  /// Like [measurementsFailed]: only the photos card shows this.
+  bool get photosFailed => _photosFailed && _photos == null;
   bool get isLoading => _reads.isLoading;
   ConsoleError? get error => _error;
 
@@ -58,12 +81,17 @@ class ClientDetailProvider extends ChangeNotifier {
   /// older than it could be.
   bool get refreshFailed => _reads.refreshFailed || _checkInReads.refreshFailed;
 
-  /// Whether any of the three sections came back. Lets the screen show what did load
-  /// instead of blanking on a single failed endpoint.
+  /// Whether any of the three core sections (training, weight, nutrition) came
+  /// back. Lets the screen show what did load instead of blanking on a single
+  /// failed endpoint. Measurements and photos are not counted: they have a failed
+  /// state and a retry of their own, and counting them would show a failed load
+  /// of the client's training as empty cards and dashes.
   bool get hasAnyData =>
-      _workoutSummary != null || _weightHistory.isNotEmpty || _nutrition != null;
+      _workoutSummary != null ||
+      _weightHistory.isNotEmpty ||
+      _nutrition != null;
 
-  /// Fetches the three sources this screen composes, in parallel and
+  /// Fetches the five sources this screen composes, in parallel and
   /// independently of each other.
   ///
   /// Each settles on its own: one endpoint failing costs its own section and nothing
@@ -75,7 +103,12 @@ class ClientDetailProvider extends ChangeNotifier {
   /// changed. It raises no loading state, and a section whose read fails keeps
   /// what it showed and sets [refreshFailed] (`docs/sync-architecture.md`,
   /// part four).
-  Future<void> load({bool keepShown = false}) async {
+  ///
+  /// [includePhotos] false leaves the photos as they are. Each read of them
+  /// mints new signed URLs, `Image.network` caches by URL, and so every read
+  /// downloads the whole strip again: only focus, a reconnect, a retry and the
+  /// first load ask for it, never a change to one of the client's data areas.
+  Future<void> load({bool keepShown = false, bool includePhotos = true}) async {
     final read = _reads.start(keepShown: keepShown);
     if (read.isLoad) {
       _error = null;
@@ -105,6 +138,21 @@ class ClientDetailProvider extends ChangeNotifier {
         () => _repository.getClientNutritionSummary(clientId, DateTime.now()),
         (nutrition) => _nutrition = nutrition,
       ),
+      _loadSection(
+        read,
+        'measurements',
+        () => _repository.getClientMeasurements(clientId),
+        (measurements) => _measurements = measurements,
+        onSettled: (failed) => _measurementsFailed = failed,
+      ),
+      if (includePhotos)
+        _loadSection(
+          read,
+          'progress photos',
+          () => _repository.getClientPhotos(clientId),
+          (photos) => _photos = photos,
+          onSettled: (failed) => _photosFailed = failed,
+        ),
     ]);
 
     await checkInLoad;
@@ -231,13 +279,18 @@ class ClientDetailProvider extends ChangeNotifier {
     PaneRead read,
     String what,
     Future<T> Function() fetch,
-    void Function(T value) apply,
-  ) async {
+    void Function(T value) apply, {
+    void Function(bool failed)? onSettled,
+  }) async {
     try {
       final value = await fetch();
-      if (read.isCurrent) apply(value);
+      if (read.isCurrent) {
+        apply(value);
+        onSettled?.call(false);
+      }
       return false;
     } catch (e, stackTrace) {
+      if (read.isCurrent) onSettled?.call(true);
       _logger.e(
         'Client detail $what failed for client $clientId',
         error: e,

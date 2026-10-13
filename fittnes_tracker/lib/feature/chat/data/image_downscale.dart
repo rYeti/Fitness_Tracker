@@ -37,6 +37,9 @@ class ImageDownscale {
   static const targetWidth = 1600;
   static const jpegQuality = 82;
 
+  /// The width of a progress photo's thumbnail, the grid tile and the console's strip.
+  static const thumbnailWidth = 480;
+
   /// Null when the result is still over [maxPlaintextBytes] after downscaling —
   /// the caller shows "file too large" naming the cap rather than sending it.
   ///
@@ -46,9 +49,13 @@ class ImageDownscale {
   /// than a constant because the server reports its own caps and is the only
   /// thing that actually enforces them; a second copy of the number here is a
   /// second thing to keep in step.
+  ///
+  /// [width] is the widest the result may be. It defaults to the chat's, and a
+  /// progress photo's thumbnail passes [thumbnailWidth] (docs/trainer-progress-photos.md).
   static Future<DownscaledImage?> forChat(
     Uint8List original, {
     required int maxPlaintextBytes,
+    int width = targetWidth,
   }) async {
     // Never upscale. `instantiateImageCodec` with a targetWidth larger than
     // the source resamples *up*, and re-encoding a 600px screenshot at 1600px
@@ -61,7 +68,7 @@ class ImageDownscale {
 
     final codec = await ui.instantiateImageCodec(
       original,
-      targetWidth: sourceWidth > targetWidth ? targetWidth : null,
+      targetWidth: sourceWidth > width ? width : null,
     );
     final frame = await codec.getNextFrame();
     final image = frame.image;

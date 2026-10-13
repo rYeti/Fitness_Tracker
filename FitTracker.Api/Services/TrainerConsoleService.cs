@@ -19,7 +19,9 @@ public class TrainerConsoleService(
     IFoodItemService foodItemService,
     IWorkoutService workoutService,
     ITrainerNutrientPinRepository nutrientPins,
-    IMealTemplateService mealTemplateService) : ITrainerConsoleService
+    IMealTemplateService mealTemplateService,
+    IBodyMeasurementService bodyMeasurementService,
+    IRevenueCatService revenueCat) : ITrainerConsoleService
 {
     private readonly ITrainerClientService _trainerClientService = trainerClientService;
     private readonly IWeightTrackingService _weightTrackingService = weightTrackingService;
@@ -31,6 +33,8 @@ public class TrainerConsoleService(
     private readonly IWorkoutService _workoutService = workoutService;
     private readonly ITrainerNutrientPinRepository _nutrientPins = nutrientPins;
     private readonly IMealTemplateService _mealTemplateService = mealTemplateService;
+    private readonly IBodyMeasurementService _bodyMeasurementService = bodyMeasurementService;
+    private readonly IRevenueCatService _revenueCat = revenueCat;
 
     private readonly IExerciseService _exerciseService = exerciseService;
 
@@ -154,6 +158,29 @@ public class TrainerConsoleService(
 
     /// <summary>How far back the Client Detail weight trend reaches.</summary>
     private const int WeightHistoryDays = 365;
+
+    /// <inheritdoc/>
+    public async Task<ClientMeasurementsDto?> GetClientMeasurementsAsync(Guid trainerId, Guid clientId)
+    {
+        var isTrainer = await _trainerClientService.IsActiveTrainerOfAsync(trainerId, clientId);
+        if (!isTrainer) return null;
+
+        // The CLIENT's entitlement decides, and it is decided here, not by the console hiding
+        // a card (the console is a UX guard, never the boundary). Unlocked when the client
+        // derives Pro from a paying trainer's licence or their own, or holds the app-store
+        // entitlement themselves; the trainer needs no Pro of their own. The values are left
+        // out of the answer when locked, not merely flagged. Reading is gated and writing is
+        // not (BodyMeasurementController), for the reason in docs/trainer-body-measurements.md.
+        var entitled = await _trainerClientService.DerivesProAsync(clientId)
+            || await _revenueCat.IsEntitledAsync(clientId);
+        if (!entitled) return new ClientMeasurementsDto { Locked = true };
+
+        return new ClientMeasurementsDto
+        {
+            Entries = await _bodyMeasurementService.GetSinceAsync(
+                clientId, DateTime.UtcNow.Date.AddDays(-WeightHistoryDays)),
+        };
+    }
 
     /// <summary>How many weeks of attendance the Client Detail screen shows.</summary>
     private const int AttendanceWeeks = 12;
@@ -1239,7 +1266,7 @@ public class TrainerConsoleService(
             if (plan == null) return new TrainerWorkoutResult(TrainerWorkoutStatus.NotFound);
         }
 
-        var (unknownIds, resolvedExerciseIds) = await ResolvePrescribedExerciseIdsAsync(
+        var (unknownIds, resolvedExerciseIds) = await _exerciseService.ResolvePrescriptionAsync(
             trainerId, clientId, dto.Exercises.Select(e => e.ExerciseId));
         if (unknownIds.Count > 0)
         {
@@ -1275,7 +1302,7 @@ public class TrainerConsoleService(
         var existingWorkout = await _workoutService.GetWorkoutByIdAsync(workoutId, clientId);
         if (existingWorkout == null) return new TrainerWorkoutResult(TrainerWorkoutStatus.NotFound);
 
-        var (unknownIds, resolvedExerciseIds) = await ResolvePrescribedExerciseIdsAsync(
+        var (unknownIds, resolvedExerciseIds) = await _exerciseService.ResolvePrescriptionAsync(
             trainerId, clientId, dto.Exercises.Select(e => e.ExerciseId));
         if (unknownIds.Count > 0)
         {
@@ -1326,8 +1353,15 @@ public class TrainerConsoleService(
         // Cycle entries that don't name one of the client's workouts are rest days: there is
         // nothing to schedule for them, so they're skipped rather than requiring a synthetic
         // "Rest Day" workout the way the trainee's own client-side create flow does.
+        //
+        // Names are not unique: assigning one programme to a client twice leaves two
+        // workouts called "Push". A name resolves to the plan's own workout of that name, and
+        // only then to another of the client's, so scheduling one plan never throws on a
+        // twin and never reaches into a different plan's day when its own has the name.
+        var planWorkoutIds = plan.WorkoutIds.ToHashSet();
         var workoutIdByName = (await _workoutService.GetUserWorkoutsAsync(clientId))
-            .ToDictionary(w => w.Name, w => w.Id);
+            .GroupBy(w => w.Name)
+            .ToDictionary(g => g.Key, g => (g.FirstOrDefault(w => planWorkoutIds.Contains(w.Id)) ?? g.First()).Id);
 
         // A plan's start is a day marker like any other, so take its day rather than its
         // instant's UTC date, which for a device-written local midnight is the day before.
@@ -1364,53 +1398,6 @@ public class TrainerConsoleService(
         }
 
         return created;
-    }
-
-    /// <summary>Resolves each prescribed exercise id to one the client will own: passed through
-    /// unchanged if the client can already see it, copied in if it's the trainer's own (see
-    /// <see cref="IExerciseService.CopyExerciseAsync"/>), and reported back as unknown for
-    /// anything else — a third party's private exercise, or an id that doesn't exist. Ownership
-    /// is checked against the trainer's own library <em>before</em> copying anything, precisely
-    /// so a stranger's private exercise id can't be smuggled onto the client through this path.
-    /// </summary>
-    private async Task<(List<Guid> UnknownIds, Dictionary<Guid, Guid> Resolved)> ResolvePrescribedExerciseIdsAsync(
-        Guid trainerId, Guid clientId, IEnumerable<Guid> exerciseIds)
-    {
-        var distinctIds = exerciseIds.Distinct().ToList();
-        var resolved = new Dictionary<Guid, Guid>();
-        var unknown = new List<Guid>();
-        if (distinctIds.Count == 0) return (unknown, resolved);
-
-        var clientLibraryIds = (await _exerciseService.GetAllExercisesAsync(clientId))
-            .Select(e => e.id)
-            .ToHashSet();
-        var trainerOwnedIds = (await _exerciseService.GetAllExercisesAsync(trainerId))
-            .Where(e => e.UserId == trainerId)
-            .Select(e => e.id)
-            .ToHashSet();
-
-        foreach (var id in distinctIds)
-        {
-            if (clientLibraryIds.Contains(id))
-            {
-                resolved[id] = id;
-                continue;
-            }
-
-            if (trainerOwnedIds.Contains(id))
-            {
-                var copy = await _exerciseService.CopyExerciseAsync(id, clientId);
-                if (copy != null)
-                {
-                    resolved[id] = copy.id;
-                    continue;
-                }
-            }
-
-            unknown.Add(id);
-        }
-
-        return (unknown, resolved);
     }
 
     /// <summary>Applies one prescription diff onto a workout's live exercises: an incoming

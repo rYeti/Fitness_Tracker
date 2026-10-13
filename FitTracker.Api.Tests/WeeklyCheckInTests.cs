@@ -68,6 +68,8 @@ public class WeeklyCheckInTests : IDisposable
             new FoodItemService(new FoodItemRepository(db), new SyncTombstoneRepository(db)),
             null!,
             new TrainerNutrientPinRepository(db),
+            null!,
+            null!,
             null!);
     }
 

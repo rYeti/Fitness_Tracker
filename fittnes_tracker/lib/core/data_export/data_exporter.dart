@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:ForgeForm/core/app_database.dart';
+import 'package:ForgeForm/core/measurements/body_measure.dart';
+import 'package:ForgeForm/core/measurements/body_measurement_limits.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
 import 'package:csv/csv.dart';
 import 'package:drift/drift.dart';
@@ -92,6 +94,32 @@ class DataExporter {
     final rows = <List<dynamic>>[
       ['Date', 'Weight', 'Note'],
       for (final r in records) [_date(r.date), r.weight, r.note ?? ''],
+    ];
+    return _toCsv(rows);
+  }
+
+  /// Body measurements, newest first. A measure an entry did not record is an
+  /// empty cell, never a zero. Free for every user, like the other exports:
+  /// adding a measurement is Premium, but the history is the user's own.
+  Future<String> exportMeasurementsCsv() async {
+    final records = await db.bodyMeasurementDao.getAll();
+    final rows = <List<dynamic>>[
+      [
+        'Date',
+        'Waist (cm)',
+        'Hips (cm)',
+        'Chest (cm)',
+        'Upper arm (cm)',
+        'Thigh (cm)',
+        'Body fat (%)',
+        'Note',
+      ],
+      for (final r in records)
+        [
+          _date(r.date),
+          for (final m in BodyMeasure.values) m.of(r) ?? '',
+          r.note ?? '',
+        ],
     ];
     return _toCsv(rows);
   }

@@ -5,17 +5,16 @@ import 'package:provider/single_child_widget.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/view/exercise_demo_editor.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/exercise_demo_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/programme_assigner.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/workout_builder_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_change.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/client_switcher.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/day_editor.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_failed_notice.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
-import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/core/widgets/client_avatar.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
@@ -73,9 +72,17 @@ class _WorkoutBuilderScreenState extends State<WorkoutBuilderScreen>
     });
   }
 
+  bool _wasShown = true;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Back from another section: the trainer may have built a programme there,
+    // and nothing else tells this pane (the create flow's list is the trainer's,
+    // not the client's).
+    final shown = Visibility.of(context);
+    if (shown && !_wasShown) _provider.reloadProgrammes();
+    _wasShown = shown;
     _syncToActiveClient();
   }
 
@@ -291,7 +298,10 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  String? _selectedTemplateId;
+
+  /// The programme being assigned, and why the last assign failed.
+  String? _assigningProgrammeId;
+  ConsoleError? _assignError;
 
   @override
   void dispose() {
@@ -322,16 +332,44 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
     }
   }
 
-  /// Picking a template pre-fills the name — the plan endpoint has no template
-  /// field, so this is a shortcut for the trainer, not a server-side link.
-  void _selectTemplate(WorkoutPlanTemplateSummary template) {
+  /// Starts the client's plan from one of the trainer's programmes: assigns them
+  /// a copy as their current plan, and opens it to adjust. One tap, as the
+  /// design's "start from a template" list is; what the copy is, and why it is
+  /// a copy, is in `docs/trainer-programme-library.md`.
+  Future<void> _startFrom(ProgrammeSummary programme) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final assigner = context.read<ProgrammeAssigner>();
     setState(() {
-      _selectedTemplateId = template.id;
-      _nameController.text = template.name;
-      if (_descriptionController.text.isEmpty) {
-        _descriptionController.text = template.description;
-      }
+      _assignError = null;
+      _assigningProgrammeId = programme.id;
     });
+
+    final outcome = await assigner.assign(
+      programme.id,
+      widget.clientId,
+      makeActive: true,
+    );
+    if (!mounted) return;
+    setState(() => _assigningProgrammeId = null);
+
+    switch (outcome) {
+      case ProgrammeAssigned(:final plan):
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.programmeAssignedToClient(programme.name, widget.clientName),
+            ),
+          ),
+        );
+        // This form is gone once the plan is taken up.
+        await widget.builder.takeAssignedPlan(widget.clientId, plan);
+      case ProgrammeAssignFailed(:final error):
+        setState(() => _assignError = error);
+      // A second tap while the first is in flight: its answer is the one that counts.
+      case ProgrammeAssignAlreadyRunning():
+        break;
+    }
   }
 
   @override
@@ -444,21 +482,71 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
               ),
             ),
             const SizedBox(height: 14),
-            if (builder.templates.isNotEmpty)
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionTitle(title: l10n.startFromTemplate),
-                    for (final template in builder.templates)
-                      _TemplateRow(
-                        template: template,
-                        selected: template.id == _selectedTemplateId,
-                        onTap: () => _selectTemplate(template),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SectionTitle(title: l10n.builderStartFromProgramme),
+                  if (builder.programmesFailed && builder.programmes.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              ConsoleError.loadProgrammes.localizedMessage(l10n),
+                              style: TextStyle(
+                                fontFamily: 'Exo 2',
+                                fontSize: 13,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: builder.reloadProgrammes,
+                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            label: Text(l10n.retry),
+                          ),
+                        ],
                       ),
+                    )
+                  else if (builder.programmes.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        l10n.builderNoProgrammes,
+                        style: TextStyle(
+                          fontFamily: 'Exo 2',
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  else
+                    for (final programme in builder.programmes)
+                      _ProgrammeRow(
+                        programme: programme,
+                        busy: _assigningProgrammeId == programme.id,
+                        onTap: _assigningProgrammeId == null
+                            ? () => _startFrom(programme)
+                            : null,
+                      ),
+                  if (_assignError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _assignError!.localizedMessage(l10n),
+                      style: const TextStyle(
+                        fontFamily: 'Exo 2',
+                        fontSize: 12,
+                        color: ForgeColors.statusBad,
+                      ),
+                    ),
                   ],
-                ),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -466,35 +554,39 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
   }
 }
 
-class _TemplateRow extends StatelessWidget {
-  final WorkoutPlanTemplateSummary template;
-  final bool selected;
-  final VoidCallback onTap;
+/// One of the trainer's programmes in the create form. Tapping it assigns it.
+class _ProgrammeRow extends StatelessWidget {
+  final ProgrammeSummary programme;
+  final bool busy;
+  final VoidCallback? onTap;
 
-  const _TemplateRow({
-    required this.template,
-    required this.selected,
+  const _ProgrammeRow({
+    required this.programme,
+    required this.busy,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
+    final meta = [
+      l10n.programmeDayCount(programme.dayCount),
+      if (programme.description.trim().isNotEmpty) programme.description.trim(),
+    ].join(' · ');
+
     return Semantics(
-      selected: selected,
       button: true,
+      excludeSemantics: true,
+      label: programme.name,
+      value: meta,
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected
-                ? ForgeColors.forgeOrange.withValues(alpha: 0.1)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
           child: Row(
             children: [
               Container(
@@ -506,7 +598,7 @@ class _TemplateRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
-                  Icons.fitness_center_rounded,
+                  Icons.library_books_rounded,
                   size: 18,
                   color: ForgeColors.forgeOrange,
                 ),
@@ -517,7 +609,7 @@ class _TemplateRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      template.name,
+                      programme.name,
                       style: TextStyle(
                         fontFamily: 'Exo 2',
                         fontWeight: FontWeight.w700,
@@ -526,10 +618,7 @@ class _TemplateRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      AppLocalizations.of(context)!.templateDaysAndDescription(
-                        template.daysPerWeek,
-                        template.description,
-                      ),
+                      meta,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -541,11 +630,17 @@ class _TemplateRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (selected)
-                const Icon(
-                  Icons.check_rounded,
-                  size: 20,
-                  color: ForgeColors.forgeOrange,
+              const SizedBox(width: 8),
+              if (busy)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.onSurface.withValues(alpha: 0.6),
                 ),
             ],
           ),
@@ -822,7 +917,7 @@ class _PlanNameButton extends StatelessWidget {
 
   Future<void> _selectPlan(BuildContext context, String planId) async {
     if (planId == plan.id) return;
-    if (!await _confirmDiscardIfDirty(context, builder)) return;
+    if (!await confirmDiscardIfDirty(context, builder)) return;
     if (!context.mounted) return;
     builder.selectPlan(planId);
   }
@@ -990,34 +1085,6 @@ Future<void> _activatePlan(
   }
 }
 
-/// Confirms discarding an unsaved draft before switching away from it.
-/// Returns true if the caller should proceed.
-Future<bool> _confirmDiscardIfDirty(
-  BuildContext context,
-  WorkoutBuilderProvider builder,
-) async {
-  if (!builder.isDraftDirty) return true;
-  final l10n = AppLocalizations.of(context)!;
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l10n.builderDiscardChangesTitle),
-      content: Text(l10n.builderDiscardChangesBody),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.builderKeepEditing),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.builderDiscard),
-        ),
-      ],
-    ),
-  );
-  return result ?? false;
-}
-
 class _DaysEditor extends StatelessWidget {
   final WorkoutBuilderProvider builder;
   final String clientId;
@@ -1032,7 +1099,7 @@ class _DaysEditor extends StatelessWidget {
   });
 
   Future<void> _selectDay(BuildContext context, ClientWorkout? workout) async {
-    if (!await _confirmDiscardIfDirty(context, builder)) return;
+    if (!await confirmDiscardIfDirty(context, builder)) return;
     builder.selectDay(workout);
   }
 
@@ -1056,11 +1123,24 @@ class _DaysEditor extends StatelessWidget {
           onAddFirstDay: () => open(null),
         );
       }
-      return _MobileDayList(builder: builder, onOpen: open);
+      // Only reachable after a desktop window narrowed with an edit open: the
+      // draft lives in the provider, so the card it belongs to says so, and
+      // tapping it carries on with the edit rather than replacing it.
+      final draft = builder.draft;
+      final dirtyDayId = builder.isDraftDirty && draft != null && !draft.isNew
+          ? builder.selectedWorkoutId
+          : null;
+      return DayCardList(
+        days: builder.planWorkouts,
+        dirtyDayId: dirtyDayId,
+        onOpen: open,
+      );
     }
 
-    final dayList = _DayList(
-      builder: builder,
+    final dayList = DayChipList(
+      days: builder.planWorkouts,
+      selectedId: builder.selectedWorkoutId,
+      newDayOpen: builder.draft?.isNew == true,
       onSelect: (w) => _selectDay(context, w),
     );
 
@@ -1081,15 +1161,17 @@ class _DaysEditor extends StatelessWidget {
         onAddFirstDay: () => _selectDay(context, null),
       );
     } else {
-      editor = _DayEditorForm(
+      editor = DayEditorForm(
         // The revision too: a refresh that gives a clean day the server's
         // copy has to rebuild the fields built from the old one.
         key: ValueKey(
           '${builder.selectedWorkoutId ?? 'new-day'}'
           '@${builder.draftRevision}',
         ),
-        builder: builder,
-        clientId: clientId,
+        editor: builder,
+        onSave: () => builder.saveDraft(clientId),
+        onDelete: () => builder.deleteCurrentDay(clientId),
+        onCreateExercise: (name) => builder.createExercise(clientId, name: name),
       );
     }
 
@@ -1103,226 +1185,6 @@ class _DaysEditor extends StatelessWidget {
     );
   }
 }
-
-/// The desktop column of day chips beside the inline editor.
-class _DayList extends StatelessWidget {
-  final WorkoutBuilderProvider builder;
-  final ValueChanged<ClientWorkout?> onSelect;
-
-  const _DayList({required this.builder, required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
-    final days = builder.planWorkouts;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionTitle(title: l10n.builderDays),
-        // 8 between chips, as the difficulty chips below have: with none, two
-        // day chips touched and read as one control.
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final day in days)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: ChoiceChip(
-                  label: Text(day.name.isEmpty ? l10n.builderNewDay : day.name),
-                  selected: builder.selectedWorkoutId == day.id,
-                  onSelected: (_) => onSelect(day),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: ActionChip(
-                avatar: Icon(Icons.add_rounded, size: 16, color: colors.onSurface),
-                label: Text(l10n.builderNewDay),
-                onPressed:
-                    builder.selectedWorkoutId == null &&
-                        builder.draft?.isNew == true
-                    ? null
-                    : () => onSelect(null),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// The plan's days on a phone or tablet: one card per day, then "New day".
-/// Capped at [_compactMaxWidth] so a tablet gets a column, not a stretched
-/// phone row; aligned to the start so its left edge stays under the plan card.
-class _MobileDayList extends StatelessWidget {
-  final WorkoutBuilderProvider builder;
-  final ValueChanged<ClientWorkout?> onOpen;
-
-  const _MobileDayList({required this.builder, required this.onOpen});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final draft = builder.draft;
-    // Only reachable after a desktop window narrowed with an edit open: the
-    // draft lives in the provider, so the card it belongs to says so, and
-    // tapping it carries on with the edit rather than replacing it.
-    final dirtyDayId = builder.isDraftDirty && draft != null && !draft.isNew
-        ? builder.selectedWorkoutId
-        : null;
-
-    return Align(
-      alignment: AlignmentDirectional.topStart,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _compactMaxWidth),
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 16),
-          children: [
-            for (final day in builder.planWorkouts)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _DayCard(
-                  day: day,
-                  hasUnsavedChanges: day.id == dirtyDayId,
-                  onTap: () => onOpen(day),
-                ),
-              ),
-            SizedBox(
-              height: 48,
-              child: OutlinedButton.icon(
-                onPressed: () => onOpen(null),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text(l10n.builderNewDay),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Widest the phone/tablet day list and day editor get, so a 900 px tablet
-/// window reads as a column instead of a phone layout stretched across it.
-const double _compactMaxWidth = 720;
-
-/// One day of the plan in [_MobileDayList]. Trainers name days in shorthand
-/// ("UK A", "OK B"), so the card also lists the day's first exercises — the
-/// name alone often doesn't say which day it is.
-class _DayCard extends StatelessWidget {
-  final ClientWorkout day;
-  final bool hasUnsavedChanges;
-  final VoidCallback onTap;
-
-  const _DayCard({
-    required this.day,
-    required this.hasUnsavedChanges,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
-    final name = day.name.isEmpty ? l10n.builderNewDay : day.name;
-    final muted = colors.onSurface.withValues(alpha: 0.65);
-
-    final meta = [
-      day.exercises.isEmpty
-          ? l10n.builderNoExercisesYetTitle
-          : l10n.builderDayExerciseCount(day.exercises.length),
-      l10n.minutesShort(day.estimatedDurationMinutes),
-      _difficultyLabel(l10n, day.difficulty),
-    ].join(' · ');
-    final preview = day.exercises
-        .take(3)
-        .map((e) => e.exerciseName)
-        .join(' · ');
-
-    // One node for the whole card: the AppCard's InkWell and the texts below
-    // would otherwise each be read, the day's name twice.
-    return Semantics(
-      button: true,
-      excludeSemantics: true,
-      label: l10n.builderEditDay(name),
-      value: [
-        meta,
-        if (preview.isNotEmpty) preview,
-        if (hasUnsavedChanges) l10n.builderUnsavedChangesBadge,
-      ].join('. '),
-      onTap: onTap,
-      child: AppCard(
-        onTap: onTap,
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                      color: colors.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    meta,
-                    style: TextStyle(
-                      fontFamily: 'Exo 2',
-                      fontSize: 12,
-                      color: muted,
-                    ),
-                  ),
-                  if (preview.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      preview,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Exo 2',
-                        fontSize: 13,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                  ],
-                  if (hasUnsavedChanges) ...[
-                    const SizedBox(height: 8),
-                    StatusBadge(
-                      tone: StatusTone.warn,
-                      label: l10n.builderUnsavedChangesBadge,
-                      compact: true,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: colors.onSurface.withValues(alpha: 0.6),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-String _difficultyLabel(AppLocalizations l10n, int value) => switch (value) {
-  0 => l10n.builderDifficultyBeginner,
-  2 => l10n.builderDifficultyAdvanced,
-  _ => l10n.builderDifficultyIntermediate,
-};
 
 class _NoDaySelected extends StatelessWidget {
   final String clientName;
@@ -1371,7 +1233,7 @@ Future<void> _openDayEditor(
           ? draft.isNew
           : workout.id == builder.selectedWorkoutId);
   if (!carriesOn) {
-    if (!await _confirmDiscardIfDirty(context, builder)) return;
+    if (!await confirmDiscardIfDirty(context, builder)) return;
     if (!context.mounted || !listShown()) return;
     builder.selectDay(workout);
   }
@@ -1402,49 +1264,6 @@ Future<void> _openDayEditor(
       },
     ),
   );
-}
-
-/// Asks before deleting [name]. A day with logged history can't be deleted;
-/// the server says so and the editor shows it.
-Future<bool> _confirmDeleteDay(BuildContext context, String name) async {
-  final l10n = AppLocalizations.of(context)!;
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l10n.builderDeleteDayConfirmTitle),
-      content: Text(l10n.builderDeleteDayConfirmBody(name)),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: ForgeColors.statusBad),
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.builderDeleteDay),
-        ),
-      ],
-    ),
-  );
-  return confirmed == true;
-}
-
-/// Deletes the open day and confirms with a snackbar. The messenger is taken
-/// before the request: on a phone the editor that asked is closed by the time
-/// the answer lands, and the confirmation belongs on the list it returns to.
-Future<void> _deleteOpenDay(
-  BuildContext context,
-  WorkoutBuilderProvider builder,
-  String clientId,
-  String name,
-) async {
-  final l10n = AppLocalizations.of(context)!;
-  final messenger = ScaffoldMessenger.of(context);
-  if (await builder.deleteCurrentDay(clientId)) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.builderDayDeletedConfirmation(name))),
-    );
-  }
 }
 
 /// A day of the plan, full screen, on a phone or tablet: the day's own app
@@ -1566,7 +1385,7 @@ class _DayEditorPageState extends State<_DayEditorPage> {
       return;
     }
     if (_builder.isSavingDay) return;
-    if (!await _confirmDiscardIfDirty(context, _builder)) return;
+    if (!await confirmDiscardIfDirty(context, _builder)) return;
     if (!mounted || _closing) return;
     _closing = true;
     Navigator.of(context).pop();
@@ -1575,10 +1394,14 @@ class _DayEditorPageState extends State<_DayEditorPage> {
 
   Future<void> _delete() async {
     final name = _builder.draft?.name ?? '';
-    if (!await _confirmDeleteDay(context, name)) return;
+    if (!await confirmDeleteDay(context, name)) return;
     if (!mounted) return;
     _deleting = true;
-    await _deleteOpenDay(context, _builder, widget.clientId, name);
+    await deleteOpenDay(
+      context,
+      name,
+      () => _builder.deleteCurrentDay(widget.clientId),
+    );
     _deleting = false;
   }
 
@@ -1628,7 +1451,7 @@ class _DayEditorPageState extends State<_DayEditorPage> {
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _compactMaxWidth),
+              constraints: const BoxConstraints(maxWidth: compactMaxWidth),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: draft == null
@@ -1646,15 +1469,23 @@ class _DayEditorPageState extends State<_DayEditorPage> {
                             padding: const EdgeInsets.only(bottom: 12),
                           ),
                           Expanded(
-                            child: _DayEditorForm(
+                            child: DayEditorForm(
                               key: ValueKey(
                                 '${_builder.selectedWorkoutId ?? 'new-day'}'
                                 '@${_builder.draftRevision}',
                               ),
-                              builder: _builder,
-                              clientId: widget.clientId,
+                              editor: _builder,
+                              onSave: () => _builder.saveDraft(widget.clientId),
+                              onDelete: () =>
+                                  _builder.deleteCurrentDay(widget.clientId),
+                              onCreateExercise: (name) => _builder
+                                  .createExercise(widget.clientId, name: name),
                               onPage: true,
-                              clientName: widget.clientName,
+                              header: _ContextLine(
+                                clientId: widget.clientId,
+                                clientName: widget.clientName,
+                                planName: _builder.currentPlan?.name,
+                              ),
                             ),
                           ),
                         ],
@@ -1668,945 +1499,48 @@ class _DayEditorPageState extends State<_DayEditorPage> {
   }
 }
 
-/// Edits one day's name, metadata and exercises. Keyed by the selected day id
-/// in the parent so Flutter tears this state down and rebuilds it fresh
-/// whenever the trainer switches days, instead of one controller set being
-/// reused across different drafts — and by the draft revision, so it does the
-/// same when a refresh replaces a clean day with the server's copy.
-///
-/// Inline beside the day list on desktop; in [_DayEditorPage] elsewhere
-/// ([onPage]) — the page hides the console's client switcher, so the form
-/// names the client and plan itself, and Delete lives in the page's app bar.
-class _DayEditorForm extends StatefulWidget {
-  final WorkoutBuilderProvider builder;
+/// Whose day this is, on the phone's day page: the page hides the console's
+/// client switcher, and editing the wrong client's plan is the mistake that
+/// costs the most — so it says whose.
+class _ContextLine extends StatelessWidget {
   final String clientId;
+  final String clientName;
+  final String? planName;
 
-  /// Whether the form fills [_DayEditorPage] rather than sitting beside the
-  /// day list on desktop: its padding, collapsible details, the line naming
-  /// the client and plan, and Delete living in the page's app bar.
-  final bool onPage;
-
-  /// Named on the page, which hides the console's client switcher.
-  final String? clientName;
-
-  const _DayEditorForm({
-    super.key,
-    required this.builder,
+  const _ContextLine({
     required this.clientId,
-    this.onPage = false,
-    this.clientName,
-  }) : assert(!onPage || clientName != null);
-
-  @override
-  State<_DayEditorForm> createState() => _DayEditorFormState();
-}
-
-class _DayEditorFormState extends State<_DayEditorForm> {
-  late final TextEditingController _nameController;
-  late final TextEditingController _descriptionController;
-  late final TextEditingController _durationController;
-  final _formKey = GlobalKey<FormState>();
-
-  WorkoutBuilderProvider get _builder => widget.builder;
-
-  bool get _onPage => widget.onPage;
-
-  /// Whether the day's name/description/difficulty/duration fields are shown
-  /// on the page — desktop always shows them. Starts open for a new day
-  /// (there is nothing else to do yet) and closed for an existing one, which
-  /// the trainer opened for its exercises. See
-  /// `docs/trainer-workout-builder.md`.
-  late bool _detailsExpanded;
-
-  @override
-  void initState() {
-    super.initState();
-    final draft = _builder.draft!;
-    _detailsExpanded = draft.isNew;
-    _nameController = TextEditingController(text: draft.name)
-      ..addListener(() => _builder.updateDayName(_nameController.text));
-    _descriptionController = TextEditingController(text: draft.description ?? '')
-      ..addListener(
-        () => _builder.updateDayDescription(_descriptionController.text),
-      );
-    _durationController =
-        TextEditingController(text: draft.estimatedDurationMinutes.toString())
-          ..addListener(() {
-            final parsed = int.tryParse(_durationController.text);
-            if (parsed != null) _builder.updateDayDuration(parsed);
-          });
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _descriptionController.dispose();
-    _durationController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickExercise() async {
-    final option = await showModalBottomSheet<ClientExerciseOption>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _ExercisePickerSheet(
-        builder: _builder,
-        clientId: widget.clientId,
-      ),
-    );
-    if (option != null) _builder.addExercise(option);
-  }
-
-  Future<void> _save() async {
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      // A collapsed section has no fields for the Form to validate, so a
-      // problem it would have caught only surfaces once `saveDraft` itself
-      // rejects the day below. Either way, reveal the fields the trainer
-      // needs to see.
-      if (_onPage) setState(() => _detailsExpanded = true);
-      return;
-    }
-    final l10n = AppLocalizations.of(context)!;
-    final messenger = ScaffoldMessenger.of(context);
-    final name = _builder.draft!.name;
-    final saved = await _builder.saveDraft(widget.clientId);
-    if (saved) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.builderDaySavedConfirmation(name))),
-      );
-    } else if (mounted && _onPage) {
-      setState(() => _detailsExpanded = true);
-    }
-  }
-
-  Future<void> _delete() async {
-    final name = _builder.draft!.name;
-    if (!await _confirmDeleteDay(context, name)) return;
-    if (!mounted) return;
-    await _deleteOpenDay(context, _builder, widget.clientId, name);
-  }
+    required this.clientName,
+    required this.planName,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
-    final draft = _builder.draft!;
-    final onPage = _onPage;
-    final showDetails = !onPage || _detailsExpanded;
     final muted = colors.onSurface.withValues(alpha: 0.65);
-
-    final dirtyBadge = _builder.isDraftDirty
-        ? Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: StatusBadge(
-              tone: StatusTone.warn,
-              label: l10n.builderUnsavedChangesBadge,
-              compact: true,
-            ),
-          )
-        : const SizedBox.shrink();
-
-    // On the page the app bar already names the day, so the card is the
-    // day's details, summarised while it is closed.
-    final dayDetailsTitle = onPage
-        ? Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.builderDayDetails,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    color: colors.onSurface,
-                  ),
-                ),
-                if (!_detailsExpanded) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    [
-                      _difficultyLabel(l10n, draft.difficulty),
-                      l10n.minutesShort(draft.estimatedDurationMinutes),
-                    ].join(' · '),
-                    style: TextStyle(
-                      fontFamily: 'Exo 2',
-                      fontSize: 12,
-                      color: muted,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          )
-        : SectionTitle(title: draft.isNew ? l10n.builderNewDay : draft.name);
-
-    final dayDetailsHeader = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: dayDetailsTitle),
-        dirtyBadge,
-        if (onPage)
-          Semantics(
-            button: true,
-            label: _detailsExpanded
-                ? l10n.builderCollapseDayDetails
-                : l10n.builderExpandDayDetails,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: () => setState(() => _detailsExpanded = !_detailsExpanded),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: AnimatedRotation(
-                  turns: _detailsExpanded ? 0.5 : 0,
-                  duration: ForgeMotion.of(context, ForgeMotion.quick),
-                  child: Icon(
-                    Icons.expand_more_rounded,
-                    color: colors.onSurface.withValues(alpha: 0.6),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-
-    final dayDetailsFields = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: _nameController,
-          decoration: InputDecoration(
-            labelText: l10n.builderDayName,
-            hintText: l10n.builderDayNameHint,
-          ),
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          validator: (value) => (value ?? '').trim().isEmpty
-              ? l10n.errorWorkoutNameRequired
-              : null,
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: _descriptionController,
-          decoration: InputDecoration(labelText: l10n.planDescriptionOptional),
-          maxLines: 2,
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final level in const [0, 1, 2])
-              ChoiceChip(
-                label: Text(_difficultyLabel(l10n, level)),
-                selected: draft.difficulty == level,
-                onSelected: (_) => _builder.updateDayDifficulty(level),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: _durationController,
-          decoration: InputDecoration(labelText: l10n.builderDurationMinutes),
-          keyboardType: TextInputType.number,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          validator: (value) {
-            final parsed = int.tryParse(value ?? '');
-            if (parsed == null || parsed < 1 || parsed > 1440) {
-              return l10n.builderDurationRange;
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-
-    final dayDetailsCard = AppCard(
-      radius: onPage ? 12 : 16,
-      padding: EdgeInsets.all(onPage ? 16 : 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          dayDetailsHeader,
-          AnimatedSize(
-            duration: ForgeMotion.of(context),
-            curve: ForgeMotion.curve,
-            alignment: Alignment.topCenter,
-            child: showDetails ? dayDetailsFields : const SizedBox.shrink(),
-          ),
-        ],
-      ),
-    );
-
-    final exercisesCard = AppCard(
-      padding: EdgeInsets.all(onPage ? 12 : 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionTitle(
-            title: l10n.builderExercises,
-            trailing: TextButton.icon(
-              onPressed: _pickExercise,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(l10n.builderAddExercise),
-            ),
-          ),
-          if (draft.exercises.isEmpty)
-            EmptyStateView(
-              icon: Icons.list_alt_rounded,
-              title: l10n.builderNoExercisesYetTitle,
-              message: l10n.builderNoExercisesYetBody,
-            )
-          else
-            for (var i = 0; i < draft.exercises.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _ExerciseEditorCard(
-                  builder: _builder,
-                  index: i,
-                  isFirst: i == 0,
-                  isLast: i == draft.exercises.length - 1,
-                ),
-              ),
-        ],
-      ),
-    );
-
-    // The page hides the console's client switcher, and editing the wrong
-    // client's plan is the mistake that costs the most — so it says whose.
-    final planName = _builder.currentPlan?.name;
-    final clientName = widget.clientName;
-    final contextLine = !onPage || clientName == null
-        ? null
-        : Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              children: [
-                ClientAvatar(
-                  initials: ClientAvatar.initialsFor(clientName),
-                  clientId: widget.clientId,
-                  size: 24,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    [clientName, if (planName != null) planName].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Exo 2',
-                      fontSize: 13,
-                      color: muted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-
-    final saveButton = FilledButton(
-      onPressed: _builder.isSavingDay ? null : _save,
-      style: onPage
-          ? FilledButton.styleFrom(minimumSize: const Size.fromHeight(48))
-          : null,
-      child: _builder.isSavingDay
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Text(l10n.builderSaveDay),
-    );
-
-    // Save (and, on desktop, Delete) are a sibling of the scroll view, not
-    // the last thing inside it, so they stay reachable without scrolling —
-    // only the exercises ever need to scroll. Per
-    // `docs/app-chrome-and-insets.md` this is a plain child of the body
-    // Column, not a `bottomNavigationBar` or its own `SafeArea`: the
-    // Scaffold around it already owns those insets.
-    final actionRow = onPage
-        ? saveButton
-        : Row(
-            children: [
-              if (!draft.isNew) ...[
-                TextButton(
-                  onPressed: _builder.isDeletingDay ? null : _delete,
-                  style: TextButton.styleFrom(
-                    foregroundColor: ForgeColors.statusBad,
-                  ),
-                  child: _builder.isDeletingDay
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l10n.builderDeleteDay),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(child: saveButton),
-            ],
-          );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (contextLine != null) contextLine,
-                  dayDetailsCard,
-                  SizedBox(height: onPage ? 12 : 16),
-                  exercisesCard,
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (_builder.dayError != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            _builder.dayError!.localizedMessage(l10n),
-            style: const TextStyle(
-              fontFamily: 'Exo 2',
-              fontSize: 12,
-              color: ForgeColors.statusBad,
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        actionRow,
-        // Desktop: clear of the edge. The page's SafeArea and padding already
-        // keep it off the gesture bar.
-        if (!onPage) const SizedBox(height: 12),
-      ],
-    );
-  }
-}
-
-class _ExerciseEditorCard extends StatelessWidget {
-  final WorkoutBuilderProvider builder;
-  final int index;
-  final bool isFirst;
-  final bool isLast;
-
-  const _ExerciseEditorCard({
-    required this.builder,
-    required this.index,
-    required this.isFirst,
-    required this.isLast,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
-    final entry = builder.draft!.exercises[index];
-    final isDesktop = Breakpoints.isDesktop(context);
-
-    // On mobile the sets are a full-width column, not a wrapped row of
-    // pills: a 56px reps field and a 26px remove target were the two things
-    // making the set list itself cramped, on top of the screen-level space
-    // problem `docs/trainer-workout-builder.md` covers. Desktop keeps the
-    // pill layout as-is.
-    final setRows = isDesktop
-        ? Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (var setIndex = 0; setIndex < entry.sets.length; setIndex++)
-                _SetChip(
-                  key: ObjectKey(entry.sets[setIndex]),
-                  builder: builder,
-                  exerciseIndex: index,
-                  setIndex: setIndex,
-                ),
-              ActionChip(
-                avatar: const Icon(Icons.add_rounded, size: 16),
-                label: Text(l10n.builderAddSet),
-                onPressed: () => builder.addSet(index),
-              ),
-            ],
-          )
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var setIndex = 0; setIndex < entry.sets.length; setIndex++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _SetChip(
-                    key: ObjectKey(entry.sets[setIndex]),
-                    builder: builder,
-                    exerciseIndex: index,
-                    setIndex: setIndex,
-                    dense: true,
-                  ),
-                ),
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: OutlinedButton.icon(
-                  onPressed: () => builder.addSet(index),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: Text(l10n.builderAddSet),
-                ),
-              ),
-            ],
-          );
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  entry.exerciseName,
-                  style: TextStyle(
-                    fontFamily: 'Exo 2',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: colors.onSurface,
-                  ),
-                ),
-              ),
-              IconButton(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                icon: const Icon(Icons.arrow_upward_rounded, size: 18),
-                tooltip: l10n.builderMoveExerciseUp,
-                onPressed: isFirst
-                    ? null
-                    : () => builder.moveExercise(index, index - 1),
-              ),
-              IconButton(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                icon: const Icon(Icons.arrow_downward_rounded, size: 18),
-                tooltip: l10n.builderMoveExerciseDown,
-                onPressed: isLast
-                    ? null
-                    : () => builder.moveExercise(index, index + 1),
-              ),
-              IconButton(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                icon: Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: colors.onSurface.withValues(alpha: 0.6),
-                ),
-                tooltip: l10n.builderRemoveExercise,
-                onPressed: () => builder.removeExercise(index),
-              ),
-            ],
-          ),
-          // A demo video, only where one can be filed: not for an exercise
-          // the client made themselves. Hidden entirely until the trainer's
-          // videos have loaded and the server has said the feature is on.
-          if (builder.mediaExerciseIdFor(entry.exerciseId) case final mediaId?) ...[
-            const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ExerciseDemoButton(
-                mediaExerciseId: mediaId,
-                exerciseName: entry.exerciseName,
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
-          TextFormField(
-            key: ValueKey('note-${entry.id}-${entry.exerciseId}-$index'),
-            initialValue: entry.notes,
-            decoration: InputDecoration(
-              labelText: l10n.builderCoachNoteLabel,
-              hintText: l10n.builderCoachNoteHint,
-              isDense: true,
-            ),
-            style: const TextStyle(fontFamily: 'Exo 2', fontSize: 13),
-            maxLines: 2,
-            onChanged: (value) => builder.updateExerciseNote(index, value),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            l10n.builderSets,
-            style: TextStyle(
-              fontFamily: 'Exo 2',
-              fontWeight: FontWeight.w700,
-              fontSize: 11,
-              letterSpacing: 0.4,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 6),
-          setRows,
-        ],
-      ),
-    );
-  }
-}
-
-class _SetChip extends StatefulWidget {
-  final WorkoutBuilderProvider builder;
-  final int exerciseIndex;
-  final int setIndex;
-
-  /// Renders as a fixed-width pill on desktop (unchanged) or a full-width
-  /// row with a real 44x44 remove target on mobile — see the call sites in
-  /// `_ExerciseEditorCard` for which is which.
-  final bool dense;
-
-  const _SetChip({
-    super.key,
-    required this.builder,
-    required this.exerciseIndex,
-    required this.setIndex,
-    this.dense = false,
-  });
-
-  @override
-  State<_SetChip> createState() => _SetChipState();
-}
-
-class _SetChipState extends State<_SetChip> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    final set = widget
-        .builder
-        .draft!
-        .exercises[widget.exerciseIndex]
-        .sets[widget.setIndex];
-    _controller = TextEditingController(text: set.targetReps);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
-
-    final removeButton = Semantics(
-      button: true,
-      label: l10n.builderRemoveSet,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(widget.dense ? 8 : 999),
-        onTap: () => widget.builder.removeSet(
-          widget.exerciseIndex,
-          widget.setIndex,
-        ),
-        child: widget.dense
-            ? const SizedBox(
-                width: 44,
-                height: 44,
-                child: Icon(Icons.close_rounded, size: 18),
-              )
-            : Padding(
-                padding: const EdgeInsets.all(6),
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 14,
-                  color: colors.onSurface.withValues(alpha: 0.5),
-                ),
-              ),
-      ),
-    );
-
-    final repsField = TextField(
-      controller: _controller,
-      decoration: InputDecoration(
-        hintText: l10n.builderTargetRepsHint,
-        border: InputBorder.none,
-        isDense: true,
-        contentPadding: EdgeInsets.symmetric(
-          vertical: 8,
-          horizontal: widget.dense ? 12 : 0,
-        ),
-      ),
-      style: const TextStyle(fontFamily: 'Exo 2', fontSize: 13),
-      textAlign: widget.dense ? TextAlign.start : TextAlign.center,
-      onChanged: (value) => widget.builder.updateSetReps(
-        widget.exerciseIndex,
-        widget.setIndex,
-        value,
-      ),
-    );
-
-    if (widget.dense) {
-      return Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: colors.outlineVariant),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 32,
-              child: Text(
-                '${widget.setIndex + 1}.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Exo 2',
-                  fontSize: 13,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-            Expanded(child: repsField),
-            removeButton,
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      constraints: const BoxConstraints(minHeight: 44),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: colors.outlineVariant),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '${widget.setIndex + 1}.',
-            style: TextStyle(
-              fontFamily: 'Exo 2',
-              fontSize: 12,
-              color: colors.onSurfaceVariant,
+          ClientAvatar(
+            initials: ClientAvatar.initialsFor(clientName),
+            clientId: clientId,
+            size: 24,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              [clientName, if (planName != null) planName].join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Exo 2',
+                fontSize: 13,
+                color: muted,
+              ),
             ),
           ),
-          const SizedBox(width: 4),
-          SizedBox(width: 56, child: repsField),
-          removeButton,
         ],
       ),
-    );
-  }
-}
-
-class _ExercisePickerSheet extends StatefulWidget {
-  final WorkoutBuilderProvider builder;
-  final String clientId;
-
-  const _ExercisePickerSheet({required this.builder, required this.clientId});
-
-  @override
-  State<_ExercisePickerSheet> createState() => _ExercisePickerSheetState();
-}
-
-class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
-  final _searchController = TextEditingController();
-  String _query = '';
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _createExercise() async {
-    final l10n = AppLocalizations.of(context)!;
-    final nameController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
-    final created = await showDialog<ClientExerciseOption>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.builderNewExerciseTitle),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: nameController,
-            autofocus: true,
-            decoration: InputDecoration(labelText: l10n.builderExerciseNameLabel),
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            validator: (value) => (value ?? '').trim().isEmpty
-                ? l10n.errorExerciseNameRequired
-                : null,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (!(formKey.currentState?.validate() ?? false)) return;
-              final option = await widget.builder.createExercise(
-                widget.clientId,
-                name: nameController.text,
-              );
-              if (dialogContext.mounted) {
-                Navigator.of(dialogContext).pop(option);
-              }
-            },
-            child: Text(l10n.builderCreateExercise),
-          ),
-        ],
-      ),
-    );
-    nameController.dispose();
-    if (created != null && mounted) {
-      Navigator.of(context).pop(created);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
-    final query = _query.trim().toLowerCase();
-    final matches = widget.builder.exerciseLibrary
-        .where((e) => query.isEmpty || e.name.toLowerCase().contains(query))
-        .toList();
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.75,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Column(
-            children: [
-              const SizedBox(height: 8),
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.outlineVariant,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text(
-                  l10n.builderPickExerciseTitle,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                    color: colors.onSurface,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: l10n.builderSearchExercisesHint,
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    isDense: true,
-                  ),
-                  onChanged: (value) => setState(() => _query = value),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: ListView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      minLeadingWidth: 0,
-                      leading: Container(
-                        width: 36,
-                        height: 36,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: ForgeColors.forgeOrange.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.add_rounded,
-                          size: 18,
-                          color: ForgeColors.forgeOrange,
-                        ),
-                      ),
-                      title: Text(
-                        l10n.builderNewExerciseAction,
-                        style: const TextStyle(
-                          fontFamily: 'Exo 2',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
-                      ),
-                      onTap: _createExercise,
-                    ),
-                    const Divider(height: 1),
-                    if (matches.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 32),
-                        child: Center(
-                          child: Text(
-                            l10n.builderNoExercisesFound,
-                            style: TextStyle(
-                              fontFamily: 'Exo 2',
-                              fontSize: 13,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      for (final option in matches)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            option.name,
-                            style: const TextStyle(
-                              fontFamily: 'Exo 2',
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                          subtitle: option.isTrainerOwned
-                              ? Text(
-                                  l10n.builderTrainerOwnedTag,
-                                  style: TextStyle(
-                                    fontFamily: 'Exo 2',
-                                    fontSize: 11,
-                                    color: ForgeColors.forgeOrange,
-                                  ),
-                                )
-                              : null,
-                          onTap: () => Navigator.of(context).pop(option),
-                        ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

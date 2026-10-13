@@ -108,6 +108,7 @@ enum SyncDeletionKind {
   meal,
   mealFood,
   weight,
+  bodyMeasurement,
 }
 
 const _entities = [
@@ -180,6 +181,18 @@ const _entities = [
     'weight',
     'note',
   ], deletion: _Deletion('weight')),
+  // The push sends every field of a row (a whole-row PUT), so a value taken
+  // back is sent as null, and a change to any of them is a change to send.
+  _Entity('body_measurement_record', [
+    'date',
+    'waist_cm',
+    'hips_cm',
+    'chest_cm',
+    'upper_arm_cm',
+    'thigh_cm',
+    'body_fat_percent',
+    'note',
+  ], deletion: _Deletion('bodyMeasurement')),
   // One row per account, sent whole by an upsert and never deleted on its
   // own (signing out empties the table untracked), so no deletion.
   _Entity('user_settings', [

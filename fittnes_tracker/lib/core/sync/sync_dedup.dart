@@ -429,6 +429,21 @@ extension _SyncDedup on SyncService {
               (_db.delete(_db.weightRecord)
                 ..where((t) => t.id.equals(drop))).go(),
     );
+    await _deduplicateByServerId<BodyMeasurementRecordData>(
+      what: 'body measurements',
+      rows:
+          () =>
+              (_db.select(_db.bodyMeasurementRecord)
+                    ..where((t) => t.serverId.isNotNull())
+                    ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+                  .get(),
+      serverIdOf: (r) => r.serverId!,
+      idOf: (r) => r.id,
+      merge:
+          (keep, drop) =>
+              (_db.delete(_db.bodyMeasurementRecord)
+                ..where((t) => t.id.equals(drop))).go(),
+    );
   });
 
   /// Folds rows that share a server id into the one with the lowest local id.

@@ -44,6 +44,32 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
         return Ok(result);
     }
 
+    /// <summary>The client's body measurements, or <c>locked</c> with no values when the client is
+    /// not entitled. A read: no licence filter, so a lapsed trainer can still see what is open.</summary>
+    [HttpGet("{clientId}/measurements")]
+    public async Task<IActionResult> GetClientMeasurements(Guid clientId)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var result = await _service.GetClientMeasurementsAsync(trainerId.Value, clientId);
+        if (result == null) return NotFound();
+        return Ok(result);
+    }
+
+    /// <summary>The client's progress photos, newest first, with download URLs. A read: no licence
+    /// filter, so a lapsed trainer can still see what is open. Takes the photo service itself
+    /// rather than through <c>ITrainerConsoleService</c>, whose constructor thirteen test files build
+    /// by hand; the Active-relationship check is the service's first line either way.</summary>
+    [HttpGet("{clientId}/photos")]
+    public async Task<IActionResult> GetClientPhotos(Guid clientId, [FromServices] IProgressPhotoService photos)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var result = await photos.ListForTrainerAsync(trainerId.Value, clientId);
+        if (result == null) return NotFound();
+        return Ok(result);
+    }
+
     [HttpGet("{clientId}/workout-summary")]
     public async Task<IActionResult> GetClientWorkoutSummary(Guid clientId)
     {

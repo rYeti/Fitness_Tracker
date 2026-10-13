@@ -2259,14 +2259,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dein Coach hat noch keine Nährstoffe angepinnt.';
 
   @override
-  String get trackedNutrientsManagedByCoach =>
-      'Dein Coach wählt deine erfassten Nährstoffe aus.';
-
-  @override
-  String get trackedNutrientsNeedsPremium =>
-      'Für eigene erfasste Nährstoffe brauchst du Premium.';
-
-  @override
   String get micronutrientsMealCaption =>
       'In dieser Mahlzeit · Balken zeigen Anteil am Tagesziel';
 
@@ -3580,14 +3572,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get startFromTemplate => 'Mit einer Vorlage starten';
-
-  @override
-  String templateDaysAndDescription(int days, String description) {
-    return '$days Tage · $description';
-  }
-
-  @override
   String get noActivePlanTitle => 'Kein aktiver Plan';
 
   @override
@@ -4287,6 +4271,365 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get errorLicenceLapsedWrite =>
       'Deine Lizenz ist abgelaufen, die Konsole ist nur lesbar. Erneuere sie, um etwas zu ändern.';
+
+  @override
+  String get consoleNavProgrammes => 'Programme';
+
+  @override
+  String get consoleNavProgrammesShort => 'Bibliothek';
+
+  @override
+  String get programmesTitle => 'Programmbibliothek';
+
+  @override
+  String get programmeNew => 'Neues Programm';
+
+  @override
+  String get programmesEmptyTitle => 'Noch keine Programme';
+
+  @override
+  String get programmesEmptyBody =>
+      'Erstelle ein Programm einmal und weise es beliebig vielen Klienten zu.';
+
+  @override
+  String get programmeSelectTitle => 'Programm auswählen';
+
+  @override
+  String get programmeSelectBody =>
+      'Wähle links ein Programm zum Bearbeiten oder erstelle ein neues.';
+
+  @override
+  String get programmeNameLabel => 'Programmname';
+
+  @override
+  String programmeDayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage',
+      one: '1 Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get programmeEditDetails => 'Details bearbeiten';
+
+  @override
+  String get programmeSaveDetails => 'Details speichern';
+
+  @override
+  String get programmeDelete => 'Programm löschen';
+
+  @override
+  String get programmeDeleteConfirmTitle => 'Programm löschen?';
+
+  @override
+  String programmeDeleteConfirmBody(String name) {
+    return '„$name“ wird aus deiner Bibliothek entfernt. Klienten, die es schon haben, behalten ihre Kopie.';
+  }
+
+  @override
+  String programmeDeletedConfirmation(String name) {
+    return '„$name“ gelöscht';
+  }
+
+  @override
+  String programmeCreatedConfirmation(String name) {
+    return '„$name“ erstellt';
+  }
+
+  @override
+  String programmeSavedConfirmation(String name) {
+    return '„$name“ gespeichert';
+  }
+
+  @override
+  String get programmeAssign => 'Klienten zuweisen';
+
+  @override
+  String programmeAssignTitle(String name) {
+    return '„$name“ zuweisen';
+  }
+
+  @override
+  String get programmeAssignHint =>
+      'Jeder Klient bekommt eine eigene Kopie. Spätere Änderungen an diesem Programm erreichen Klienten, die es schon haben, nicht.';
+
+  @override
+  String get programmeMakeCurrent => 'Als aktuellen Plan setzen';
+
+  @override
+  String get programmeAssignButton => 'Zuweisen';
+
+  @override
+  String get programmeAssignNoClients =>
+      'Du hast noch keine aktiven Klienten, denen du zuweisen kannst.';
+
+  @override
+  String get programmeAssigned => 'Zugewiesen';
+
+  @override
+  String programmeAssignedToClient(String name, String client) {
+    return '„$name“ an $client zugewiesen';
+  }
+
+  @override
+  String get programmeExerciseMissingName => 'Gelöschte Übung';
+
+  @override
+  String get programmeExerciseMissing => 'Vor dem Zuweisen ersetzen';
+
+  @override
+  String get programmeNoDaysTitle => 'Noch keine Tage';
+
+  @override
+  String get programmeNoDaysBody =>
+      'Füge den ersten Tag dieses Programms hinzu.';
+
+  @override
+  String get builderNoProgrammes =>
+      'Noch keine Programme. Erstelle eines unter Programme, um hier damit zu starten.';
+
+  @override
+  String get errorLoadProgrammes =>
+      'Deine Programme konnten nicht geladen werden. Versuch es erneut.';
+
+  @override
+  String get errorSaveProgramme =>
+      'Das Programm konnte nicht gespeichert werden. Versuch es erneut.';
+
+  @override
+  String get errorDeleteProgramme =>
+      'Das Programm konnte nicht gelöscht werden. Versuch es erneut.';
+
+  @override
+  String get errorAssignProgramme =>
+      'Das Programm konnte nicht zugewiesen werden. Versuch es erneut.';
+
+  @override
+  String get errorProgrammeNameRequired => 'Gib dem Programm einen Namen.';
+
+  @override
+  String get errorProgrammeMissingExercise =>
+      'Ein Tag nutzt eine Übung, die es nicht mehr gibt. Ersetze sie und weise dann erneut zu.';
+
+  @override
+  String get builderStartFromProgramme => 'Mit einem Programm starten';
+
+  @override
+  String get programmeCreate => 'Erstellen';
+
+  @override
+  String get bodyMeasurements => 'Körpermaße';
+
+  @override
+  String get addMeasurement => 'Maße eintragen';
+
+  @override
+  String get editMeasurement => 'Maße bearbeiten';
+
+  @override
+  String get deleteMeasurement => 'Maße löschen';
+
+  @override
+  String get deleteMeasurementConfirm =>
+      'Dieser Eintrag wird aus deinem Verlauf entfernt.';
+
+  @override
+  String get measurementsEmptyTitle => 'Noch keine Maße';
+
+  @override
+  String get measurementsEmptyBody =>
+      'Erfasse Taille, Hüfte und mehr, um Fortschritte zu sehen, die die Waage nicht zeigt.';
+
+  @override
+  String get measurementsPremiumTooltip =>
+      'Körpermaße sind ein Premium-Feature';
+
+  @override
+  String get measurementsEmptyLockedBody =>
+      'Körpermaße gehören zu Premium. Schalte sie frei, um loszulegen.';
+
+  @override
+  String get measureWaist => 'Taille';
+
+  @override
+  String get measureHips => 'Hüfte';
+
+  @override
+  String get measureChest => 'Brust';
+
+  @override
+  String get measureUpperArm => 'Oberarm';
+
+  @override
+  String get measureThigh => 'Oberschenkel';
+
+  @override
+  String get measureBodyFat => 'Körperfett';
+
+  @override
+  String measurementOutOfRange(String label, int min, int max, String unit) {
+    return '$label muss zwischen $min und $max $unit liegen';
+  }
+
+  @override
+  String measurementNotANumber(String label, String example) {
+    return 'Gib $label als Zahl ein, zum Beispiel $example';
+  }
+
+  @override
+  String get measurementNeedsOne => 'Gib mindestens ein Maß ein.';
+
+  @override
+  String get measurementChartNotEnoughData =>
+      'Trage zwei Messwerte ein, um einen Verlauf zu sehen.';
+
+  @override
+  String get measurementsLatest => 'Aktuell';
+
+  @override
+  String get measurementsChangeSinceFirst => 'Seit dem ersten Eintrag';
+
+  @override
+  String measurementsChartSemantics(String measure, String from, String to) {
+    return '$measure von $from auf $to';
+  }
+
+  @override
+  String get exportMeasurementsCsv => 'Körpermaße exportieren (CSV)';
+
+  @override
+  String get paywallFeatureMeasurements =>
+      'Körpermaße — Taille, Hüfte, Brust, Arm, Oberschenkel und Körperfett';
+
+  @override
+  String get consoleMeasurementsLockedTitle => 'Körpermaße sind gesperrt';
+
+  @override
+  String get consoleMeasurementsLockedBody =>
+      'Körpermaße gehören zu Premium. Sie sind sichtbar, wenn der Kunde Premium hat oder du einen bezahlten Tarif nutzt.';
+
+  @override
+  String get consoleMeasurementsEmptyBody =>
+      'Dieser Kunde hat noch keine Maße erfasst.';
+
+  @override
+  String get consoleMeasurementsErrorTitle =>
+      'Körpermaße ließen sich nicht laden';
+
+  @override
+  String get consoleMeasurementsErrorBody =>
+      'Der Rest vom Bild dieses Kunden ist aktuell. Versuche es erneut.';
+
+  @override
+  String get consoleMeasurementsSelectorLabel => 'Maß im Diagramm';
+
+  @override
+  String get progressPhotos => 'Fortschrittsfotos';
+
+  @override
+  String get progressPhotosEmptyTitle => 'Noch keine Fortschrittsfotos';
+
+  @override
+  String get progressPhotosEmptyBody =>
+      'Füge ab und zu ein Foto hinzu, um deine Veränderung zu sehen. Nur du und dein Trainer, falls du einen hast, könnt sie sehen.';
+
+  @override
+  String get progressPhotosUnavailableBody =>
+      'Auf diesem Server können gerade keine Fotos gespeichert werden.';
+
+  @override
+  String get addProgressPhoto => 'Foto hinzufügen';
+
+  @override
+  String get progressPhotoTake => 'Foto aufnehmen';
+
+  @override
+  String get progressPhotoChoose => 'Aus der Galerie wählen';
+
+  @override
+  String get progressPhotoUploading => 'Foto wird hochgeladen';
+
+  @override
+  String get progressPhotoUploadFailed => 'Upload fehlgeschlagen';
+
+  @override
+  String get progressPhotoTooLarge => 'Dieses Foto ist zu groß zum Hochladen.';
+
+  @override
+  String get progressPhotoPickFailed =>
+      'Kamera oder Galerie ließ sich nicht öffnen. Prüfe die Berechtigungen der App.';
+
+  @override
+  String progressPhotoSemantics(String date) {
+    return 'Fortschrittsfoto vom $date. Öffnen';
+  }
+
+  @override
+  String get progressPhotoLoadFailed => 'Dieses Foto ließ sich nicht laden';
+
+  @override
+  String progressPhotoPosition(int position, int total) {
+    return 'Foto $position von $total';
+  }
+
+  @override
+  String get progressPhotoPrevious => 'Vorheriges Foto';
+
+  @override
+  String get progressPhotoNext => 'Nächstes Foto';
+
+  @override
+  String get deleteProgressPhoto => 'Foto löschen';
+
+  @override
+  String get deleteProgressPhotoConfirm =>
+      'Das Foto wird endgültig gelöscht. Auch dein Trainer sieht es dann nicht mehr.';
+
+  @override
+  String get progressPhotoDeleteFailed =>
+      'Das Foto ließ sich nicht löschen. Versuche es erneut.';
+
+  @override
+  String photoCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Fotos',
+      one: '1 Foto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get consolePhotosEmptyBody =>
+      'Dieser Kunde hat noch keine Fortschrittsfotos hinzugefügt.';
+
+  @override
+  String get consolePhotosErrorTitle =>
+      'Fortschrittsfotos ließen sich nicht laden';
+
+  @override
+  String get consolePhotosErrorBody =>
+      'Der Rest vom Bild dieses Kunden ist aktuell. Versuche es erneut.';
+
+  @override
+  String get trackedNutrientsManagedByCoach =>
+      'Dein Coach wählt deine erfassten Nährstoffe aus.';
+
+  @override
+  String get trackedNutrientsNeedsPremium =>
+      'Für eigene erfasste Nährstoffe brauchst du Premium.';
+
+  @override
+  String get startFromTemplate => 'Mit einer Vorlage starten';
+
+  @override
+  String templateDaysAndDescription(int days, String description) {
+    return '$days Tage · $description';
+  }
 
   @override
   String get demoVideoTitle => 'Demo-Video';

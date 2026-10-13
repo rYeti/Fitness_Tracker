@@ -23,9 +23,11 @@ public class AuthService : IAuthService
     private readonly ITrainerLicenceRepository _licences;
     private readonly IChatAttachmentStore _chatAttachmentStore;
     private readonly ILogger<AuthService> _logger;
+    private readonly IProgressPhotoService _progressPhotos;
 
-    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger)
+    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos)
     {
+        _progressPhotos = progressPhotos;
         _userRepository = userRepository;
         _configuration = configuration;
         _db = db;
@@ -137,6 +139,10 @@ public class AuthService : IAuthService
 
         if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)) return false;
 
+        // The user's cascade removes the photo rows and knows nothing of the bucket. Before the user
+        // goes, so a process that dies between the two leaves an account that can be deleted again
+        // rather than blobs nobody can name. It never throws: docs/trainer-progress-photos.md.
+        await _progressPhotos.DeleteAllAsync(userId);
         // Deleting the user cascades through their relationships to the
         // ChatAttachment rows, and a foreign-key cascade has no idea a bucket
         // exists. Read the keys first, while the rows are still there: nothing

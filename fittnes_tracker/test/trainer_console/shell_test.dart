@@ -309,9 +309,33 @@ void _lazyMountTests() {
 
     expect(repository.calls['roster'], 1);
     expect(repository.calls['kpis'], 1);
-    // Nutrition and Session Review are behind their own tabs.
+    // Nutrition, the programme library and Session Review are behind their own tabs.
     expect(repository.calls['nutrition'], isNull);
+    expect(repository.calls['programmes'], isNull);
     expect(repository.calls['sessions'], isNull);
+  });
+
+  testWidgets('the programme library fetches when it is opened, once', (
+    tester,
+  ) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      nutrition: fakeNutrition(),
+    );
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Programmes').first);
+    await tester.pumpAndSettle();
+    expect(repository.calls['programmes'], 1);
+    expect(repository.calls['libraryExercises'], 1);
+
+    await tester.tap(find.text('Dashboard').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Programmes').first);
+    await tester.pumpAndSettle();
+
+    expect(repository.calls['programmes'], 1);
   });
 
   testWidgets('opening a section fetches it, and returning to it does not', (

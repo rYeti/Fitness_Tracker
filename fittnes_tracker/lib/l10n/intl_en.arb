@@ -1306,8 +1306,6 @@
   "trackedNutrientsSubtitleTrainee": "What your coach is tracking, beyond macros",
   "trackedNutrientsEmptyTrainer": "Pin the nutrients you want to keep an eye on for this client.",
   "trackedNutrientsEmptyTrainee": "Your coach hasn't pinned any nutrients yet.",
-  "trackedNutrientsManagedByCoach": "Your coach chooses your tracked nutrients.",
-  "trackedNutrientsNeedsPremium": "Choosing your own tracked nutrients needs Premium.",
   "micronutrientsMealCaption": "In this meal \u00b7 bars show share of daily target",
   "micronutrientsNoData": "No data logged today",
   "nutrientBarSemantics": "{label}, {value}, {ofTarget}{state}",
@@ -2321,19 +2319,6 @@
       }
     }
   },
-  "startFromTemplate": "Start from a template",
-  "@startFromTemplate": {},
-  "templateDaysAndDescription": "{days} days · {description}",
-  "@templateDaysAndDescription": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      },
-      "description": {
-        "type": "String"
-      }
-    }
-  },
   "noActivePlanTitle": "No active plan",
   "@noActivePlanTitle": {},
   "noActivePlanBody": "{name} isn’t on a plan yet.",
@@ -2963,6 +2948,250 @@
   "@errorSendMealTemplate": {},
   "errorLicenceLapsedWrite": "Your licence has lapsed, so the console is read-only. Renew it to make changes.",
   "@errorLicenceLapsedWrite": {},
+  "consoleNavProgrammes": "Programmes",
+  "@consoleNavProgrammes": {},
+  "consoleNavProgrammesShort": "Library",
+  "@consoleNavProgrammesShort": {},
+  "programmesTitle": "Programme library",
+  "@programmesTitle": {},
+  "programmeNew": "New programme",
+  "@programmeNew": {},
+  "programmesEmptyTitle": "No programmes yet",
+  "@programmesEmptyTitle": {},
+  "programmesEmptyBody": "Build a programme once, then assign it to as many clients as you like.",
+  "@programmesEmptyBody": {},
+  "programmeSelectTitle": "Choose a programme",
+  "@programmeSelectTitle": {},
+  "programmeSelectBody": "Pick a programme on the left to edit it, or build a new one.",
+  "@programmeSelectBody": {},
+  "programmeNameLabel": "Programme name",
+  "@programmeNameLabel": {},
+  "programmeDayCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@programmeDayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "programmeEditDetails": "Edit details",
+  "@programmeEditDetails": {},
+  "programmeSaveDetails": "Save details",
+  "@programmeSaveDetails": {},
+  "programmeDelete": "Delete programme",
+  "@programmeDelete": {},
+  "programmeDeleteConfirmTitle": "Delete this programme?",
+  "@programmeDeleteConfirmTitle": {},
+  "programmeDeleteConfirmBody": "“{name}” is removed from your library. Clients who already have it keep their copy.",
+  "@programmeDeleteConfirmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeDeletedConfirmation": "“{name}” deleted",
+  "@programmeDeletedConfirmation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeCreatedConfirmation": "“{name}” created",
+  "@programmeCreatedConfirmation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeSavedConfirmation": "“{name}” saved",
+  "@programmeSavedConfirmation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeAssign": "Assign to clients",
+  "@programmeAssign": {},
+  "programmeAssignTitle": "Assign “{name}”",
+  "@programmeAssignTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeAssignHint": "Each client gets their own copy. Later changes to this programme don’t reach clients who already have it.",
+  "@programmeAssignHint": {},
+  "programmeMakeCurrent": "Make it their current plan",
+  "@programmeMakeCurrent": {},
+  "programmeAssignButton": "Assign",
+  "@programmeAssignButton": {},
+  "programmeAssignNoClients": "You have no active clients to assign to yet.",
+  "@programmeAssignNoClients": {},
+  "programmeAssigned": "Assigned",
+  "@programmeAssigned": {},
+  "programmeAssignedToClient": "“{name}” assigned to {client}",
+  "@programmeAssignedToClient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "programmeExerciseMissingName": "Deleted exercise",
+  "@programmeExerciseMissingName": {},
+  "programmeExerciseMissing": "Swap it before assigning",
+  "@programmeExerciseMissing": {},
+  "programmeNoDaysTitle": "No days yet",
+  "@programmeNoDaysTitle": {},
+  "programmeNoDaysBody": "Add the first day of this programme.",
+  "@programmeNoDaysBody": {},
+  "builderNoProgrammes": "No programmes yet. Build one under Programmes to start from it here.",
+  "@builderNoProgrammes": {},
+  "errorLoadProgrammes": "Could not load your programmes. Try again.",
+  "@errorLoadProgrammes": {},
+  "errorSaveProgramme": "Could not save the programme. Try again.",
+  "@errorSaveProgramme": {},
+  "errorDeleteProgramme": "Could not delete the programme. Try again.",
+  "@errorDeleteProgramme": {},
+  "errorAssignProgramme": "Could not assign the programme. Try again.",
+  "@errorAssignProgramme": {},
+  "errorProgrammeNameRequired": "Give the programme a name.",
+  "@errorProgrammeNameRequired": {},
+  "errorProgrammeMissingExercise": "A day uses an exercise that no longer exists. Swap it, then assign again.",
+  "@errorProgrammeMissingExercise": {},
+  "builderStartFromProgramme": "Start from a programme",
+  "@builderStartFromProgramme": {},
+  "programmeCreate": "Create",
+  "@programmeCreate": {},
+  "bodyMeasurements": "Body measurements",
+  "@bodyMeasurements": {},
+  "addMeasurement": "Add measurements",
+  "@addMeasurement": {},
+  "editMeasurement": "Edit measurements",
+  "@editMeasurement": {},
+  "deleteMeasurement": "Delete measurements",
+  "@deleteMeasurement": {},
+  "deleteMeasurementConfirm": "This entry will be removed from your history.",
+  "@deleteMeasurementConfirm": {},
+  "measurementsEmptyTitle": "No measurements yet",
+  "@measurementsEmptyTitle": {},
+  "measurementsEmptyBody": "Track your waist, hips and more to see progress the scale can't show.",
+  "@measurementsEmptyBody": {},
+  "measurementsPremiumTooltip": "Body measurements are a Premium feature",
+  "@measurementsPremiumTooltip": {},
+  "measurementsEmptyLockedBody": "Body measurements are part of Premium. Unlock them to start tracking.",
+  "@measurementsEmptyLockedBody": {},
+  "measureWaist": "Waist",
+  "@measureWaist": {},
+  "measureHips": "Hips",
+  "@measureHips": {},
+  "measureChest": "Chest",
+  "@measureChest": {},
+  "measureUpperArm": "Upper arm",
+  "@measureUpperArm": {},
+  "measureThigh": "Thigh",
+  "@measureThigh": {},
+  "measureBodyFat": "Body fat",
+  "@measureBodyFat": {},
+  "measurementOutOfRange": "{label} must be between {min} and {max} {unit}",
+  "@measurementOutOfRange": {"placeholders": {"label": {"type": "String"}, "min": {"type": "int"}, "max": {"type": "int"}, "unit": {"type": "String"}}},
+  "measurementNotANumber": "Enter {label} as a number, like {example}",
+  "@measurementNotANumber": {"placeholders": {"label": {"type": "String"}, "example": {"type": "String"}}},
+  "measurementNeedsOne": "Enter at least one measurement.",
+  "@measurementNeedsOne": {},
+  "measurementChartNotEnoughData": "Add two readings to see a trend.",
+  "@measurementChartNotEnoughData": {},
+  "measurementsLatest": "Latest",
+  "@measurementsLatest": {},
+  "measurementsChangeSinceFirst": "Since first entry",
+  "@measurementsChangeSinceFirst": {},
+  "measurementsChartSemantics": "{measure} from {from} to {to}",
+  "@measurementsChartSemantics": {"placeholders": {"measure": {"type": "String"}, "from": {"type": "String"}, "to": {"type": "String"}}},
+  "exportMeasurementsCsv": "Export body measurements (CSV)",
+  "@exportMeasurementsCsv": {},
+  "paywallFeatureMeasurements": "Body measurements — waist, hips, chest, arm, thigh and body fat",
+  "@paywallFeatureMeasurements": {},
+  "consoleMeasurementsLockedTitle": "Measurements are locked",
+  "@consoleMeasurementsLockedTitle": {},
+  "consoleMeasurementsLockedBody": "Body measurements are part of Premium. They open when the client has Premium, or when you are on a paid plan.",
+  "@consoleMeasurementsLockedBody": {},
+  "consoleMeasurementsEmptyBody": "This client hasn't recorded any measurements yet.",
+  "@consoleMeasurementsEmptyBody": {},
+  "consoleMeasurementsErrorTitle": "Couldn't load measurements",
+  "@consoleMeasurementsErrorTitle": {},
+  "consoleMeasurementsErrorBody": "The rest of this client's picture is up to date. Try again.",
+  "@consoleMeasurementsErrorBody": {},
+  "consoleMeasurementsSelectorLabel": "Measure shown in the chart",
+  "@consoleMeasurementsSelectorLabel": {},
+  "progressPhotos": "Progress photos",
+  "@progressPhotos": {},
+  "progressPhotosEmptyTitle": "No progress photos yet",
+  "@progressPhotosEmptyTitle": {},
+  "progressPhotosEmptyBody": "Add a photo now and then to see how you change over time. Only you and your trainer, if you have one, can see them.",
+  "@progressPhotosEmptyBody": {},
+  "progressPhotosUnavailableBody": "Photos can't be stored on this server right now.",
+  "@progressPhotosUnavailableBody": {},
+  "addProgressPhoto": "Add photo",
+  "@addProgressPhoto": {},
+  "progressPhotoTake": "Take a photo",
+  "@progressPhotoTake": {},
+  "progressPhotoChoose": "Choose from gallery",
+  "@progressPhotoChoose": {},
+  "progressPhotoUploading": "Uploading photo",
+  "@progressPhotoUploading": {},
+  "progressPhotoUploadFailed": "Upload failed",
+  "@progressPhotoUploadFailed": {},
+  "progressPhotoTooLarge": "This photo is too large to upload.",
+  "@progressPhotoTooLarge": {},
+  "progressPhotoPickFailed": "Couldn't open the camera or gallery. Check the app's permissions.",
+  "@progressPhotoPickFailed": {},
+  "progressPhotoSemantics": "Progress photo from {date}. Open",
+  "@progressPhotoSemantics": {"placeholders": {"date": {"type": "String"}}},
+  "progressPhotoLoadFailed": "This photo couldn't be loaded",
+  "@progressPhotoLoadFailed": {},
+  "progressPhotoPosition": "Photo {position} of {total}",
+  "@progressPhotoPosition": {"placeholders": {"position": {"type": "int"}, "total": {"type": "int"}}},
+  "progressPhotoPrevious": "Previous photo",
+  "@progressPhotoPrevious": {},
+  "progressPhotoNext": "Next photo",
+  "@progressPhotoNext": {},
+  "deleteProgressPhoto": "Delete photo",
+  "@deleteProgressPhoto": {},
+  "deleteProgressPhotoConfirm": "This deletes the photo for good. Your trainer can no longer see it either.",
+  "@deleteProgressPhotoConfirm": {},
+  "progressPhotoDeleteFailed": "Couldn't delete the photo. Try again.",
+  "@progressPhotoDeleteFailed": {},
+  "photoCount": "{count, plural, =1{1 photo} other{{count} photos}}",
+  "@photoCount": {"placeholders": {"count": {"type": "num"}}},
+  "consolePhotosEmptyBody": "This client hasn't added any progress photos yet.",
+  "@consolePhotosEmptyBody": {},
+  "consolePhotosErrorTitle": "Couldn't load progress photos",
+  "@consolePhotosErrorTitle": {},
+  "consolePhotosErrorBody": "The rest of this client's picture is up to date. Try again.",
+  "@consolePhotosErrorBody": {},
+  "trackedNutrientsManagedByCoach": "Your coach chooses your tracked nutrients.",
+  "trackedNutrientsNeedsPremium": "Choosing your own tracked nutrients needs Premium.",
+  "startFromTemplate": "Start from a template",
+  "@startFromTemplate": {},
+  "templateDaysAndDescription": "{days} days · {description}",
+  "@templateDaysAndDescription": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "description": {
+        "type": "String"
+      }
+    }
+  },
   "demoVideoTitle": "Demo video",
   "@demoVideoTitle": {},
   "demoVideoAdd": "Add demo video",

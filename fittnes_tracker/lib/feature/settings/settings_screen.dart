@@ -1008,6 +1008,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       ListTile(
                         leading: Icon(
+                          Icons.straighten,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        title: Text(l10n.exportMeasurementsCsv),
+                        onTap:
+                            _isExporting
+                                ? null
+                                : () => _runExport(
+                                  (e) => e.exportMeasurementsCsv(),
+                                  'forgeform_measurements_$_exportDateSuffix.csv',
+                                ),
+                      ),
+                      ListTile(
+                        leading: Icon(
                           Icons.restaurant_outlined,
                           color: colorScheme.onSurfaceVariant,
                         ),

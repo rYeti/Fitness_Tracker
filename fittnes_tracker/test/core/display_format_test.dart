@@ -26,6 +26,22 @@ void main() {
     expect(de.decimal(0.0), '0,0');
   });
 
+  test('a tape measure and a body-fat share keep their unit beside them', () {
+    // A no-break space, so a narrow row never wraps the unit onto its own line.
+    expect(de.cm(84.5), '84,5\u00A0cm');
+    expect(en.cm(84.5), '84.5\u00A0cm');
+    expect(de.percentValue(21.4), '21,4\u00A0%');
+    expect(en.percentValue(21.4), '21.4%');
+  });
+
+  test('a change carries its sign, which follows what is shown', () {
+    expect(de.signed(1.3), '+1,3');
+    expect(en.signed(-2.5), '-2.5');
+    expect(en.signed(0), '0.0');
+    // Rounds to nothing, so it is not "+0.0".
+    expect(en.signed(0.04), '0.0');
+  });
+
   test('grams and kcal carry the unit\'s space', () {
     expect(de.grams(42), '42 g');
     expect(de.kcal(379), '379 kcal');

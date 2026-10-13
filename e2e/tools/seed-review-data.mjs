@@ -18,6 +18,9 @@
  * Usage: node tools/seed-review-data.mjs [--api http://127.0.0.1:5080]
  */
 
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
 const args = process.argv.slice(2);
 const apiFlag = args.indexOf('--api');
 const API = (apiFlag >= 0 ? args[apiFlag + 1] : 'http://127.0.0.1:5080').replace(/\/$/, '');
@@ -162,7 +165,62 @@ async function topUpTrainee(token, upperA) {
   log('  already seeded; scheduled today\'s Upper A');
 }
 
+/**
+ * Body measurements, so Client Detail's card has something to draw. Idempotent
+ * on its own, because it runs before the early return below: an API seeded
+ * before measurements existed gets them on the next run, once.
+ *
+ * Every value is optional and the entries differ in which they hold, the way a
+ * real log does (a waist most weeks, the hips now and then).
+ */
+async function seedMeasurements(token) {
+  const existing = await call('/api/BodyMeasurement', { token });
+  if (existing.length > 0) return;
+  const entries = [
+    [42, { waistCm: 98.5, hipsCm: 107.0, bodyFatPercent: 27.8 }],
+    [28, { waistCm: 96.0 }],
+    [14, { waistCm: 94.5, hipsCm: 105.5, chestCm: 108.0 }],
+    [2, { waistCm: 92.0, hipsCm: 104.5, bodyFatPercent: 25.9 }],
+  ];
+  for (const [ago, values] of entries) {
+    await call('/api/BodyMeasurement', {
+      method: 'POST', token, body: { date: daysAgo(ago), ...values },
+    });
+  }
+  log(`  ${entries.length} body measurements`);
+}
+
+/**
+ * Progress photos, so the trainee's grid and Client Detail's card have
+ * something to draw. Idempotent like the measurements, and quiet about a
+ * deployment with no object store: a photo needs one (the e2e API runs with
+ * Attachments__Provider=local), and without it the screens show their
+ * "not available" state, which is the thing to look at there.
+ *
+ * Every photo is the fixture's 1x1 JPEG, so a tile is one flat colour; what the
+ * seed is for is the count, the dates and the round trip through the store.
+ */
+async function seedPhotos(token) {
+  const listed = await call('/api/ProgressPhoto', { token });
+  if (!listed.enabled) { log('  progress photos: no object store here; skipped'); return; }
+  if (listed.photos.length > 0) return;
+  const jpeg = readFileSync(new URL('../fixtures/test-photo.jpg', import.meta.url));
+  const ago = [40, 20, 2];
+  for (const days of ago) {
+    const id = randomUUID();
+    const urls = await call('/api/ProgressPhoto/upload', { method: 'POST', token, body: { photoId: id } });
+    for (const url of [urls.uploadUrl, urls.thumbUploadUrl]) {
+      const put = await fetch(url, { method: 'PUT', body: jpeg });
+      if (!put.ok) throw new Error(`PUT ${url} -> ${put.status}`);
+    }
+    await call('/api/ProgressPhoto', { method: 'POST', token, body: { id, takenAt: daysAgo(days) } });
+  }
+  log(`  ${ago.length} progress photos`);
+}
+
 async function seedTrainee(token) {
+  await seedMeasurements(token);
+  await seedPhotos(token);
   const workouts = await call('/api/Workout', { token });
   const upperA = workouts.find((w) => (w.name ?? w.Name) === 'Upper A');
   if (upperA) return topUpTrainee(token, upperA);
@@ -403,6 +461,60 @@ async function linkTraineeToTrainer(trainerToken, traineeToken) {
   log(`  linked ${TRAINEE.username} to ${TRAINER.username}`);
 }
 
+/**
+ * One programme in the trainer's library, so the Programmes section, its day
+ * editor and the assign sheet render populated rather than as an empty state.
+ *
+ * Through the programme endpoints, like everything else here. The exercises are
+ * the trainer's own, created for the purpose: the system catalogue is the app's
+ * to seed, and a seed that depended on it would break on a bare database. A
+ * second run adds nothing — a library that already holds a programme is left
+ * alone (see the comment on `seedTrainee` for why a rerun must not duplicate).
+ */
+async function seedProgramme(trainerToken) {
+  const existing = await call('/api/TrainerConsole/programmes', { token: trainerToken });
+  if (existing.length > 0) {
+    log('  programme library already has one');
+    return;
+  }
+  const exercise = async (name) => {
+    const created = await call('/api/TrainerConsole/programmes/exercises', {
+      method: 'POST',
+      token: trainerToken,
+      body: {
+        name, description: '', type: 0, targetMuscleGroups: '', imageUrl: '',
+        isCustom: true, nameDe: null, descriptionDe: null,
+      },
+    });
+    return created.id ?? created.Id;
+  };
+  const bench = await exercise('Barbell Bench Press');
+  const row = await exercise('Chest-Supported Row');
+  const squat = await exercise('Back Squat');
+  await call('/api/TrainerConsole/programmes', {
+    method: 'POST',
+    token: trainerToken,
+    body: {
+      name: 'Upper / Lower Strength',
+      description: '4 days · 8 weeks',
+      days: [
+        {
+          name: 'Upper A', difficulty: 1, estimatedDurationMinutes: 70,
+          exercises: [
+            { exerciseId: bench, notes: 'Pause the first rep of each set', targetReps: ['5', '5', '5', '8'] },
+            { exerciseId: row, targetReps: ['8-10', '8-10', '8-10'] },
+          ],
+        },
+        {
+          name: 'Lower A', difficulty: 1, estimatedDurationMinutes: 65,
+          exercises: [{ exerciseId: squat, targetReps: ['5', '5', '5'] }],
+        },
+      ],
+    },
+  });
+  log('  1 programme in the trainer\'s library');
+}
+
 async function main() {
   quiet = args.includes('--quiet');
   log(`Seeding ${API}`);
@@ -410,6 +522,7 @@ async function main() {
   await seedTrainee(traineeToken);
   const trainerToken = await account(TRAINER);
   await linkTraineeToTrainer(trainerToken, traineeToken);
+  await seedProgramme(trainerToken);
   // Registered but given no data and no trainer: this account exists to keep
   // the `!isTrainerClient` arm of the Profile tab reachable. See the comment
   // on UNLINKED_TRAINEE.

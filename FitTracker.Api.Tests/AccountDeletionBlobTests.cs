@@ -24,7 +24,8 @@ public class AccountDeletionBlobTests
         new NoopEmail(),
         new TrainerLicenceRepository(ctx.Db),
         store,
-        NullLogger<AuthService>.Instance);
+        NullLogger<AuthService>.Instance,
+        new NoProgressPhotos());
 
     private static void GivePassword(ChatScenario ctx, User user)
     {

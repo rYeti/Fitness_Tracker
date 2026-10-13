@@ -69,6 +69,7 @@ class SyncScheduler {
             _db.mealTable,
             _db.mealFoodTable,
             _db.weightRecord,
+            _db.bodyMeasurementRecord,
             _db.syncDeletionTable,
             _db.userSettings,
           ]),

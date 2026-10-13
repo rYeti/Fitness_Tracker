@@ -295,6 +295,7 @@ public sealed class DbFixture : IDisposable
         Db.Meals.ExecuteUpdate(s => s.SetProperty(r => r.UpdatedAt, when));
         Db.MealTemplates.ExecuteUpdate(s => s.SetProperty(r => r.UpdatedAt, when));
         Db.WeightTrackings.ExecuteUpdate(s => s.SetProperty(r => r.UpdatedAt, when));
+        Db.BodyMeasurements.ExecuteUpdate(s => s.SetProperty(r => r.UpdatedAt, when));
         Db.UserSettings.ExecuteUpdate(s => s.SetProperty(r => r.UpdatedAt, when));
         Db.SyncTombstones.ExecuteUpdate(s => s.SetProperty(t => t.DeletedAt, when));
         Db.ChangeTracker.Clear();

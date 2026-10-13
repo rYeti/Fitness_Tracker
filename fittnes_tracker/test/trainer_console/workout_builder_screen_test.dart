@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/programme_assigner.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/providers/workout_builder_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/workout_builder_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
@@ -25,8 +27,13 @@ Future<void> _pump(
   await activeClient.loadClients();
 
   await tester.pumpWidget(
-    ChangeNotifierProvider<ActiveClientProvider>.value(
-      value: activeClient,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ActiveClientProvider>.value(value: activeClient),
+        ChangeNotifierProvider<ProgrammeAssigner>(
+          create: (_) => ProgrammeAssigner(repository: repository),
+        ),
+      ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -187,34 +194,171 @@ void main() {
     expect(find.textContaining('Plan assigned to'), findsOneWidget);
   });
 
-  testWidgets('choosing a template pre-fills the plan name', (tester) async {
-    await _pump(
-      tester,
-      FakeTrainerConsoleRepository(
-        rosterWithStats: [fakeRosterEntry()],
-        templates: const [
-          WorkoutPlanTemplateSummary(
-            id: 'tpl-1',
-            name: 'Full Body 3x',
-            description: 'Beginner strength',
-            icon: 'fitness_center',
-            daysPerWeek: 3,
-          ),
-        ],
-      ),
+  testWidgets('choosing a programme gives the client a copy and opens it', (
+    tester,
+  ) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      programmes: const [
+        Programme(
+          id: 'prog-1',
+          name: 'Full Body 3x',
+          description: 'Beginner strength',
+          days: [
+            ClientWorkout(
+              id: 'day-a',
+              name: 'Day A',
+              difficulty: 1,
+              estimatedDurationMinutes: 60,
+              planIds: [],
+              exercises: [],
+            ),
+          ],
+        ),
+      ],
     );
+    await _pump(tester, repository);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Full Body 3x'));
     await tester.pumpAndSettle();
 
-    final field = tester.widget<TextField>(
-      find.descendant(
-        of: find.widgetWithText(TextFormField, 'Plan name'),
-        matching: find.byType(TextField),
+    final assigned = repository.assigned.single;
+    expect(assigned.programmeId, 'prog-1');
+    expect(assigned.clientId, 'client-1');
+    expect(assigned.makeActive, isTrue, reason: 'the new plan is the current one');
+    // The create form is gone: the client's plan is open, on its first day.
+    expect(find.widgetWithText(TextFormField, 'Plan name'), findsNothing);
+    expect(find.text('Day A'), findsWidgets);
+    expect(find.textContaining('assigned to'), findsOneWidget);
+  });
+
+  testWidgets('a programme that could not be assigned says so and can be tried again', (
+    tester,
+  ) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      programmes: const [
+        Programme(id: 'prog-1', name: 'Full Body 3x', description: '', days: []),
+      ],
+    )..assignFailure = Exception('boom');
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Full Body 3x'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not assign the programme'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Plan name'), findsOneWidget);
+
+    await tester.tap(find.text('Full Body 3x'));
+    await tester.pumpAndSettle();
+    expect(repository.assigned, hasLength(2));
+    expect(find.textContaining('Could not assign the programme'), findsNothing);
+  });
+
+  testWidgets('with no programmes yet, the create form says where to build one', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      FakeTrainerConsoleRepository(rosterWithStats: [fakeRosterEntry()]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Build one under Programmes'), findsOneWidget);
+  });
+
+  testWidgets('programmes that failed to load say so and can be read again, '
+      'rather than reading as none', (tester) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      programmes: const [
+        Programme(id: 'prog-1', name: 'Full Body 3x', description: '', days: []),
+      ],
+    )..throwOnProgrammes = true;
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not load your programmes'), findsOneWidget);
+    expect(find.textContaining('Build one under Programmes'), findsNothing);
+
+    repository.throwOnProgrammes = false;
+    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Full Body 3x'), findsOneWidget);
+    expect(find.textContaining('Could not load your programmes'), findsNothing);
+  });
+
+  testWidgets('a programme made meanwhile is there on the next refresh', (
+    tester,
+  ) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+    );
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Build one under Programmes'), findsOneWidget);
+
+    // Built in the Programmes section; a focus or reconnect refresh follows.
+    repository.programmes.add(
+      const Programme(id: 'prog-2', name: 'Fat-loss 3-day', description: '', days: []),
+    );
+    final builder = tester
+        .element(find.byType(Scaffold).first)
+        .read<WorkoutBuilderProvider>();
+    await builder.refresh('client-1');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fat-loss 3-day'), findsOneWidget);
+  });
+
+  testWidgets('a programme built in another section is there when the builder '
+      'is shown again', (tester) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+    );
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    tester.view.physicalSize = const Size(1400, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final activeClient = ActiveClientProvider(repository: repository);
+    await activeClient.loadClients();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ActiveClientProvider>.value(value: activeClient),
+          ChangeNotifierProvider<ProgrammeAssigner>(
+            create: (_) => ProgrammeAssigner(repository: repository),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ValueListenableBuilder(
+            valueListenable: shown,
+            builder: (_, visible, _) => Visibility(
+              visible: visible,
+              maintainState: true,
+              child: WorkoutBuilderScreen(repository: repository),
+            ),
+          ),
+        ),
       ),
     );
-    expect(field.controller?.text, 'Full Body 3x');
+    await tester.pumpAndSettle();
+
+    shown.value = false;
+    await tester.pump();
+    repository.programmes.add(
+      const Programme(id: 'prog-2', name: 'Fat-loss 3-day', description: '', days: []),
+    );
+    shown.value = true;
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fat-loss 3-day'), findsOneWidget);
   });
 
   testWidgets('a plan with no days yet offers to add the first one', (

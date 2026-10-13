@@ -247,6 +247,12 @@ sessions for dates that don't already have one.
   one to train, the same way a client's own free-choice plan already works.
   Wiring a calendar/cycle picker into the screen is a follow-up, not a gap in
   the backend.
+- **Starting a plan from a template** is no longer a name pre-fill. The create form's
+  card now lists the trainer's own programme library, and a tap assigns the client a copy
+  as their current plan and opens it. A programme is built once in the Programmes section
+  and assigned to as many clients as the trainer likes; see
+  `docs/trainer-programme-library.md`. (The built-in `WorkoutPlanTemplate` rows the card
+  used to list were never seeded, so it had always been empty.)
 - **Swapping which exercise a picked entry prescribes, from the UI.** The
   backend distinguishes a swap from a remove-and-add (section 3) and is
   tested for it; the screen itself only exposes remove-and-re-add, which

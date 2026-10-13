@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/measurements/body_measure.dart';
+import 'package:ForgeForm/core/measurements/measure_label.dart';
+import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
+import 'package:ForgeForm/feature/progress_photos/presentation/widgets/progress_photo_viewer.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_change.dart';
@@ -70,12 +74,27 @@ class _ClientDetailScreenState extends State<ClientDetailScreen>
   /// Every area: this screen shows the client's plan, attendance, weight and
   /// today's intake together.
   @override
-  bool concernsLive(ConsoleRefresh refresh) =>
-      refresh is ClientRefresh &&
-      refresh.concerns(liveClientId, ClientDataArea.values.toSet());
+  bool concernsLive(ConsoleRefresh refresh) {
+    final concerns =
+        refresh is ClientRefresh &&
+        refresh.concerns(liveClientId, ClientDataArea.values.toSet());
+    if (concerns && refresh.clientId == null) {
+      _everythingPending = true;
+    }
+    return concerns;
+  }
+
+  /// Whether a focus or reconnect refetch (every client, every area) is among
+  /// the ones this read stands for: those, unlike an area's change, read the
+  /// photos too.
+  bool _everythingPending = false;
 
   @override
-  void refreshLive() => _provider.load(keepShown: true);
+  void refreshLive() {
+    final everything = _everythingPending;
+    _everythingPending = false;
+    _provider.load(keepShown: true, includePhotos: everything);
+  }
 
   @override
   void initState() {
@@ -208,6 +227,16 @@ class _Body extends StatelessWidget {
       _StatsRow(provider: provider),
       if (summary?.currentPlan != null) _PlanCard(plan: summary!.currentPlan!),
       _WeightCard(history: provider.weightHistory, delta: provider.weightDelta),
+      _MeasurementsCard(
+        measurements: provider.measurements,
+        failed: provider.measurementsFailed,
+        onRetry: () => provider.load(keepShown: true),
+      ),
+      _ProgressPhotosCard(
+        photos: provider.photos,
+        failed: provider.photosFailed,
+        onRetry: () => provider.load(keepShown: true),
+      ),
       _AttendanceCard(weeks: summary?.attendance ?? const []),
       _StrengthCard(progression: summary?.strengthProgression ?? const []),
       if (provider.nutrition != null) _MacrosCard(nutrition: provider.nutrition!),
@@ -453,6 +482,332 @@ class _WeightCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Body measurements: the latest value of each measure with its change since
+/// the client's first entry, and a sparkline for one chosen measure.
+///
+/// Five states, each with words as well as an icon: loading is the screen's
+/// own skeleton (the sections settle together); [failed] has a retry of its
+/// own; [ClientMeasurements.locked] says why there is nothing to see — the
+/// server sent no values, so there is nothing here to hide; empty; populated.
+class _MeasurementsCard extends StatefulWidget {
+  final ClientMeasurements? measurements;
+  final bool failed;
+  final VoidCallback onRetry;
+
+  const _MeasurementsCard({
+    required this.measurements,
+    required this.failed,
+    required this.onRetry,
+  });
+
+  @override
+  State<_MeasurementsCard> createState() => _MeasurementsCardState();
+}
+
+class _MeasurementsCardState extends State<_MeasurementsCard> {
+  BodyMeasure _selected = BodyMeasure.waist;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final data = widget.measurements;
+
+    if (data == null) {
+      if (!widget.failed) return const SizedBox.shrink();
+      return EmptyStateView(
+        icon: Icons.error_outline_rounded,
+        title: l10n.consoleMeasurementsErrorTitle,
+        message: l10n.consoleMeasurementsErrorBody,
+        inCard: true,
+        action: OutlinedButton.icon(
+          onPressed: widget.onRetry,
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: Text(l10n.retry),
+        ),
+      );
+    }
+    if (data.locked) {
+      return EmptyStateView(
+        icon: Icons.lock_outline_rounded,
+        title: l10n.consoleMeasurementsLockedTitle,
+        message: l10n.consoleMeasurementsLockedBody,
+        inCard: true,
+      );
+    }
+    if (data.entries.isEmpty) {
+      return EmptyStateView(
+        icon: Icons.straighten,
+        title: l10n.measurementsEmptyTitle,
+        message: l10n.consoleMeasurementsEmptyBody,
+        inCard: true,
+      );
+    }
+
+    final colors = Theme.of(context).colorScheme;
+    final fmt = DisplayFormat.of(context);
+    String show(BodyMeasure m, double v) =>
+        m.percent ? fmt.percentValue(v) : fmt.cm(v);
+    final recorded = [
+      for (final m in BodyMeasure.values)
+        if (data.latest(m) != null) m,
+    ];
+    final selected = recorded.contains(_selected) ? _selected : recorded.first;
+    final readings = data.readings(selected);
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(
+            title: l10n.bodyMeasurements,
+            trailing: Text(
+              l10n.entryCount(data.entries.length),
+              style: TextStyle(
+                fontFamily: 'Exo 2',
+                fontSize: 12,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          for (final m in recorded)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      measureLabel(l10n, m),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Exo 2',
+                        fontSize: 14,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    show(m, data.latest(m)!),
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  SizedBox(
+                    width: 88,
+                    child: _MeasureChange(change: data.change(m)),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 16),
+          Semantics(
+            container: true,
+            label: l10n.consoleMeasurementsSelectorLabel,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final m in recorded)
+                  ChoiceChip(
+                    label: Text(measureLabel(l10n, m)),
+                    selected: m == selected,
+                    onSelected: (_) => setState(() => _selected = m),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (readings.length < 2)
+            SizedBox(
+              height: 48,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  l10n.measurementChartNotEnoughData,
+                  style: TextStyle(
+                    fontFamily: 'Exo 2',
+                    fontSize: 12,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            )
+          else ...[
+            SizedBox(
+              height: 120,
+              child: Semantics(
+                label: l10n.measurementsChartSemantics(
+                  measureLabel(l10n, selected),
+                  show(selected, readings.first.$2),
+                  show(selected, readings.last.$2),
+                ),
+                child: CustomPaint(
+                  painter: _SparklinePainter(
+                    values: [for (final r in readings) r.$2],
+                    color: ForgeColors.forgeOrange,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _AxisLabel(fmt.dayMonth(readings.first.$1)),
+                _AxisLabel(fmt.dayMonth(readings.last.$1)),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The client's latest progress photos as a small grid of thumbnails; tapping
+/// one opens the viewer, which pages through all of them.
+///
+/// Four states, each with words as well as an icon: loading is the screen's own
+/// skeleton; [failed] has a retry of its own, so one failing endpoint costs
+/// this card and not the client's picture; empty; populated. A deployment with
+/// no object store says so rather than looking like a client with no photos.
+class _ProgressPhotosCard extends StatelessWidget {
+  final ProgressPhotoList? photos;
+  final bool failed;
+  final VoidCallback onRetry;
+
+  const _ProgressPhotosCard({
+    required this.photos,
+    required this.failed,
+    required this.onRetry,
+  });
+
+  /// Enough to see how the client is changing; the viewer holds the rest.
+  static const _shown = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final data = photos;
+
+    if (data == null) {
+      if (!failed) return const SizedBox.shrink();
+      return EmptyStateView(
+        icon: Icons.error_outline_rounded,
+        title: l10n.consolePhotosErrorTitle,
+        message: l10n.consolePhotosErrorBody,
+        inCard: true,
+        action: OutlinedButton.icon(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: Text(l10n.retry),
+        ),
+      );
+    }
+    if (!data.enabled) {
+      return EmptyStateView(
+        icon: Icons.photo_camera_outlined,
+        title: l10n.progressPhotos,
+        message: l10n.progressPhotosUnavailableBody,
+        inCard: true,
+      );
+    }
+    if (data.photos.isEmpty) {
+      return EmptyStateView(
+        icon: Icons.photo_camera_outlined,
+        title: l10n.progressPhotosEmptyTitle,
+        message: l10n.consolePhotosEmptyBody,
+        inCard: true,
+      );
+    }
+
+    final colors = Theme.of(context).colorScheme;
+    final latest = data.photos.take(_shown).toList();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(
+            title: l10n.progressPhotos,
+            trailing: Text(
+              l10n.photoCount(data.photos.length),
+              style: TextStyle(
+                fontFamily: 'Exo 2',
+                fontSize: 12,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 120,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+            ),
+            itemCount: latest.length,
+            itemBuilder:
+                (context, i) => ProgressPhotoThumbnail(
+                  photo: latest[i],
+                  onTap:
+                      () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder:
+                              (_) => ProgressPhotoViewer(
+                                photos: data.photos,
+                                initialIndex: i,
+                              ),
+                        ),
+                      ),
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A change since the first reading as an arrow and a signed number, so the
+/// direction never rests on colour. Whether down is good depends on the
+/// measure, so it carries no good/bad tone.
+class _MeasureChange extends StatelessWidget {
+  final double? change;
+
+  const _MeasureChange({required this.change});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final value = change;
+    final style = TextStyle(
+      fontFamily: 'Exo 2',
+      fontSize: 13,
+      color: colors.onSurfaceVariant,
+    );
+    if (value == null) {
+      return Text('—', textAlign: TextAlign.end, style: style);
+    }
+    final rounded = (value * 10).round();
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        if (rounded != 0)
+          Icon(
+            rounded > 0 ? Icons.arrow_upward : Icons.arrow_downward,
+            size: 14,
+            color: colors.onSurfaceVariant,
+          ),
+        const SizedBox(width: 4),
+        Text(DisplayFormat.of(context).signed(value), style: style),
+      ],
     );
   }
 }

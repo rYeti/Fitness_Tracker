@@ -557,7 +557,7 @@ public sealed class ExerciseMediaTests : IDisposable
         await _fx.Db.SaveChangesAsync();
         var auth = new AuthService(
             new UserRepository(_fx.Db), new ConfigurationBuilder().Build(), _fx.Db, new NoopEmail(),
-            new TrainerLicenceRepository(_fx.Db), _store, NullLogger<AuthService>.Instance);
+            new TrainerLicenceRepository(_fx.Db), _store, NullLogger<AuthService>.Instance, new NoProgressPhotos());
 
         Assert.True(await auth.DeleteAccountAsync(_trainerA.Id, "correct-horse"));
 

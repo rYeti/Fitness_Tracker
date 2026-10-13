@@ -3,6 +3,7 @@
 // fromJson bodies are left as stubs since the backend endpoints themselves
 // are still NotImplementedException stubs.
 
+import 'package:ForgeForm/core/measurements/body_measure.dart';
 import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
@@ -514,6 +515,77 @@ class ClientWeightEntry {
   }
 }
 
+/// One day of a client's body measurements, as the Trainer Console reads them
+/// (`BodyMeasurementResponseDto`). A measure the client did not record is
+/// absent from [values], never zero.
+class ClientMeasurementEntry {
+  final DateTime date;
+  final Map<BodyMeasure, double> values;
+  final String? note;
+
+  const ClientMeasurementEntry({
+    required this.date,
+    required this.values,
+    this.note,
+  });
+
+  factory ClientMeasurementEntry.fromJson(Map<String, dynamic> json) {
+    return ClientMeasurementEntry(
+      date: DateTime.parse(json['date'] as String),
+      values: {
+        for (final m in BodyMeasure.values)
+          if ((json[m.wireName] as num?)?.toDouble() case final v?) m: v,
+      },
+      note: json['note'] as String?,
+    );
+  }
+}
+
+/// `GET api/TrainerConsole/{clientId}/measurements`: the client's entries for
+/// the last year, oldest first, or [locked] with no entries at all when the
+/// client is not entitled. The server leaves the values out of a locked
+/// answer; this model has nowhere to hold them either way.
+class ClientMeasurements {
+  final bool locked;
+  final List<ClientMeasurementEntry> entries;
+
+  const ClientMeasurements({this.locked = false, this.entries = const []});
+
+  factory ClientMeasurements.fromJson(Map<String, dynamic> json) {
+    if (json['locked'] == true) return const ClientMeasurements(locked: true);
+    final raw = (json['entries'] as List?) ?? const [];
+    return ClientMeasurements(
+      entries:
+          raw
+              .cast<Map<String, dynamic>>()
+              .map(ClientMeasurementEntry.fromJson)
+              .toList()
+            // Oldest first so the chart reads left to right; the endpoint
+            // promises it, and the console does not rely on a promise.
+            ..sort((a, b) => a.date.compareTo(b.date)),
+    );
+  }
+
+  /// The entries that recorded [measure], oldest first.
+  List<(DateTime, double)> readings(BodyMeasure measure) => [
+    for (final e in entries)
+      if (e.values[measure] case final v?) (e.date, v),
+  ];
+
+  /// The newest reading of [measure], or null if none was recorded.
+  double? latest(BodyMeasure measure) {
+    final all = readings(measure);
+    return all.isEmpty ? null : all.last.$2;
+  }
+
+  /// Newest minus first reading of [measure]; null with fewer than two (a
+  /// single reading is not a trend).
+  double? change(BodyMeasure measure) {
+    final all = readings(measure);
+    return all.length < 2 ? null : all.last.$2 - all.first.$2;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Session Review
 // ---------------------------------------------------------------------------
@@ -732,32 +804,64 @@ class ClientSessionSummary {
   bool get isEmpty => exercises.every((e) => e.sets.isEmpty);
 }
 
-class WorkoutPlanTemplateSummary {
+/// One row of the trainer's programme library.
+class ProgrammeSummary {
   final String id;
   final String name;
   final String description;
-  final String icon;
-  final int daysPerWeek;
+  final int dayCount;
 
-  const WorkoutPlanTemplateSummary({
+  const ProgrammeSummary({
     required this.id,
     required this.name,
     required this.description,
-    required this.icon,
-    required this.daysPerWeek,
+    required this.dayCount,
   });
 
-  factory WorkoutPlanTemplateSummary.fromJson(Map<String, dynamic> json) {
-    return WorkoutPlanTemplateSummary(
+  factory ProgrammeSummary.fromJson(Map<String, dynamic> json) {
+    return ProgrammeSummary(
       id: json['id'] as String,
       name: json['name'] as String? ?? '',
       description: json['description'] as String? ?? '',
-      icon: json['icon'] as String? ?? '',
-      daysPerWeek: json['daysPerWeek'] as int? ?? 0,
+      dayCount: json['dayCount'] as int? ?? 0,
     );
   }
 }
 
+/// A programme in the trainer's library with its days. A day is a
+/// [ClientWorkout] — the same shape the Workout Builder edits — whose `planIds`
+/// is always empty: a library day belongs to no client's plan.
+class Programme {
+  final String id;
+  final String name;
+  final String description;
+  final List<ClientWorkout> days;
+
+  const Programme({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.days,
+  });
+
+  factory Programme.fromJson(Map<String, dynamic> json) {
+    return Programme(
+      id: json['id'] as String,
+      name: json['name'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      days: ((json['days'] as List?) ?? const [])
+          .map((d) => ClientWorkout.fromJson(d as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  ProgrammeSummary get summary => ProgrammeSummary(
+    id: id,
+    name: name,
+    description: description,
+    dayCount: days.length,
+  );
+}
 
 /// One prescribed set within a client's workout exercise — target reps only,
 /// no weight/RPE: neither `WorkoutSetTemplate` (server) nor its drift table
@@ -792,6 +896,11 @@ class ClientWorkoutExercise {
   final String exerciseName;
   final String? notes;
   final int? supersetGroupId;
+
+  /// The exercise this entry names no longer exists. Only ever set for a day
+  /// in the trainer's programme library, where a trainer can delete their own
+  /// exercise after prescribing it; false for every workout of a client.
+  final bool exerciseMissing;
   final List<ClientWorkoutSet> sets;
 
   const ClientWorkoutExercise({
@@ -800,6 +909,7 @@ class ClientWorkoutExercise {
     required this.exerciseName,
     this.notes,
     this.supersetGroupId,
+    this.exerciseMissing = false,
     required this.sets,
   });
 
@@ -810,6 +920,7 @@ class ClientWorkoutExercise {
       exerciseName: json['exerciseName'] as String? ?? '',
       notes: json['notes'] as String?,
       supersetGroupId: json['supersetGroupId'] as int?,
+      exerciseMissing: json['exerciseMissing'] as bool? ?? false,
       sets: ((json['sets'] as List?) ?? const [])
           .map((s) => ClientWorkoutSet.fromJson(s as Map<String, dynamic>))
           .toList(),

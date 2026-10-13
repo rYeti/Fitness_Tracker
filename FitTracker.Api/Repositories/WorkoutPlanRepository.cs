@@ -67,6 +67,34 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
         return plan;
     }
 
+    /// <inheritdoc/>
+    public async Task<WorkoutPlan> CreatePlanWithWorkoutsAsync(
+        WorkoutPlan plan, IReadOnlyList<Workout> workouts, IReadOnlyList<Exercise> exerciseCopies)
+    {
+        _context.Exercise.AddRange(exerciseCopies);
+        _context.WorkoutPlans.Add(plan);
+
+        foreach (var workout in workouts)
+        {
+            // Adding a workout adds the exercises and set templates hanging off it.
+            _context.Workouts.Add(workout);
+            // Through the DbSet, not the plan's navigation — see ReplacePlanWorkoutsAsync.
+            _context.WorkoutPlanWorkouts.Add(new WorkoutPlanWorkout
+            {
+                Id = Guid.NewGuid(),
+                PlanId = plan.Id,
+                WorkoutId = workout.Id,
+            });
+        }
+
+        if (plan.IsActive) await DeactivateOthersAsync(plan.UserId, plan.Id);
+
+        // One save is one transaction: the plan and every day land together or not at all,
+        // which is what lets a retried assign treat "the plan exists" as "the copy is whole".
+        await _context.SaveNewAsync();
+        return plan;
+    }
+
     /// <summary>Clears <c>IsActive</c> on every other plan of <paramref name="userId"/>, tracked
     /// so the pending <c>SaveChanges</c>/<c>SaveNewAsync</c> call picks the change up and stamps
     /// it through the ordinary change-tracking interceptor — never a second, separate save, and

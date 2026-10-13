@@ -3782,6 +3782,733 @@ class WeightRecordCompanion extends UpdateCompanion<WeightRecordData> {
   }
 }
 
+class $BodyMeasurementRecordTable extends BodyMeasurementRecord
+    with TableInfo<$BodyMeasurementRecordTable, BodyMeasurementRecordData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BodyMeasurementRecordTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _waistCmMeta = const VerificationMeta(
+    'waistCm',
+  );
+  @override
+  late final GeneratedColumn<double> waistCm = GeneratedColumn<double>(
+    'waist_cm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hipsCmMeta = const VerificationMeta('hipsCm');
+  @override
+  late final GeneratedColumn<double> hipsCm = GeneratedColumn<double>(
+    'hips_cm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _chestCmMeta = const VerificationMeta(
+    'chestCm',
+  );
+  @override
+  late final GeneratedColumn<double> chestCm = GeneratedColumn<double>(
+    'chest_cm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _upperArmCmMeta = const VerificationMeta(
+    'upperArmCm',
+  );
+  @override
+  late final GeneratedColumn<double> upperArmCm = GeneratedColumn<double>(
+    'upper_arm_cm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thighCmMeta = const VerificationMeta(
+    'thighCm',
+  );
+  @override
+  late final GeneratedColumn<double> thighCm = GeneratedColumn<double>(
+    'thigh_cm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bodyFatPercentMeta = const VerificationMeta(
+    'bodyFatPercent',
+  );
+  @override
+  late final GeneratedColumn<double> bodyFatPercent = GeneratedColumn<double>(
+    'body_fat_percent',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<int> syncStatus = GeneratedColumn<int>(
+    'sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _localRevMeta = const VerificationMeta(
+    'localRev',
+  );
+  @override
+  late final GeneratedColumn<int> localRev = GeneratedColumn<int>(
+    'local_rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newSyncId,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    date,
+    waistCm,
+    hipsCm,
+    chestCm,
+    upperArmCm,
+    thighCm,
+    bodyFatPercent,
+    note,
+    syncStatus,
+    localRev,
+    serverId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'body_measurement_record';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BodyMeasurementRecordData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('waist_cm')) {
+      context.handle(
+        _waistCmMeta,
+        waistCm.isAcceptableOrUnknown(data['waist_cm']!, _waistCmMeta),
+      );
+    }
+    if (data.containsKey('hips_cm')) {
+      context.handle(
+        _hipsCmMeta,
+        hipsCm.isAcceptableOrUnknown(data['hips_cm']!, _hipsCmMeta),
+      );
+    }
+    if (data.containsKey('chest_cm')) {
+      context.handle(
+        _chestCmMeta,
+        chestCm.isAcceptableOrUnknown(data['chest_cm']!, _chestCmMeta),
+      );
+    }
+    if (data.containsKey('upper_arm_cm')) {
+      context.handle(
+        _upperArmCmMeta,
+        upperArmCm.isAcceptableOrUnknown(
+          data['upper_arm_cm']!,
+          _upperArmCmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('thigh_cm')) {
+      context.handle(
+        _thighCmMeta,
+        thighCm.isAcceptableOrUnknown(data['thigh_cm']!, _thighCmMeta),
+      );
+    }
+    if (data.containsKey('body_fat_percent')) {
+      context.handle(
+        _bodyFatPercentMeta,
+        bodyFatPercent.isAcceptableOrUnknown(
+          data['body_fat_percent']!,
+          _bodyFatPercentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    }
+    if (data.containsKey('local_rev')) {
+      context.handle(
+        _localRevMeta,
+        localRev.isAcceptableOrUnknown(data['local_rev']!, _localRevMeta),
+      );
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BodyMeasurementRecordData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BodyMeasurementRecordData(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      date:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}date'],
+          )!,
+      waistCm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}waist_cm'],
+      ),
+      hipsCm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}hips_cm'],
+      ),
+      chestCm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}chest_cm'],
+      ),
+      upperArmCm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}upper_arm_cm'],
+      ),
+      thighCm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}thigh_cm'],
+      ),
+      bodyFatPercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}body_fat_percent'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      syncStatus:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}sync_status'],
+          )!,
+      localRev:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}local_rev'],
+          )!,
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      ),
+    );
+  }
+
+  @override
+  $BodyMeasurementRecordTable createAlias(String alias) {
+    return $BodyMeasurementRecordTable(attachedDatabase, alias);
+  }
+}
+
+class BodyMeasurementRecordData extends DataClass
+    implements Insertable<BodyMeasurementRecordData> {
+  final int id;
+  final DateTime date;
+  final double? waistCm;
+  final double? hipsCm;
+  final double? chestCm;
+  final double? upperArmCm;
+  final double? thighCm;
+  final double? bodyFatPercent;
+  final String? note;
+
+  /// Maps to [SyncStatus] by index. Defaults to [SyncStatus.pending].
+  final int syncStatus;
+
+  /// Bumped by the database on every local change — see [SyncStatus] and
+  /// `lib/core/sync/sync_triggers.dart`.
+  final int localRev;
+
+  /// The row's global id, minted on insert ([newSyncId]) or taken from the
+  /// server on pull. Whether the server has it yet is [syncStatus]'s to say.
+  final String? serverId;
+  const BodyMeasurementRecordData({
+    required this.id,
+    required this.date,
+    this.waistCm,
+    this.hipsCm,
+    this.chestCm,
+    this.upperArmCm,
+    this.thighCm,
+    this.bodyFatPercent,
+    this.note,
+    required this.syncStatus,
+    required this.localRev,
+    this.serverId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['date'] = Variable<DateTime>(date);
+    if (!nullToAbsent || waistCm != null) {
+      map['waist_cm'] = Variable<double>(waistCm);
+    }
+    if (!nullToAbsent || hipsCm != null) {
+      map['hips_cm'] = Variable<double>(hipsCm);
+    }
+    if (!nullToAbsent || chestCm != null) {
+      map['chest_cm'] = Variable<double>(chestCm);
+    }
+    if (!nullToAbsent || upperArmCm != null) {
+      map['upper_arm_cm'] = Variable<double>(upperArmCm);
+    }
+    if (!nullToAbsent || thighCm != null) {
+      map['thigh_cm'] = Variable<double>(thighCm);
+    }
+    if (!nullToAbsent || bodyFatPercent != null) {
+      map['body_fat_percent'] = Variable<double>(bodyFatPercent);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['sync_status'] = Variable<int>(syncStatus);
+    map['local_rev'] = Variable<int>(localRev);
+    if (!nullToAbsent || serverId != null) {
+      map['server_id'] = Variable<String>(serverId);
+    }
+    return map;
+  }
+
+  BodyMeasurementRecordCompanion toCompanion(bool nullToAbsent) {
+    return BodyMeasurementRecordCompanion(
+      id: Value(id),
+      date: Value(date),
+      waistCm:
+          waistCm == null && nullToAbsent
+              ? const Value.absent()
+              : Value(waistCm),
+      hipsCm:
+          hipsCm == null && nullToAbsent ? const Value.absent() : Value(hipsCm),
+      chestCm:
+          chestCm == null && nullToAbsent
+              ? const Value.absent()
+              : Value(chestCm),
+      upperArmCm:
+          upperArmCm == null && nullToAbsent
+              ? const Value.absent()
+              : Value(upperArmCm),
+      thighCm:
+          thighCm == null && nullToAbsent
+              ? const Value.absent()
+              : Value(thighCm),
+      bodyFatPercent:
+          bodyFatPercent == null && nullToAbsent
+              ? const Value.absent()
+              : Value(bodyFatPercent),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      syncStatus: Value(syncStatus),
+      localRev: Value(localRev),
+      serverId:
+          serverId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(serverId),
+    );
+  }
+
+  factory BodyMeasurementRecordData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BodyMeasurementRecordData(
+      id: serializer.fromJson<int>(json['id']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      waistCm: serializer.fromJson<double?>(json['waistCm']),
+      hipsCm: serializer.fromJson<double?>(json['hipsCm']),
+      chestCm: serializer.fromJson<double?>(json['chestCm']),
+      upperArmCm: serializer.fromJson<double?>(json['upperArmCm']),
+      thighCm: serializer.fromJson<double?>(json['thighCm']),
+      bodyFatPercent: serializer.fromJson<double?>(json['bodyFatPercent']),
+      note: serializer.fromJson<String?>(json['note']),
+      syncStatus: serializer.fromJson<int>(json['syncStatus']),
+      localRev: serializer.fromJson<int>(json['localRev']),
+      serverId: serializer.fromJson<String?>(json['serverId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'date': serializer.toJson<DateTime>(date),
+      'waistCm': serializer.toJson<double?>(waistCm),
+      'hipsCm': serializer.toJson<double?>(hipsCm),
+      'chestCm': serializer.toJson<double?>(chestCm),
+      'upperArmCm': serializer.toJson<double?>(upperArmCm),
+      'thighCm': serializer.toJson<double?>(thighCm),
+      'bodyFatPercent': serializer.toJson<double?>(bodyFatPercent),
+      'note': serializer.toJson<String?>(note),
+      'syncStatus': serializer.toJson<int>(syncStatus),
+      'localRev': serializer.toJson<int>(localRev),
+      'serverId': serializer.toJson<String?>(serverId),
+    };
+  }
+
+  BodyMeasurementRecordData copyWith({
+    int? id,
+    DateTime? date,
+    Value<double?> waistCm = const Value.absent(),
+    Value<double?> hipsCm = const Value.absent(),
+    Value<double?> chestCm = const Value.absent(),
+    Value<double?> upperArmCm = const Value.absent(),
+    Value<double?> thighCm = const Value.absent(),
+    Value<double?> bodyFatPercent = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    int? syncStatus,
+    int? localRev,
+    Value<String?> serverId = const Value.absent(),
+  }) => BodyMeasurementRecordData(
+    id: id ?? this.id,
+    date: date ?? this.date,
+    waistCm: waistCm.present ? waistCm.value : this.waistCm,
+    hipsCm: hipsCm.present ? hipsCm.value : this.hipsCm,
+    chestCm: chestCm.present ? chestCm.value : this.chestCm,
+    upperArmCm: upperArmCm.present ? upperArmCm.value : this.upperArmCm,
+    thighCm: thighCm.present ? thighCm.value : this.thighCm,
+    bodyFatPercent:
+        bodyFatPercent.present ? bodyFatPercent.value : this.bodyFatPercent,
+    note: note.present ? note.value : this.note,
+    syncStatus: syncStatus ?? this.syncStatus,
+    localRev: localRev ?? this.localRev,
+    serverId: serverId.present ? serverId.value : this.serverId,
+  );
+  BodyMeasurementRecordData copyWithCompanion(
+    BodyMeasurementRecordCompanion data,
+  ) {
+    return BodyMeasurementRecordData(
+      id: data.id.present ? data.id.value : this.id,
+      date: data.date.present ? data.date.value : this.date,
+      waistCm: data.waistCm.present ? data.waistCm.value : this.waistCm,
+      hipsCm: data.hipsCm.present ? data.hipsCm.value : this.hipsCm,
+      chestCm: data.chestCm.present ? data.chestCm.value : this.chestCm,
+      upperArmCm:
+          data.upperArmCm.present ? data.upperArmCm.value : this.upperArmCm,
+      thighCm: data.thighCm.present ? data.thighCm.value : this.thighCm,
+      bodyFatPercent:
+          data.bodyFatPercent.present
+              ? data.bodyFatPercent.value
+              : this.bodyFatPercent,
+      note: data.note.present ? data.note.value : this.note,
+      syncStatus:
+          data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
+      localRev: data.localRev.present ? data.localRev.value : this.localRev,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BodyMeasurementRecordData(')
+          ..write('id: $id, ')
+          ..write('date: $date, ')
+          ..write('waistCm: $waistCm, ')
+          ..write('hipsCm: $hipsCm, ')
+          ..write('chestCm: $chestCm, ')
+          ..write('upperArmCm: $upperArmCm, ')
+          ..write('thighCm: $thighCm, ')
+          ..write('bodyFatPercent: $bodyFatPercent, ')
+          ..write('note: $note, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('localRev: $localRev, ')
+          ..write('serverId: $serverId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    date,
+    waistCm,
+    hipsCm,
+    chestCm,
+    upperArmCm,
+    thighCm,
+    bodyFatPercent,
+    note,
+    syncStatus,
+    localRev,
+    serverId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BodyMeasurementRecordData &&
+          other.id == this.id &&
+          other.date == this.date &&
+          other.waistCm == this.waistCm &&
+          other.hipsCm == this.hipsCm &&
+          other.chestCm == this.chestCm &&
+          other.upperArmCm == this.upperArmCm &&
+          other.thighCm == this.thighCm &&
+          other.bodyFatPercent == this.bodyFatPercent &&
+          other.note == this.note &&
+          other.syncStatus == this.syncStatus &&
+          other.localRev == this.localRev &&
+          other.serverId == this.serverId);
+}
+
+class BodyMeasurementRecordCompanion
+    extends UpdateCompanion<BodyMeasurementRecordData> {
+  final Value<int> id;
+  final Value<DateTime> date;
+  final Value<double?> waistCm;
+  final Value<double?> hipsCm;
+  final Value<double?> chestCm;
+  final Value<double?> upperArmCm;
+  final Value<double?> thighCm;
+  final Value<double?> bodyFatPercent;
+  final Value<String?> note;
+  final Value<int> syncStatus;
+  final Value<int> localRev;
+  final Value<String?> serverId;
+  const BodyMeasurementRecordCompanion({
+    this.id = const Value.absent(),
+    this.date = const Value.absent(),
+    this.waistCm = const Value.absent(),
+    this.hipsCm = const Value.absent(),
+    this.chestCm = const Value.absent(),
+    this.upperArmCm = const Value.absent(),
+    this.thighCm = const Value.absent(),
+    this.bodyFatPercent = const Value.absent(),
+    this.note = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.localRev = const Value.absent(),
+    this.serverId = const Value.absent(),
+  });
+  BodyMeasurementRecordCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime date,
+    this.waistCm = const Value.absent(),
+    this.hipsCm = const Value.absent(),
+    this.chestCm = const Value.absent(),
+    this.upperArmCm = const Value.absent(),
+    this.thighCm = const Value.absent(),
+    this.bodyFatPercent = const Value.absent(),
+    this.note = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.localRev = const Value.absent(),
+    this.serverId = const Value.absent(),
+  }) : date = Value(date);
+  static Insertable<BodyMeasurementRecordData> custom({
+    Expression<int>? id,
+    Expression<DateTime>? date,
+    Expression<double>? waistCm,
+    Expression<double>? hipsCm,
+    Expression<double>? chestCm,
+    Expression<double>? upperArmCm,
+    Expression<double>? thighCm,
+    Expression<double>? bodyFatPercent,
+    Expression<String>? note,
+    Expression<int>? syncStatus,
+    Expression<int>? localRev,
+    Expression<String>? serverId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (date != null) 'date': date,
+      if (waistCm != null) 'waist_cm': waistCm,
+      if (hipsCm != null) 'hips_cm': hipsCm,
+      if (chestCm != null) 'chest_cm': chestCm,
+      if (upperArmCm != null) 'upper_arm_cm': upperArmCm,
+      if (thighCm != null) 'thigh_cm': thighCm,
+      if (bodyFatPercent != null) 'body_fat_percent': bodyFatPercent,
+      if (note != null) 'note': note,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (localRev != null) 'local_rev': localRev,
+      if (serverId != null) 'server_id': serverId,
+    });
+  }
+
+  BodyMeasurementRecordCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? date,
+    Value<double?>? waistCm,
+    Value<double?>? hipsCm,
+    Value<double?>? chestCm,
+    Value<double?>? upperArmCm,
+    Value<double?>? thighCm,
+    Value<double?>? bodyFatPercent,
+    Value<String?>? note,
+    Value<int>? syncStatus,
+    Value<int>? localRev,
+    Value<String?>? serverId,
+  }) {
+    return BodyMeasurementRecordCompanion(
+      id: id ?? this.id,
+      date: date ?? this.date,
+      waistCm: waistCm ?? this.waistCm,
+      hipsCm: hipsCm ?? this.hipsCm,
+      chestCm: chestCm ?? this.chestCm,
+      upperArmCm: upperArmCm ?? this.upperArmCm,
+      thighCm: thighCm ?? this.thighCm,
+      bodyFatPercent: bodyFatPercent ?? this.bodyFatPercent,
+      note: note ?? this.note,
+      syncStatus: syncStatus ?? this.syncStatus,
+      localRev: localRev ?? this.localRev,
+      serverId: serverId ?? this.serverId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (waistCm.present) {
+      map['waist_cm'] = Variable<double>(waistCm.value);
+    }
+    if (hipsCm.present) {
+      map['hips_cm'] = Variable<double>(hipsCm.value);
+    }
+    if (chestCm.present) {
+      map['chest_cm'] = Variable<double>(chestCm.value);
+    }
+    if (upperArmCm.present) {
+      map['upper_arm_cm'] = Variable<double>(upperArmCm.value);
+    }
+    if (thighCm.present) {
+      map['thigh_cm'] = Variable<double>(thighCm.value);
+    }
+    if (bodyFatPercent.present) {
+      map['body_fat_percent'] = Variable<double>(bodyFatPercent.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<int>(syncStatus.value);
+    }
+    if (localRev.present) {
+      map['local_rev'] = Variable<int>(localRev.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BodyMeasurementRecordCompanion(')
+          ..write('id: $id, ')
+          ..write('date: $date, ')
+          ..write('waistCm: $waistCm, ')
+          ..write('hipsCm: $hipsCm, ')
+          ..write('chestCm: $chestCm, ')
+          ..write('upperArmCm: $upperArmCm, ')
+          ..write('thighCm: $thighCm, ')
+          ..write('bodyFatPercent: $bodyFatPercent, ')
+          ..write('note: $note, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('localRev: $localRev, ')
+          ..write('serverId: $serverId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ExerciseTableTable extends ExerciseTable
     with TableInfo<$ExerciseTableTable, ExerciseTableData> {
   @override
@@ -11404,7 +12131,9 @@ class $SyncRefetchTable extends SyncRefetch
 
 class SyncRefetchData extends DataClass implements Insertable<SyncRefetchData> {
   /// The changes feed's name for the kind of root: `meal`, `workout`,
-  /// `workoutPlan`, `scheduledWorkout` or `mealTemplate`.
+  /// `workoutPlan`, `scheduledWorkout` or `mealTemplate` — or `settings`, with
+  /// an empty [serverId], which schema 48 records so an upgraded install reads
+  /// the settings (and any trainer targets in them) once.
   final String entityType;
   final String serverId;
   const SyncRefetchData({required this.entityType, required this.serverId});
@@ -11552,6 +12281,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $WeightRecordTable weightRecord = $WeightRecordTable(this);
+  late final $BodyMeasurementRecordTable bodyMeasurementRecord =
+      $BodyMeasurementRecordTable(this);
   late final $ExerciseTableTable exerciseTable = $ExerciseTableTable(this);
   late final $WorkoutTableTable workoutTable = $WorkoutTableTable(this);
   late final $WorkoutPlanTableTable workoutPlanTable = $WorkoutPlanTableTable(
@@ -11591,6 +12322,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final WeightRecordDao weightRecordDao = WeightRecordDao(
     this as AppDatabase,
   );
+  late final BodyMeasurementDao bodyMeasurementDao = BodyMeasurementDao(
+    this as AppDatabase,
+  );
   late final ExerciseDao exerciseDao = ExerciseDao(this as AppDatabase);
   late final WorkoutDao workoutDao = WorkoutDao(this as AppDatabase);
   late final WorkoutPlanDao workoutPlanDao = WorkoutPlanDao(
@@ -11616,6 +12350,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     mealFoodTable,
     searchCacheTable,
     weightRecord,
+    bodyMeasurementRecord,
     exerciseTable,
     workoutTable,
     workoutPlanTable,
@@ -14032,6 +14767,365 @@ typedef $$WeightRecordTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $WeightRecordTable, WeightRecordData>,
       ),
       WeightRecordData,
+      PrefetchHooks Function()
+    >;
+typedef $$BodyMeasurementRecordTableCreateCompanionBuilder =
+    BodyMeasurementRecordCompanion Function({
+      Value<int> id,
+      required DateTime date,
+      Value<double?> waistCm,
+      Value<double?> hipsCm,
+      Value<double?> chestCm,
+      Value<double?> upperArmCm,
+      Value<double?> thighCm,
+      Value<double?> bodyFatPercent,
+      Value<String?> note,
+      Value<int> syncStatus,
+      Value<int> localRev,
+      Value<String?> serverId,
+    });
+typedef $$BodyMeasurementRecordTableUpdateCompanionBuilder =
+    BodyMeasurementRecordCompanion Function({
+      Value<int> id,
+      Value<DateTime> date,
+      Value<double?> waistCm,
+      Value<double?> hipsCm,
+      Value<double?> chestCm,
+      Value<double?> upperArmCm,
+      Value<double?> thighCm,
+      Value<double?> bodyFatPercent,
+      Value<String?> note,
+      Value<int> syncStatus,
+      Value<int> localRev,
+      Value<String?> serverId,
+    });
+
+class $$BodyMeasurementRecordTableFilterComposer
+    extends Composer<_$AppDatabase, $BodyMeasurementRecordTable> {
+  $$BodyMeasurementRecordTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get waistCm => $composableBuilder(
+    column: $table.waistCm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get hipsCm => $composableBuilder(
+    column: $table.hipsCm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get chestCm => $composableBuilder(
+    column: $table.chestCm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get upperArmCm => $composableBuilder(
+    column: $table.upperArmCm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get thighCm => $composableBuilder(
+    column: $table.thighCm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get bodyFatPercent => $composableBuilder(
+    column: $table.bodyFatPercent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get localRev => $composableBuilder(
+    column: $table.localRev,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BodyMeasurementRecordTableOrderingComposer
+    extends Composer<_$AppDatabase, $BodyMeasurementRecordTable> {
+  $$BodyMeasurementRecordTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get waistCm => $composableBuilder(
+    column: $table.waistCm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get hipsCm => $composableBuilder(
+    column: $table.hipsCm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get chestCm => $composableBuilder(
+    column: $table.chestCm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get upperArmCm => $composableBuilder(
+    column: $table.upperArmCm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get thighCm => $composableBuilder(
+    column: $table.thighCm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get bodyFatPercent => $composableBuilder(
+    column: $table.bodyFatPercent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get localRev => $composableBuilder(
+    column: $table.localRev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BodyMeasurementRecordTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BodyMeasurementRecordTable> {
+  $$BodyMeasurementRecordTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<double> get waistCm =>
+      $composableBuilder(column: $table.waistCm, builder: (column) => column);
+
+  GeneratedColumn<double> get hipsCm =>
+      $composableBuilder(column: $table.hipsCm, builder: (column) => column);
+
+  GeneratedColumn<double> get chestCm =>
+      $composableBuilder(column: $table.chestCm, builder: (column) => column);
+
+  GeneratedColumn<double> get upperArmCm => $composableBuilder(
+    column: $table.upperArmCm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get thighCm =>
+      $composableBuilder(column: $table.thighCm, builder: (column) => column);
+
+  GeneratedColumn<double> get bodyFatPercent => $composableBuilder(
+    column: $table.bodyFatPercent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get localRev =>
+      $composableBuilder(column: $table.localRev, builder: (column) => column);
+
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+}
+
+class $$BodyMeasurementRecordTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BodyMeasurementRecordTable,
+          BodyMeasurementRecordData,
+          $$BodyMeasurementRecordTableFilterComposer,
+          $$BodyMeasurementRecordTableOrderingComposer,
+          $$BodyMeasurementRecordTableAnnotationComposer,
+          $$BodyMeasurementRecordTableCreateCompanionBuilder,
+          $$BodyMeasurementRecordTableUpdateCompanionBuilder,
+          (
+            BodyMeasurementRecordData,
+            BaseReferences<
+              _$AppDatabase,
+              $BodyMeasurementRecordTable,
+              BodyMeasurementRecordData
+            >,
+          ),
+          BodyMeasurementRecordData,
+          PrefetchHooks Function()
+        > {
+  $$BodyMeasurementRecordTableTableManager(
+    _$AppDatabase db,
+    $BodyMeasurementRecordTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$BodyMeasurementRecordTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$BodyMeasurementRecordTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$BodyMeasurementRecordTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<double?> waistCm = const Value.absent(),
+                Value<double?> hipsCm = const Value.absent(),
+                Value<double?> chestCm = const Value.absent(),
+                Value<double?> upperArmCm = const Value.absent(),
+                Value<double?> thighCm = const Value.absent(),
+                Value<double?> bodyFatPercent = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> syncStatus = const Value.absent(),
+                Value<int> localRev = const Value.absent(),
+                Value<String?> serverId = const Value.absent(),
+              }) => BodyMeasurementRecordCompanion(
+                id: id,
+                date: date,
+                waistCm: waistCm,
+                hipsCm: hipsCm,
+                chestCm: chestCm,
+                upperArmCm: upperArmCm,
+                thighCm: thighCm,
+                bodyFatPercent: bodyFatPercent,
+                note: note,
+                syncStatus: syncStatus,
+                localRev: localRev,
+                serverId: serverId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime date,
+                Value<double?> waistCm = const Value.absent(),
+                Value<double?> hipsCm = const Value.absent(),
+                Value<double?> chestCm = const Value.absent(),
+                Value<double?> upperArmCm = const Value.absent(),
+                Value<double?> thighCm = const Value.absent(),
+                Value<double?> bodyFatPercent = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> syncStatus = const Value.absent(),
+                Value<int> localRev = const Value.absent(),
+                Value<String?> serverId = const Value.absent(),
+              }) => BodyMeasurementRecordCompanion.insert(
+                id: id,
+                date: date,
+                waistCm: waistCm,
+                hipsCm: hipsCm,
+                chestCm: chestCm,
+                upperArmCm: upperArmCm,
+                thighCm: thighCm,
+                bodyFatPercent: bodyFatPercent,
+                note: note,
+                syncStatus: syncStatus,
+                localRev: localRev,
+                serverId: serverId,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BodyMeasurementRecordTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BodyMeasurementRecordTable,
+      BodyMeasurementRecordData,
+      $$BodyMeasurementRecordTableFilterComposer,
+      $$BodyMeasurementRecordTableOrderingComposer,
+      $$BodyMeasurementRecordTableAnnotationComposer,
+      $$BodyMeasurementRecordTableCreateCompanionBuilder,
+      $$BodyMeasurementRecordTableUpdateCompanionBuilder,
+      (
+        BodyMeasurementRecordData,
+        BaseReferences<
+          _$AppDatabase,
+          $BodyMeasurementRecordTable,
+          BodyMeasurementRecordData
+        >,
+      ),
+      BodyMeasurementRecordData,
       PrefetchHooks Function()
     >;
 typedef $$ExerciseTableTableCreateCompanionBuilder =
@@ -20585,6 +21679,8 @@ class $AppDatabaseManager {
       $$SearchCacheTableTableTableManager(_db, _db.searchCacheTable);
   $$WeightRecordTableTableManager get weightRecord =>
       $$WeightRecordTableTableManager(_db, _db.weightRecord);
+  $$BodyMeasurementRecordTableTableManager get bodyMeasurementRecord =>
+      $$BodyMeasurementRecordTableTableManager(_db, _db.bodyMeasurementRecord);
   $$ExerciseTableTableTableManager get exerciseTable =>
       $$ExerciseTableTableTableManager(_db, _db.exerciseTable);
   $$WorkoutTableTableTableManager get workoutTable =>

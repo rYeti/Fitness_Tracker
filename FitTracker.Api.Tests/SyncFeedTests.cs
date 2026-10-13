@@ -47,6 +47,7 @@ public class SyncFeedTests : IDisposable
         Meals,
         new MealTemplateService(new MealTemplateRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
         new WeightTrackingService(new WeightTrackingRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+        new BodyMeasurementService(new BodyMeasurementRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
         new UserSettingsService(new UserSettingsRepository(_fx.Db)),
         new SyncTombstoneRepository(_fx.Db));
 
@@ -74,6 +75,8 @@ public class SyncFeedTests : IDisposable
             .CreateAsync(new MealTemplateRequestDto { Name = "Overnight oats", Category = "Breakfast" }, user.Id);
         await new WeightTrackingService(new WeightTrackingRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db))
             .LogWeightAsync(new WeightTrackingRequestDto { Date = DateTime.UtcNow, Weight = 81.4 }, user.Id);
+        await new BodyMeasurementService(new BodyMeasurementRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db))
+            .LogAsync(new BodyMeasurementRequestDto { Date = DateTime.UtcNow, WaistCm = 84.5, HipsCm = 99 }, user.Id);
         await new UserSettingsService(new UserSettingsRepository(_fx.Db))
             .UpsertSettingsAsync(user.Id, new UserSettingsRequestDto { DailyCalorieGoal = 2400 });
         return (workout.Id, session.Id, meal.Id);
@@ -103,6 +106,7 @@ public class SyncFeedTests : IDisposable
         Assert.Single(changes.Meals);
         Assert.Single(changes.MealTemplates);
         Assert.Single(changes.Weights);
+        Assert.Single(changes.BodyMeasurements);
         Assert.NotNull(changes.Settings);
         var deleted = Assert.Single(changes.Deleted);
         Assert.Equal((SyncEntityTypes.Workout, gone.Id), (deleted.EntityType, deleted.EntityId));
@@ -129,6 +133,7 @@ public class SyncFeedTests : IDisposable
         Assert.Empty(changes.Meals);
         Assert.Empty(changes.MealTemplates);
         Assert.Empty(changes.Weights);
+        Assert.Empty(changes.BodyMeasurements);
         Assert.Null(changes.Settings);
         Assert.DoesNotContain(changes.Workouts, w => w.Id == unchanged.Id);
     }
@@ -199,6 +204,7 @@ public class SyncFeedTests : IDisposable
             Assert.Single(changes.FoodItems);
             Assert.Single(changes.MealTemplates);
             Assert.Single(changes.Weights);
+            Assert.Single(changes.BodyMeasurements);
             Assert.Empty(changes.Deleted);
         }
     }
@@ -229,7 +235,7 @@ public class SyncFeedTests : IDisposable
         var console = new TrainerConsoleService(
             new ActiveRelationshipStub(_someoneElse.Id, _me.Id), null!,
             new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)), Sessions, null!, null!,
-            new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)), null!, Workouts, null!, null!);
+            new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)), null!, Workouts, null!, null!, null!, null!);
         var created = await console.CreateClientWorkoutAsync(_someoneElse.Id, _me.Id, new ClientWorkoutRequestDto { Name = "Leg Day" });
         _fx.Backdate(LongAgo);
 
