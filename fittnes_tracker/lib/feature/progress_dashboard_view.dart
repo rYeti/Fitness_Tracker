@@ -4,6 +4,7 @@ import 'package:ForgeForm/core/widgets/trainer_targets_note.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 
+import 'package:ForgeForm/feature/progress/domain/chart_scale.dart';
 import 'package:ForgeForm/feature/progress/domain/progress_ranges.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
@@ -476,13 +477,20 @@ class _ProgressScreenState extends State<ProgressScreen>
     ThemeData theme, {
     required bool hasPremium,
   }) {
-    // Scale ranges for normalising the weight line onto the reps Y-axis.
-    final minReps = data.sessions.map((s) => s.reps.toDouble()).reduce(min);
-    final maxReps = data.sessions.map((s) => s.reps.toDouble()).reduce(max);
-    final minWeight = data.sessions.map((s) => s.maxWeight).reduce(min);
-    final maxWeight = data.sessions.map((s) => s.maxWeight).reduce(max);
-    final repsRange = maxReps - minReps;
-    final weightRange = maxWeight - minWeight;
+    // Reps on the left, kg on the right, each with its own round scale over
+    // the same four grid lines; both lines are plotted in tick units.
+    final fmt = DisplayFormat.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final weightColor = ForgeColors.statusWarnFor(theme.brightness);
+    final repsScale = ChartScale.nice(
+      data.sessions.map((s) => s.reps.toDouble()).reduce(min),
+      data.sessions.map((s) => s.reps.toDouble()).reduce(max),
+      integer: true,
+    );
+    final weightScale = ChartScale.nice(
+      data.sessions.map((s) => s.maxWeight).reduce(min),
+      data.sessions.map((s) => s.maxWeight).reduce(max),
+    );
 
     // The all-time PB, which is premium and — unlike everything else on this
     // card — is not clipped to the selected time range. Absent for a free
@@ -520,61 +528,37 @@ class _ProgressScreenState extends State<ProgressScreen>
                   height: 200,
                   child: LineChart(
                     LineChartData(
-                      gridData: FlGridData(show: true, drawVerticalLine: false),
+                      minY: 0,
+                      maxY: repsScale.ticks.toDouble(),
+                      // Half a slot either side, so the first and last dots sit clear of
+                      // the axis labels instead of on top of them.
+                      minX: -0.5,
+                      maxX: data.sessions.length - 0.5,
+                      gridData: FlGridData(
+                        show: true,
+                        drawVerticalLine: false,
+                        horizontalInterval: 1,
+                      ),
                       titlesData: FlTitlesData(
                         leftTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            reservedSize: 42,
-                            interval: 1,
-                            getTitlesWidget: (value, meta) {
-                              return Text(
-                                value.toInt().toString(),
-                                style: const TextStyle(fontSize: 10),
-                              );
-                            },
+                          sideTitles: _tickTitles(
+                            repsScale,
+                            reservedSize: 32,
+                            label: (v) => fmt.decimal(v, digits: 0),
                           ),
                         ),
                         rightTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            reservedSize: 46,
-                            getTitlesWidget: (value, meta) {
-                              // Back-map normalised Y value to actual kg.
-                              final actualWeight =
-                                  repsRange == 0
-                                      ? minWeight
-                                      : minWeight +
-                                          (value - minReps) *
-                                              weightRange /
-                                              repsRange;
-                              return Text(
-                                DisplayFormat.of(context).kg(actualWeight),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: ForgeColors.statusWarnFor(Theme.of(context).brightness),
-                                ),
-                              );
-                            },
+                          sideTitles: _tickTitles(
+                            weightScale,
+                            reservedSize: 48,
+                            label: (v) => '${fmt.compact(v)} kg',
+                            color: weightColor,
                           ),
                         ),
                         bottomTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            getTitlesWidget: (value, meta) {
-                              final index = value.toInt();
-                              if (index < 0 || index >= data.sessions.length) {
-                                return const Text('');
-                              }
-                              final date = data.sessions[index].date;
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Text(
-                                  DisplayFormat.of(context).numericDayMonth(date),
-                                  style: const TextStyle(fontSize: 10),
-                                ),
-                              );
-                            },
+                          sideTitles: _dateTitles(
+                            data.sessions.length,
+                            (i) => fmt.numericDayMonth(data.sessions[i].date),
                           ),
                         ),
                         topTitles: AxisTitles(
@@ -582,40 +566,43 @@ class _ProgressScreenState extends State<ProgressScreen>
                         ),
                       ),
                       borderData: FlBorderData(show: false),
+                      // Read from the session, never from the plotted y,
+                      // which is in tick units.
+                      lineTouchData: _tooltip(
+                        theme,
+                        header: (i) => fmt.dayMonthYear(data.sessions[i].date),
+                        value: (spot) {
+                          final session = data.sessions[spot.x.toInt()];
+                          return spot.barIndex == 0
+                              ? l10n.repsCount(session.reps)
+                              : fmt.kg(session.maxWeight);
+                        },
+                      ),
                       lineBarsData: [
                         // Reps line — left axis, theme primary colour.
                         LineChartBarData(
-                          spots:
-                              data.sessions
-                                  .asMap()
-                                  .entries
-                                  .map(
-                                    (e) => FlSpot(
-                                      e.key.toDouble(),
-                                      e.value.reps.toDouble(),
-                                    ),
-                                  )
-                                  .toList(),
+                          spots: [
+                            for (final (i, s) in data.sessions.indexed)
+                              FlSpot(i.toDouble(), repsScale.toChart(s.reps)),
+                          ],
                           isCurved: true,
+                          preventCurveOverShooting: true,
                           color: theme.colorScheme.primary,
                           barWidth: 3,
                           dotData: FlDotData(show: true),
                         ),
-                        // Weight line — normalised to reps scale, orange.
+                        // Weight line — right axis.
                         LineChartBarData(
-                          spots:
-                              data.sessions.asMap().entries.map((e) {
-                                final normalized =
-                                    repsRange == 0 || weightRange == 0
-                                        ? minReps
-                                        : minReps +
-                                            (e.value.maxWeight - minWeight) *
-                                                repsRange /
-                                                weightRange;
-                                return FlSpot(e.key.toDouble(), normalized);
-                              }).toList(),
+                          spots: [
+                            for (final (i, s) in data.sessions.indexed)
+                              FlSpot(
+                                i.toDouble(),
+                                weightScale.toChart(s.maxWeight),
+                              ),
+                          ],
                           isCurved: true,
-                          color: ForgeColors.statusWarnFor(Theme.of(context).brightness),
+                          preventCurveOverShooting: true,
+                          color: weightColor,
                           barWidth: 3,
                           dotData: FlDotData(show: true),
                         ),
@@ -878,6 +865,11 @@ class _ProgressScreenState extends State<ProgressScreen>
           .toList();
     }
 
+    final fmt = DisplayFormat.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final values = [for (final p in points) ...[p.calories, p.goal]];
+    final scale = ChartScale.nice(values.reduce(min), values.reduce(max), integer: true);
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -885,7 +877,7 @@ class _ProgressScreenState extends State<ProgressScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              AppLocalizations.of(context)!.calorieTrend,
+              l10n.calorieTrend,
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
@@ -893,42 +885,48 @@ class _ProgressScreenState extends State<ProgressScreen>
               height: 250,
               child: LineChart(
                 LineChartData(
-                  gridData: FlGridData(show: true, drawVerticalLine: false),
+                  minY: 0,
+                  maxY: scale.ticks.toDouble(),
+                  // Half a slot either side, so the first and last dots sit clear of
+                  // the axis labels instead of on top of them.
+                  minX: -0.5,
+                  maxX: points.length - 0.5,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: 1,
+                  ),
                   titlesData: FlTitlesData(
                     leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 50,
-                        getTitlesWidget: (value, meta) => Text(
-                          value.toInt().toString(),
-                          style: const TextStyle(fontSize: 10),
-                        ),
+                      sideTitles: _tickTitles(
+                        scale,
+                        reservedSize: 44,
+                        label: (v) => fmt.decimal(v, digits: 0),
                       ),
                     ),
                     bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        interval: (points.length / 6).ceilToDouble().clamp(1, double.infinity),
-                        getTitlesWidget: (value, meta) {
-                          final index = value.toInt();
-                          if (index < 0 || index >= points.length) return const Text('');
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Transform.rotate(
-                              angle: -0.5,
-                              child: Text(points[index].label, style: const TextStyle(fontSize: 9)),
-                            ),
-                          );
-                        },
-                      ),
+                      sideTitles: _dateTitles(points.length, (i) => points[i].label),
                     ),
                     rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
                     topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   ),
                   borderData: FlBorderData(show: false),
+                  lineTouchData: _tooltip(
+                    theme,
+                    header: (i) => points[i].label,
+                    value: (spot) {
+                      final p = points[spot.x.toInt()];
+                      return spot.barIndex == 0
+                          ? '${l10n.goal}: ${fmt.kcal(p.goal)}'
+                          : fmt.kcal(p.calories);
+                    },
+                  ),
                   lineBarsData: [
                     LineChartBarData(
-                      spots: List.generate(points.length, (i) => FlSpot(i.toDouble(), points[i].goal)),
+                      spots: List.generate(
+                        points.length,
+                        (i) => FlSpot(i.toDouble(), scale.toChart(points[i].goal)),
+                      ),
                       isCurved: false,
                       color: Colors.grey,
                       barWidth: 2,
@@ -936,8 +934,12 @@ class _ProgressScreenState extends State<ProgressScreen>
                       dashArray: [5, 5],
                     ),
                     LineChartBarData(
-                      spots: points.asMap().entries.map((e) => FlSpot(e.key.toDouble(), e.value.calories)).toList(),
+                      spots: List.generate(
+                        points.length,
+                        (i) => FlSpot(i.toDouble(), scale.toChart(points[i].calories)),
+                      ),
                       isCurved: true,
+                      preventCurveOverShooting: true,
                       color: theme.colorScheme.primary,
                       barWidth: 3,
                       dotData: FlDotData(show: false),
@@ -1107,6 +1109,21 @@ class _ProgressScreenState extends State<ProgressScreen>
 
     if (correlationData.isEmpty) return const SizedBox.shrink();
 
+    // kg on the left, kcal on the right, over the same grid lines; both
+    // lines are plotted in tick units.
+    final fmt = DisplayFormat.of(context);
+    final weightColor = ForgeColors.statusOkFor(theme.brightness);
+    final caloriesColor = ForgeColors.statusWarnFor(theme.brightness);
+    final weightScale = ChartScale.nice(
+      correlationData.map((c) => c.weight).reduce(min),
+      correlationData.map((c) => c.weight).reduce(max),
+    );
+    final calorieScale = ChartScale.nice(
+      correlationData.map((c) => c.calories.toDouble()).reduce(min),
+      correlationData.map((c) => c.calories.toDouble()).reduce(max),
+      integer: true,
+    );
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1125,50 +1142,38 @@ class _ProgressScreenState extends State<ProgressScreen>
               height: 250,
               child: LineChart(
                 LineChartData(
-                  gridData: FlGridData(show: true, drawVerticalLine: false),
+                  minY: 0,
+                  maxY: weightScale.ticks.toDouble(),
+                  // Half a slot either side, so the first and last dots sit clear of
+                  // the axis labels instead of on top of them.
+                  minX: -0.5,
+                  maxX: correlationData.length - 0.5,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: 1,
+                  ),
                   titlesData: FlTitlesData(
                     leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 50,
-                        getTitlesWidget: (value, meta) {
-                          return Text(
-                            DisplayFormat.of(context).kg(value),
-                            style: const TextStyle(fontSize: 10),
-                          );
-                        },
+                      sideTitles: _tickTitles(
+                        weightScale,
+                        reservedSize: 48,
+                        label: (v) => '${fmt.compact(v)} kg',
+                        color: weightColor,
                       ),
                     ),
                     rightTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 50,
-                        getTitlesWidget: (value, meta) {
-                          return Text(
-                            DisplayFormat.of(context).kcal(value),
-                            style: const TextStyle(fontSize: 10),
-                          );
-                        },
+                      sideTitles: _tickTitles(
+                        calorieScale,
+                        reservedSize: 56,
+                        label: fmt.kcal,
+                        color: caloriesColor,
                       ),
                     ),
                     bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        getTitlesWidget: (value, meta) {
-                          final index = value.toInt();
-                          if (index < 0 || index >= correlationData.length) {
-                            return const Text('');
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              DisplayFormat.of(
-                                context,
-                              ).numericDayMonth(correlationData[index].date),
-                              style: const TextStyle(fontSize: 10),
-                            ),
-                          );
-                        },
+                      sideTitles: _dateTitles(
+                        correlationData.length,
+                        (i) => fmt.numericDayMonth(correlationData[i].date),
                       ),
                     ),
                     topTitles: AxisTitles(
@@ -1176,46 +1181,36 @@ class _ProgressScreenState extends State<ProgressScreen>
                     ),
                   ),
                   borderData: FlBorderData(show: false),
+                  lineTouchData: _tooltip(
+                    theme,
+                    header: (i) => fmt.dayMonthYear(correlationData[i].date),
+                    value: (spot) {
+                      final c = correlationData[spot.x.toInt()];
+                      return spot.barIndex == 0
+                          ? fmt.kg(c.weight)
+                          : fmt.kcal(c.calories);
+                    },
+                  ),
                   lineBarsData: [
                     LineChartBarData(
-                      spots:
-                          correlationData.asMap().entries.map((e) {
-                            return FlSpot(e.key.toDouble(), e.value.weight);
-                          }).toList(),
+                      spots: [
+                        for (final (i, c) in correlationData.indexed)
+                          FlSpot(i.toDouble(), weightScale.toChart(c.weight)),
+                      ],
                       isCurved: true,
-                      color: ForgeColors.statusOkFor(Theme.of(context).brightness),
+                      preventCurveOverShooting: true,
+                      color: weightColor,
                       barWidth: 3,
                       dotData: FlDotData(show: true),
                     ),
                     LineChartBarData(
-                      spots: () {
-                        final minWeight = correlationData
-                            .map((c) => c.weight)
-                            .reduce((a, b) => a < b ? a : b);
-                        final maxWeight = correlationData
-                            .map((c) => c.weight)
-                            .reduce((a, b) => a > b ? a : b);
-                        final minCal = correlationData
-                            .map((c) => c.calories)
-                            .reduce((a, b) => a < b ? a : b);
-                        final maxCal = correlationData
-                            .map((c) => c.calories)
-                            .reduce((a, b) => a > b ? a : b);
-                        final calRange = maxCal - minCal;
-                        final weightRange = maxWeight - minWeight;
-                        return correlationData.asMap().entries.map((e) {
-                          final normalizedCal =
-                              calRange == 0
-                                  ? (minWeight + maxWeight) / 2
-                                  : minWeight +
-                                      (e.value.calories - minCal) *
-                                          weightRange /
-                                          calRange;
-                          return FlSpot(e.key.toDouble(), normalizedCal);
-                        }).toList();
-                      }(),
+                      spots: [
+                        for (final (i, c) in correlationData.indexed)
+                          FlSpot(i.toDouble(), calorieScale.toChart(c.calories)),
+                      ],
                       isCurved: true,
-                      color: ForgeColors.statusWarnFor(Theme.of(context).brightness),
+                      preventCurveOverShooting: true,
+                      color: caloriesColor,
                       barWidth: 3,
                       dotData: FlDotData(show: true),
                     ),
@@ -1489,6 +1484,87 @@ class _ProgressScreenState extends State<ProgressScreen>
         ),
         Text(label, style: theme.textTheme.bodySmall),
       ],
+    );
+  }
+
+  /// A value axis drawn from [scale]: one label per grid line (the chart
+  /// plots in tick units, so the lines sit at whole numbers), each the round
+  /// value the scale puts there.
+  SideTitles _tickTitles(
+    ChartScale scale, {
+    required double reservedSize,
+    required String Function(double value) label,
+    Color? color,
+  }) => SideTitles(
+    showTitles: true,
+    reservedSize: reservedSize,
+    interval: 1,
+    getTitlesWidget: (value, meta) {
+      final i = value.round();
+      if ((value - i).abs() > 1e-6) return const SizedBox.shrink();
+      return Text(
+        label(scale.tick(i)),
+        style: TextStyle(fontSize: 10, color: color),
+      );
+    },
+  );
+
+  /// A date axis over [count] points, labelling at most five evenly spaced
+  /// ones. Left to fl_chart, the last label was placed wherever the data
+  /// ended and printed on top of its neighbour ("27/912/10").
+  SideTitles _dateTitles(int count, String Function(int index) labelAt) {
+    final every = max(1, (count / 4).ceil());
+    return SideTitles(
+      showTitles: true,
+      reservedSize: 28,
+      interval: 1,
+      getTitlesWidget: (value, meta) {
+        final i = value.toInt();
+        if (value != i || i < 0 || i >= count || i % every != 0) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(labelAt(i), style: const TextStyle(fontSize: 10)),
+        );
+      },
+    );
+  }
+
+  /// The tooltip every chart here shares: the point's date, then each touched
+  /// line's value in that line's colour. [value] reads the record at the
+  /// spot's x — never `spot.y`, which is in tick units, and which fl_chart's
+  /// default tooltip printed raw ("0.3333333333333333").
+  LineTouchData _tooltip(
+    ThemeData theme, {
+    required String Function(int index) header,
+    required String Function(LineBarSpot spot) value,
+  }) {
+    final base = TextStyle(color: theme.colorScheme.onSurface, fontSize: 12);
+    return LineTouchData(
+      touchTooltipData: LineTouchTooltipData(
+        getTooltipColor: (_) => theme.colorScheme.surfaceContainerHighest,
+        // In the light theme that fill is the card's own white.
+        tooltipBorder: BorderSide(color: theme.colorScheme.outlineVariant),
+        fitInsideHorizontally: true,
+        fitInsideVertically: true,
+        getTooltipItems: (spots) => [
+          for (final (i, spot) in spots.indexed)
+            LineTooltipItem(
+              i == 0 ? '${header(spot.x.toInt())}\n' : '',
+              base,
+              children: [
+                TextSpan(
+                  text: value(spot),
+                  style: base.copyWith(
+                    color: spot.bar.color,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
     );
   }
 
