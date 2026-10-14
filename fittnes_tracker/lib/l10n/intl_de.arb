@@ -2400,6 +2400,7 @@
   "checkInReminderBody": "{trainer} wartet auf deine Woche.",
   "consoleNavCheckIns": "Check-ins",
   "consoleNavCheckInsShort": "Check-ins",
+  "consoleNavMore": "Mehr",
   "kpiCheckInsToReview": "Check-ins zu prüfen",
   "checkInsToReviewCount": "{count} zu prüfen",
   "checkInStatusDue": "Fällig",

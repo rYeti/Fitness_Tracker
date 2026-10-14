@@ -87,7 +87,10 @@ for (const timezoneId of ['UTC', 'America/Los_Angeles', 'Asia/Tokyo']) {
       }
       await signIn(page, TRAINER_CREDENTIALS);
 
-      await navDestination(page, 'Session Review').or(navDestination(page, 'Review')).click();
+      // On a phone Session Review is behind the bar's More.
+      const review = navDestination(page, 'Session Review').or(navDestination(page, 'Review'));
+      if (!(await review.count())) await navDestination(page, 'More').click();
+      await review.click();
       // `filter({ hasText })` also matches every ancestor that contains the row, so take the
       // last match in document order: the row itself, which is the only node holding
       // both the workout's name and its date.

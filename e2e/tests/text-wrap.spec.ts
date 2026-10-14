@@ -245,6 +245,10 @@ const ROOTS: Root[] = [
           await back.click();
           await h.page.waitForTimeout(1200);
         }
+        // Below the sidebar breakpoint Nutrition is behind the bar's More.
+        if (section === 'nutrition' && (h.page.viewportSize()?.width ?? 0) <= 1024) {
+          await h.tapAny('consoleNavMore');
+        }
         await h.tapAny(long, short);
       },
     }),
@@ -300,7 +304,8 @@ async function explore(page: Page, locale: Locale, width: number, root: Root) {
     'consoleNavDashboard', 'consoleNavMessages', 'consoleNavBuilder', 'consoleNavNutrition',
     'consoleNavProgrammes', 'consoleNavSessionReview', 'consoleNavCheckIns', 'consoleNavDashboardShort',
     'consoleNavMessagesShort', 'consoleNavBuilderShort', 'consoleNavProgrammesShort',
-    'consoleNavNutritionShort', 'consoleNavSessionReviewShort', 'consoleNavCheckInsShort'].map(t));
+    'consoleNavNutritionShort', 'consoleNavSessionReviewShort', 'consoleNavCheckInsShort',
+    'consoleNavMore'].map(t));
   // By position as well as name: the Progress screen's own "Gym" tab and
   // Client Detail's "Nutrition" tab share a name with a nav destination.
   const isNav = (c: Control) =>

@@ -8539,6 +8539,12 @@ abstract class AppLocalizations {
   /// **'Check-ins'**
   String get consoleNavCheckInsShort;
 
+  /// No description provided for @consoleNavMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get consoleNavMore;
+
   /// No description provided for @kpiCheckInsToReview.
   ///
   /// In en, this message translates to:

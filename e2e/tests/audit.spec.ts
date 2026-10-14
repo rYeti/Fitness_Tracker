@@ -91,6 +91,12 @@ test.describe('design audit', () => {
     ];
     for (const [section, short] of sections) {
       const destination = navDestination(page, section).or(navDestination(page, short)).first();
+      // On a phone the last sections sit behind the bar's More.
+      const more = navDestination(page, 'More');
+      if (!(await destination.count()) && (await more.count())) {
+        await more.click();
+        await page.waitForTimeout(600);
+      }
       if (await destination.count()) {
         await destination.click();
         await page.waitForTimeout(1200);
