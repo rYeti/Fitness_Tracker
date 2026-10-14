@@ -4179,7 +4179,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String sendMealTemplateCardBody(String name) {
-    return 'Send $name one of your own meal templates. They get a copy to log from.';
+    return 'Send $name a meal from your template library. They get a copy to log from.';
   }
 
   @override
@@ -4192,7 +4192,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendMealTemplateBody =>
-      'Your meal templates from the ForgeForm app. The client gets a copy marked as from you.';
+      'Your meal template library. The client gets a copy marked as from you.';
 
   @override
   String get sendMealTemplateLoading => 'Loading your meal templates';
@@ -4202,13 +4202,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendMealTemplateEmptyBody =>
-      'Create one in the ForgeForm app under Food → Meal Templates, then send it from here.';
+      'Build a meal here, then send it to any client. It stays separate from your own food diary.';
 
   @override
   String get sendMealTemplateSend => 'Send';
 
   @override
   String get sendMealTemplateSent => 'Sent';
+
+  @override
+  String get sendMealTemplateNew => 'New template';
+
+  @override
+  String get sendMealTemplateActions => 'Template actions';
+
+  @override
+  String get mealTemplateDeleteConfirmTitle => 'Delete this template?';
+
+  @override
+  String mealTemplateDeleteConfirmBody(String name) {
+    return '“$name” is removed from your library. Clients who already got it keep their copy.';
+  }
+
+  @override
+  String get errorSaveMealTemplate => 'Could not save the template. Try again.';
+
+  @override
+  String get errorDeleteMealTemplate =>
+      'Could not delete the template. Try again.';
 
   @override
   String get errorSaveNutritionTargets =>

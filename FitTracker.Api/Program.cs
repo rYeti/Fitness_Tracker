@@ -229,6 +229,8 @@ builder.Services.AddScoped<IUserSettingsRepository, UserSettingsRepository>();
 builder.Services.AddScoped<IUserSettingsService, UserSettingsService>();
 builder.Services.AddScoped<IMealTemplateRepository, MealTemplateRepository>();
 builder.Services.AddScoped<IMealTemplateService, MealTemplateService>();
+builder.Services.AddScoped<ITrainerMealTemplateRepository, TrainerMealTemplateRepository>();
+builder.Services.AddScoped<ITrainerMealTemplateService, TrainerMealTemplateService>();
 builder.Services.AddScoped<ISyncTombstoneRepository, SyncTombstoneRepository>();
 builder.Services.AddScoped<ISyncFeedService, SyncFeedService>();
 builder.Services.AddScoped<ITrainerClientRepository, TrainerClientRepository>();

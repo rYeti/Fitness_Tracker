@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 import 'package:uuid/uuid.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
+import 'package:ForgeForm/feature/food_tracking/data/models/meal_template.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
@@ -370,10 +371,49 @@ class NutritionProvider extends ChangeNotifier {
   /// whose answer was lost then can't leave the client two copies.
   final Map<String, String> _copyIds = {};
 
-  /// The trainer's own meal templates, to send from. Read when the sheet
-  /// that lists them opens; not part of the pane's live state.
-  Future<List<TrainerMealTemplate>> ownMealTemplates() =>
-      _repository.getOwnMealTemplates();
+  /// The trainer's console meal library, to send from. Read when the sheet
+  /// that lists it opens; not part of the pane's live state.
+  Future<List<TrainerMealTemplate>> mealTemplates() =>
+      _repository.getMealTemplates();
+
+  /// Saves [template] to the library under [id] — a create when [existing]
+  /// is false. Answers the error to show, or null once saved. The caller
+  /// mints [id] when the form opens, so a create that is sent again after
+  /// a lost answer lands on the meal it made instead of making a second.
+  Future<ConsoleError?> saveMealTemplate(
+    MealTemplate template,
+    String id, {
+    required bool existing,
+  }) async {
+    final body = TrainerMealTemplate.requestBody(template, id);
+    try {
+      if (existing) {
+        await _repository.updateMealTemplate(id, body);
+      } else {
+        await _repository.createMealTemplate(body);
+      }
+      return null;
+    } catch (e, stackTrace) {
+      _logger.e('Failed to save meal template $id', error: e, stackTrace: stackTrace);
+      return isLicenceLapsed(e)
+          ? ConsoleError.licenceLapsed
+          : ConsoleError.saveMealTemplate;
+    }
+  }
+
+  /// Removes a meal from the library. Copies already sent are the clients' own
+  /// and stay. Answers the error to show, or null once deleted.
+  Future<ConsoleError?> deleteMealTemplate(String id) async {
+    try {
+      await _repository.deleteMealTemplate(id);
+      return null;
+    } catch (e, stackTrace) {
+      _logger.e('Failed to delete meal template $id', error: e, stackTrace: stackTrace);
+      return isLicenceLapsed(e)
+          ? ConsoleError.licenceLapsed
+          : ConsoleError.deleteMealTemplate;
+    }
+  }
 
   bool isSendingTemplate(String templateId) =>
       _sendingTemplateIds.contains(templateId);

@@ -7252,7 +7252,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendMealTemplateCardBody.
   ///
   /// In en, this message translates to:
-  /// **'Send {name} one of your own meal templates. They get a copy to log from.'**
+  /// **'Send {name} a meal from your template library. They get a copy to log from.'**
   String sendMealTemplateCardBody(String name);
 
   /// No description provided for @sendMealTemplateAction.
@@ -7270,7 +7270,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendMealTemplateBody.
   ///
   /// In en, this message translates to:
-  /// **'Your meal templates from the ForgeForm app. The client gets a copy marked as from you.'**
+  /// **'Your meal template library. The client gets a copy marked as from you.'**
   String get sendMealTemplateBody;
 
   /// No description provided for @sendMealTemplateLoading.
@@ -7288,7 +7288,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendMealTemplateEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Create one in the ForgeForm app under Food → Meal Templates, then send it from here.'**
+  /// **'Build a meal here, then send it to any client. It stays separate from your own food diary.'**
   String get sendMealTemplateEmptyBody;
 
   /// No description provided for @sendMealTemplateSend.
@@ -7302,6 +7302,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sent'**
   String get sendMealTemplateSent;
+
+  /// No description provided for @sendMealTemplateNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New template'**
+  String get sendMealTemplateNew;
+
+  /// No description provided for @sendMealTemplateActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Template actions'**
+  String get sendMealTemplateActions;
+
+  /// No description provided for @mealTemplateDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this template?'**
+  String get mealTemplateDeleteConfirmTitle;
+
+  /// No description provided for @mealTemplateDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is removed from your library. Clients who already got it keep their copy.'**
+  String mealTemplateDeleteConfirmBody(String name);
+
+  /// No description provided for @errorSaveMealTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the template. Try again.'**
+  String get errorSaveMealTemplate;
+
+  /// No description provided for @errorDeleteMealTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the template. Try again.'**
+  String get errorDeleteMealTemplate;
 
   /// No description provided for @errorSaveNutritionTargets.
   ///

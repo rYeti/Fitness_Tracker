@@ -1,4 +1,5 @@
 using FitTracker.Api.DTOs;
+using FitTracker.Api.Models;
 
 namespace FitTracker.Api.Services.Interfaces;
 
@@ -27,6 +28,11 @@ public interface IMealTemplateService
     /// retried send resolves to the copy the first attempt made instead of making a second.
     /// A server-minted id when null.</param>
     Task<MealTemplateResponseDto?> SendCopyAsync(Guid templateId, Guid trainerId, Guid clientId, Guid? copyId);
+
+    /// <summary>The same copy, made from a template that is not stored as one of the trainer's own
+    /// (a meal from their console library). Only its fields are read; nothing of it is saved. The
+    /// caller has already checked the relationship.</summary>
+    Task<MealTemplateResponseDto?> SendCopyAsync(MealTemplate source, Guid trainerId, Guid clientId, Guid? copyId);
 
     /// <summary>Deletes a meal template. Returns false if not found.</summary>
     Task<bool> DeleteAsync(Guid id, Guid userId);

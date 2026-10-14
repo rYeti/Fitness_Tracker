@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
+import 'package:ForgeForm/feature/food_tracking/data/models/meal_template.dart';
 import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
@@ -214,9 +215,16 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     savedTargets.add((clientId: clientId, targets: null));
   }
 
-  /// The trainer's own meal templates, for the send sheet.
-  List<TrainerMealTemplate> ownMealTemplates = const [];
-  bool throwOnOwnMealTemplates = false;
+  /// The trainer's console meal library, for the send sheet.
+  List<TrainerMealTemplate> mealTemplates = const [];
+  bool throwOnMealTemplates = false;
+
+  /// Every library write, newest last: `create`, `update` or `delete`, with the
+  /// id it named and the body it sent (null for a delete).
+  final List<({String op, String id, Map<String, dynamic>? body})> templateWrites = [];
+
+  /// Set to make the next library write throw.
+  Object? templateWriteFailure;
 
   /// Every send, newest last.
   final List<({String clientId, String templateId, String copyId})> sentTemplates = [];
@@ -228,11 +236,31 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   Completer<void>? sendTemplateGate;
 
   @override
-  Future<List<TrainerMealTemplate>> getOwnMealTemplates() async {
-    _record('ownMealTemplates');
-    if (throwOnOwnMealTemplates) throw Exception('boom');
-    return ownMealTemplates;
+  Future<List<TrainerMealTemplate>> getMealTemplates() async {
+    _record('mealTemplates');
+    if (throwOnMealTemplates) throw Exception('boom');
+    return mealTemplates;
   }
+
+  void _templateWrite(String op, String id, Map<String, dynamic>? body) {
+    _record('${op}MealTemplate');
+    templateWrites.add((op: op, id: id, body: body));
+    final failure = templateWriteFailure;
+    templateWriteFailure = null;
+    if (failure != null) throw failure;
+  }
+
+  @override
+  Future<void> createMealTemplate(Map<String, dynamic> body) async =>
+      _templateWrite('create', body['id'] as String, body);
+
+  @override
+  Future<void> updateMealTemplate(String id, Map<String, dynamic> body) async =>
+      _templateWrite('update', id, body);
+
+  @override
+  Future<void> deleteMealTemplate(String id) async =>
+      _templateWrite('delete', id, null);
 
   @override
   Future<void> sendMealTemplate(
@@ -857,4 +885,27 @@ CheckInInboxRow fakeInboxRow(
   status: status,
   weekEnding: DateTime(2026, 8, 23),
   submittedAt: status.isAnswered ? DateTime.utc(2026, 8, 23, 19) : null,
+);
+
+/// A library meal with one item, so a test has something to edit and send.
+TrainerMealTemplate fakeMealTemplate({
+  String id = 'tpl-oats',
+  String name = 'Overnight oats',
+}) => TrainerMealTemplate(
+  id: id,
+  name: name,
+  category: 'Breakfast',
+  items: [
+    MealTemplateItem(
+      templateId: -1,
+      foodId: 0,
+      foodName: 'Oats',
+      quantity: 80,
+      unit: 'g',
+      calories: 520,
+      protein: 32,
+      carbs: 64,
+      fat: 14,
+    ),
+  ],
 );

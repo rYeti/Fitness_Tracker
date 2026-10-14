@@ -4221,7 +4221,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String sendMealTemplateCardBody(String name) {
-    return 'Schick $name eine deiner Mahlzeitvorlagen. Der Kunde bekommt eine Kopie zum Eintragen.';
+    return 'Schick $name eine Mahlzeit aus deiner Vorlagenbibliothek. Der Kunde bekommt eine Kopie zum Eintragen.';
   }
 
   @override
@@ -4234,7 +4234,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sendMealTemplateBody =>
-      'Deine Mahlzeitvorlagen aus der ForgeForm-App. Der Kunde bekommt eine Kopie, die als von dir markiert ist.';
+      'Deine Mahlzeitvorlagen. Der Kunde bekommt eine Kopie, die als von dir markiert ist.';
 
   @override
   String get sendMealTemplateLoading => 'Deine Mahlzeitvorlagen werden geladen';
@@ -4244,13 +4244,35 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sendMealTemplateEmptyBody =>
-      'Erstelle eine in der ForgeForm-App unter Essen → Mahlzeitvorlagen und sende sie dann von hier.';
+      'Erstelle hier eine Mahlzeit und sende sie an beliebige Kunden. Sie bleibt getrennt von deinem eigenen Ernährungstagebuch.';
 
   @override
   String get sendMealTemplateSend => 'Senden';
 
   @override
   String get sendMealTemplateSent => 'Gesendet';
+
+  @override
+  String get sendMealTemplateNew => 'Neue Vorlage';
+
+  @override
+  String get sendMealTemplateActions => 'Vorlagenaktionen';
+
+  @override
+  String get mealTemplateDeleteConfirmTitle => 'Diese Vorlage löschen?';
+
+  @override
+  String mealTemplateDeleteConfirmBody(String name) {
+    return '„$name“ wird aus deiner Bibliothek entfernt. Kunden, die sie schon haben, behalten ihre Kopie.';
+  }
+
+  @override
+  String get errorSaveMealTemplate =>
+      'Die Vorlage konnte nicht gespeichert werden. Versuch es erneut.';
+
+  @override
+  String get errorDeleteMealTemplate =>
+      'Die Vorlage konnte nicht gelöscht werden. Versuch es erneut.';
 
   @override
   String get errorSaveNutritionTargets =>

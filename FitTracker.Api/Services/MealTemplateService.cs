@@ -64,8 +64,12 @@ public class MealTemplateService(IMealTemplateRepository repository, ISyncTombst
     public async Task<MealTemplateResponseDto?> SendCopyAsync(Guid templateId, Guid trainerId, Guid clientId, Guid? copyId)
     {
         var source = await repository.GetByIdAsync(templateId, trainerId);
-        if (source is null) return null;
+        return source is null ? null : await SendCopyAsync(source, trainerId, clientId, copyId);
+    }
 
+    /// <inheritdoc/>
+    public async Task<MealTemplateResponseDto?> SendCopyAsync(MealTemplate source, Guid trainerId, Guid clientId, Guid? copyId)
+    {
         return await ClientIds.CreateOrResolveAsync(
             copyId,
             clientId,

@@ -116,12 +116,21 @@ class TrainerConsoleRepository {
     await _api.markCheckInReviewed(clientId, checkInDayParam(weekEnding)),
   );
 
-  /// The trainer's own meal templates, by name.
-  Future<List<TrainerMealTemplate>> getOwnMealTemplates() async {
-    final raw = await _api.fetchOwnMealTemplates();
+  /// The trainer's console meal library, by name.
+  Future<List<TrainerMealTemplate>> getMealTemplates() async {
+    final raw = await _api.fetchMealTemplates();
     return raw.map(TrainerMealTemplate.fromJson).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
+
+  /// [body] carries the id the console minted (`TrainerMealTemplate.requestBody`).
+  Future<void> createMealTemplate(Map<String, dynamic> body) =>
+      _api.createMealTemplate(body);
+
+  Future<void> updateMealTemplate(String id, Map<String, dynamic> body) =>
+      _api.updateMealTemplate(id, body);
+
+  Future<void> deleteMealTemplate(String id) => _api.deleteMealTemplate(id);
 
   /// Sends [clientId] a copy of [templateId]. [copyId] is the id the copy is
   /// stored under: the same one for a retry of a send that failed, so a send
