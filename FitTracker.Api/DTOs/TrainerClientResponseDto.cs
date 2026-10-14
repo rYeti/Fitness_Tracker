@@ -25,6 +25,17 @@ public class TrainerClientStatusDto
     public string? TrainerName { get; set; }
     public Guid? TrainerId { get; set; }
 
+    /// <summary>The caller's own Active relationship as a client, which the app needs to
+    /// leave their trainer (<c>DELETE api/TrainerClient/{relationshipId}</c>). Null when
+    /// they have none.</summary>
+    public Guid? RelationshipId { get; set; }
+
+    /// <summary>True until this user has recorded explicit consent to the processing of
+    /// their health data. Carried here, not on the login response: the app restores a
+    /// cached session without signing in again, and this is the one answer it asks the
+    /// server for on every start. Set by the controller, which reads the user.</summary>
+    public bool HealthConsentRequired { get; set; }
+
     /// <summary>Whether this user gets Pro from a licence: either their trainer's
     /// paid, current one, or their own.
     ///

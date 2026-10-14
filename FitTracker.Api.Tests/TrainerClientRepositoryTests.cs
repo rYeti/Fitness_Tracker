@@ -166,7 +166,7 @@ public class TrainerClientRepositoryTests : IDisposable
         var client = _fx.AddUser("Priya", "Raman");
         var invite = (await _repo.CreateInviteAsync(_trainer.Id)).Invite!;
 
-        var result = await _repo.AcceptInviteAsync(invite.InviteCode, client.Id);
+        var result = await _repo.AcceptInviteAsync(invite.InviteCode, client.Id, ConsentVersions.TrainerSharing);
 
         Assert.Equal(AcceptInviteStatus.Ok, result.Status);
         Assert.Equal(client.Id, result.Relationship!.ClientId);
@@ -186,7 +186,7 @@ public class TrainerClientRepositoryTests : IDisposable
         _fx.AddRelationship(_trainer.Id, _fx.AddUser().Id, TrainerClientStatus.Active);
 
         var client = _fx.AddUser();
-        var result = await _repo.AcceptInviteAsync(invite.InviteCode, client.Id);
+        var result = await _repo.AcceptInviteAsync(invite.InviteCode, client.Id, ConsentVersions.TrainerSharing);
 
         Assert.Equal(AcceptInviteStatus.TrainerAtSeatLimit, result.Status);
 
@@ -208,7 +208,7 @@ public class TrainerClientRepositoryTests : IDisposable
         var invite = _fx.AddRelationship(_trainer.Id, null, TrainerClientStatus.Pending);
         var client = _fx.AddUser();
 
-        var result = await _repo.AcceptInviteAsync(invite.InviteCode, client.Id);
+        var result = await _repo.AcceptInviteAsync(invite.InviteCode, client.Id, ConsentVersions.TrainerSharing);
 
         Assert.Equal(AcceptInviteStatus.TrainerNotEntitled, result.Status);
     }
@@ -226,10 +226,10 @@ public class TrainerClientRepositoryTests : IDisposable
         // that "invalid code" is not.
         Assert.Equal(
             AcceptInviteStatus.Expired,
-            (await _repo.AcceptInviteAsync(expired.InviteCode, client.Id)).Status);
+            (await _repo.AcceptInviteAsync(expired.InviteCode, client.Id, ConsentVersions.TrainerSharing)).Status);
         Assert.Equal(
             AcceptInviteStatus.NotFound,
-            (await _repo.AcceptInviteAsync("NOSUCHCODE12", client.Id)).Status);
+            (await _repo.AcceptInviteAsync("NOSUCHCODE12", client.Id, ConsentVersions.TrainerSharing)).Status);
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public class TrainerClientRepositoryTests : IDisposable
         _fx.AddLicence(_trainer.Id);
         var invite = (await _repo.CreateInviteAsync(_trainer.Id)).Invite!;
 
-        var result = await _repo.AcceptInviteAsync(invite.InviteCode, _trainer.Id);
+        var result = await _repo.AcceptInviteAsync(invite.InviteCode, _trainer.Id, ConsentVersions.TrainerSharing);
 
         Assert.Equal(AcceptInviteStatus.SelfInvite, result.Status);
     }
@@ -253,7 +253,7 @@ public class TrainerClientRepositoryTests : IDisposable
         var old = _fx.AddRelationship(oldTrainer.Id, client.Id, TrainerClientStatus.Active);
         var invite = (await _repo.CreateInviteAsync(_trainer.Id)).Invite!;
 
-        await _repo.AcceptInviteAsync(invite.InviteCode, client.Id);
+        await _repo.AcceptInviteAsync(invite.InviteCode, client.Id, ConsentVersions.TrainerSharing);
 
         _fx.Db.ChangeTracker.Clear();
         Assert.Equal(

@@ -22,6 +22,7 @@ const _prefIsTrainerClient = 'access_is_trainer_client';
 const _prefIsTrainer = 'access_is_trainer';
 const _prefTrainerId = 'access_trainer_id';
 const _prefTrainerName = 'access_trainer_name';
+const _prefRelationshipId = 'access_relationship_id';
 const _prefProFromLicence = 'access_pro_from_licence';
 // Who the cached flags above describe. They are account state, not device
 // state: without this key a trainee's cached "not a trainer" was restored for
@@ -53,6 +54,8 @@ class AccessProvider extends ChangeNotifier {
     bool roleKnown = true,
     String? trainerId,
     String? trainerName,
+    String? relationshipId,
+    bool healthConsentRequired = false,
   }) : _isPremium = isPremium,
        _isTrainerClient = isTrainerClient,
        _isTrainer = isTrainer,
@@ -62,7 +65,9 @@ class AccessProvider extends ChangeNotifier {
        _roleResolved = roleResolved,
        _roleFromCache = roleKnown,
        _trainerId = trainerId,
-       _trainerName = trainerName;
+       _trainerName = trainerName,
+       _relationshipId = relationshipId,
+       _healthConsentRequired = healthConsentRequired;
 
   bool _isPremium = false;
   bool _isTrainerClient = false;
@@ -77,6 +82,8 @@ class AccessProvider extends ChangeNotifier {
   bool _roleFromCache = false;
   String? _trainerId;
   String? _trainerName;
+  String? _relationshipId;
+  bool _healthConsentRequired = false;
 
   bool get isPremium => _isPremium;
   bool get isTrainerClient => _isTrainerClient;
@@ -89,6 +96,24 @@ class AccessProvider extends ChangeNotifier {
   /// endpoint has always returned it — it just wasn't being read.
   String? get trainerId => _trainerId;
   String? get trainerName => _trainerName;
+
+  /// The id of this user's Active relationship as a client: what "Leave trainer"
+  /// deletes (`DELETE api/TrainerClient/{id}`).
+  String? get relationshipId => _relationshipId;
+
+  /// True when the server says this account has not yet given explicit consent to
+  /// the processing of its health data (Art. 9(2)(a) GDPR). Deliberately not cached:
+  /// a start without a network skips the question rather than asking from stale
+  /// state, and the next start that reaches the server asks. Defaults to false, so
+  /// nothing is asked until the server says so.
+  bool get healthConsentRequired => _healthConsentRequired;
+
+  /// The consent was recorded; stop asking.
+  void healthConsentGiven() {
+    _healthConsentRequired = false;
+    notifyListeners();
+  }
+
   /// Whether the server says this user's Pro comes from a licence — their
   /// trainer's paid, current one, or their own.
   ///
@@ -169,6 +194,8 @@ class AccessProvider extends ChangeNotifier {
     // trainee's chat entry point should be right before the network answers.
     _trainerId = cacheIsOurs ? prefs.getString(_prefTrainerId) : null;
     _trainerName = cacheIsOurs ? prefs.getString(_prefTrainerName) : null;
+    _relationshipId = cacheIsOurs ? prefs.getString(_prefRelationshipId) : null;
+    _healthConsentRequired = false;
     _proFromLicence =
         (cacheIsOurs ? prefs.getBool(_prefProFromLicence) : null) ?? false;
     _initialized = true;
@@ -222,6 +249,8 @@ class AccessProvider extends ChangeNotifier {
     _roleFromCache = false;
     _trainerId = null;
     _trainerName = null;
+    _relationshipId = null;
+    _healthConsentRequired = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_prefCachedUserId);
     await prefs.remove(_prefIsPremium);
@@ -229,10 +258,15 @@ class AccessProvider extends ChangeNotifier {
     await prefs.remove(_prefIsTrainer);
     await prefs.remove(_prefTrainerId);
     await prefs.remove(_prefTrainerName);
+    await prefs.remove(_prefRelationshipId);
     await prefs.remove(_prefProFromLicence);
-    try {
-      await Purchases.logOut();
-    } catch (_) {}
+    // Not on the web: the plugin's script is blocked there (web/index.html), so its
+    // calls never complete and sign-out would wait on them forever.
+    if (!kIsWeb) {
+      try {
+        await Purchases.logOut();
+      } catch (_) {}
+    }
     notifyListeners();
   }
 
@@ -252,6 +286,12 @@ class AccessProvider extends ChangeNotifier {
       await prefs.remove(_prefTrainerName);
     } else {
       await prefs.setString(_prefTrainerName, name);
+    }
+    final relationshipId = _relationshipId;
+    if (relationshipId == null) {
+      await prefs.remove(_prefRelationshipId);
+    } else {
+      await prefs.setString(_prefRelationshipId, relationshipId);
     }
   }
 
@@ -293,6 +333,7 @@ class AccessProvider extends ChangeNotifier {
   /// resulting premium status. Throws on failure so the caller can surface
   /// an error to the user.
   Future<bool> restorePurchases() async {
+    if (kIsWeb) return _isPremium;
     final info = await Purchases.restorePurchases();
     _isPremium = info.entitlements.active.containsKey(_premiumEntitlementId);
     final prefs = await SharedPreferences.getInstance();
@@ -312,6 +353,8 @@ class AccessProvider extends ChangeNotifier {
     _isTrainer = payload['isTrainer'] as bool? ?? false;
     _trainerId = payload['trainerId'] as String?;
     _trainerName = payload['trainerName'] as String?;
+    _relationshipId = payload['relationshipId'] as String?;
+    _healthConsentRequired = payload['healthConsentRequired'] as bool? ?? false;
     // Server-computed. The client must never derive premium from
     // `isTrainerClient` — see hasPremiumAccess.
     _proFromLicence = payload['proFromLicence'] as bool? ?? false;

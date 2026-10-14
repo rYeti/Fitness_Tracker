@@ -84,6 +84,15 @@ void main() {
       expect(failure.localizedMessage(de), de.authFailureUnknownAccountType);
     });
 
+    test('names a missing health-data consent from its error code', () {
+      final failure = classifyAuthError(
+        refusal(400, {'error': 'health_consent_required', 'message': 'Registration needs the current health-data consent.'}),
+        registering: true,
+      );
+      expect(failure, AuthFailure.healthConsentRequired);
+      expect(failure.localizedMessage(de), de.authFailureHealthConsentRequired);
+    });
+
     test('reads 401 as bad credentials even with a bare string body', () {
       // The login endpoint answers with a plain string, not a JSON error object.
       final e = DioException(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
+import 'package:ForgeForm/core/widgets/consent_checkbox.dart';
 import 'package:ForgeForm/core/widgets/form_pane.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/services/push_service.dart';
@@ -45,6 +46,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   /// at registration and an existing account can't be converted, so this is the
   /// only point at which the console is reachable at all.
   AccountType _accountType = AccountType.trainee;
+
+  /// Explicit consent to processing health data (Art. 9(2)(a) GDPR). Never
+  /// pre-ticked, and the API refuses an account without it.
+  bool _healthConsent = false;
+  bool _consentMissing = false;
 
   @override
   void initState() {
@@ -92,6 +98,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(l10n.pleaseSelectDateOfBirth)));
+      return;
+    }
+    if (!_healthConsent) {
+      setState(() => _consentMissing = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.healthConsentNeededToRegister)),
+      );
       return;
     }
     final minDob = DateTime.now().subtract(const Duration(days: 365 * 13));
@@ -420,7 +433,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
+
+                  ConsentCheckbox(
+                    value: _healthConsent,
+                    onChanged:
+                        (v) => setState(() {
+                          _healthConsent = v;
+                          if (v) _consentMissing = false;
+                        }),
+                    label: l10n.healthConsentCheckbox,
+                    errorText:
+                        _consentMissing
+                            ? l10n.healthConsentNeededToRegister
+                            : null,
+                  ),
+
+                  const SizedBox(height: 24),
 
                   FilledButton(
                     onPressed: authState.isLoading ? null : () => _submit(l10n),

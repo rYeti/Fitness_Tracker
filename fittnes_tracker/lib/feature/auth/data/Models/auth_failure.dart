@@ -14,6 +14,7 @@ enum AuthFailure {
   invalidCredentials,
   registrationFailed,
   unknownAccountType,
+  healthConsentRequired,
   network,
   unknown,
 }
@@ -23,6 +24,7 @@ extension AuthFailureMessage on AuthFailure {
     AuthFailure.invalidCredentials => l10n.authFailureInvalidCredentials,
     AuthFailure.registrationFailed => l10n.authFailureRegistrationFailed,
     AuthFailure.unknownAccountType => l10n.authFailureUnknownAccountType,
+    AuthFailure.healthConsentRequired => l10n.authFailureHealthConsentRequired,
     AuthFailure.network => l10n.authFailureNetwork,
     AuthFailure.unknown => l10n.authFailureUnknown,
   };
@@ -48,6 +50,10 @@ AuthFailure classifyAuthError(Object error, {required bool registering}) {
   if (data is Map<String, dynamic> &&
       data['error'] == 'unknown_account_type') {
     return AuthFailure.unknownAccountType;
+  }
+  if (data is Map<String, dynamic> &&
+      data['error'] == 'health_consent_required') {
+    return AuthFailure.healthConsentRequired;
   }
 
   return switch (error.response?.statusCode) {

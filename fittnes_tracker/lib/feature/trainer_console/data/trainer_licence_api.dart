@@ -1,3 +1,4 @@
+import 'package:ForgeForm/feature/auth/data/consent_versions.dart';
 import 'package:dio/dio.dart';
 
 import 'package:ForgeForm/core/di/service_locator.dart';
@@ -68,10 +69,18 @@ class TrainerLicenceApi {
   Future<void> revokeInvite(String inviteId) =>
       _client.delete('api/TrainerClient/invite/$inviteId');
 
+  /// The client ends their own Active relationship. The same endpoint a trainer
+  /// uses to remove a client; the API lets either party of the row call it.
+  Future<void> leaveTrainer(String relationshipId) =>
+      _client.delete('api/TrainerClient/$relationshipId');
+
   Future<Map<String, dynamic>> joinTrainer(String inviteCode) async {
     final response = await _client.post(
       'api/TrainerClient/join/$inviteCode',
-      data: const {},
+      // Redeeming shares health data with another person, which needs its own
+      // consent. The join screen won't submit without the tick; the API refuses
+      // a redemption without this either way.
+      data: {'version': trainerSharingConsentVersion},
     );
     return response.data as Map<String, dynamic>;
   }

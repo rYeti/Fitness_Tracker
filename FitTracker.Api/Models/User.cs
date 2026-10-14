@@ -45,4 +45,11 @@ public class User
     /// <summary>Optional URL of the user's profile image.</summary>
     public string? ProfileImageUrl { get; set; }
 
+    /// <summary>When the user gave explicit consent to the processing of their health
+    /// data (Art. 9(2)(a) GDPR). Null for an account that hasn't yet: the app asks
+    /// once, and the status endpoint says so (<c>HealthConsentRequired</c>).</summary>
+    public DateTime? HealthConsentAt { get; set; }
+
+    /// <summary>Which wording of the consent was accepted: a <see cref="ConsentVersions"/> value.</summary>
+    public string? HealthConsentVersion { get; set; }
 }

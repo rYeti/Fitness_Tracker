@@ -66,7 +66,7 @@ public class TrainerClientServiceTests : IDisposable
 
         public Task<int> CountSeatsUsedAsync(Guid trainerId) => throw new NotSupportedException();
         public Task<CreateInviteResult> CreateInviteAsync(Guid trainerId) => throw new NotSupportedException();
-        public Task<AcceptInviteResult> AcceptInviteAsync(string inviteCode, Guid clientId) => throw new NotSupportedException();
+        public Task<AcceptInviteResult> AcceptInviteAsync(string inviteCode, Guid clientId, string? sharingConsentVersion) => throw new NotSupportedException();
         public Task<bool> RevokeInviteAsync(Guid inviteId, Guid trainerId) => throw new NotSupportedException();
         public Task<List<TrainerClient>> GetPendingInvitesAsync(Guid trainerId) => throw new NotSupportedException();
         public Task<List<TrainerClient>> GetClientsAsync(Guid trainerId) => throw new NotSupportedException();

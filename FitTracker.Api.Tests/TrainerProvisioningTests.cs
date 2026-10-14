@@ -129,7 +129,7 @@ public class TrainerProvisioningTests : IDisposable
     {
         var result = await Auth().RegisterAsync(
             "trainee_sam", "sam@example.com", "correct-horse", "Sam", "Reyes",
-            new DateTime(1990, 1, 1), AccountType.Trainee);
+            new DateTime(1990, 1, 1), ConsentVersions.Health, AccountType.Trainee);
 
         Assert.NotNull(result);
         Assert.Equal(0, await LicenceCountAsync());
@@ -142,7 +142,7 @@ public class TrainerProvisioningTests : IDisposable
         // must not be able to produce a trainer.
         var result = await Auth().RegisterAsync(
             "quiet_sam", "quiet@example.com", "correct-horse", "Sam", "Reyes",
-            new DateTime(1990, 1, 1));
+            new DateTime(1990, 1, 1), ConsentVersions.Health);
 
         Assert.NotNull(result);
         Assert.Equal(0, await LicenceCountAsync());
@@ -153,7 +153,7 @@ public class TrainerProvisioningTests : IDisposable
     {
         var result = await Auth().RegisterAsync(
             "coach_ana", "ana@example.com", "correct-horse", "Ana", "Duarte",
-            new DateTime(1985, 6, 12), AccountType.Trainer);
+            new DateTime(1985, 6, 12), ConsentVersions.Health, AccountType.Trainer);
 
         Assert.NotNull(result);
 
@@ -173,7 +173,7 @@ public class TrainerProvisioningTests : IDisposable
         // GET api/TrainerClient/status, which is what opens the console.
         await Auth().RegisterAsync(
             "coach_ana", "ana@example.com", "correct-horse", "Ana", "Duarte",
-            new DateTime(1985, 6, 12), AccountType.Trainer);
+            new DateTime(1985, 6, 12), ConsentVersions.Health, AccountType.Trainer);
 
         var user = await _fx.Db.Users.FirstAsync(u => u.UserName == "coach_ana");
         var status = await new TrainerClientService(
@@ -198,11 +198,11 @@ public class TrainerProvisioningTests : IDisposable
         var auth = Auth();
         await auth.RegisterAsync(
             "coach_ana", "ana@example.com", "correct-horse", "Ana", "Duarte",
-            new DateTime(1985, 6, 12), AccountType.Trainer);
+            new DateTime(1985, 6, 12), ConsentVersions.Health, AccountType.Trainer);
 
         var duplicate = await auth.RegisterAsync(
             "coach_ana", "other@example.com", "correct-horse", "Ana", "Duarte",
-            new DateTime(1985, 6, 12), AccountType.Trainer);
+            new DateTime(1985, 6, 12), ConsentVersions.Health, AccountType.Trainer);
 
         Assert.Null(duplicate);
         Assert.Equal(1, await LicenceCountAsync());

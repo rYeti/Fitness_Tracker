@@ -47,6 +47,10 @@ public enum AcceptInviteStatus
 
     /// <summary>The trainer's licence has lapsed past its grace window.</summary>
     TrainerNotEntitled,
+
+    /// <summary>The client didn't tick the sharing consent (or sent a wording the
+    /// API doesn't know). Checked before anything else, so nothing is shared.</summary>
+    ConsentRequired,
 }
 
 public readonly record struct AcceptInviteResult(

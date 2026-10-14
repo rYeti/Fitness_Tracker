@@ -1,6 +1,7 @@
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/feature/auth/data/Models/account_type.dart';
 import 'package:ForgeForm/feature/auth/data/Models/auth_response_model.dart';
+import 'package:ForgeForm/feature/auth/data/consent_versions.dart';
 import 'package:dio/dio.dart';
 
 class AuthRepository {
@@ -58,17 +59,30 @@ class AuthRepository {
     return AuthResponseModel.fromJson(response.data);
   }
 
-  Future<void> changePassword({
+  /// Changing the password signs out every session, this one included, so the answer
+  /// is a fresh token pair that the caller must store.
+  Future<AuthResponseModel> changePassword({
     required String token,
     required String currentPassword,
     required String newPassword,
   }) async {
-    await _apiClient.put(
+    final response = await _apiClient.put(
       'api/auth/change-password',
       data: {
         'currentPassword': currentPassword,
         'newPassword': newPassword,
       },
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    return AuthResponseModel.fromJson(response.data);
+  }
+
+  /// Records explicit consent to the processing of health data, for an account made
+  /// before registration asked for it.
+  Future<void> recordHealthConsent({required String token}) async {
+    await _apiClient.post(
+      'api/auth/health-consent',
+      data: {'version': healthConsentVersion},
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
   }
@@ -116,6 +130,9 @@ class AuthRepository {
         // Registering as a trainer is the only thing that provisions a trainer
         // licence, and so the only way to reach the Trainer Console.
         'accountType': accountType.wireName,
+        // The register screen refuses to submit until the box is ticked; the API
+        // refuses an account without this, whatever the screen did.
+        'healthConsentVersion': healthConsentVersion,
       },
     );
 

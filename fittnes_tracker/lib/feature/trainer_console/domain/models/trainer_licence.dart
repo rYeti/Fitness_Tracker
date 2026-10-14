@@ -169,6 +169,7 @@ enum InviteFailure {
   selfInvite,
   trainerAtSeatLimit,
   trainerNotEntitled,
+  consentRequired,
   network,
 }
 
@@ -187,6 +188,7 @@ extension InviteFailureMessage on InviteFailure {
     InviteFailure.selfInvite => l10n.inviteFailureSelfInvite,
     InviteFailure.trainerAtSeatLimit => l10n.inviteFailureTrainerAtSeatLimit,
     InviteFailure.trainerNotEntitled => l10n.inviteFailureTrainerNotEntitled,
+    InviteFailure.consentRequired => l10n.inviteFailureConsentRequired,
     InviteFailure.network => l10n.inviteFailureNetwork,
   };
 }

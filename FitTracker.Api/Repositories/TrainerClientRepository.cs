@@ -70,8 +70,16 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
     /// can be redeemed days later, by which point the trainer may have filled up
     /// or downgraded. Checking only when the code is issued makes the limit
     /// advisory.</summary>
-    public async Task<AcceptInviteResult> AcceptInviteAsync(string inviteCode, Guid clientId)
+    public async Task<AcceptInviteResult> AcceptInviteAsync(string inviteCode, Guid clientId, string? sharingConsentVersion)
     {
+        // First, and before the invite is even looked up: a redemption shares the
+        // client's health data with another person, which needs its own explicit
+        // consent (Art. 9(2)(a) GDPR). Nothing below runs without it.
+        if (sharingConsentVersion != ConsentVersions.TrainerSharing)
+        {
+            return new AcceptInviteResult(AcceptInviteStatus.ConsentRequired, null);
+        }
+
         // Deliberately *not* filtering on expiry in the query — an expired code
         // and an unknown one need to produce different messages.
         var invite = await _context.TrainerClients
@@ -121,6 +129,7 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         invite.ClientId = clientId;
         invite.Status = TrainerClientStatus.Active;
         invite.AcceptedAt = DateTime.UtcNow;
+        invite.SharingConsentVersion = sharingConsentVersion;
         await _context.SaveChangesAsync();
         return new AcceptInviteResult(AcceptInviteStatus.Ok, invite);
     }

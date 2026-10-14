@@ -34,13 +34,32 @@ void main() {
     await tester.pump();
   }
 
+  /// The button sits under the consent text, below the fold of a small screen.
+  Future<void> tapJoin(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('Join Trainer'));
+    await tester.tap(find.text('Join Trainer'));
+  }
+
+  /// Ticks the sharing consent. Joining is refused without it, so every test
+  /// about a redemption does this; the consent tests below do not.
+  Future<void> agree(WidgetTester tester) async {
+    await tester.ensureVisible(find.byType(Checkbox));
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+  }
+
+  Future<void> enterAndAgree(WidgetTester tester, String code) async {
+    await enter(tester, code);
+    await agree(tester);
+  }
+
   group('validation', () {
     testWidgets('refuses an empty code without calling the server',
         (tester) async {
       final repo = FakeTrainerLicenceRepository();
       await pump(tester, repo);
 
-      await tester.tap(find.text('Join Trainer'));
+      await tapJoin(tester);
       await tester.pump();
 
       expect(
@@ -53,9 +72,9 @@ void main() {
     testWidgets('refuses a short code locally', (tester) async {
       final repo = FakeTrainerLicenceRepository();
       await pump(tester, repo);
-      await enter(tester, 'A3F2');
+      await enterAndAgree(tester, 'A3F2');
 
-      await tester.tap(find.text('Join Trainer'));
+      await tapJoin(tester);
       await tester.pump();
 
       expect(
@@ -70,9 +89,9 @@ void main() {
       // user to match that would be needless friction.
       final repo = FakeTrainerLicenceRepository();
       await pump(tester, repo);
-      await enter(tester, 'a3f2b891c7e4');
+      await enterAndAgree(tester, 'a3f2b891c7e4');
 
-      await tester.tap(find.text('Join Trainer'));
+      await tapJoin(tester);
       await tester.pumpAndSettle();
 
       expect(repo.joinedCodes, ['A3F2B891C7E4']);
@@ -82,7 +101,7 @@ void main() {
         (tester) async {
       final repo = FakeTrainerLicenceRepository();
       await pump(tester, repo);
-      await enter(tester, 'A3F2-B891 C7E4!');
+      await enterAndAgree(tester, 'A3F2-B891 C7E4!');
 
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.controller!.text, 'A3F2B891C7E4');
@@ -95,8 +114,8 @@ void main() {
       InviteException failure,
     ) async {
       await pump(tester, FakeTrainerLicenceRepository(joinFailure: failure));
-      await enter(tester, 'A3F2B891C7E4');
-      await tester.tap(find.text('Join Trainer'));
+      await enterAndAgree(tester, 'A3F2B891C7E4');
+      await tapJoin(tester);
       await tester.pumpAndSettle();
     }
 
@@ -181,24 +200,80 @@ void main() {
     testWidgets('submits the code and confirms', (tester) async {
       final repo = FakeTrainerLicenceRepository();
       await pump(tester, repo);
-      await enter(tester, 'A3F2B891C7E4');
+      await enterAndAgree(tester, 'A3F2B891C7E4');
 
-      await tester.tap(find.text('Join Trainer'));
+      await tapJoin(tester);
       await tester.pumpAndSettle();
 
       expect(repo.joinedCodes, ['A3F2B891C7E4']);
     });
   });
 
-  testWidgets('says up front what the trainer will be able to see',
-      (tester) async {
-    // Joining hands someone visibility of your food and training logs. That
-    // should be stated before the tap, not discovered afterwards.
-    await pump(tester, FakeTrainerLicenceRepository());
+  group('consent', () {
+    testWidgets('says up front everything the trainer will be able to see',
+        (tester) async {
+      // Joining hands someone visibility of health data. It has to be stated
+      // in full before the tap (Art. 9(2)(a) GDPR: explicit consent is informed).
+      await pump(tester, FakeTrainerLicenceRepository());
 
-    expect(
-      find.textContaining('will be able to see your workouts'),
-      findsOneWidget,
-    );
+      final text = tester
+          .widget<Text>(find.textContaining('Your trainer will be able to see'))
+          .data!;
+      for (final category in [
+        'session history',
+        'body measurements',
+        'progress photos, including those taken before you joined',
+        'weekly check-ins',
+        'chat',
+      ]) {
+        expect(text, contains(category));
+      }
+    });
+
+    testWidgets('the box starts unticked and a join without it is refused',
+        (tester) async {
+      final repo = FakeTrainerLicenceRepository();
+      await pump(tester, repo);
+      expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+      await enter(tester, 'A3F2B891C7E4');
+
+      await tapJoin(tester);
+      await tester.pumpAndSettle();
+
+      expect(repo.joinedCodes, isEmpty);
+      expect(find.text('Tick the box to agree before you join.'), findsOneWidget);
+    });
+
+    testWidgets('fits a 360 px phone in German without overflowing',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AccessProvider>(
+          create: (_) => AccessProvider.withState(),
+          child: MaterialApp(
+            locale: const Locale('de'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: JoinTrainerScreen(repository: FakeTrainerLicenceRepository()),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ticking the box lets the join through', (tester) async {
+      final repo = FakeTrainerLicenceRepository();
+      await pump(tester, repo);
+      await enterAndAgree(tester, 'A3F2B891C7E4');
+
+      await tapJoin(tester);
+      await tester.pumpAndSettle();
+
+      expect(repo.joinedCodes, ['A3F2B891C7E4']);
+    });
   });
 }

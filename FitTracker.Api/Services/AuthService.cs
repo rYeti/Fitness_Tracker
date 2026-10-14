@@ -56,8 +56,15 @@ public class AuthService : IAuthService
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResponseDto?> RegisterAsync(string username, string email, string password, string firstName, string lastName, DateTime dateOfBirth, AccountType accountType = AccountType.Trainee)
+    public async Task<AuthResponseDto?> RegisterAsync(string username, string email, string password, string firstName, string lastName, DateTime dateOfBirth, string? healthConsentVersion, AccountType accountType = AccountType.Trainee)
     {
+        // Health data may be processed only on explicit consent (Art. 9(2)(a) GDPR), so an
+        // account is never created without it, whatever the client screen did.
+        if (healthConsentVersion != ConsentVersions.Health)
+        {
+            return null;
+        }
+
         if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
         {
             return null; // Return null if any of the required fields are missing
@@ -85,7 +92,9 @@ public class AuthService : IAuthService
             PasswordHash = hashedPassword,
             FirstName = firstName,
             LastName = lastName,
-            DateOfBirth = DateTime.SpecifyKind(dateOfBirth, DateTimeKind.Utc)
+            DateOfBirth = DateTime.SpecifyKind(dateOfBirth, DateTimeKind.Utc),
+            HealthConsentAt = DateTime.UtcNow,
+            HealthConsentVersion = healthConsentVersion,
         };
 
         await _userRepository.CreateUserAsync(newUser);
@@ -99,6 +108,20 @@ public class AuthService : IAuthService
         }
 
         return await IssueTokensAsync(newUser);
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> RecordHealthConsentAsync(Guid userId, string? version)
+    {
+        if (version != ConsentVersions.Health) return false;
+
+        var user = await _userRepository.GetUserByIdAsync(userId);
+        if (user == null) return false;
+
+        user.HealthConsentAt = DateTime.UtcNow;
+        user.HealthConsentVersion = version;
+        await _userRepository.UpdateUserAsync(user);
+        return true;
     }
 
     /// <inheritdoc/>
@@ -119,16 +142,19 @@ public class AuthService : IAuthService
     }
 
     /// <inheritdoc/>
-    public async Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
+    public async Task<AuthResponseDto?> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
     {
         var user = await _userRepository.GetUserByIdAsync(userId);
-        if (user == null) return false;
+        if (user == null) return null;
 
-        if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash)) return false;
+        if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash)) return null;
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
         await _userRepository.UpdateUserAsync(user);
-        return true;
+
+        // Every other session goes; the caller gets a fresh pair so this device stays in.
+        await RevokeRefreshTokensAsync(userId);
+        return await IssueTokensAsync(user);
     }
 
     /// <inheritdoc/>
@@ -203,7 +229,9 @@ public class AuthService : IAuthService
         {
             Id = Guid.NewGuid(),
             UserId = user.Id,
-            Token = rawToken,
+            // Only the hash is stored, like a refresh token: a read-only leak of the
+            // table must not be a way into every account with a pending reset.
+            Token = HashToken(rawToken),
             ExpiresAt = DateTime.UtcNow.AddMinutes(15),
         };
 
@@ -228,9 +256,12 @@ public class AuthService : IAuthService
     /// <inheritdoc/>
     public async Task<bool> ResetPasswordAsync(string token, string newPassword)
     {
+        if (string.IsNullOrEmpty(token)) return false;
+
+        var tokenHash = HashToken(token);
         var resetToken = await _db.PasswordResetTokens
             .Include(t => t.User)
-            .FirstOrDefaultAsync(t => t.Token == token);
+            .FirstOrDefaultAsync(t => t.Token == tokenHash);
 
         if (resetToken == null) return false;
         if (resetToken.UsedAt != null) return false;
@@ -239,6 +270,9 @@ public class AuthService : IAuthService
         resetToken.User.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
         resetToken.UsedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+
+        // A reset is often "someone else is in my account": end every session.
+        await RevokeRefreshTokensAsync(resetToken.UserId);
         return true;
     }
 
@@ -258,11 +292,7 @@ public class AuthService : IAuthService
         {
             // A previously-rotated-out token was presented again — treat as a
             // compromise signal and revoke the whole chain for this user.
-            var active = await _db.RefreshTokens
-                .Where(t => t.UserId == existing.UserId && t.RevokedAt == null)
-                .ToListAsync();
-            foreach (var t in active) t.RevokedAt = DateTime.UtcNow;
-            await _db.SaveChangesAsync();
+            await RevokeRefreshTokensAsync(existing.UserId);
             return null;
         }
 
@@ -287,6 +317,17 @@ public class AuthService : IAuthService
         if (existing == null || existing.RevokedAt != null) return;
 
         existing.RevokedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+    }
+
+    /// <summary>Revokes every live refresh token of the user, signing out all their devices
+    /// once their access tokens (short-lived) run out.</summary>
+    private async Task RevokeRefreshTokensAsync(Guid userId)
+    {
+        var active = await _db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null)
+            .ToListAsync();
+        foreach (var t in active) t.RevokedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
     }
 

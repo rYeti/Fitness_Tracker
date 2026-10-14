@@ -267,7 +267,7 @@ public class TrainerNutritionTargetTests : IDisposable
         _fx.AddLicence(next);
         var invite = _fx.AddRelationship(next, null, TrainerClientStatus.Pending);
 
-        var accepted = await new TrainerClientRepository(_fx.Db).AcceptInviteAsync(invite.InviteCode, _clientId);
+        var accepted = await new TrainerClientRepository(_fx.Db).AcceptInviteAsync(invite.InviteCode, _clientId, ConsentVersions.TrainerSharing);
 
         Assert.Equal(AcceptInviteStatus.Ok, accepted.Status);
         Assert.Null((await ClientSettingsAsync()).TrainerTargets);

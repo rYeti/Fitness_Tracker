@@ -6471,7 +6471,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinTrainerDisclosure.
   ///
   /// In en, this message translates to:
-  /// **'Your trainer will be able to see your workouts, weight and nutrition. If their plan includes Pro, you get it while you are on their roster.'**
+  /// **'Your trainer will be able to see: your workouts and session history, including the notes you write on exercises; your weight and body measurements; your progress photos, including those taken before you joined; your food log with nutrients; your weekly check-ins, with sleep and energy scores; and your chat with them. They can also set your calorie targets, plans and meals. If their plan includes Pro, you get it while you are on their roster. You can leave at any time in Settings.'**
   String get joinTrainerDisclosure;
 
   /// No description provided for @joinTrainerCodeMissing.
@@ -8760,6 +8760,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sent {date}'**
   String checkInSubmittedOn(String date);
+
+  /// No description provided for @healthConsentCheckbox.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree that ForgeForm processes the health data I enter (weight, body measurements, body fat, photos, food log, check-ins) to provide the app. I can withdraw this at any time in Settings.'**
+  String get healthConsentCheckbox;
+
+  /// No description provided for @healthConsentNeededToRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Please agree to the processing of your health data to create an account.'**
+  String get healthConsentNeededToRegister;
+
+  /// No description provided for @authFailureHealthConsentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your agreement to the processing of your health data is needed to continue. Tick the box and try again.'**
+  String get authFailureHealthConsentRequired;
+
+  /// No description provided for @healthConsentGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your health data'**
+  String get healthConsentGateTitle;
+
+  /// No description provided for @healthConsentGateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'ForgeForm stores your weight, body measurements, photos, meals and check-ins. That is health data, and we process it only with your explicit consent. We ask once; you can withdraw it any time in Settings.'**
+  String get healthConsentGateBody;
+
+  /// No description provided for @healthConsentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and continue'**
+  String get healthConsentAgree;
+
+  /// No description provided for @healthConsentSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your consent. Check your connection and try again.'**
+  String get healthConsentSaveFailed;
+
+  /// No description provided for @healthConsentWithdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw health-data consent'**
+  String get healthConsentWithdrawTitle;
+
+  /// No description provided for @healthConsentWithdrawSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ForgeForm can\'t work without it'**
+  String get healthConsentWithdrawSubtitle;
+
+  /// No description provided for @healthConsentWithdrawBody.
+  ///
+  /// In en, this message translates to:
+  /// **'ForgeForm can\'t work without your consent to process health data. Withdrawing it means deleting your account and everything stored with it.'**
+  String get healthConsentWithdrawBody;
+
+  /// No description provided for @healthConsentWithdrawContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get healthConsentWithdrawContinue;
+
+  /// No description provided for @joinTrainerConsentCheckbox.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree that my trainer can see and use all of this.'**
+  String get joinTrainerConsentCheckbox;
+
+  /// No description provided for @joinTrainerConsentNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick the box to agree before you join.'**
+  String get joinTrainerConsentNeeded;
+
+  /// No description provided for @inviteFailureConsentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your agreement to share your data with your trainer is needed to join. Tick the box and try again.'**
+  String get inviteFailureConsentRequired;
+
+  /// No description provided for @leaveTrainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave trainer'**
+  String get leaveTrainer;
+
+  /// No description provided for @leaveTrainerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing your data with {trainer}'**
+  String leaveTrainerSubtitle(String trainer);
+
+  /// No description provided for @leaveTrainerConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave your trainer?'**
+  String get leaveTrainerConfirmTitle;
+
+  /// No description provided for @leaveTrainerConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{trainer} will no longer see your workouts, meals, photos or check-ins, and targets they set for you are removed. Your own data stays. You can join again with a new code.'**
+  String leaveTrainerConfirmBody(String trainer);
+
+  /// No description provided for @leaveTrainerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You left your trainer.'**
+  String get leaveTrainerDone;
+
+  /// No description provided for @leaveTrainerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t leave your trainer. Check your connection and try again.'**
+  String get leaveTrainerFailed;
 }
 
 class _AppLocalizationsDelegate
