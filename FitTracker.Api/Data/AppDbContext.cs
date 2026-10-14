@@ -78,6 +78,9 @@ public class AppDbContext : DbContext
     /// <summary>The meal template items table.</summary>
     public DbSet<MealTemplateItem> MealTemplateItems { get; set; }
 
+    /// <summary>A trainer's console library of meals to send to clients; not a synced table.</summary>
+    public DbSet<TrainerMealTemplate> TrainerMealTemplates { get; set; }
+
     /// <summary>Workout programmes: the trainer's own library (<c>TrainerId</c> set) and
     /// built-in templates (<c>TrainerId</c> null). See docs/trainer-programme-library.md.</summary>
     public DbSet<WorkoutPlanTemplate> WorkoutPlanTemplates { get; set; }
@@ -387,6 +390,20 @@ public class AppDbContext : DbContext
                   .HasForeignKey(i => i.TemplateId)
                   .OnDelete(DeleteBehavior.Cascade);
             // FoodId is an opaque client-side reference — no FK enforced
+        });
+
+        modelBuilder.Entity<TrainerMealTemplate>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            // A trainer's library goes with their account.
+            entity.HasOne<User>()
+                  .WithMany()
+                  .HasForeignKey(t => t.TrainerId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(t => t.TrainerId);
+            entity.Property(t => t.Name).HasMaxLength(200);
+            entity.Property(t => t.Description).HasMaxLength(2000);
+            entity.Property(t => t.Category).HasMaxLength(50);
         });
 
         modelBuilder.Entity<TrainerClient>(entity =>

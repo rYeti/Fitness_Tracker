@@ -205,22 +205,41 @@ class TrainerConsoleApi {
     await _client.delete('api/TrainerConsole/$clientId/nutrition-targets');
   }
 
-  /// The trainer's own meal templates — the ones they made in the trainee
-  /// app as a ForgeForm user, read from the same endpoint that app syncs with.
-  Future<List<Map<String, dynamic>>> fetchOwnMealTemplates() async {
-    final response = await _client.get('api/MealTemplate');
+  // ── Meal template library (`api/TrainerConsole/meal-templates`) ─────────
+
+  /// The trainer's console library — not their diary templates.
+  Future<List<Map<String, dynamic>>> fetchMealTemplates() async {
+    final response = await _client.get('api/TrainerConsole/meal-templates');
     return (response.data as List).cast<Map<String, dynamic>>();
   }
 
-  /// Sends the client a copy of [templateId], stored under [copyId].
+  Future<void> createMealTemplate(Map<String, dynamic> body) async {
+    await _client.post('api/TrainerConsole/meal-templates', data: body);
+  }
+
+  Future<void> updateMealTemplate(
+    String templateId,
+    Map<String, dynamic> body,
+  ) async {
+    await _client.put(
+      'api/TrainerConsole/meal-templates/$templateId',
+      data: body,
+    );
+  }
+
+  Future<void> deleteMealTemplate(String templateId) async {
+    await _client.delete('api/TrainerConsole/meal-templates/$templateId');
+  }
+
+  /// Sends the client a copy of library meal [templateId], stored under [copyId].
   Future<void> sendMealTemplate(
     String clientId, {
     required String templateId,
     required String copyId,
   }) async {
     await _client.post(
-      'api/TrainerConsole/$clientId/meal-templates',
-      data: {'templateId': templateId, 'id': copyId},
+      'api/TrainerConsole/meal-templates/$templateId/send',
+      data: {'clientId': clientId, 'id': copyId},
     );
   }
 

@@ -1,21 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 
+import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
+import 'package:ForgeForm/feature/food_tracking/data/models/meal_template.dart';
 import 'package:ForgeForm/feature/food_tracking/presentation/meal_category_label.dart';
+import 'package:ForgeForm/feature/food_tracking/presentation/view/create_meal_template_screen.dart';
+import 'package:ForgeForm/feature/food_tracking/presentation/view/edit_meal_template_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/nutrition_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
-/// Lists the trainer's own meal templates — the ones they made in the trainee
-/// app — and sends the client a copy of any of them. The copy is the client's
-/// from then on, marked "From your trainer" in their app.
+/// The trainer's meal template library: build, edit and delete meals, and send
+/// the client a copy of any of them. The copy is the client's from then on,
+/// marked "From your trainer" in their app.
+///
+/// The library belongs to the console, not to the trainer's food diary — a
+/// trainer who never tracks food themselves still has one. The create and edit
+/// forms are the trainee app's own, saving here through `onSave` instead of
+/// into the device's templates.
 ///
 /// Stays open after a send, so a trainer can send a day's worth in one go;
-/// each row says when it went. See docs/trainer-nutrition-targets.md.
+/// each row says when it went. See docs/trainer-nutrition-targets.md §8.
 class SendMealTemplateSheet extends StatefulWidget {
   final String clientId;
   final String clientName;
@@ -61,6 +71,9 @@ class _SendMealTemplateSheetState extends State<SendMealTemplateSheet> {
   /// Why the last send failed, and for which template.
   ({String templateId, ConsoleError error})? _sendError;
 
+  /// Why the last delete failed.
+  ConsoleError? _deleteError;
+
   @override
   void initState() {
     super.initState();
@@ -73,12 +86,78 @@ class _SendMealTemplateSheetState extends State<SendMealTemplateSheet> {
       _loadFailed = false;
     });
     try {
-      final templates =
-          await context.read<NutritionProvider>().ownMealTemplates();
+      final templates = await context.read<NutritionProvider>().mealTemplates();
       if (mounted) setState(() => _templates = templates);
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
     }
+  }
+
+  /// What the template forms call to save: to the library under [id]. The id
+  /// is minted when the form opens, so a retry of a create whose answer was
+  /// lost names the meal it made.
+  Future<String?> Function(MealTemplate) _saver(
+    String id, {
+    required bool existing,
+  }) {
+    final nutrition = context.read<NutritionProvider>();
+    final l10n = AppLocalizations.of(context)!;
+    return (template) async => (await nutrition.saveMealTemplate(
+      template,
+      id,
+      existing: existing,
+    ))?.localizedMessage(l10n);
+  }
+
+  Future<void> _openForm(Widget form) async {
+    final saved = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (_) => form));
+    if (saved == true && mounted) _load();
+  }
+
+  Future<void> _create() => _openForm(
+    CreateMealTemplateScreen(
+      onSave: _saver(const Uuid().v4(), existing: false),
+    ),
+  );
+
+  Future<void> _edit(TrainerMealTemplate template) => _openForm(
+    EditMealTemplateScreen(
+      template: template.toMealTemplate(),
+      onSave: _saver(template.id, existing: true),
+    ),
+  );
+
+  Future<void> _delete(TrainerMealTemplate template) async {
+    final l10n = AppLocalizations.of(context)!;
+    final nutrition = context.read<NutritionProvider>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            title: Text(l10n.mealTemplateDeleteConfirmTitle),
+            content: Text(l10n.mealTemplateDeleteConfirmBody(template.name)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ForgeColors.statusBad,
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.delete),
+              ),
+            ],
+          ),
+    );
+    if (confirmed != true) return;
+    final error = await nutrition.deleteMealTemplate(template.id);
+    if (!mounted) return;
+    setState(() => _deleteError = error);
+    if (error == null) _load();
   }
 
   Future<void> _send(TrainerMealTemplate template) async {
@@ -129,6 +208,7 @@ class _SendMealTemplateSheetState extends State<SendMealTemplateSheet> {
         icon: Icons.restaurant_menu_outlined,
         title: l10n.sendMealTemplateEmptyTitle,
         message: l10n.sendMealTemplateEmptyBody,
+        action: _NewTemplateButton(onPressed: _create),
       );
     } else {
       content = Column(
@@ -143,6 +223,8 @@ class _SendMealTemplateSheetState extends State<SendMealTemplateSheet> {
                       ? _sendError!.error.localizedMessage(l10n)
                       : null,
               onSend: () => _send(template),
+              onEdit: () => _edit(template),
+              onDelete: () => _delete(template),
             ),
         ],
       );
@@ -178,10 +260,46 @@ class _SendMealTemplateSheetState extends State<SendMealTemplateSheet> {
                 color: colors.onSurfaceVariant,
               ),
             ),
+            if (templates != null && templates.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _NewTemplateButton(onPressed: _create),
+            ],
+            if (_deleteError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _deleteError!.localizedMessage(l10n),
+                style: TextStyle(
+                  fontFamily: 'Exo 2',
+                  fontSize: 12,
+                  color: StatusBadge.foregroundOf(
+                    StatusTone.bad,
+                    Theme.of(context).brightness,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             content,
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NewTemplateButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _NewTemplateButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.add),
+        label: Text(AppLocalizations.of(context)!.sendMealTemplateNew),
       ),
     );
   }
@@ -193,6 +311,8 @@ class _TemplateRow extends StatelessWidget {
   final bool sent;
   final String? error;
   final VoidCallback onSend;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   const _TemplateRow({
     required this.template,
@@ -200,6 +320,8 @@ class _TemplateRow extends StatelessWidget {
     required this.sent,
     required this.error,
     required this.onSend,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   @override
@@ -272,6 +394,16 @@ class _TemplateRow extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               action,
+              PopupMenuButton<VoidCallback>(
+                tooltip: l10n.sendMealTemplateActions,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                onSelected: (run) => run(),
+                itemBuilder:
+                    (_) => [
+                      PopupMenuItem(value: onEdit, child: Text(l10n.edit)),
+                      PopupMenuItem(value: onDelete, child: Text(l10n.delete)),
+                    ],
+              ),
             ],
           ),
           if (error != null) ...[

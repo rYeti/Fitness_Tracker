@@ -355,41 +355,61 @@ message, rather than threading a second copy of the licence into one pane.
 
 ## 8. Sending a meal template
 
-A trainer is also a ForgeForm user, so their templates already exist on the server
-(`MealTemplates`, `UserId = trainer`). The console lists them with the same
-`GET api/MealTemplate` the trainee app syncs with, and sends one with `POST
-api/TrainerConsole/{clientId}/meal-templates {templateId, id}`.
+The first version of this feature listed the trainer's **own diary templates**
+(`GET api/MealTemplate`, the table the trainee app syncs) and sent a copy of one.
+That was wrong for a trainer who doesn't track food: they had nothing to send and
+no way to make anything from the console. §10 is the story. What stands now:
+
+**The console has its own library.** `TrainerMealTemplate` is one row per meal per
+trainer (`TrainerId` with a cascade foreign key), served by
+`api/TrainerConsole/meal-templates` (`TrainerMealTemplateController`): `GET`, `POST`,
+`PUT {id}`, `DELETE {id}` and `POST {id}/send {clientId, id}`. Writes carry
+`RequireEntitledLicenceFilter`, the read doesn't, and every row is loaded by id
+**and** `TrainerId`, so another trainer's id answers 404. A meal is one document: the
+request is the existing `MealTemplateRequestDto` (so the library can never hold a
+value the client's copy would later be refused for) and the items are stored as one
+JSON column (`ItemsJson`), because they are only ever read and replaced whole. Each
+item's `ExtendedNutrientsJson` stays the opaque string it is everywhere else.
+
+**The editor is the trainee app's own form.** `CreateMealTemplateScreen` and
+`EditMealTemplateScreen` take an optional `onSave` that replaces the save into the
+device's templates and answers an error message or null; the console passes one that
+writes to the library. Foods are added through the same `FoodAddScreen` the trainee
+uses (verified foods, OpenFoodFacts, custom foods). The console's sheet
+(`SendMealTemplateSheet`) lists the library with New / Edit / Delete (behind a
+confirmation) and Send per row, and still stays open after a send.
 
 **A copy, never a reference.** The client's app can only use rows it owns
 (`docs/trainer-workout-builder.md` makes the same rule for exercises).
-`MealTemplateService.SendCopyAsync` builds a new template for the client with new
-items. They must be **new** item objects: the source is loaded with tracking, and
-re-parenting its items would move them out of the trainer's template. The
-micronutrient blob is copied as the opaque string it is
-(`docs/trainer-console-micronutrients.md`). The copy carries `SentByTrainerId`
-(no foreign key, like `Workout.AssignedByTrainerId`), exposed as `bool
-SentByTrainer`. The client can edit or delete it like any of their own. There's no
-403 on delete, unlike a trainer-assigned workout, because the device's template
-push counts a 403 on DELETE as done and would forget the delete with the template
-still on the server.
+`MealTemplateService.SendCopyAsync(MealTemplate source, …)` builds a new template for
+the client with new items from whatever source it is given: the old id-based overload
+loads a stored template and calls it, the library builds an unsaved one from its
+document. The copy carries `SentByTrainerId` (no foreign key, like
+`Workout.AssignedByTrainerId`), exposed as `bool SentByTrainer`. The client can edit
+or delete it like any of their own, and editing or deleting the library meal later
+reaches no copy. There's no 403 on delete, unlike a trainer-assigned workout,
+because the device's template push counts a 403 on DELETE as done and would forget
+the delete with the template still on the server.
 
-**Idempotent by id.** A send whose answer is lost is retried by a trainer who
-can't tell whether it worked. `docs/trainer-console-duplicate-rows.md` is the
-history of what that does without an idempotency key. The console mints a copy id
-per template and keeps it until a send succeeds, so a retry names the same copy —
-but only after a failure that may have created it: no answer at all (a timeout, a
-dropped connection) or a 5xx. After any answer that says it never will — a 400, a
-404, a 409, a 402, and above all a **410**, which is what the server answers when
-the client has since deleted that very copy — the id is dropped, so the next tap
-starts afresh. Kept, it would be sent again and refused again on every tap until
-the console was reloaded. A second tap while a send is in flight is its own
-outcome (`TemplateSendAlreadySending`), not a `null` the caller reads as success:
-the first draft marked the row "Sent" on a double tap before anything had been
-answered, and then showed "Sent" and the failure together when the real request
-failed, with the button gone.
-The server resolves it through `ClientIds.CreateOrResolveAsync` with a resolve
-callback that returns the existing copy **unchanged**. Re-applying the source
-would overwrite whatever the client had edited since.
+**Idempotent by id, on both writes.** A create or a send whose answer is lost is
+retried by a trainer who can't tell whether it worked
+(`docs/trainer-console-duplicate-rows.md`). The editor mints the library meal's id
+when the form opens, so a second tap on Save after a timeout names the same meal
+(`ClientIds.CreateOrResolveAsync`; a library meal isn't a synced row, so nothing
+tombstones it). The console mints a copy id per template for a send and keeps it
+until a send succeeds, so a retry names the same copy — but only after a failure
+that may have created it: no answer at all (a timeout, a dropped connection) or a
+5xx. After any answer that says it never will — a 400, a 404, a 409, a 402, and above
+all a **410**, which is what the server answers when the client has since deleted
+that very copy — the id is dropped, so the next tap starts afresh. A second tap while
+a send is in flight is its own outcome (`TemplateSendAlreadySending`), not a `null`
+the caller reads as success. The server resolves a retried send with a callback that
+returns the existing copy **unchanged**; re-applying the source would overwrite
+whatever the client had edited since.
+
+**The old endpoint stays.** `POST api/TrainerConsole/{clientId}/meal-templates
+{templateId, id}` still sends a trainer's diary template, for builds that shipped
+with the first version. The console no longer calls it.
 
 On the device, `sent_by_trainer` is stored in the template blob, always written
 true or false so `applyFromServer`'s merge can't keep a stale one, and preserved
@@ -430,3 +450,45 @@ row, every row-level rule needs asking again for that part: who can write it, wh
 sends it, whether "held back" applies to it, and what happens to it when the
 second party goes away. Here the answers are: only the server, nobody, never, and
 it goes with them.
+
+## 10. The meal library: a second kind of "the trainer's template"
+
+The first send sheet read `GET api/MealTemplate`. It compiled, it passed a test that
+created a template as the trainer and sent it, and it worked for every trainer who
+had tracked food themselves. The request that undid it was one sentence: what if the
+trainer doesn't have a normal training account and isn't tracking calories? Every
+trainer is also a ForgeForm user, so nothing *failed* for them. The sheet simply
+said "Create one in the ForgeForm app", pointing a trainer who never opens that side
+of the app at a screen they have no reason to know. The compiler couldn't flag it,
+and no test could, because the tests built the trainer's templates through the very
+service the sheet read: the feature's input and its only source of test data were the
+same table.
+
+The tempting fix is to let the console create rows in that table too. It would work,
+and it would be a second leak. `MealTemplate` is a synced root (changes feed,
+tombstones, the `nutrition` area), so a meal the trainer built for a 60 kg client
+would sync down to **their own phone**, sit in their food diary, and count towards
+their free plan's three. A discriminator column on the same table would mean
+filtering the feed, `GET api/MealTemplate` and the change interceptor: every existing
+query learning about a second kind of row, which is exactly how
+`GET api/WorkoutPlanTemplate` once listed every trainer's programmes to every user
+(`docs/trainer-programme-library.md` §3). So the library is a table of its own,
+unsynced, like the programme library, and a send copies from it into the client's
+`MealTemplates` the way an assign copies a programme into a plan.
+
+Two smaller decisions that aren't visible in the diff:
+
+* **One JSON column for the items.** A child table would have needed its own
+  replace-on-update logic (the personal template repository's comment explains the
+  tracking trap that took), an ordering rule and a migration, for rows nothing ever
+  queries. The cost is that the items are not relationally constrained, which is why
+  they are validated by the shared request DTO on the way in.
+* **The trainee form with a save callback, not a console copy of it.** A copied form
+  is a second place that has to learn about batch weight, micronutrients and the
+  meal categories; an injected `onSave` is ten lines. The callback answers an error
+  *message* rather than throwing, so a raw exception can't reach a trainer.
+
+The lesson is about **test data and its source**. When a feature reads a collection
+that its own tests also populate through the same path, the tests prove the plumbing
+and nothing about whether a user can ever fill the collection. Ask, for every list a
+screen shows: where does a user of *this* screen put the first row?

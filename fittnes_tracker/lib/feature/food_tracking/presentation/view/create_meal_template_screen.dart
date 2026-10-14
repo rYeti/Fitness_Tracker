@@ -12,7 +12,13 @@ import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 class CreateMealTemplateScreen extends StatefulWidget {
   final String? initialCategory;
 
-  const CreateMealTemplateScreen({Key? key, this.initialCategory})
+  /// Where the template goes instead of the user's own template list — the
+  /// Trainer Console's library, which is not the trainer's diary
+  /// (docs/trainer-nutrition-targets.md §8). Answers an error message to
+  /// show, or null once it is saved.
+  final Future<String?> Function(MealTemplate template)? onSave;
+
+  const CreateMealTemplateScreen({Key? key, this.initialCategory, this.onSave})
     : super(key: key);
 
   @override
@@ -27,6 +33,7 @@ class _CreateMealTemplateScreenState extends State<CreateMealTemplateScreen> {
   final _batchWeightController = TextEditingController();
   String _selectedCategory = 'Breakfast';
   List<MealTemplateItem> _selectedFoods = [];
+  bool _saving = false;
 
   @override
   void initState() {
@@ -135,7 +142,7 @@ class _CreateMealTemplateScreenState extends State<CreateMealTemplateScreen> {
             ..._buildFoodsList(),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: _saveTemplate,
+              onPressed: _saving ? null : _saveTemplate,
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 backgroundColor: ForgeColors.forgeOrangeFill,
@@ -240,6 +247,12 @@ class _CreateMealTemplateScreenState extends State<CreateMealTemplateScreen> {
         totalWeightGrams: batchWeight,
       );
 
+      final onSave = widget.onSave;
+      if (onSave != null) {
+        _saveElsewhere(onSave, template);
+        return;
+      }
+
       final repository = Provider.of<MealTemplateRepository>(
         context,
         listen: false,
@@ -257,6 +270,23 @@ class _CreateMealTemplateScreenState extends State<CreateMealTemplateScreen> {
               SnackBar(content: Text(loc.errorCreatingTemplate(error))),
             );
           });
+    }
+  }
+
+  /// Guarded before its first await, so a double tap saves once.
+  Future<void> _saveElsewhere(
+    Future<String?> Function(MealTemplate template) onSave,
+    MealTemplate template,
+  ) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final error = await onSave(template);
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
     }
   }
 }

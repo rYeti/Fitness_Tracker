@@ -7,6 +7,8 @@ import 'package:ForgeForm/core/measurements/body_measure.dart';
 import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
+import 'package:ForgeForm/core/nutrition/meal_template_limits.dart';
+import 'package:ForgeForm/feature/food_tracking/data/models/meal_template.dart';
 import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
 
 class TrainerDashboardKpis {
@@ -453,45 +455,112 @@ class ClientNutritionSummary {
   int get remaining => calorieGoal - totalCalories;
 }
 
-/// One of the trainer's own meal templates, as the console lists them to
-/// send to a client: the trainer made it in the trainee app, as a ForgeForm
-/// user. Totals are summed from the items, which carry their own values.
+/// A meal in the trainer's console library (`TrainerMealTemplateDto`), which
+/// they keep to send to clients whether or not they track food themselves.
+/// It is not one of their diary templates: the library is the console's own
+/// (docs/trainer-nutrition-targets.md §8). Totals are summed from the items,
+/// which carry their own values.
 class TrainerMealTemplate {
   final String id;
   final String name;
+  final String? description;
   final String category;
-  final int itemCount;
-  final double calories;
-  final double protein;
-  final double carbs;
-  final double fat;
+  final double? totalWeightGrams;
+  final List<MealTemplateItem> items;
 
   const TrainerMealTemplate({
     required this.id,
     required this.name,
+    this.description,
     required this.category,
-    required this.itemCount,
-    required this.calories,
-    required this.protein,
-    required this.carbs,
-    required this.fat,
+    this.totalWeightGrams,
+    required this.items,
   });
 
+  int get itemCount => items.length;
+  double get calories => items.fold(0, (sum, i) => sum + i.calories);
+  double get protein => items.fold(0, (sum, i) => sum + i.protein);
+  double get carbs => items.fold(0, (sum, i) => sum + i.carbs);
+  double get fat => items.fold(0, (sum, i) => sum + i.fat);
+
   factory TrainerMealTemplate.fromJson(Map<String, dynamic> json) {
-    final items = ((json['items'] as List?) ?? const [])
-        .cast<Map<String, dynamic>>();
-    double sum(String key) =>
-        items.fold(0.0, (total, i) => total + ((i[key] as num?) ?? 0));
     return TrainerMealTemplate(
       id: json['id'] as String,
       name: json['name'] as String? ?? '',
+      description: json['description'] as String?,
       category: json['category'] as String? ?? '',
-      itemCount: items.length,
-      calories: sum('calories'),
-      protein: sum('protein'),
-      carbs: sum('carbs'),
-      fat: sum('fat'),
+      totalWeightGrams: (json['totalWeightGrams'] as num?)?.toDouble(),
+      items:
+          ((json['items'] as List?) ?? const [])
+              .cast<Map<String, dynamic>>()
+              .map(_itemFromJson)
+              .toList(),
     );
+  }
+
+  static MealTemplateItem _itemFromJson(Map<String, dynamic> i) {
+    ExtendedNutrients? nutrients;
+    final blob = i['extendedNutrientsJson'] as String?;
+    if (blob != null) {
+      // Written by whichever client made the meal; one that doesn't parse
+      // costs the item its micronutrients, not the list its meals.
+      try {
+        nutrients = ExtendedNutrients.fromJsonString(blob);
+      } catch (_) {}
+    }
+    return MealTemplateItem(
+      templateId: -1,
+      foodId: 0,
+      foodName: i['foodName'] as String? ?? '',
+      quantity: (i['quantity'] as num?)?.toDouble() ?? 0,
+      unit: i['unit'] as String? ?? 'g',
+      calories: (i['calories'] as num?)?.toDouble() ?? 0,
+      protein: (i['protein'] as num?)?.toDouble() ?? 0,
+      carbs: (i['carbs'] as num?)?.toDouble() ?? 0,
+      fat: (i['fat'] as num?)?.toDouble() ?? 0,
+      extendedNutrients: nutrients,
+    );
+  }
+
+  /// The meal as the template form edits it.
+  MealTemplate toMealTemplate() => MealTemplate(
+    name: name,
+    description: description,
+    category: category,
+    items: items,
+    totalWeightGrams: totalWeightGrams,
+  );
+
+  /// The request body for [template], kept inside the API's ranges the way
+  /// `NutritionSync._mealTemplateBody` keeps a diary template ([MealTemplateLimits]).
+  /// [id] is the one the console mints, so a create whose answer was lost and
+  /// is sent again lands on the meal it made.
+  static Map<String, dynamic> requestBody(MealTemplate template, String id) {
+    final weight = template.totalWeightGrams;
+    return {
+      'id': id,
+      'name': MealTemplateLimits.name(template.name),
+      'description': MealTemplateLimits.description(template.description),
+      'category': MealTemplateLimits.category(template.category),
+      'totalWeightGrams': weight == null ? null : MealTemplateLimits.weight(weight),
+      'items': [
+        for (final i in template.items)
+          {
+            'foodId': '00000000-0000-0000-0000-000000000000', // no FK enforced
+            'foodName': MealTemplateLimits.itemName(i.foodName),
+            'quantity': MealTemplateLimits.weight(i.quantity),
+            'unit': MealTemplateLimits.unit(i.unit),
+            'calories': MealTemplateLimits.calories(i.calories),
+            'protein': MealTemplateLimits.macro(i.protein),
+            'carbs': MealTemplateLimits.macro(i.carbs),
+            'fat': MealTemplateLimits.macro(i.fat),
+            // Opaque to the server; null stays "no data", never an empty object.
+            'extendedNutrientsJson': MealTemplateLimits.extendedNutrientsJson(
+              i.extendedNutrients?.toJsonString(),
+            ),
+          },
+      ],
+    };
   }
 }
 

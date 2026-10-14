@@ -792,6 +792,43 @@ namespace FitTracker.Api.Migrations
                     b.ToTable("TrainerLicences");
                 });
 
+            modelBuilder.Entity("FitTracker.Api.Models.TrainerMealTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("ItemsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("TotalWeightGrams")
+                        .HasColumnType("numeric");
+
+                    b.Property<Guid>("TrainerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrainerId");
+
+                    b.ToTable("TrainerMealTemplates");
+                });
+
             modelBuilder.Entity("FitTracker.Api.Models.TrainerNutrientPin", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1641,6 +1678,15 @@ namespace FitTracker.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Trainer");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.TrainerMealTemplate", b =>
+                {
+                    b.HasOne("FitTracker.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("TrainerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FitTracker.Api.Models.TrainerNutrientPin", b =>

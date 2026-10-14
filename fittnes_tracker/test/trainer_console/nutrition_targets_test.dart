@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
+import 'package:ForgeForm/feature/food_tracking/presentation/view/edit_meal_template_screen.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/nutrition_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/nutrition_screen.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/view/send_meal_template_sheet.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 import 'fakes.dart';
@@ -281,16 +283,7 @@ void main() {
   });
 
   group('sending a meal template', () {
-    const oats = TrainerMealTemplate(
-      id: 'tpl-oats',
-      name: 'Overnight oats',
-      category: 'Breakfast',
-      itemCount: 3,
-      calories: 520,
-      protein: 32,
-      carbs: 64,
-      fat: 14,
-    );
+    final oats = fakeMealTemplate();
 
     testWidgets('lists the trainer\'s templates and sends the chosen one', (
       tester,
@@ -298,7 +291,7 @@ void main() {
       final repository = FakeTrainerConsoleRepository(
         rosterWithStats: [fakeRosterEntry()],
         nutrition: fakeNutrition(),
-      )..ownMealTemplates = const [oats];
+      )..mealTemplates = [oats];
       await _pump(tester, repository);
 
       await tester.tap(find.text('Send a template'));
@@ -320,7 +313,7 @@ void main() {
         rosterWithStats: [fakeRosterEntry()],
         nutrition: fakeNutrition(),
       )
-        ..ownMealTemplates = const [oats]
+        ..mealTemplates = [oats]
         // The answer never came back: the copy may exist.
         ..sendTemplateFailure = DioException(
           requestOptions: RequestOptions(path: 'api/TrainerConsole'),
@@ -347,7 +340,7 @@ void main() {
       expect(_sheetButton('Sent'), findsOneWidget);
     });
 
-    testWidgets('a trainer with no templates is told where to make one', (
+    testWidgets('a trainer with no templates is offered a new one', (
       tester,
     ) async {
       final repository = FakeTrainerConsoleRepository(
@@ -360,13 +353,78 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No meal templates yet'), findsOneWidget);
+      expect(_sheetButton('New template'), findsOneWidget);
+    });
+
+    testWidgets('edits a library meal through the trainee form, saving to the '
+        'library and not the diary', (tester) async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        nutrition: fakeNutrition(),
+      )..mealTemplates = [oats];
+      await _pump(tester, repository);
+
+      await tester.tap(find.text('Send a template'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Template actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      // The form is the trainee app's own, filled from the library meal.
+      expect(find.text('Overnight oats'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Overnight oats'), 'Oats, no sugar');
+      final save = find.widgetWithText(FilledButton, 'Save Changes');
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        // The form's own list; every text field in it holds a Scrollable too.
+        scrollable: find.descendant(
+          of: find.byType(EditMealTemplateScreen),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      final write = repository.templateWrites.single;
+      expect(write.op, 'update');
+      expect(write.id, 'tpl-oats');
+      expect(write.body!['name'], 'Oats, no sugar');
+      expect((write.body!['items'] as List).single['foodName'], 'Oats');
+      // Back on the sheet, which read the library again.
+      expect(find.byType(SendMealTemplateSheet), findsOneWidget);
+    });
+
+    testWidgets('deletes a library meal only after a confirmation', (
+      tester,
+    ) async {
+      final repository = FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        nutrition: fakeNutrition(),
+      )..mealTemplates = [oats];
+      await _pump(tester, repository);
+
+      await tester.tap(find.text('Send a template'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Template actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(repository.templateWrites, isEmpty);
+
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
+      await tester.pumpAndSettle();
+
+      expect(repository.templateWrites.single.op, 'delete');
+      expect(repository.templateWrites.single.id, 'tpl-oats');
     });
 
     testWidgets('a failed list offers a retry', (tester) async {
       final repository = FakeTrainerConsoleRepository(
         rosterWithStats: [fakeRosterEntry()],
         nutrition: fakeNutrition(),
-      )..throwOnOwnMealTemplates = true;
+      )..throwOnMealTemplates = true;
       await _pump(tester, repository);
 
       await tester.tap(find.text('Send a template'));
@@ -374,8 +432,8 @@ void main() {
       expect(find.text('Could not load your meal templates.'), findsOneWidget);
 
       repository
-        ..throwOnOwnMealTemplates = false
-        ..ownMealTemplates = const [oats];
+        ..throwOnMealTemplates = false
+        ..mealTemplates = [oats];
       await tester.tap(_sheetButton('Retry'));
       await tester.pumpAndSettle();
 
@@ -413,17 +471,8 @@ void main() {
     final repository = FakeTrainerConsoleRepository(
       rosterWithStats: [fakeRosterEntry()],
       nutrition: fakeNutrition(targets: _everyDay),
-    )..ownMealTemplates = const [
-        TrainerMealTemplate(
-          id: 'tpl-oats',
-          name: 'Overnight oats mit Beeren und Skyr',
-          category: 'Breakfast',
-          itemCount: 4,
-          calories: 520,
-          protein: 32,
-          carbs: 64,
-          fat: 14,
-        ),
+    )..mealTemplates = [
+        fakeMealTemplate(name: 'Overnight oats mit Beeren und Skyr'),
       ];
     await _pump(
       tester,
@@ -456,16 +505,7 @@ void main() {
   });
 
   group('a send that is still in flight', () {
-    const oats = TrainerMealTemplate(
-      id: 'tpl-oats',
-      name: 'Overnight oats',
-      category: 'Breakfast',
-      itemCount: 3,
-      calories: 520,
-      protein: 32,
-      carbs: 64,
-      fat: 14,
-    );
+    final oats = fakeMealTemplate();
 
     test('answers a second tap as not sent, not as sent', () async {
       final repository = FakeTrainerConsoleRepository(
@@ -490,7 +530,7 @@ void main() {
         rosterWithStats: [fakeRosterEntry()],
         nutrition: fakeNutrition(),
       )
-        ..ownMealTemplates = const [oats]
+        ..mealTemplates = [oats]
         ..sendTemplateGate = Completer<void>()
         ..sendTemplateFailure = Exception('boom');
       await _pump(tester, repository);
@@ -503,7 +543,7 @@ void main() {
       final button = find.descendant(
         of: find.byType(BottomSheet),
         matching: find.byType(OutlinedButton),
-      );
+      ).last; // the row's; "New template" is the first
       expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
       repository.sendTemplateGate!.complete();
       await tester.pumpAndSettle();
