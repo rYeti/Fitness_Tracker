@@ -44,6 +44,11 @@ class TrainerLicenceRepository {
 
   Future<void> revokeInvite(String inviteId) => _api.revokeInvite(inviteId);
 
+  /// Ends the signed-in trainee's relationship with their trainer, which stops the
+  /// trainer reading their data (every console read requires an Active relationship).
+  Future<void> leaveTrainer(String relationshipId) =>
+      _api.leaveTrainer(relationshipId);
+
   /// Redeems a code on behalf of the signed-in trainee.
   Future<void> joinTrainer(String inviteCode) async {
     try {
@@ -55,6 +60,7 @@ class TrainerLicenceRepository {
         'self_invite': InviteFailure.selfInvite,
         'trainer_at_seat_limit': InviteFailure.trainerAtSeatLimit,
         'trainer_not_entitled': InviteFailure.trainerNotEntitled,
+        'sharing_consent_required': InviteFailure.consentRequired,
       });
     }
   }

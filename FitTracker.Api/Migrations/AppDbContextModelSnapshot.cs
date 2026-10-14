@@ -658,6 +658,10 @@ namespace FitTracker.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("SharingConsentVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -877,6 +881,13 @@ namespace FitTracker.Api.Migrations
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("HealthConsentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("HealthConsentVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<string>("LastName")
                         .IsRequired()

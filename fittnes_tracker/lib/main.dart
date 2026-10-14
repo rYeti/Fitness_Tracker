@@ -21,6 +21,7 @@ import 'package:ForgeForm/core/seed_verified_foods.dart';
 import 'package:ForgeForm/feature/auth/data/Models/auth_response_model.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
+import 'package:ForgeForm/feature/auth/presentation/view/health_consent_gate.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -664,9 +665,13 @@ class _PostAuthHomeState extends State<PostAuthHome> {
 
   @override
   Widget build(BuildContext context) {
-    return ProfileSetupGate(
-      userId: _currentUserId(context),
-      onDone: (_) => _home(),
+    // The consent question comes first: nothing else is shown to an account that
+    // hasn't agreed to the processing of its health data.
+    return HealthConsentGate(
+      child: ProfileSetupGate(
+        userId: _currentUserId(context),
+        onDone: (_) => _home(),
+      ),
     );
   }
 }

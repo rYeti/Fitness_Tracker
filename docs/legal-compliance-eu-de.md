@@ -42,9 +42,9 @@ repo, or nobody will ever trip over it.
 |---|---|---|---|---|
 | P0 | Impressum (§5 DDG) | None anywhere | app, web console, website | text + links |
 | P0 | Privacy policy (Art. 13 GDPR) | Missing most required content; English only; not linked before login | `privacy-policy.html`, `settings_screen.dart:1254-1274` | text + links |
-| P0 | Health data (Art. 9 GDPR) | Processed without explicit consent; nothing recorded | `register_screen.dart`, `RegisterRequestDto.cs`, `User.cs` | code |
-| P0 | Sharing with a trainer | Disclosure names 3 of ~8 categories; no way to revoke in the app | `intl_en.arb:2481`, `TrainerClientController.cs:185-193` | code + copy |
-| P0 | Third-party requests on web | Google Fonts and jsDelivr contacted at boot, before any consent | `app-boot.spec.ts:42-48` | code |
+| P0 | Health data (Art. 9 GDPR) | ~~Processed without explicit consent; nothing recorded~~ **Fixed, §17.2** | `register_screen.dart`, `RegisterRequestDto.cs`, `User.cs` | code |
+| P0 | Sharing with a trainer | ~~Disclosure names 3 of ~8 categories; no way to revoke in the app~~ **Fixed, §17.3** | `intl_en.arb:2481`, `TrainerClientController.cs:185-193` | code + copy |
+| P0 | Third-party requests on web | ~~Google Fonts and jsDelivr contacted at boot, before any consent~~ **Fixed, §17.1** | `app-boot.spec.ts:42-48` | code |
 | — | Cookie banner | **Not needed** once the line above is fixed | §4 | nothing |
 | P1 | Trainer plans (Stripe) | No AGB, no withdrawal notice, no cancellation button, no VAT collection, no price before checkout | `TrainerLicenceService.cs:52-73`, `licence_screen.dart:352-359` | decision + code |
 | P1 | Premium paywall (IAP) | Button wording; no billing period; no links to terms/privacy | `paywall_screen.dart:330-352` | copy |
@@ -53,7 +53,7 @@ repo, or nobody will ever trip over it.
 | P1 | Right of access (Art. 15/20) | Export covers only the device's local DB | `data_exporter.dart` | code or process |
 | P1 | Retention (Art. 5(1)(e)) | Tokens, device tokens, ended chats never purged | §9 | code |
 | P1 | Processors (Art. 28) | Transactional email through a personal Gmail account | `GmailApiEmailService.cs` | account change |
-| P1 | Security (Art. 32) | Plaintext reset tokens; no session revocation on password change; no HSTS/headers; Android backup on | §10 | code |
+| P1 | Security (Art. 32) | ~~Plaintext reset tokens; no session revocation on password change; no HSTS/headers; Android backup on~~ **Fixed, §17.4** (items 1–5 of §10; 6 and 7 remain) | §10 | code |
 | P2 | Wellness vs medical | No "not medical advice"; adaptive calorie target has no floor | `adaptive_tdee_service.dart` | copy + code |
 | P2 | Data minimisation | Sender name in plain text via FCM; personal email in OFF User-Agent | `PushNotificationService.cs:52-71`, `service_locator.dart:24-28` | code |
 | P2 | Accessibility (BFSG) | Probably exempt (micro-enterprise); `user-scalable=no`, no `lang` | `web/index.html` | code |
@@ -614,3 +614,153 @@ that refuses a registration without consent, a server-side age check, a retentio
 a test. A rule enforced only by a screen, a checklist or a memory decays the
 same way the sync bugs in the other documents did, one well-meant change at a
 time.
+
+---
+
+## 17. What was fixed, and why it was harder than the plan said
+
+The four rows marked fixed in §2 were done together: the web third-party requests
+(§4), health-data consent (§7a), trainer sharing and leaving (§7b), and the first
+five security items (§10). Everything else in this document is still open, and the
+Impressum, the privacy policy, the trainer terms and the Stripe work are text and
+decisions that no code change can supply. The gap list is unchanged where it was
+not touched.
+
+### 17.1 Third parties on the web: the plan in §4 would not have worked
+
+§4 proposed keeping RevenueCat out of the web build with a conditional import,
+"the pattern already used for `app_database_connection_web.dart`". A conditional
+import chooses between *Dart files*. It cannot stop a *plugin* from loading,
+because Flutter generates the web plugin registrant from the dependency graph, not
+from what `lib/` imports: `purchases_flutter` is in `pubspec.yaml`, so its web
+implementation registers itself at startup, and its `registerWith` injects a
+dynamic `import()` of a script from `cdn.jsdelivr.net` before any application code
+runs. The check that would have caught the mistake is the one the fix adds: a
+browser, a request log and an allow-list.
+
+What stops it is a Content-Security-Policy in `web/index.html`:
+`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:`. The request is
+refused by the browser itself (Playwright reports it as a failed request with the
+text `csp`), so the visitor's address is never sent. It is a `<meta>` tag rather
+than a header on purpose: the host for the bundle has not been chosen
+(`CLAUDE.md`, "Web support"), and a policy that ships inside the bundle follows it
+to any host. It does not restrict `connect-src`, because the API address is a
+build define.
+
+Blocking the script has a consequence the plan did not mention. The plugin's
+`import()` can no longer succeed, and its initialisation promise is then never
+completed, so *every later call into the plugin waits forever*. `AccessProvider.reset()`
+called `Purchases.logOut()` unguarded, which meant sign-out and account deletion on
+the web would have hung the moment the script was blocked. (They probably already
+hung in any sandbox with no route to the CDN, which is the kind of thing the e2e
+suite never asked.) Both `reset()` and `restorePurchases()` now return early on web,
+like `_checkRevenueCat` and `getCurrentOffering` already did. The general lesson is
+that *blocking a dependency is a change to every caller of it*, not only to the
+place that loads it.
+
+Fonts were fixed the way §4 described, with one correction found by measuring.
+`web/flutter_bootstrap.js` sets `fontFallbackBaseUrl` to `fallback-fonts/`, and
+the folder mirrors Google's layout (`roboto/v32/<file>.woff2`) because the engine
+appends that path. On Flutter 3.47.7 the engine does **not** fetch Roboto at boot
+(a control run with the default Google URL showed no request), so the boot-time
+font leak that §4 and the old e2e comment described was not reproducible; the
+reproducible leak was jsDelivr. What the setting does catch is the *next* glyph the
+bundled Montserrat and Exo 2 lack: typing an emoji or a CJK character makes the
+engine request Noto fonts. Those requests now go to our own origin. **They
+404, so such a glyph draws as a box on the web instead of being fetched from
+Google.** That is the price of not telling Google who is using the console, and it
+is visible in chat and in client names. If it matters, the way back is to copy the
+exact files the engine asks for (they are named in the browser's network log) into
+`web/fallback-fonts/`, which is a bundle-size decision and not a legal one.
+
+`e2e/tests/app-boot.spec.ts` now has `contacts no host but its own origin and its
+API while booting`, which records every request origin and fails on anything else
+(a request the page's own CSP refused does not count: it never left). The old
+tolerance for `fonts.gstatic.com` is gone from `boots without throwing`. This is
+the part that makes the rule last: the next plugin that phones home fails a build.
+A new legitimate backend belongs in `API_ORIGINS` in that file, on purpose and in
+review.
+
+### 17.2 Health-data consent
+
+`User.HealthConsentAt` and `HealthConsentVersion` record when and which wording.
+`POST api/auth/register` answers `400 {error: "health_consent_required"}` without
+the current version, and `AuthService.RegisterAsync` refuses it too, so a caller
+that skips the controller gets nothing either. The client sends the version, and
+the register screen's checkbox is never pre-ticked and refuses to submit unticked
+(`ConsentCheckbox`, one widget for every consent).
+
+The part worth understanding is how *existing* accounts are asked. The obvious
+place is the login response, and it is wrong: the app restores a cached session on
+a cold start without signing in again, so most existing users would never see the
+login response again. `GET api/TrainerClient/status` is the one answer the app
+fetches on every start, so `healthConsentRequired` travels there, and
+`HealthConsentGate` (wrapped around `ProfileSetupGate` in `PostAuthHome`) shows the
+question when the server says to. It is deliberately not cached on the device: a
+start without a network skips the question rather than asking from stale state, and
+the next start that reaches the server asks. It shows the app until the server says
+otherwise, so an account that has already consented never meets a spinner or a
+swapped subtree (`docs/mobile-data-usage.md` §10); an account that has not will see
+the app for as long as the status call takes before the question replaces it, which
+is accepted for a one-off question about data they already have.
+
+Withdrawing (Art. 7(3)) is a Settings entry that explains the app cannot work
+without the consent and hands over to the existing delete-account flow. There is no
+"withdraw but keep the account" state, so none was built.
+
+The version strings (`"1"`) live in `ConsentVersions.cs` and
+`consent_versions.dart`. Change the wording, change both. Only the current version
+is accepted; when a text changes, accept the old one too until the builds that show
+it are gone, or those builds can no longer register.
+
+### 17.3 Sharing with a trainer, and leaving
+
+Redeeming an invite now sends a body, `{version}`, and the API checks it
+*first*, before the code is even looked up (`AcceptInviteStatus.ConsentRequired`,
+`400 sharing_consent_required`), then stores it on `TrainerClient.SharingConsentVersion`
+beside the existing `AcceptedAt`. The join screen lists what a trainer actually reads
+(workouts and notes, weight and measurements, progress photos including those from
+before joining, nutrition, check-ins, chat, and that they can set targets, plans and
+meals) above an unticked box, and the button refuses without it. The screen now
+scrolls: the longer text made the old fixed `Column` overflow, which a test caught.
+
+"Leave trainer" needed one thing the app did not have: the client's own
+relationship id, which `TrainerClientStatusDto` now carries (`RelationshipId`).
+`DELETE api/TrainerClient/{id}` already let either party end a relationship, and
+every trainer read already requires `Active`, so the new tile in Settings (with the
+confirmation CLAUDE.md asks of destructive actions) stops the sharing with no new
+server rule.
+
+### 17.4 Security
+
+| Item | What changed | What the tests/compiler could not tell you |
+|---|---|---|
+| Reset tokens | Stored as SHA-256, looked up by hash; same column, no migration | Raw tokens from before the change simply stop matching; they expire in 15 minutes |
+| Sessions | `RevokeRefreshTokensAsync` on reset and on change-password; change-password now **returns a fresh token pair** | The client must store it (`AuthNotifier.changePassword` does) or the device that changed the password is signed out at its next refresh. Presenting a revoked refresh token trips reuse detection, which revokes the whole chain, so a test must refresh the live token *before* the dead one |
+| Reset link | Built from `App:PublicBaseUrl`, falling back to the request host with a warning | The link points at the *API* (it redirects to the `forgeform://` deep link), not at the web app, so `Cors:AllowedOrigins` was the wrong thing to reuse. The key `App:PasswordResetUrl` was read by nothing and is gone |
+| Headers | `UseSecurityHeaders()` writes HSTS, `nosniff`, `Referrer-Policy` and `frame-ancestors 'none'` on every API answer; `nginx.conf` does the same for the bundle | `UseHsts()` would have sent **nothing**: it only acts on requests it sees as HTTPS, and behind Cloud Run the container listens on plain HTTP with no forwarded-headers middleware. In nginx, any `add_header` inside a `location` discards the server-level ones, so the cache rules moved into a `map` and the file has no `add_header` in a location |
+| Android backup | `android:allowBackup="false"` | The database is unencrypted health data and the server already holds it |
+
+`nginx.conf` is not what serves production: no workflow deploys that image, and the
+docs name Netlify. Whatever host is chosen must send the same four headers, as it
+must rewrite unknown paths to `/index.html`; there is no `_headers` file yet.
+Items 6 and 7 of §10 (forwarded headers for the rate limiter, the progress-photo
+note in the policy) are untouched.
+
+### 17.5 What this does not do
+
+Nothing here is a lawyer's work. The consent wording is the engineer's wording from
+§7a and §7b, in English and German, and should be checked. The privacy policy still
+does not mention any of it; until it does, a consent checkbox points at a document
+that does not describe the processing, which is the next thing to write. Builds
+shipped before this change cannot register or join a trainer (they send no consent),
+because the API now refuses; that is what "API-enforced" costs.
+
+### 17.6 The lesson
+
+The plan in §4 was written from a read of the code and was wrong in a way no
+read would show: whether a conditional import excludes a plugin is a fact about the
+Flutter tool, found only by building the bundle and watching the network. Two of
+this section's findings (the font request that does not happen, the sign-out that
+would have hung) came from running the thing rather than reasoning about it. A
+legal fix is still a code change, and a code change is checked by running it.

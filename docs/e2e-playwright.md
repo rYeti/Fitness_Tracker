@@ -224,11 +224,14 @@ Two of those tests earn their place beyond smoke coverage:
 | Test | The rule it pins |
 | --- | --- |
 | `sends a signed-out visitor to login, not the welcome screen` | CLAUDE.md, "Web support": pre-auth collects nothing — `WelcomeScreen` on mobile, straight to login on web. The check in `main.dart:474` is `kIsWeb`, a *platform* test, so it must hold at 390px as well; both Playwright projects run it. |
-| `boots without throwing` | Distinguishes real exceptions from the two known-benign network failures (`purchases_flutter`'s CDN mapping, the Google Fonts Roboto fallback), so a genuinely new one is visible rather than lost in noise. |
+| `boots without throwing` | Distinguishes real exceptions from the one known-benign refusal (`purchases_flutter`'s CDN script, blocked by the page's Content-Security-Policy), so a genuinely new one is visible rather than lost in noise. |
+| `contacts no host but its own origin and its API while booting` | The legal rule in `docs/legal-compliance-eu-de.md` §4 and §17.1: no request leaves for a third party before the visitor has consented to anything. Records every request origin; a request the page's CSP refused never left, so it is not counted. A new legitimate backend goes in `API_ORIGINS`, in review. |
 
-`purchases_flutter` failing on web is documented in CLAUDE.md as expected and
-non-fatal; `app-boot.spec.ts:45` filters it by name rather than by loosening the
-assertion, so if it ever starts failing differently the test still speaks up.
+`purchases_flutter`'s script is refused by the CSP in `web/index.html` and its
+refusal is logged; `app-boot.spec.ts` filters that line by name rather than by
+loosening the assertion, so if it ever starts failing differently the test still
+speaks up. See `docs/legal-compliance-eu-de.md` §17.1 for why it is blocked rather
+than merely tolerated.
 
 The natural next step, when the console has screens worth driving, is a signed-in
 fixture. That needs a decision this change does not make: a seeded test account

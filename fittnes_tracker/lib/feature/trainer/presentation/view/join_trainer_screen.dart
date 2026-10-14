@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/widgets/consent_checkbox.dart';
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart'
@@ -33,6 +34,8 @@ class _JoinTrainerScreenState extends State<JoinTrainerScreen> {
   late TextEditingController _code;
   late FocusNode _focusNode;
   bool _isLoading = false;
+  bool _consent = false;
+  bool _consentMissing = false;
   String? _fieldError;
   String? _serverError;
 
@@ -67,7 +70,9 @@ class _JoinTrainerScreenState extends State<JoinTrainerScreen> {
         title: l10n.joinTrainerTitle,
       ),
       body: FormPane(
-        child: Padding(
+        // Scrolls: the consent text is long, and in German on a small phone it is
+        // taller than the screen.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -133,7 +138,28 @@ class _JoinTrainerScreenState extends State<JoinTrainerScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            // What the trainer will see, in full, above the tick that agrees to it
+            // (Art. 9(2)(a) GDPR: consent must be informed to be explicit).
+            Text(
+              l10n.joinTrainerDisclosure,
+              style: TextStyle(
+                fontFamily: 'Exo 2',
+                fontSize: 13,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ConsentCheckbox(
+              value: _consent,
+              onChanged: (v) => setState(() {
+                _consent = v;
+                if (v) _consentMissing = false;
+              }),
+              label: l10n.joinTrainerConsentCheckbox,
+              errorText: _consentMissing ? l10n.joinTrainerConsentNeeded : null,
+            ),
+            const SizedBox(height: 16),
             SizedBox(
               height: 48,
               // The theme's button: raw Forge Orange under white text is
@@ -150,15 +176,6 @@ class _JoinTrainerScreenState extends State<JoinTrainerScreen> {
                         ),
                       )
                     : Text(l10n.joinTrainerAction),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.joinTrainerDisclosure,
-              style: TextStyle(
-                fontFamily: 'Exo 2',
-                fontSize: 12,
-                color: colors.onSurface.withValues(alpha: 0.7),
               ),
             ),
           ],
@@ -184,11 +201,20 @@ class _JoinTrainerScreenState extends State<JoinTrainerScreen> {
   }
 
   Future<void> _submit() async {
+    // Guarded before the first await: a second tap must not redeem twice.
+    if (_isLoading) return;
     final l10n = AppLocalizations.of(context)!;
     final error = _codeError(l10n);
     if (error != null) {
       setState(() {
         _fieldError = error;
+        _serverError = null;
+      });
+      return;
+    }
+    if (!_consent) {
+      setState(() {
+        _consentMissing = true;
         _serverError = null;
       });
       return;

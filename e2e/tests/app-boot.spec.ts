@@ -1,5 +1,14 @@
 import { test, expect, consoleErrorsOf } from '../fixtures/flutter';
 
+// The origins a booted app may talk to besides its own: the API it was built for.
+// docs/legal-compliance-eu-de.md section 4 -- any other host gets the visitor's IP
+// address before they have consented to anything, which is what this guards.
+const API_ORIGINS = [
+  'https://fittracker-api-soav3zyeaa-ey.a.run.app', // the default FORGE_API_URL
+  'http://127.0.0.1:5080', // a local API (e2e/README.md)
+  ...(process.env.E2E_API_ORIGIN ? [process.env.E2E_API_ORIGIN] : []),
+];
+
 // The web bundle is how the Trainer Console ships. These tests assert the two
 // things that have to be true before any console test is worth writing: the
 // engine boots, and a signed-out visitor lands on login rather than the
@@ -39,16 +48,45 @@ test.describe('web bundle boot', () => {
     // Failed network calls to the API are expected here — nothing is signed in
     // and no backend is running — so only genuine JS/Dart exceptions count.
     const fatal = consoleErrorsOf(appPage).filter((line) => {
-      // purchases_flutter fetches its JS mapping from a CDN at runtime and
-      // always fails on web. Documented as non-fatal in CLAUDE.md ("Known web
-      // constraints") — the app boots regardless, only premium paths are dead.
+      // purchases_flutter's web plugin tries to import a script from a CDN at
+      // startup. The page's Content-Security-Policy refuses it, so the request never
+      // leaves the browser; the refusal is logged and is not a failure. Only
+      // premium paths are dead, and premium is not sold in a browser.
       if (/purchases-js-hybrid-mappings|cdn\.jsdelivr\.net/.test(line)) return false;
-      // Google Fonts is fetched for the Roboto fallback; a miss degrades
-      // typography, it does not stop the engine.
-      if (/fonts\.gstatic\.com/.test(line)) return false;
       return /Uncaught|Unhandled|Assertion failed|TypeError|RangeError/i.test(line);
     });
     expect(fatal, `Unexpected errors during boot:\n${fatal.join('\n')}`).toEqual([]);
+  });
+});
+
+test.describe('third parties', () => {
+  test('contacts no host but its own origin and its API while booting', async ({ page, baseURL }) => {
+    // Listeners first: the fonts and the plugin script are requested during boot.
+    const origins = new Set<string>();
+    const ownOrigin = new URL(baseURL!).origin;
+    page.on('request', (request) => {
+      if (!/^https?:/.test(request.url())) return; // data:, blob:
+      origins.add(new URL(request.url()).origin);
+    });
+    // A request the browser refuses (the page's CSP) is still announced here but
+    // never reaches the network, so it is not a disclosure.
+    const refused = new Set<string>();
+    page.on('requestfailed', (request) => {
+      if (/csp/i.test(request.failure()?.errorText ?? '')) {
+        refused.add(new URL(request.url()).origin);
+      }
+    });
+
+    await page.goto('/');
+    await page.locator('flutter-view').waitFor({ state: 'attached', timeout: 60_000 });
+    await page.locator('flt-semantics-placeholder').waitFor({ state: 'attached', timeout: 60_000 });
+    // Give the engine's deferred requests (fallback fonts, plugin scripts) time to start.
+    await page.waitForTimeout(3_000);
+
+    const foreign = [...origins].filter(
+      (origin) => origin !== ownOrigin && !API_ORIGINS.includes(origin) && !refused.has(origin),
+    );
+    expect(foreign, `The bundle contacted third parties at boot: ${foreign.join(', ')}`).toEqual([]);
   });
 });
 

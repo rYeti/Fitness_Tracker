@@ -15,7 +15,15 @@ public interface IAuthService
     /// place a licence is ever created — there is no way to convert an account
     /// afterwards.
     /// </param>
-    Task<AuthResponseDto?> RegisterAsync(string username, string email, string password, string firstName, string lastName, DateTime dateOfBirth, AccountType accountType = AccountType.Trainee);
+    /// <param name="healthConsentVersion">The consent wording the user ticked. Anything
+    /// but <see cref="ConsentVersions.Health"/> refuses the registration (null).</param>
+    Task<AuthResponseDto?> RegisterAsync(string username, string email, string password, string firstName, string lastName, DateTime dateOfBirth, string? healthConsentVersion, AccountType accountType = AccountType.Trainee);
+
+    /// <summary>Records the caller's explicit consent to the processing of their health
+    /// data, for an account made before registration asked for it. False when
+    /// <paramref name="version"/> isn't <see cref="ConsentVersions.Health"/> or the user
+    /// doesn't exist.</summary>
+    Task<bool> RecordHealthConsentAsync(Guid userId, string? version);
 
     /// <summary>
     /// Authenticates a user with the provided username and password.
@@ -31,10 +39,11 @@ public interface IAuthService
     Task<AuthResponseDto?> UpdateProfileAsync(Guid userId, string firstName, string lastName, string email, DateTime dateOfBirth, string? profileImageUrl);
 
     /// <summary>
-    /// Changes the password for the given user after verifying the current password.
-    /// Returns true on success, false if the current password is wrong.
+    /// Changes the password for the given user after verifying the current password,
+    /// and signs out every session: all refresh tokens are revoked and a fresh pair is
+    /// returned for the device that asked. Null if the current password is wrong.
     /// </summary>
-    Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword);
+    Task<AuthResponseDto?> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword);
 
     /// <summary>
     /// Deletes the account after verifying the password.
@@ -49,8 +58,8 @@ public interface IAuthService
     Task<bool> ForgotPasswordAsync(string email, string resetBaseUrl);
 
     /// <summary>
-    /// Validates the reset token and updates the user's password.
-    /// Returns true on success, false if the token is invalid, expired, or already used.
+    /// Validates the reset token, updates the user's password and revokes every refresh
+    /// token, since a reset often means someone else is in the account. Returns true on success, false if the token is invalid, expired, or already used.
     /// </summary>
     Task<bool> ResetPasswordAsync(string token, string newPassword);
 

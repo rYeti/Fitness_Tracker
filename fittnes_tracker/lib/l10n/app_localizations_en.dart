@@ -3691,7 +3691,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinTrainerDisclosure =>
-      'Your trainer will be able to see your workouts, weight and nutrition. If their plan includes Pro, you get it while you are on their roster.';
+      'Your trainer will be able to see: your workouts and session history, including the notes you write on exercises; your weight and body measurements; your progress photos, including those taken before you joined; your food log with nutrients; your weekly check-ins, with sleep and energy scores; and your chat with them. They can also set your calorie targets, plans and meals. If their plan includes Pro, you get it while you are on their roster. You can leave at any time in Settings.';
 
   @override
   String get joinTrainerCodeMissing =>
@@ -5082,4 +5082,79 @@ class AppLocalizationsEn extends AppLocalizations {
   String checkInSubmittedOn(String date) {
     return 'Sent $date';
   }
+
+  @override
+  String get healthConsentCheckbox =>
+      'I agree that ForgeForm processes the health data I enter (weight, body measurements, body fat, photos, food log, check-ins) to provide the app. I can withdraw this at any time in Settings.';
+
+  @override
+  String get healthConsentNeededToRegister =>
+      'Please agree to the processing of your health data to create an account.';
+
+  @override
+  String get authFailureHealthConsentRequired =>
+      'Your agreement to the processing of your health data is needed to continue. Tick the box and try again.';
+
+  @override
+  String get healthConsentGateTitle => 'Your health data';
+
+  @override
+  String get healthConsentGateBody =>
+      'ForgeForm stores your weight, body measurements, photos, meals and check-ins. That is health data, and we process it only with your explicit consent. We ask once; you can withdraw it any time in Settings.';
+
+  @override
+  String get healthConsentAgree => 'Agree and continue';
+
+  @override
+  String get healthConsentSaveFailed =>
+      'Couldn\'t save your consent. Check your connection and try again.';
+
+  @override
+  String get healthConsentWithdrawTitle => 'Withdraw health-data consent';
+
+  @override
+  String get healthConsentWithdrawSubtitle =>
+      'ForgeForm can\'t work without it';
+
+  @override
+  String get healthConsentWithdrawBody =>
+      'ForgeForm can\'t work without your consent to process health data. Withdrawing it means deleting your account and everything stored with it.';
+
+  @override
+  String get healthConsentWithdrawContinue => 'Delete my account';
+
+  @override
+  String get joinTrainerConsentCheckbox =>
+      'I agree that my trainer can see and use all of this.';
+
+  @override
+  String get joinTrainerConsentNeeded =>
+      'Tick the box to agree before you join.';
+
+  @override
+  String get inviteFailureConsentRequired =>
+      'Your agreement to share your data with your trainer is needed to join. Tick the box and try again.';
+
+  @override
+  String get leaveTrainer => 'Leave trainer';
+
+  @override
+  String leaveTrainerSubtitle(String trainer) {
+    return 'Stop sharing your data with $trainer';
+  }
+
+  @override
+  String get leaveTrainerConfirmTitle => 'Leave your trainer?';
+
+  @override
+  String leaveTrainerConfirmBody(String trainer) {
+    return '$trainer will no longer see your workouts, meals, photos or check-ins, and targets they set for you are removed. Your own data stays. You can join again with a new code.';
+  }
+
+  @override
+  String get leaveTrainerDone => 'You left your trainer.';
+
+  @override
+  String get leaveTrainerFailed =>
+      'Couldn\'t leave your trainer. Check your connection and try again.';
 }

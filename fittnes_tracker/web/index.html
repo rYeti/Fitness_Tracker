@@ -15,6 +15,16 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <!--
+    Scripts may come only from this origin. purchases_flutter's web plugin registers
+    itself at startup and imports a script from cdn.jsdelivr.net, which would send every
+    visitor's IP address to a third party before any consent; premium is never sold in the
+    browser, so the import is refused here instead. The app's own scripts need 'self',
+    the splash script is inline, CanvasKit needs wasm, and workers are blobs.
+    See docs/legal-compliance-eu-de.md section 4. Not restricting connect-src: the API
+    address is a build define.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="A new Flutter project.">
 

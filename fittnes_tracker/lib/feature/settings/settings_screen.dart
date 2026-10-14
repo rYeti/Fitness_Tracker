@@ -38,6 +38,8 @@ import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
 import 'package:ForgeForm/feature/premium/premium_gate.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/feature/trainer/presentation/view/join_trainer_screen.dart';
+import 'package:ForgeForm/feature/trainer_console/data/trainer_licence_repository.dart';
+import 'package:ForgeForm/core/network/secure_token_storage.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/licence_screen.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
@@ -164,6 +166,159 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   String get _exportDateSuffix =>
       DateTime.now().toIso8601String().substring(0, 10);
+
+  /// Asks for the password, deletes the account and returns to login. Shared by the
+  /// delete tile and the health-consent withdrawal, which is the same thing (the app
+  /// cannot work without that consent).
+  Future<void> _deleteAccount(
+    BuildContext context,
+    ProviderContainer ref,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final passwordController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (_) => AlertDialog(
+            title: Text(l10n.deleteAccount),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.deleteAccountWarning),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: passwordController,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: l10n.password,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l10n.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                style: TextButton.styleFrom(foregroundColor: colorScheme.error),
+                child: Text(l10n.deleteAccount),
+              ),
+            ],
+          ),
+    );
+    if (confirmed == true && context.mounted) {
+      final token = ref.read(authProvider).user?.token;
+      if (token == null) return;
+      final access = context.read<AccessProvider>();
+      final checkIn = context.read<CheckInProvider>();
+      try {
+        final serverUrl = ref.read(serverUrlProvider);
+        final repo = AuthRepository(ApiClient(baseUrl: serverUrl));
+        await repo.deleteAccount(
+          token: token,
+          password: passwordController.text,
+        );
+        await access.reset();
+        await checkIn.reset();
+        await ref.read(authProvider.notifier).logout();
+        if (context.mounted) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const auth_login.LoginScreen()),
+            (_) => false,
+          );
+        }
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.deleteAccountError)));
+        }
+      }
+    }
+  }
+
+  Future<void> _withdrawHealthConsent(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(l10n.healthConsentWithdrawTitle),
+            content: Text(l10n.healthConsentWithdrawBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: colorScheme.error),
+                child: Text(l10n.healthConsentWithdrawContinue),
+              ),
+            ],
+          ),
+    );
+    if (proceed == true && context.mounted) {
+      await _deleteAccount(context, ProviderScope.containerOf(context));
+    }
+  }
+
+  Future<void> _leaveTrainer(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final access = context.read<AccessProvider>();
+    final relationshipId = access.relationshipId;
+    if (relationshipId == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(l10n.leaveTrainerConfirmTitle),
+            content: Text(
+              l10n.leaveTrainerConfirmBody(access.trainerName ?? ''),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: colorScheme.error),
+                child: Text(l10n.leaveTrainer),
+              ),
+            ],
+          ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await TrainerLicenceRepository().leaveTrainer(relationshipId);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.leaveTrainerFailed)));
+      return;
+    }
+    // The relationship is gone whatever happens next; the re-check only updates
+    // what this screen shows, and the next start repeats it.
+    try {
+      final token = await SecureTokenStorage.getToken();
+      if (token != null) {
+        await access.refresh(
+          serverBaseUrl: serverUrlDefault,
+          bearerToken: token,
+        );
+      }
+    } catch (_) {}
+    messenger.showSnackBar(SnackBar(content: Text(l10n.leaveTrainerDone)));
+  }
 
   Future<void> _runRestorePurchases() async {
     setState(() => _isRestoringPurchases = true);
@@ -440,6 +595,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                     ),
                   ),
+                  // Withdrawing the consent to share (Art. 7(3) GDPR) must be as easy as
+                  // giving it, and giving it was a tick.
+                  if (context.watch<AccessProvider>().relationshipId !=
+                      null) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: colorScheme.outlineVariant),
+                      ),
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.person_remove_outlined,
+                          color: colorScheme.error,
+                        ),
+                        title: Text(
+                          l10n.leaveTrainer,
+                          style: TextStyle(color: colorScheme.error),
+                        ),
+                        subtitle: Text(
+                          l10n.leaveTrainerSubtitle(
+                            context.watch<AccessProvider>().trainerName ?? '',
+                          ),
+                        ),
+                        onTap: () => _leaveTrainer(context),
+                      ),
+                    ),
+                  ],
                 ],
 
                 // ── Trainer Console ───────────────────────────────────────
@@ -1127,6 +1311,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 const SizedBox(height: 8),
 
+                // ── Withdraw health-data consent ──────────────────────────
+                // The app cannot work without it, so withdrawing means deleting the
+                // account; this says so and hands over to the same flow.
+                Card(
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: colorScheme.outlineVariant),
+                  ),
+                  child: ListTile(
+                    leading: const Icon(Icons.health_and_safety_outlined),
+                    title: Text(l10n.healthConsentWithdrawTitle),
+                    subtitle: Text(l10n.healthConsentWithdrawSubtitle),
+                    onTap: () => _withdrawHealthConsent(context),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
                 // ── Delete account ────────────────────────────────────────
                 Consumer(
                   builder: (context, ref, _) {
@@ -1145,84 +1347,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           l10n.deleteAccount,
                           style: TextStyle(color: colorScheme.error),
                         ),
-                        onTap: () async {
-                          final passwordController = TextEditingController();
-                          final confirmed = await showDialog<bool>(
-                            context: context,
-                            builder:
-                                (_) => AlertDialog(
-                                  title: Text(l10n.deleteAccount),
-                                  content: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(l10n.deleteAccountWarning),
-                                      const SizedBox(height: 16),
-                                      TextField(
-                                        controller: passwordController,
-                                        obscureText: true,
-                                        decoration: InputDecoration(
-                                          labelText: l10n.password,
-                                          border: const OutlineInputBorder(),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed:
-                                          () => Navigator.pop(context, false),
-                                      child: Text(l10n.cancel),
-                                    ),
-                                    TextButton(
-                                      onPressed:
-                                          () => Navigator.pop(context, true),
-                                      style: TextButton.styleFrom(
-                                        foregroundColor: colorScheme.error,
-                                      ),
-                                      child: Text(l10n.deleteAccount),
-                                    ),
-                                  ],
-                                ),
-                          );
-                          if (confirmed == true && context.mounted) {
-                            final token = ref.read(authProvider).user?.token;
-                            if (token == null) return;
-                            final access = context.read<AccessProvider>();
-                            final checkIn = context.read<CheckInProvider>();
-                            try {
-                              final serverUrl = ref.read(serverUrlProvider);
-                              final repo = AuthRepository(
-                                ApiClient(baseUrl: serverUrl),
-                              );
-                              await repo.deleteAccount(
-                                token: token,
-                                password: passwordController.text,
-                              );
-                              await access.reset();
-                              await checkIn.reset();
-                              await ref.read(authProvider.notifier).logout();
-                              if (context.mounted) {
-                                Navigator.of(context).pushAndRemoveUntil(
-                                  MaterialPageRoute(
-                                    builder:
-                                        (_) => const auth_login.LoginScreen(),
-                                  ),
-                                  (_) => false,
-                                );
-                              }
-                            } catch (_) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(l10n.deleteAccountError),
-                                  ),
-                                );
-                              }
-                            }
-                          }
-                        },
+                        onTap:
+                            () => _deleteAccount(
+                              context,
+                              ProviderScope.containerOf(context),
+                            ),
                       ),
                     );
                   },

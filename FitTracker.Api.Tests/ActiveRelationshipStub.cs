@@ -32,7 +32,7 @@ internal sealed class ActiveRelationshipStub(Guid expectedTrainer, Guid expected
     }
 
     public Task<CreateInviteOutcome> CreateInviteAsync(Guid trainerId) => throw new NotSupportedException();
-    public Task<AcceptInviteOutcome> AcceptInviteAsync(string inviteCode, Guid clientId) => throw new NotSupportedException();
+    public Task<AcceptInviteOutcome> AcceptInviteAsync(string inviteCode, Guid clientId, string? sharingConsentVersion) => throw new NotSupportedException();
     public Task<bool> RevokeInviteAsync(Guid inviteId, Guid trainerId) => throw new NotSupportedException();
     public Task<List<PendingInviteDto>> GetPendingInvitesAsync(Guid trainerId) => throw new NotSupportedException();
     public Task<TrainerClientStatusDto> GetStatusAsync(Guid userId) => throw new NotSupportedException();

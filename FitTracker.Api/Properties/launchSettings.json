@@ -16,7 +16,8 @@
       "launchUrl": "weatherforecast",
       "applicationUrl": "http://0.0.0.0:5033",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "App__PublicBaseUrl": "http://localhost:5033"
       }
     },
     "https": {
