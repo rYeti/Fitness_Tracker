@@ -62,6 +62,7 @@ class FakeTrainerLicenceRepository implements TrainerLicenceRepository {
   final List<String> revokedInviteIds = [];
   final List<LicenceTier> checkoutTiers = [];
   final List<String> joinedCodes = [];
+  final List<String> leftRelationshipIds = [];
   int createInviteCalls = 0;
   int portalCalls = 0;
 
@@ -81,6 +82,11 @@ class FakeTrainerLicenceRepository implements TrainerLicenceRepository {
     if (throwOnLoad) throw Exception('boom');
     if (notATrainer) return null;
     return current ?? licence();
+  }
+
+  @override
+  Future<void> leaveTrainer(String relationshipId) async {
+    leftRelationshipIds.add(relationshipId);
   }
 
   @override

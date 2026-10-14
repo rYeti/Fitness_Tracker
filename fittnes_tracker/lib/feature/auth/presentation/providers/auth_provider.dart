@@ -167,17 +167,38 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (token == null) return;
     state = AuthState(isLoading: true, user: state.user);
     try {
-      await _authRepository.changePassword(
+      // The API ends every session on a password change and answers with a new
+      // pair for this one; without storing it, this device would be signed out the
+      // next time its access token ran out.
+      final updated = await _authRepository.changePassword(
         token: token,
         currentPassword: currentPassword,
         newPassword: newPassword,
       );
-      state = AuthState(user: state.user);
+      await SecureTokenStorage.saveSession(
+        token: updated.token,
+        refreshToken: updated.refreshToken,
+        userJson: jsonEncode(updated.toJson()),
+      );
+      state = AuthState(user: updated);
     } catch (e) {
       state = AuthState(
         user: state.user,
         error: classifyAuthError(e, registering: false),
       );
+    }
+  }
+
+  /// Records the consent the health-consent gate collected. False when it could
+  /// not be saved, so the gate stays up and says so.
+  Future<bool> recordHealthConsent() async {
+    final token = state.user?.token;
+    if (token == null) return false;
+    try {
+      await _authRepository.recordHealthConsent(token: token);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

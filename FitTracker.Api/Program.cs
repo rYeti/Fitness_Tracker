@@ -1,6 +1,7 @@
 ﻿using System.Text;
 using System.Threading.RateLimiting;
 using FirebaseAdmin;
+using FitTracker.Api;
 using FitTracker.Api.Data;
 using FitTracker.Api.Repositories;
 using FitTracker.Api.Repositories.Interfaces;
@@ -453,6 +454,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseSecurityHeaders();
 app.UseHttpsRedirection();
 app.UseApiResponseCompression();
 app.UseRouting();

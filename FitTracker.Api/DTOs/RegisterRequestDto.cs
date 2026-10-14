@@ -37,4 +37,11 @@ public class RegisterRequestDto
     /// rejected rather than defaulted, but omitting it entirely means Trainee,
     /// so a payload that never mentions it can't produce a trainer by accident.</summary>
     public string? AccountType { get; set; }
+
+    /// <summary>The wording of the health-data consent the user ticked: a
+    /// <see cref="Models.ConsentVersions"/> value. Registration is refused without the
+    /// current one (<c>health_consent_required</c>), because the app processes health
+    /// data and Art. 9 GDPR allows that only with explicit consent. A string for the
+    /// same reason as <see cref="AccountType"/>.</summary>
+    public string? HealthConsentVersion { get; set; }
 }

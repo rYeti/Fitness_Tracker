@@ -150,6 +150,7 @@ public class AppDbContext : DbContext
             entity.HasKey(u => u.Id);
             entity.HasIndex(u => u.Email).IsUnique();
             entity.HasIndex(u => u.UserName).IsUnique();
+            entity.Property(u => u.HealthConsentVersion).HasMaxLength(32);
         });
 
         modelBuilder.Entity<WeightTracking>(entity =>
@@ -421,6 +422,7 @@ public class AppDbContext : DbContext
             entity.HasIndex(t => t.InviteCode).IsUnique();
             // Both the roster read and the seat count filter on exactly this pair.
             entity.HasIndex(t => new { t.TrainerId, t.Status });
+            entity.Property(t => t.SharingConsentVersion).HasMaxLength(32);
             entity.Property(t => t.CheckInMacro).HasMaxLength(16).HasDefaultValue(CheckIns.CheckInMacros.Protein);
         });
 

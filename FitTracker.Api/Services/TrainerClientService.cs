@@ -33,9 +33,9 @@ public class TrainerClientService(
     }
 
     /// <inheritdoc/>
-    public async Task<AcceptInviteOutcome> AcceptInviteAsync(string inviteCode, Guid clientId)
+    public async Task<AcceptInviteOutcome> AcceptInviteAsync(string inviteCode, Guid clientId, string? sharingConsentVersion)
     {
-        var result = await _repo.AcceptInviteAsync(inviteCode, clientId);
+        var result = await _repo.AcceptInviteAsync(inviteCode, clientId, sharingConsentVersion);
         return new AcceptInviteOutcome
         {
             Status = result.Status,
@@ -96,6 +96,7 @@ public class TrainerClientService(
                 ? $"{asClient.Trainer.FirstName} {asClient.Trainer.LastName}".Trim()
                 : null,
             TrainerId = asClient?.TrainerId,
+            RelationshipId = asClient?.Id,
 
             ProFromLicence = proFromTrainer || proFromOwn,
             ProEndsAt = ProExpiryFor(trainersLicence, ownLicence),

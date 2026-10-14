@@ -25,6 +25,12 @@ public class TrainerClient
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? AcceptedAt { get; set; }
 
+    /// <summary>Which wording of the sharing consent the client ticked when they
+    /// redeemed the code (a <see cref="ConsentVersions"/> value); <see cref="AcceptedAt"/>
+    /// is when. A redemption can't complete without it, so an Active row accepted
+    /// since this column exists always has one. Null on older rows.</summary>
+    public string? SharingConsentVersion { get; set; }
+
     /// <summary>When the trainer last opened this chat thread. Null until they do.</summary>
     /// <remarks>
     /// Read state is per-viewer but a pair shares one relationship row, so each

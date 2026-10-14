@@ -13,7 +13,7 @@ public interface ITrainerClientService
     /// <summary>Redeems an invite code, linking the client to the trainer who
     /// created it. The outcome distinguishes an unknown code from an expired one
     /// and from a trainer who has run out of seats.</summary>
-    Task<AcceptInviteOutcome> AcceptInviteAsync(string inviteCode, Guid clientId);
+    Task<AcceptInviteOutcome> AcceptInviteAsync(string inviteCode, Guid clientId, string? sharingConsentVersion);
 
     /// <summary>Withdraws an unredeemed invite, freeing its seat.</summary>
     Task<bool> RevokeInviteAsync(Guid inviteId, Guid trainerId);

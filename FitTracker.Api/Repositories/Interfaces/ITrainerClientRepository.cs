@@ -15,7 +15,7 @@ public interface ITrainerClientRepository
     /// <summary>Looks up the pending relationship by invite code and activates it
     /// for the accepting client. The seat limit is re-checked here, not trusted
     /// from when the code was minted.</summary>
-    Task<AcceptInviteResult> AcceptInviteAsync(string inviteCode, Guid clientId);
+    Task<AcceptInviteResult> AcceptInviteAsync(string inviteCode, Guid clientId, string? sharingConsentVersion);
 
     /// <summary>Withdraws an unredeemed invite, freeing its seat.</summary>
     Task<bool> RevokeInviteAsync(Guid inviteId, Guid trainerId);

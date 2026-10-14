@@ -15,11 +15,13 @@ public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly IConfiguration _configuration;
+    private readonly ILogger<AuthController> _logger;
 
-    public AuthController(IAuthService authService, IConfiguration configuration)
+    public AuthController(IAuthService authService, IConfiguration configuration, ILogger<AuthController> logger)
     {
         _authService = authService;
         _configuration = configuration;
+        _logger = logger;
     }
 
     /// <summary>Authenticates a user and returns a JWT token.</summary>
@@ -64,13 +66,44 @@ public class AuthController : ControllerBase
             });
         }
 
-        var result = await _authService.RegisterAsync(request.Username, request.Email, request.Password, request.FirstName, request.LastName, request.DateOfBirth, accountType);
+        // Checked here so the client gets a code it can word in its own language, and
+        // again in the service so no caller can skip it.
+        if (request.HealthConsentVersion != ConsentVersions.Health)
+        {
+            return BadRequest(new
+            {
+                error = "health_consent_required",
+                message = "Registration needs the current health-data consent.",
+            });
+        }
+
+        var result = await _authService.RegisterAsync(request.Username, request.Email, request.Password, request.FirstName, request.LastName, request.DateOfBirth, request.HealthConsentVersion, accountType);
         if (result == null)
         {
             return BadRequest("Registration failed. Please check the provided information.");
         }
 
         return Ok(result);
+    }
+
+    /// <summary>Records the caller's explicit consent to the processing of their health
+    /// data, for an account made before registration asked for it.</summary>
+    /// <returns>204 No Content, or 400 Bad Request (<c>health_consent_required</c>) if the wording is not the current one.</returns>
+    [Authorize]
+    [HttpPost("health-consent")]
+    public async Task<IActionResult> RecordHealthConsent([FromBody] ConsentRequestDto request)
+    {
+        if (!User.TryGetUserId(out var userId))
+            return Unauthorized();
+
+        if (!await _authService.RecordHealthConsentAsync(userId, request.Version))
+            return BadRequest(new
+            {
+                error = "health_consent_required",
+                message = "That is not the current health-data consent.",
+            });
+
+        return NoContent();
     }
 
     /// <summary>Updates the authenticated user's profile information.</summary>
@@ -91,7 +124,7 @@ public class AuthController : ControllerBase
 
     /// <summary>Changes the authenticated user's password.</summary>
     /// <param name="request">The current and new passwords.</param>
-    /// <returns>204 No Content on success, or 400 Bad Request if the current password is incorrect.</returns>
+    /// <returns>A fresh <see cref="AuthResponseDto"/> for this device on success (every other session is signed out), or 400 Bad Request if the current password is incorrect.</returns>
     [Authorize]
     [HttpPut("change-password")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto request)
@@ -99,10 +132,10 @@ public class AuthController : ControllerBase
         if (!User.TryGetUserId(out var userId))
             return Unauthorized();
 
-        var success = await _authService.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
-        if (!success) return BadRequest("Current password is incorrect.");
+        var result = await _authService.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
+        if (result == null) return BadRequest("Current password is incorrect.");
 
-        return NoContent();
+        return Ok(result);
     }
 
     /// <summary>Permanently deletes the authenticated user's account and all associated data.</summary>
@@ -126,7 +159,16 @@ public class AuthController : ControllerBase
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request)
     {
-        var baseUrl = $"{Request.Scheme}://{Request.Host}";
+        // The API's own public address, from configuration. Built from the request's Host
+        // header it would be whatever the caller sent (AllowedHosts is "*"), and the link
+        // in the email carries a live reset token. The request host is only a fallback so a
+        // missing setting degrades the link rather than breaking resets.
+        var baseUrl = _configuration["App:PublicBaseUrl"]?.TrimEnd('/');
+        if (string.IsNullOrEmpty(baseUrl))
+        {
+            baseUrl = $"{Request.Scheme}://{Request.Host}";
+            _logger.LogWarning("App:PublicBaseUrl is not set; building the password reset link from the request host.");
+        }
         var resetBaseUrl = $"{baseUrl}/api/Auth/reset-password-redirect";
         await _authService.ForgotPasswordAsync(request.Email, resetBaseUrl);
         return Ok("If an account with that email exists, a reset link has been sent.");

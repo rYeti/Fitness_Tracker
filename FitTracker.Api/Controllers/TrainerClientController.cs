@@ -1,5 +1,6 @@
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
+using FitTracker.Api.Repositories.Interfaces;
 using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -13,9 +14,10 @@ namespace FitTracker.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class TrainerClientController(ITrainerClientService service) : ControllerBase
+public class TrainerClientController(ITrainerClientService service, IUserRepository users) : ControllerBase
 {
     private readonly ITrainerClientService _service = service;
+    private readonly IUserRepository _users = users;
 
     /// <summary>Returns whether the current user is a client of a trainer, and/or a
     /// trainer themselves, along with where their premium access comes from.</summary>
@@ -24,7 +26,13 @@ public class TrainerClientController(ITrainerClientService service) : Controller
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
-        return Ok(await _service.GetStatusAsync(userId.Value));
+        var status = await _service.GetStatusAsync(userId.Value);
+
+        // Asked here, with the answer the app already fetches on every start, so an
+        // account made before registration asked for health consent is asked once.
+        var user = await _users.GetUserByIdAsync(userId.Value);
+        status.HealthConsentRequired = user?.HealthConsentAt == null;
+        return Ok(status);
     }
 
     /// <summary>Trainer generates a one-time invite code to share with a client.</summary>
@@ -90,12 +98,12 @@ public class TrainerClientController(ITrainerClientService service) : Controller
     /// <summary>Client joins a trainer using the invite code.</summary>
     [EnableRateLimiting("invite")]
     [HttpPost("join/{inviteCode}")]
-    public async Task<IActionResult> JoinTrainer(string inviteCode)
+    public async Task<IActionResult> JoinTrainer(string inviteCode, [FromBody] ConsentRequestDto? consent)
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
 
-        var result = await _service.AcceptInviteAsync(inviteCode, userId.Value);
+        var result = await _service.AcceptInviteAsync(inviteCode, userId.Value, consent?.Version);
         return result.Status switch
         {
             AcceptInviteStatus.Ok => Ok(result.Relationship),
@@ -127,6 +135,11 @@ public class TrainerClientController(ITrainerClientService service) : Controller
             {
                 error = "trainer_not_entitled",
                 message = "Your trainer's plan isn't active. Ask them to renew it.",
+            }),
+            AcceptInviteStatus.ConsentRequired => BadRequest(new
+            {
+                error = "sharing_consent_required",
+                message = "Joining a trainer needs your consent to share your data with them.",
             }),
 
             _ => StatusCode(StatusCodes.Status500InternalServerError),

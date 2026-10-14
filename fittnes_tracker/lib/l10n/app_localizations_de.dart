@@ -3730,7 +3730,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get joinTrainerDisclosure =>
-      'Dein Trainer kann deine Trainings, dein Gewicht und deine Ernährung sehen. Wenn sein Tarif Pro enthält, bekommst du Pro, solange du auf seiner Liste stehst.';
+      'Dein Trainer kann sehen: deine Trainings und den Verlauf, einschließlich deiner Notizen zu Übungen; dein Gewicht und deine Körpermaße; deine Fortschrittsfotos, auch die von vor deinem Beitritt; dein Ernährungstagebuch mit Nährwerten; deine wöchentlichen Check-ins mit Schlaf- und Energiewerten; und euren Chat. Er kann außerdem deine Kalorienziele, Pläne und Mahlzeiten festlegen. Wenn sein Tarif Pro enthält, bekommst du Pro, solange du auf seiner Liste stehst. Du kannst jederzeit in den Einstellungen austreten.';
 
   @override
   String get joinTrainerCodeMissing =>
@@ -5142,4 +5142,80 @@ class AppLocalizationsDe extends AppLocalizations {
   String checkInSubmittedOn(String date) {
     return 'Gesendet am $date';
   }
+
+  @override
+  String get healthConsentCheckbox =>
+      'Ich willige ein, dass ForgeForm die Gesundheitsdaten verarbeitet, die ich eingebe (Gewicht, Körpermaße, Körperfett, Fotos, Ernährungstagebuch, Check-ins), um die App bereitzustellen. Ich kann das jederzeit in den Einstellungen widerrufen.';
+
+  @override
+  String get healthConsentNeededToRegister =>
+      'Bitte stimme der Verarbeitung deiner Gesundheitsdaten zu, um ein Konto zu erstellen.';
+
+  @override
+  String get authFailureHealthConsentRequired =>
+      'Deine Einwilligung in die Verarbeitung deiner Gesundheitsdaten fehlt. Setze das Häkchen und versuche es erneut.';
+
+  @override
+  String get healthConsentGateTitle => 'Deine Gesundheitsdaten';
+
+  @override
+  String get healthConsentGateBody =>
+      'ForgeForm speichert dein Gewicht, deine Körpermaße, Fotos, Mahlzeiten und Check-ins. Das sind Gesundheitsdaten, und wir verarbeiten sie nur mit deiner ausdrücklichen Einwilligung. Wir fragen einmal; du kannst sie jederzeit in den Einstellungen widerrufen.';
+
+  @override
+  String get healthConsentAgree => 'Zustimmen und weiter';
+
+  @override
+  String get healthConsentSaveFailed =>
+      'Deine Einwilligung konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get healthConsentWithdrawTitle =>
+      'Einwilligung in Gesundheitsdaten widerrufen';
+
+  @override
+  String get healthConsentWithdrawSubtitle =>
+      'Ohne sie kann ForgeForm nicht arbeiten';
+
+  @override
+  String get healthConsentWithdrawBody =>
+      'ForgeForm kann ohne deine Einwilligung in die Verarbeitung von Gesundheitsdaten nicht funktionieren. Ein Widerruf bedeutet, dein Konto und alles, was dazu gespeichert ist, zu löschen.';
+
+  @override
+  String get healthConsentWithdrawContinue => 'Mein Konto löschen';
+
+  @override
+  String get joinTrainerConsentCheckbox =>
+      'Ich willige ein, dass mein Trainer all das sehen und nutzen darf.';
+
+  @override
+  String get joinTrainerConsentNeeded =>
+      'Setze das Häkchen, bevor du beitrittst.';
+
+  @override
+  String get inviteFailureConsentRequired =>
+      'Deine Einwilligung, Daten mit deinem Trainer zu teilen, fehlt. Setze das Häkchen und versuche es erneut.';
+
+  @override
+  String get leaveTrainer => 'Trainer verlassen';
+
+  @override
+  String leaveTrainerSubtitle(String trainer) {
+    return 'Teile deine Daten nicht mehr mit $trainer';
+  }
+
+  @override
+  String get leaveTrainerConfirmTitle => 'Trainer verlassen?';
+
+  @override
+  String leaveTrainerConfirmBody(String trainer) {
+    return '$trainer sieht deine Trainings, Mahlzeiten, Fotos und Check-ins dann nicht mehr, und von ihm gesetzte Ziele werden entfernt. Deine eigenen Daten bleiben. Mit einem neuen Code kannst du wieder beitreten.';
+  }
+
+  @override
+  String get leaveTrainerDone => 'Du hast deinen Trainer verlassen.';
+
+  @override
+  String get leaveTrainerFailed =>
+      'Trainer konnte nicht verlassen werden. Prüfe deine Verbindung und versuche es erneut.';
 }

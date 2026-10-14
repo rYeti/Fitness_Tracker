@@ -66,6 +66,10 @@ export const UNLINKED_TRAINEE = {
   dateOfBirth: '1994-11-23T00:00:00Z',
 };
 
+// Must match ConsentVersions in the API.
+const HEALTH_CONSENT_VERSION = '1';
+const TRAINER_SHARING_CONSENT_VERSION = '1';
+
 let quiet = false;
 const log = (...a) => { if (!quiet) console.log(...a); };
 
@@ -105,7 +109,11 @@ async function call(path, { method = 'GET', body, token } = {}) {
  */
 async function account(spec) {
   try {
-    const created = await call('/api/auth/register', { method: 'POST', body: spec });
+    // The API refuses an account without the health-data consent (Art. 9 GDPR).
+    const created = await call('/api/auth/register', {
+      method: 'POST',
+      body: { ...spec, healthConsentVersion: HEALTH_CONSENT_VERSION },
+    });
     log(`  registered ${spec.username}`);
     return created.token;
   } catch (err) {
@@ -115,6 +123,13 @@ async function account(spec) {
       body: { username: spec.username, password: spec.password },
     });
     log(`  reusing ${spec.username}`);
+    // An account seeded before the consent existed would meet the consent screen
+    // on sign-in and every test behind the login would stall there.
+    await call('/api/auth/health-consent', {
+      method: 'POST',
+      token: login.token,
+      body: { version: HEALTH_CONSENT_VERSION },
+    });
     return login.token;
   }
 }
@@ -457,7 +472,11 @@ async function linkTraineeToTrainer(trainerToken, traineeToken) {
   }
   const invite = await call('/api/TrainerClient/invite', { method: 'POST', token: trainerToken });
   const code = invite.inviteCode ?? invite.InviteCode;
-  await call(`/api/TrainerClient/join/${code}`, { method: 'POST', token: traineeToken });
+  await call(`/api/TrainerClient/join/${code}`, {
+    method: 'POST',
+    token: traineeToken,
+    body: { version: TRAINER_SHARING_CONSENT_VERSION },
+  });
   log(`  linked ${TRAINEE.username} to ${TRAINER.username}`);
 }
 
