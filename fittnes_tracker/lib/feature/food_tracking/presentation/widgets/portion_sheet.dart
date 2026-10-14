@@ -3,6 +3,8 @@ import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
+import '../../data/models/meal_template.dart';
+
 /// Asks how many grams of [food], and answers with an amount one diary entry
 /// can hold — or null if the user cancelled.
 ///
@@ -25,6 +27,31 @@ Future<int?> showPortionSheet(
     title: title,
     subtitle: subtitle,
     confirmLabel: confirmLabel,
+  ),
+);
+
+/// [showPortionSheet] for a meal template's item, so a mistyped amount is
+/// changed in place rather than removed and searched for again. The item
+/// stands in as a food only for the sheet's limits; nothing is stored.
+Future<int?> showTemplateItemPortionSheet(
+  BuildContext context, {
+  required MealTemplateItem item,
+  required String title,
+}) => showPortionSheet(
+  context,
+  title: title,
+  subtitle: item.foodName,
+  food: FoodItemData(
+    id: 0,
+    name: item.foodName,
+    calories: item.calories.round(),
+    protein: item.protein.round(),
+    carbs: item.carbs.round(),
+    fat: item.fat.round(),
+    gramm: item.quantity.round(),
+    hiddenFromRecent: false,
+    syncStatus: 0,
+    localRev: 0,
   ),
 );
 

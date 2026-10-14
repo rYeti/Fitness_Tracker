@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../data/models/food_item_model.dart';
 import '../../data/models/meal_template.dart';
 import '../../data/repositories/meal_template_repository.dart';
+import '../widgets/portion_sheet.dart';
 import 'food_add_screen.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 
@@ -173,26 +174,50 @@ class _CreateMealTemplateScreenState extends State<CreateMealTemplateScreen> {
       ];
     }
 
-    return _selectedFoods.map((food) {
-      return Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        child: ListTile(
-          title: Text(food.foodName),
-          subtitle: Text(
-            '${food.quantity} ${food.unit} • ${DisplayFormat.of(context).kcal(food.calories)}',
-          ),
-          trailing: IconButton(
-            icon: const Icon(Icons.delete),
-            tooltip: loc.deleteFoodEntry(food.foodName),
-            onPressed: () {
-              setState(() {
-                _selectedFoods.remove(food);
-              });
-            },
+    return [
+      for (final (index, food) in _selectedFoods.indexed)
+        Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
+            title: Text(food.foodName),
+            subtitle: Text(
+              '${food.quantity} ${food.unit} • ${DisplayFormat.of(context).kcal(food.calories)}',
+            ),
+            onTap: food.unit == 'g' ? () => _editPortion(index) : null,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (food.unit == 'g')
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    tooltip: loc.editPortion,
+                    onPressed: () => _editPortion(index),
+                  ),
+                IconButton(
+                  icon: const Icon(Icons.delete),
+                  tooltip: loc.deleteFoodEntry(food.foodName),
+                  onPressed: () {
+                    setState(() {
+                      _selectedFoods.remove(food);
+                    });
+                  },
+                ),
+              ],
+            ),
           ),
         ),
-      );
-    }).toList();
+    ];
+  }
+
+  Future<void> _editPortion(int index) async {
+    final item = _selectedFoods[index];
+    final grams = await showTemplateItemPortionSheet(
+      context,
+      item: item,
+      title: AppLocalizations.of(context)!.editPortion,
+    );
+    if (!mounted || grams == null || grams == item.quantity) return;
+    setState(() => _selectedFoods[index] = item.withQuantity(grams.toDouble()));
   }
 
   void _addFood() async {

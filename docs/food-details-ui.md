@@ -517,3 +517,43 @@ own, and nothing was wrong with any one of them that a reviewer could see in a
 diff. Once there is one formatter and one muted-text role, the next screen has
 to go out of its way to get it wrong.
 
+
+## 10. A food in a meal template could only be deleted
+
+A trainee building a meal template who mistyped a food's grams had one way
+out: remove the food, search for it again, and pick the amount again. Both
+template forms (`CreateMealTemplateScreen`, `EditMealTemplateScreen`, which the
+Trainer Console's meal library also uses) drew each food as a row with a
+delete button and nothing else. No test caught it, because it isn't a wrong
+answer: the form saves exactly what it holds. It just gave the user no way to
+change what it holds.
+
+**A template food is always grams.** It doesn't matter whether the food was
+picked as "2 slices", "1 serving" or typed in grams; the detail screen hands
+back the actual grams (`food_detail_view.dart`, `_actualGrams`) and the form
+stores `quantity` in grams with unit `'g'`. So editing it asks one question,
+"how many grams?", and needs nothing about servings. A food that never had
+servings is edited the same way.
+
+**It reuses the diary's sheet.** Tapping the row, or its edit button, opens
+`showPortionSheet`, the same sheet the diary's "Edit portion" and the recent
+list's quick-add use, through `showTemplateItemPortionSheet`, which only wraps
+the item as a `FoodItemData` for it. That gets the sheet's refusals for free:
+under 1 g, or more than one entry can hold (`FoodItemLimits.fitsOneEntry`),
+is refused on screen, not clamped silently later by the push
+(`MealTemplateLimits`, `docs/mobile-data-usage.md`). A text field on the row
+itself was the alternative. It would have needed its own parsing, its own
+limits and its own "save on blur", which is a second copy of the very sheet
+the diary had to merge two copies of.
+
+**Scaling is one method on the item.** `MealTemplateItem.withQuantity(grams)`
+multiplies calories, protein, carbs, fat and every micronutrient by
+`grams / quantity`, with the micronutrients through
+`ExtendedNutrients.rescale` so a nutrient nobody reported stays null
+(`docs/trainer-console-micronutrients.md`). A stored quantity of 0 is read as
+100 g, as every screen reads a food's `gramm`. The edit changes only the form's
+list; nothing is written until **Save**, as with adding and removing.
+
+The lesson is the usual one for forms. Every value the user types needs a way
+back to being edited, and a list row that can only be deleted turns one typo
+into a whole search.

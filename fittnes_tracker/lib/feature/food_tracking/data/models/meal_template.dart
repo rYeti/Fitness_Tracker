@@ -97,6 +97,29 @@ class MealTemplateItem {
     this.extendedNutrients,
   });
 
+  /// A copy of this item at [grams], its macros and micronutrients scaled by
+  /// the same factor. A quantity of 0 reads as 100 g, as it does for a food.
+  MealTemplateItem withQuantity(double grams) {
+    final base = quantity > 0 ? quantity : 100.0;
+    final ratio = grams / base;
+    return MealTemplateItem(
+      id: id,
+      templateId: templateId,
+      foodId: foodId,
+      foodName: foodName,
+      quantity: grams,
+      unit: unit,
+      calories: calories * ratio,
+      protein: protein * ratio,
+      carbs: carbs * ratio,
+      fat: fat * ratio,
+      extendedNutrients: extendedNutrients?.rescale(
+        fromGrams: base,
+        toGrams: grams,
+      ),
+    );
+  }
+
   // Backwards compatibility
   Map<String, dynamic> toMap() {
     return {
