@@ -24,6 +24,7 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
+- Progress charts now show real numbers, and dates no longer overlap.
 - Meal templates: tap a food to change its grams instead of removing it and searching again.
 - Trainer Console on phones: the bottom bar no longer squeezes seven tabs into one row. Library, Nutrition and Check-ins are now under a new More tab.
 - Privacy: asks your consent before processing health data, and before sharing it with a trainer. New Leave trainer in Settings. Changing your password signs out other devices.
