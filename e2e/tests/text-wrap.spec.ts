@@ -245,8 +245,8 @@ const ROOTS: Root[] = [
           await back.click();
           await h.page.waitForTimeout(1200);
         }
-        // Below the sidebar breakpoint Session Review is behind the bar's More.
-        if (section === 'session-review' && (h.page.viewportSize()?.width ?? 0) <= 1024) {
+        // Below the sidebar breakpoint Nutrition is behind the bar's More.
+        if (section === 'nutrition' && (h.page.viewportSize()?.width ?? 0) <= 1024) {
           await h.tapAny('consoleNavMore');
         }
         await h.tapAny(long, short);

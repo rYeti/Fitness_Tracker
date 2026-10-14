@@ -287,8 +287,8 @@ reasonable on its own. Wording could not fix it either; "Bibliothek",
 
 **The rule: a bottom bar holds at most five destinations** (Material's own
 3-5 guidance). `_BottomNav` now shows Dashboard, Messages, Builder and
-Nutrition, and a fifth **More** destination opens a sheet with Programmes,
-Session Review and Check-ins under their full names. More carries the sum of
+Session Review, and a fifth **More** destination opens a sheet with Programmes,
+Nutrition and Check-ins under their full names. More carries the sum of
 the hidden sections' badges, so a check-in waiting for review is still visible
 from the bar, and its screen-reader label says so. The desktop sidebar still
 lists all seven.

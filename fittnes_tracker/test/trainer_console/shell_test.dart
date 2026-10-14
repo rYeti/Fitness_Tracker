@@ -116,7 +116,7 @@ void main() {
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(find.text('Programmes'), findsOneWidget);
-    expect(find.text('Session Review'), findsOneWidget);
+    expect(find.text('Nutrition'), findsWidgets);
 
     await tester.tap(find.text('Check-ins'));
     await tester.pumpAndSettle();

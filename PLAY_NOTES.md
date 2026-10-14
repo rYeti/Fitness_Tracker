@@ -24,7 +24,7 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-- Trainer Console on phones: the bottom bar no longer squeezes seven tabs into one row. Library, Session Review and Check-ins are now under a new More tab.
+- Trainer Console on phones: the bottom bar no longer squeezes seven tabs into one row. Library, Nutrition and Check-ins are now under a new More tab.
 
 ## 1.0.2+34
 

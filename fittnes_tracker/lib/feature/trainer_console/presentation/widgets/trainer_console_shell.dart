@@ -380,18 +380,18 @@ class _SidebarItem extends StatelessWidget {
 /// Seven destinations don't fit a phone's bottom bar: a Material 3
 /// [NavigationBar] splits the width equally, so each got ~51dp at 360dp and
 /// "Check-ins" wrapped (German "Bibliothek" and "Rückblick" cannot fit at all).
-/// A bar holds at most five, so the first four stay and the rest sit behind
-/// "More". See docs/text-wrap-check.md.
+/// A bar holds at most five, so the four a trainer reaches for most stay and the
+/// rest sit behind "More". See docs/text-wrap-check.md.
 class _BottomNav extends StatelessWidget {
   static const _tabs = [
     TrainerConsoleRoute.dashboard,
     TrainerConsoleRoute.messages,
     TrainerConsoleRoute.builder,
-    TrainerConsoleRoute.nutrition,
+    TrainerConsoleRoute.sessionReview,
   ];
   static const _more = [
     TrainerConsoleRoute.programmes,
-    TrainerConsoleRoute.sessionReview,
+    TrainerConsoleRoute.nutrition,
     TrainerConsoleRoute.checkIns,
   ];
 
