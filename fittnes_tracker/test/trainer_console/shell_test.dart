@@ -94,6 +94,41 @@ void main() {
     expect(find.text('ForgeForm'), findsNothing);
   });
 
+  // Seven destinations gave each tab ~51dp at 360dp, so "Check-ins" wrapped.
+  // A wrapped label is a valid layout that nothing reports, so the count is
+  // what the test pins: a bar holds five, the rest are behind More.
+  testWidgets('mobile keeps five tabs and puts the rest behind More', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        nutrition: fakeNutrition(),
+      ),
+      size: const Size(360, 800),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(find.text('Check-ins'), findsNothing);
+
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Programmes'), findsOneWidget);
+    expect(find.text('Session Review'), findsOneWidget);
+
+    await tester.tap(find.text('Check-ins'));
+    await tester.pumpAndSettle();
+
+    // The sheet is gone and More is the selected destination.
+    expect(find.text('Programmes'), findsNothing);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      4,
+    );
+  });
+
   // The console used to build its exit bar as the first child of a Column and
   // wrap *that* in a SafeArea. SafeArea removes the inset for its own subtree
   // only, so the sibling holding the five sections kept the full status-bar

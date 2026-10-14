@@ -3453,6 +3453,8 @@
   "@consoleNavCheckIns": {},
   "consoleNavCheckInsShort": "Check-ins",
   "@consoleNavCheckInsShort": {},
+  "consoleNavMore": "More",
+  "@consoleNavMore": {},
   "kpiCheckInsToReview": "Check-ins to review",
   "@kpiCheckInsToReview": {},
   "checkInsToReviewCount": "{count} to review",

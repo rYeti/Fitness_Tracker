@@ -377,7 +377,24 @@ class _SidebarItem extends StatelessWidget {
   }
 }
 
+/// Seven destinations don't fit a phone's bottom bar: a Material 3
+/// [NavigationBar] splits the width equally, so each got ~51dp at 360dp and
+/// "Check-ins" wrapped (German "Bibliothek" and "Rückblick" cannot fit at all).
+/// A bar holds at most five, so the first four stay and the rest sit behind
+/// "More". See docs/text-wrap-check.md.
 class _BottomNav extends StatelessWidget {
+  static const _tabs = [
+    TrainerConsoleRoute.dashboard,
+    TrainerConsoleRoute.messages,
+    TrainerConsoleRoute.builder,
+    TrainerConsoleRoute.nutrition,
+  ];
+  static const _more = [
+    TrainerConsoleRoute.programmes,
+    TrainerConsoleRoute.sessionReview,
+    TrainerConsoleRoute.checkIns,
+  ];
+
   final TrainerConsoleRoute currentRoute;
   final ValueChanged<TrainerConsoleRoute> onRouteSelected;
   final Map<TrainerConsoleRoute, int> badges;
@@ -388,22 +405,83 @@ class _BottomNav extends StatelessWidget {
     required this.badges,
   });
 
+  Future<void> _openMore(BuildContext context) async {
+    final picked = await showModalBottomSheet<TrainerConsoleRoute>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => _MoreSheet(
+        currentRoute: currentRoute,
+        badges: badges,
+      ),
+    );
+    if (picked != null) onRouteSelected(picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final moreCount = _more.fold(0, (sum, r) => sum + (badges[r] ?? 0));
+    final tabIndex = _tabs.indexOf(currentRoute);
     return ForgeNavBar(
-      selectedIndex: TrainerConsoleShell._routes.indexOf(currentRoute),
-      onSelected: (index) =>
-          onRouteSelected(TrainerConsoleShell._routes[index]),
+      selectedIndex: tabIndex >= 0 ? tabIndex : _tabs.length,
+      onSelected: (index) => index < _tabs.length
+          ? onRouteSelected(_tabs[index])
+          : _openMore(context),
       destinations: [
-        for (final route in TrainerConsoleShell._routes)
+        for (final route in _tabs)
           ForgeNavDestination(
             label: route.shortLabel(l10n),
             icon: route.icon,
             activeIcon: route.activeIcon,
-            // Messages and Check-ins carry a count; a badge hides itself at zero.
+            // Messages carries a count; a badge hides itself at zero.
             badgeCount: badges[route] ?? 0,
             semanticLabel: route.semanticLabel(l10n, badges[route] ?? 0),
+          ),
+        ForgeNavDestination(
+          label: l10n.consoleNavMore,
+          icon: Icons.more_horiz,
+          activeIcon: Icons.more_horiz_rounded,
+          // Only Check-ins counts today; the badge keeps a waiting review
+          // visible while its tab is out of sight.
+          badgeCount: moreCount,
+          semanticLabel: moreCount > 0
+              ? '${l10n.consoleNavMore}, ${l10n.checkInsToReviewCount(moreCount)}'
+              : l10n.consoleNavMore,
+        ),
+      ],
+    );
+  }
+}
+
+/// The destinations that don't fit the bar, under their full names.
+class _MoreSheet extends StatelessWidget {
+  final TrainerConsoleRoute currentRoute;
+  final Map<TrainerConsoleRoute, int> badges;
+
+  const _MoreSheet({required this.currentRoute, required this.badges});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final route in _BottomNav._more)
+          ListTile(
+            selected: route == currentRoute,
+            // Same pair as navigationBarTheme: raw orange fails on white.
+            selectedColor: Theme.of(context).brightness == Brightness.dark
+                ? ForgeColors.forgeOrange
+                : ForgeColors.forgeOrangeOnLight,
+            leading: Icon(
+              route == currentRoute ? route.activeIcon : route.icon,
+            ),
+            title: Text(route.label(l10n)),
+            trailing: (badges[route] ?? 0) > 0
+                ? UnreadBadge(count: badges[route]!)
+                : null,
+            onTap: () => Navigator.of(context).pop(route),
           ),
       ],
     );

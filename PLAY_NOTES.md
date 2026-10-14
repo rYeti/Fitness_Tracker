@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Trainer Console on phones: the bottom bar no longer squeezes seven tabs into one row. Library, Session Review and Check-ins are now under a new More tab.
+
 ## 1.0.2+34
 
 Your trainer can set your calorie and macro targets, rest days too, send meal templates, add exercise demo videos (saved on Wi-Fi) and ask for a weekly check-in. Premium: choose your tracked nutrients; log waist, hips, chest, arm, thigh and body fat. Free: progress photos only you and your trainer see. Trainers: build a programme once, assign it to many clients.
