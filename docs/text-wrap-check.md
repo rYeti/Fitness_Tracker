@@ -266,3 +266,37 @@ map; a new screen that needs input to reach is a root in `ROOTS`.
   anything. A seed that writes what the app can't read hides every screen
   behind it. Each of these kept the app invisible to the very check that
   would have found them.
+
+---
+
+## 8. The console's bottom bar had seven tabs
+
+A trainer's screenshot (German, 07:48) showed the Check-ins tab reading
+"Check- / ins" under its icon. It was the same defect as §1, one level up: not
+one label too wide for its slot, but too many slots.
+
+The console started with five sections. Programmes, then Check-ins, were each
+added in their own change, and each change added one more destination to the
+same `NavigationBar`. That bar divides its width equally, so a 360dp phone gave
+each of seven destinations about 51dp, and the selected one's 64dp indicator
+pill was wider than its own slot. Nothing failed: the bar is a valid layout at
+any count, the text-wrap sweep's phone roots reach the console sections by URL
+(`/console/{section}`) rather than by tapping the bar, and every addition looked
+reasonable on its own. Wording could not fix it either; "Bibliothek",
+"Rückblick" and "Ernährung" do not fit 51dp at 12px in any spelling.
+
+**The rule: a bottom bar holds at most five destinations** (Material's own
+3-5 guidance). `_BottomNav` now shows Dashboard, Messages, Builder and
+Session Review, and a fifth **More** destination opens a sheet with Programmes,
+Nutrition and Check-ins under their full names. More carries the sum of
+the hidden sections' badges, so a check-in waiting for review is still visible
+from the bar, and its screen-reader label says so. The desktop sidebar still
+lists all seven.
+
+Rejected: icons only on phones (seven unlabelled glyphs, and the pill still
+overflows its slot), a horizontally scrolling bar (not a stock widget, and tabs
+hide off-screen), and a smaller font (the type scale is fixed, §4).
+
+When an eighth section arrives it goes in the sheet. The check that would have
+caught this is a count, not a width: `shell_test.dart` pins five destinations on
+a 360dp phone.

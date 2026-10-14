@@ -4937,6 +4937,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consoleNavCheckInsShort => 'Check-ins';
 
   @override
+  String get consoleNavMore => 'More';
+
+  @override
   String get kpiCheckInsToReview => 'Check-ins to review';
 
   @override
