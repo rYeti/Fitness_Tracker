@@ -297,6 +297,8 @@ Rejected: icons only on phones (seven unlabelled glyphs, and the pill still
 overflows its slot), a horizontally scrolling bar (not a stock widget, and tabs
 hide off-screen), and a smaller font (the type scale is fixed, §4).
 
+The sheet's first version broke the moment a check-in was waiting. Its row put `UnreadBadge` in a `ListTile`'s `trailing` slot, and the badge centred its count with `Container(alignment: Alignment.center)`. A `Container` with an alignment wraps its child in an `Align`, and an `Align` grows to the largest size its constraints allow. In a chat row those constraints are loose and small, so the badge looked right; the trailing slot offers the whole tile width, so the badge took all of it and the tile failed its layout. `shell_test.dart` opened the sheet with nothing waiting and never drew the badge. The check-ins test that should have drawn it still looked for Check-ins in the bar, and failed for the wrong reason, which kept every Android release red until someone read the failure. The badge now centres with `Center(widthFactor: 1, heightFactor: 1)`, which sizes to the count wherever it is placed, and the test opens Check-ins through More with a review waiting. A widget that shows a count belongs to the slot it is put in, so it must be its own size and never fill the space it is given.
+
 When an eighth section arrives it goes in the sheet. The check that would have
 caught this is a count, not a width: `shell_test.dart` pins five destinations on
 a 360dp phone.

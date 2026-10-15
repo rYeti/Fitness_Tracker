@@ -39,13 +39,18 @@ class UnreadBadge extends StatelessWidget {
     return Container(
       // 20px minimum keeps a single digit circular rather than a narrow oval.
       constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-      alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: const BoxDecoration(
         color: background,
         borderRadius: BorderRadius.all(Radius.circular(999)),
       ),
-      child: Text(label(count), style: textStyle),
+      // Not Container.alignment: that grows to fill bounded constraints, and a
+      // ListTile's trailing slot offers the whole tile width (the More sheet).
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(label(count), style: textStyle),
+      ),
     );
   }
 }
