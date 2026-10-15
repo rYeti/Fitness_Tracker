@@ -286,11 +286,20 @@ void main() {
       expect(find.text('1 of 1'), findsOneWidget);
     });
 
-    testWidgets('mobile gives it a destination in the bottom bar', (tester) async {
+    // A phone bar holds five, so Check-ins sits behind More (see shell_test);
+    // More carries its count so a waiting review stays visible.
+    testWidgets('on mobile it sits behind More, which carries the count', (tester) async {
       await pumpConsole(tester, size: const Size(420, 900), inbox: [fakeInboxRow('a', 'Ana')]);
 
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byIcon(Icons.event_available_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.event_available_outlined), findsNothing);
+      expect(find.widgetWithText(Badge, '1'), findsOneWidget);
+
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Check-ins'));
+      await tester.pumpAndSettle();
+      expect(find.text('This week, client by client'), findsOneWidget);
     });
 
     testWidgets('a client sending one refreshes the count without a reload', (tester) async {
