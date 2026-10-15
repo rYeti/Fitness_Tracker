@@ -22,7 +22,7 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+35
 
 - Progress charts now show real numbers, and dates no longer overlap.
 - Meal templates: tap a food to change its grams instead of removing it and searching again.
