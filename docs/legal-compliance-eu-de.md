@@ -43,7 +43,7 @@ repo, or nobody will ever trip over it.
 | P0 | Impressum (§5 DDG) | None anywhere | app, web console, website | text + links |
 | P0 | Privacy policy (Art. 13 GDPR) | Missing most required content; English only; not linked before login | `privacy-policy.html`, `settings_screen.dart:1254-1274` | text + links |
 | P0 | Health data (Art. 9 GDPR) | ~~Processed without explicit consent; nothing recorded~~ **Fixed, §17.2** | `register_screen.dart`, `RegisterRequestDto.cs`, `User.cs` | code |
-| P0 | Sharing with a trainer | ~~Disclosure names 3 of ~8 categories; no way to revoke in the app~~ **Fixed, §17.3** | `intl_en.arb:2481`, `TrainerClientController.cs:185-193` | code + copy |
+| P0 | Sharing with a trainer | ~~Disclosure names 3 of ~8 categories; no way to revoke in the app~~ **Fixed for new joins, §17.3**; relationships made before it were never asked, §18.1 | `intl_en.arb:2481`, `TrainerClientController.cs:185-193` | code + copy |
 | P0 | Third-party requests on web | ~~Google Fonts and jsDelivr contacted at boot, before any consent~~ **Fixed, §17.1** | `app-boot.spec.ts:42-48` | code |
 | — | Cookie banner | **Not needed** once the line above is fixed | §4 | nothing |
 | P1 | Trainer plans (Stripe) | No AGB, no withdrawal notice, no cancellation button, no VAT collection, no price before checkout | `TrainerLicenceService.cs:52-73`, `licence_screen.dart:352-359` | decision + code |
@@ -56,6 +56,8 @@ repo, or nobody will ever trip over it.
 | P1 | Security (Art. 32) | ~~Plaintext reset tokens; no session revocation on password change; no HSTS/headers; Android backup on~~ **Fixed, §17.4** (items 1–5 of §10; 6 and 7 remain) | §10 | code |
 | P2 | Wellness vs medical | No "not medical advice"; adaptive calorie target has no floor | `adaptive_tdee_service.dart` | copy + code |
 | P2 | Data minimisation | Sender name in plain text via FCM; personal email in OFF User-Agent | `PushNotificationService.cs:52-71`, `service_locator.dart:24-28` | code |
+| P1 | Informed consent (Art. 7, 13) | The three consent screens link no privacy policy, and the policy describes none of what they ask | §18.2 | text + links |
+| P2 | Open Food Facts on web | The browser sends searches and barcodes to OFF directly; the boot test can't see it | §18.3 | policy text, or proxy |
 | P2 | Accessibility (BFSG) | Probably exempt (micro-enterprise); `user-scalable=no`, no `lang` | `web/index.html` | code |
 
 P0 is what a competitor's lawyer would send an *Abmahnung* for, or what a data
@@ -326,11 +328,17 @@ Two different sales channels, and the law treats them differently.
 
 ### 8a. Premium through Google Play and the App Store
 
-For in-app purchases the store is the seller (Apple always; Google for
-Play billing in the EU countries where it acts as merchant of record, which
-includes Germany; confirm in the Play Console's payments profile). The store shows its own order
-sheet with the price and an "Abonnieren"/"Subscribe" button, and handles
-withdrawal and cancellation. Most of the consumer-law duties sit with them.
+For in-app purchases the store takes the payment, charges the VAT and shows its
+own order sheet with the price and an "Abonnieren"/"Subscribe" button, and it
+handles refunds and cancellation. But it does not take the whole contract off
+ForgeForm's hands. Google's Developer Distribution Agreement makes Google the
+developer's *agent* and the merchant of record in the countries it lists, and
+says the sale itself is "a contract of sale directly between You and users".
+Apple's terms appoint it as the developer's agent or, in some countries, as a
+commissionaire selling in its own name; which applies to Germany is worth a
+lawyer's minute. So the store's sheet covers most of the order-process rules, and the
+duties below stay with ForgeForm. (Check the current country list in the Play
+Console; the archived 2019 agreement named the whole EEA.)
 
 What stays ForgeForm's:
 
@@ -390,7 +398,7 @@ customer's country's VAT for EU consumers (OSS), reverse charge for EU
 businesses. Stripe produces §14 UStG-compliant invoices once the business
 details are set in the dashboard.
 
-Records of each sale must be kept for 8–10 years (§147 AO, §257 HGB). That
+Invoices and other vouchers must be kept for 8 years (§147(3) AO, §14b UStG, shortened from 10 by the BEG IV from 2025; the books and annual accounts stay at 10). That
 retention **overrides** deletion (Art. 17(3)(b) GDPR): when a trainer deletes
 their account, Stripe's copy of the invoices stays, and the privacy policy says
 so.
@@ -764,3 +772,101 @@ Flutter tool, found only by building the bundle and watching the network. Two of
 this section's findings (the font request that does not happen, the sign-out that
 would have hung) came from running the thing rather than reasoning about it. A
 legal fix is still a code change, and a code change is checked by running it.
+
+---
+
+## 18. Re-check, two days later
+
+The review was run again against `main` after §17's commit (b1d91f8) and the
+releases that followed it. Two questions: are §17's fixes right, and what is
+still open. The legal statements in §§4–14 were also checked against current
+sources this time, which the first pass had not done. Two were corrected in
+place: §8a over-stated how much of an in-app sale the store takes on (Google's
+agreement makes it the developer's agent; the contract of sale is ForgeForm's),
+and §8c's retention period for invoices is now 8 years, not 8–10. Everything
+else held: the ODR platform did close on 20 July 2025 and its link duty with it;
+the BFSG exempts micro-enterprises that provide services (fewer than 10 people,
+at most €2 million turnover or balance sheet); Germany kept 16 as the Art. 8 age;
+and `fontFallbackBaseUrl` is a documented engine option.
+
+§17's code holds up. Registration and redemption are refused by the service, not
+only the controller; the gate asks once and offers only "agree" or "sign out";
+reset tokens are looked up by hash everywhere they are read; password change and
+reset revoke every refresh token; the CSP and the origin allow-list are in place.
+Three things are new.
+
+### 18.1 Consent was added for new relationships only
+
+`SharingConsentVersion` is set in exactly one place, when an invite is redeemed
+(`TrainerClientRepository.cs:132`). The migration that adds it
+(`20261014160845_AddConsentRecords.cs`) leaves it null on every existing row,
+and no read checks it: the console's endpoints still ask only for an `Active`
+relationship. So every client who joined a trainer before b1d91f8 is still being
+read (photos, measurements, check-ins) under the old three-category sentence,
+with nothing recorded. The same holds in a weaker form for health consent:
+`HealthConsentAt` is asked of an old account by the app's gate, but the trainer
+reads that account's data whether or not the client has opened the app since.
+
+This is the classic shape of a consent fix: the new path is guarded and the
+data already in the system is not. Nothing failed, because no test makes a
+relationship *before* the code that guards relationships existed. The fix
+mirrors §17.2:
+
+- `TrainerClientStatusDto` gets `sharingConsentRequired`, true for an Active
+  relationship with a null `SharingConsentVersion`, and the app asks once with
+  the join screen's text and checkbox (agree, or leave the trainer).
+- The console's reads treat a relationship without a sharing consent, or a
+  client without a health consent, as not readable yet ("Waiting for your
+  client to confirm sharing"), the same way they already treat `locked` for
+  premium. That is the part that makes it API-enforced; the question alone
+  is a UX guard.
+
+### 18.2 The consent points at nothing
+
+All three consent screens (registration, `HealthConsentGate`, the join screen)
+show a checkbox and a sentence, and none links the privacy policy. Consent under
+Art. 4(11) GDPR must be *informed*, which for Art. 9 data means the person can
+see who processes it, why, where it goes and for how long, before ticking. Today
+that information doesn't exist anywhere (§6), so the consent rests on one
+sentence. The order of work in §15 put the texts first for this reason. When
+the policy exists, each of the three screens gets a "Privacy policy" link beside
+the box, and the policy's version goes with the consent version: change one,
+change both.
+
+### 18.3 The web still talks to Open Food Facts
+
+The boot-time allow-list (§17.1) is right, and it is also only about boot. On
+the web, searching for a food or scanning a barcode sends the term and the
+visitor's IP from the browser to `world.openfoodfacts.org` /
+`search.openfoodfacts.org` (`nutrition_repository.dart`), which no test sees.
+That is a request the user started, for a feature they asked for, so it needs
+no consent, but it does need a line in the privacy policy (French non-profit,
+no processor contract; the request carries the search term). The alternative,
+if the policy line is unwelcome, is to proxy the search through the API, which
+also hides the visitor's IP. The User-Agent on the mobile requests still carries
+the developer's personal email (§2, P2).
+
+### 18.4 Still open, unchanged since §2
+
+Checked in code on `main`:
+
+| Item | Where it stands |
+|---|---|
+| Impressum | none (§5) |
+| Privacy policy | unchanged since before the review; still English only, still names no processor, still mentions Google Fit |
+| Minimum age | 13, client side only (`register_screen.dart:110`); the API accepts any date of birth |
+| Deletion and Stripe | `DeleteAccountAsync` still never calls Stripe or RevenueCat |
+| Paywall copy | "Upgraden", "Premium {duration} kostenlos testen", no billing period, no links |
+| Stripe checkout | no tax, tax-ID or billing-address collection; no price before checkout |
+| Retention | no purge of refresh, reset or device tokens |
+| Export | local database only |
+| Email | Gmail API on a personal account |
+| Calorie floor | `adaptive_tdee_service.dart` has no lower limit; no disclaimer anywhere |
+| FCM | `senderName` in plain text |
+| Rate limiter | no `ForwardedHeaders` |
+| `web/index.html` | `user-scalable=no`, no `lang`, title `fittnes_tracker`, description "A new Flutter project." |
+
+The order in §15 still stands, with §18.1 moved up beside step 4: it is the
+only open item where data is being shown to someone today without the consent
+the rest of the app now asks for.
+
