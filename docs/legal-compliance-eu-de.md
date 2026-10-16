@@ -47,7 +47,7 @@ repo, or nobody will ever trip over it.
 | P0 | Third-party requests on web | ~~Google Fonts and jsDelivr contacted at boot, before any consent~~ **Fixed, §17.1** | `app-boot.spec.ts:42-48` | code |
 | — | Cookie banner | **Not needed** once the line above is fixed | §4 | nothing |
 | P1 | Trainer plans (Stripe) | No AGB, no withdrawal notice, no cancellation button, no VAT collection, no price before checkout | `TrainerLicenceService.cs:52-73`, `licence_screen.dart:352-359` | decision + code |
-| P1 | Premium paywall (IAP) | Button wording; no billing period; no links to terms/privacy | `paywall_screen.dart:330-352` | copy |
+| P0 | Premium paywall (IAP) | On Google Play ForgeForm, not Google, is the seller (§8a, corrected in §18): button wording, no billing period, no links to terms/privacy, no withdrawal information | `paywall_screen.dart:330-352` | copy |
 | P1 | Account deletion | Doesn't cancel Stripe or tell RevenueCat; warning understates scope; no web deletion URL | `AuthService.cs:135-187`, `intl_en.arb:1408` | code |
 | P1 | Minimum age | 13, client side only; should be 16, enforced by the API | `register_screen.dart:97-103` | code |
 | P1 | Right of access (Art. 15/20) | Export covers only the device's local DB | `data_exporter.dart` | code or process |
@@ -326,29 +326,61 @@ Two different sales channels, and the law treats them differently.
 
 ### 8a. Premium through Google Play and the App Store
 
-For in-app purchases the store is the seller (Apple always; Google for
-Play billing in the EU countries where it acts as merchant of record, which
-includes Germany; confirm in the Play Console's payments profile). The store shows its own order
-sheet with the price and an "Abonnieren"/"Subscribe" button, and handles
-withdrawal and cancellation. Most of the consumer-law duties sit with them.
+*Corrected in the second review (§18). The first pass said Google was the seller
+in Germany; it is not.*
 
-What stays ForgeForm's:
+The two stores are set up differently, and the difference decides who the
+user's contract is with.
 
-- **Button wording on our own screen** (§312j(3) BGB, the "Button-Lösung").
-  Today: "Upgraden · €49.99" and "Premium {duration} kostenlos testen"
-  (`paywall_screen.dart:330-336`, `intl_de.arb:1296,1322`). Because the
-  store's sheet is the binding order button, this is lower risk. But "kostenlos
-  testen" on something that converts into a paid subscription is the wording
-  courts dislike. "Weiter zum Kauf" / "Weiter zum Testzeitraum" says
-  honestly that the next step happens in the store.
+- **Google Play: ForgeForm is the seller.** For a developer's content, Google
+  Commerce Limited acts as the developer's **agent** (Google Play Terms of
+  Service, EMEA: the seller is "Google Commerce Limited or the provider", the
+  latter "including where Google Commerce Limited acts as agent"). The contract
+  of sale is between the user and ForgeForm. Google runs the checkout and, for
+  VAT only, is treated as the supplier and pays the VAT itself; that is a tax
+  rule and moves none of the contract duties.
+- **App Store: Apple is the seller.** For Germany Apple is appointed as
+  **commissionaire** (Schedule 2, Exhibit A of the Apple Developer Program
+  License Agreement), which in German law is a *Kommissionär*: it sells in its
+  own name for the developer's account. The contract is with Apple.
+
+So on Android every consumer-contract duty the store does not visibly carry out
+itself is ForgeForm's: the pre-contract information (Art. 246a EGBGB: who the
+trader is, price, billing period, how the subscription renews and ends, the
+right of withdrawal and when it lapses for digital content, §356(5) BGB), and
+the button rule. Google's order sheet with its "Abonnieren" button is still the
+binding click, but it is the seller's duty that the click is preceded by the
+right information; if the button or that information is wrong, the consumer is
+not bound at all (§312j(4) BGB), and a competitor can send an *Abmahnung* for
+it (§3a UWG). One screen serves both stores, so the paywall is written to the
+Android standard and is then right for iOS too.
+
+What the paywall has to fix:
+
+- **Button wording** (§312j(3) BGB, the "Button-Lösung"). Today: "Upgraden ·
+  €49.99" and "Premium {duration} kostenlos testen"
+  (`paywall_screen.dart:330-336`, `intl_de.arb:1296,1322`). "Kostenlos testen"
+  on something that turns into a paid subscription is the wording courts
+  dislike. "Weiter zum Kauf" / "Weiter zum Testzeitraum" says honestly that the
+  next step is the store's order sheet, and that the order happens there.
 - **Billing period next to every price** (PAngV, §5 UWG). The plan cards say
   "Jährlich" but the button price has no "/Jahr". The trial text
   (`paywallTrialThen`, `intl_de.arb:1330`) is good; keep it.
-- **Links to terms and privacy on the paywall.** Apple's review guideline
-  3.1.2 requires them for subscriptions, and they don't exist today.
+- **Who is selling, and the withdrawal information.** A short line naming
+  ForgeForm as the seller with links to the terms, the withdrawal notice and the
+  privacy policy. Apple's review guideline 3.1.2 asks for terms and privacy links
+  on any subscription screen anyway, and none exist today. The terms and the
+  withdrawal notice are §15 step 1's texts; the paywall is where they are shown.
 - **A "Manage subscription" link** to the store's subscription page
-  (RevenueCat exposes `managementURL`). Not a legal duty for IAP, but it's
-  what users look for before they complain.
+  (RevenueCat exposes `managementURL`). Not a legal duty for a store purchase,
+  but it is what users look for before they complain.
+- **The Play listing's Impressum fields.** As the seller, ForgeForm's name and
+  address belong in the Play Console's developer details, not only in the app.
+
+Whether the §312k cancellation button applies to a subscription concluded
+through Play's sheet is a question for the lawyer: the store's own
+"Abos" page is where it is cancelled, and the "Manage subscription" link puts
+it one tap away regardless.
 
 ### 8b. Trainer plans through Stripe: ForgeForm is the seller
 
@@ -390,10 +422,15 @@ customer's country's VAT for EU consumers (OSS), reverse charge for EU
 businesses. Stripe produces §14 UStG-compliant invoices once the business
 details are set in the dashboard.
 
-Records of each sale must be kept for 8–10 years (§147 AO, §257 HGB). That
-retention **overrides** deletion (Art. 17(3)(b) GDPR): when a trainer deletes
-their account, Stripe's copy of the invoices stays, and the privacy policy says
-so.
+Invoices and the other records of each sale (*Buchungsbelege*) must be kept
+for **8 years** (§147(3) AO, §257(4) HGB, §14b UStG). It was 10 until the
+Viertes Bürokratieentlastungsgesetz shortened it from 1 January 2025, for
+every record whose period had not run out by then; the first pass still had
+the old number (corrected in §18). The books themselves and annual accounts
+stay at 10 years, which matters only once there is a bookkeeping system to
+keep them in. That retention **overrides** deletion (Art. 17(3)(b) GDPR): when
+a trainer deletes their account, Stripe's copy of the invoices stays, and the
+privacy policy says so, with the 8 years.
 
 ### 8d. Deleting an account doesn't end the subscription
 
@@ -586,8 +623,11 @@ Grouped so each step is independently shippable:
 1. **Texts** (no code, needs §3's answers): Impressum, German + English privacy
    policy, trainer terms (B2B), a short user terms page, a deletion-request page.
    Host them on the website.
-2. **Links**: legal links on the Welcome, login and registration screens,
-   Settings, the paywall and the console shell. All localised.
+2. **Links and the paywall**: legal links on the Welcome, login and
+   registration screens, Settings and the console shell, and the paywall
+   copy of §8a (button wording, billing period, seller and withdrawal line,
+   terms and privacy links). All localised. The paywall moved up from step 7's
+   neighbourhood in the second review: on Android ForgeForm is the seller.
 3. **Web third parties**: self-hosted fallback fonts, RevenueCat out of the web
    build, and the e2e test that fails on any foreign host.
 4. **Consent**: the health checkbox at registration (stored, API-enforced,
@@ -764,3 +804,48 @@ Flutter tool, found only by building the bundle and watching the network. Two of
 this section's findings (the font request that does not happen, the sign-out that
 would have hung) came from running the thing rather than reasoning about it. A
 legal fix is still a code change, and a code change is checked by running it.
+
+---
+
+## 18. Second review: two corrections, and what is still open
+
+The second review re-checked the legal facts against current sources, which the
+first pass had not done; it had written them from memory. Two were wrong.
+
+| Section | First pass said | Correct | Source |
+|---|---|---|---|
+| §8a | In Germany Google Play is the seller of in-app purchases, so most consumer-law duties are Google's | Google Commerce Limited acts as the developer's **agent**; the contract of sale is between the user and ForgeForm. (Apple, re-checked at the same time, is a commissionaire for Germany and does sell in its own name.) | Google Play Terms of Service (EMEA); Apple DPLA Schedule 2, Exhibit A |
+| §8c | Records of a sale are kept 8–10 years | Invoices and other *Buchungsbelege*: **8 years** since 1 January 2025 | §147(3) AO, §257(4) HGB as amended by the Viertes Bürokratieentlastungsgesetz (BGBl. 2024 I Nr. 323) |
+
+The first correction changes priorities, not only wording. The paywall copy was
+filed as a low-risk P1 because "the store is the seller". With ForgeForm as the
+seller on Android it carries the full pre-contract information duty, and a wrong
+button means no contract (§312j(4) BGB). It is now P0 in §2 and part of step 2
+in §15. The second changes one number in the privacy policy's retention section
+when it is written.
+
+Neither mistake could have shown up anywhere in the repository, which is the
+point of §1 applied to this document itself: a legal fact copied from memory is
+the same kind of unchecked assumption as the conditional import of §17.1, and
+the cure is the same: check it against the source before building on it. A
+fact in this document carries its source from now on.
+
+**Still open after the second review**, nothing of it started:
+
+| Item | Where | Kind |
+|---|---|---|
+| Impressum | §5 | text + links (needs §3's answers) |
+| Privacy policy text | §6, §17.5 | text; must now also cover the consents of §17 |
+| Age check: still 13, still only in the app | §11 | code, API-enforced |
+| Account deletion doesn't cancel Stripe (or tell RevenueCat) | §8d | code |
+| Paywall copy | §8a | copy, now P0 |
+| Stripe tax collection (and VAT ID, B2B confirmation, prices before checkout) | §8b, §8c | decision + code |
+| Data retention jobs | §9 | code |
+| Server-side export | §9 | code or process |
+| Transactional email from a personal Gmail account | §2, §6 | account change |
+| Calorie floor on the adaptive target, wellness disclaimer | §13 | code + copy |
+| `web/index.html`: zoom lock, `lang`, title and description | §12 | code |
+
+The Impressum and the privacy policy still wait on the operator facts in §3,
+and the Stripe work on the B2B decision in §8b; the rest can start now.
+
