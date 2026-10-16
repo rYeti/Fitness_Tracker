@@ -208,6 +208,8 @@ builder.Services.AddMemoryCache();
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ISubscriptionCanceller, SubscriptionCanceller>();
+builder.Services.AddHttpClient();
 builder.Services.AddScoped<IWeightTrackingRepository, WeightTrackingRepository>();
 builder.Services.AddScoped<IWeightTrackingService, WeightTrackingService>();
 builder.Services.AddScoped<IBodyMeasurementRepository, BodyMeasurementRepository>();
@@ -264,6 +266,7 @@ builder.Services.AddScoped<IExerciseMediaRepository, ExerciseMediaRepository>();
 builder.Services.AddScoped<IExerciseMediaService, ExerciseMediaService>();
 builder.Services.AddScoped<IChatAttachmentService, ChatAttachmentService>();
 builder.Services.AddHostedService<ChatAttachmentReaper>();
+builder.Services.AddHostedService<RetentionSweeper>();
 
 // Singleton: it holds a scope factory and a logger and nothing else. It has to
 // outlive the hub invocation that queues work on it, which is the entire point.

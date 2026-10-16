@@ -15,6 +15,7 @@ enum AuthFailure {
   registrationFailed,
   unknownAccountType,
   healthConsentRequired,
+  tooYoung,
   network,
   unknown,
 }
@@ -25,6 +26,7 @@ extension AuthFailureMessage on AuthFailure {
     AuthFailure.registrationFailed => l10n.authFailureRegistrationFailed,
     AuthFailure.unknownAccountType => l10n.authFailureUnknownAccountType,
     AuthFailure.healthConsentRequired => l10n.authFailureHealthConsentRequired,
+    AuthFailure.tooYoung => l10n.minimumAgeRequired,
     AuthFailure.network => l10n.authFailureNetwork,
     AuthFailure.unknown => l10n.authFailureUnknown,
   };
@@ -54,6 +56,9 @@ AuthFailure classifyAuthError(Object error, {required bool registering}) {
   if (data is Map<String, dynamic> &&
       data['error'] == 'health_consent_required') {
     return AuthFailure.healthConsentRequired;
+  }
+  if (data is Map<String, dynamic> && data['error'] == 'too_young') {
+    return AuthFailure.tooYoung;
   }
 
   return switch (error.response?.statusCode) {

@@ -7,6 +7,11 @@ import '../../feature/food_tracking/data/repositories/nutrition_repository.dart'
 import '../../feature/weight_tracking/data/repositories/weight_repository.dart';
 import 'enums.dart';
 
+/// The lowest daily calorie target the app ever recommends, from either the
+/// formula or the adaptive estimate. Below it, a target is advice no dietitian
+/// would give unsupervised (docs/legal-compliance-eu-de.md §13).
+const kMinimumCalorieTarget = 1200;
+
 class UserGoalsProvider with ChangeNotifier {
   /// What the provider holds until a settings row says otherwise — and again
   /// when there is no row (a fresh install, or after sign-out empties it).
@@ -266,7 +271,7 @@ class UserGoalsProvider with ChangeNotifier {
         break; // +10%
     }
     final target = (tdee * multiplier).round();
-    return target < 1200 ? 1200 : target;
+    return target < kMinimumCalorieTarget ? kMinimumCalorieTarget : target;
   }
 
   Future<void> autoSetCalorieGoal({

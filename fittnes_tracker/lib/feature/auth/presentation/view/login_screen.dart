@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ForgeForm/core/widgets/legal_links.dart';
 import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/core/widgets/form_pane.dart';
 import 'package:ForgeForm/core/app_database.dart';
@@ -276,7 +277,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ],
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 8),
+                const LegalLinksRow(),
+                const SizedBox(height: 16),
               ],
             ),
           ),

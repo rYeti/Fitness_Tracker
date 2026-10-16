@@ -1,5 +1,6 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
+import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 
 /// Result of the adaptive TDEE estimation. When [sufficientData] is false the
 /// numeric fields are null and the UI shows the "keep logging" state instead.
@@ -92,18 +93,24 @@ class AdaptiveTdeeService {
     final goal = (goalIndex >= 0 && goalIndex < GoalType.values.length)
         ? GoalType.values[goalIndex]
         : GoalType.maintenance;
-    final recommended = switch (goal) {
+    return AdaptiveTdeeResult(
+      sufficientData: true,
+      daysUsed: spanDays,
+      tdee: tdee,
+      recommendedTarget: recommendedTarget(tdee, goal),
+    );
+  }
+
+  /// The daily target shown as "recommended" for [goal]. Never below
+  /// [kMinimumCalorieTarget]: on a small, light user the 400 kcal deficit
+  /// alone could otherwise recommend an intake nobody should follow unsupervised.
+  static double recommendedTarget(double tdee, GoalType goal) {
+    final target = switch (goal) {
       // ~0.35 kg/week loss and a conservative lean-gain surplus.
       GoalType.weightLoss => tdee - 400,
       GoalType.muscleGain => tdee + 250,
       GoalType.maintenance => tdee,
     };
-
-    return AdaptiveTdeeResult(
-      sufficientData: true,
-      daysUsed: spanDays,
-      tdee: tdee,
-      recommendedTarget: recommended,
-    );
+    return target < kMinimumCalorieTarget ? kMinimumCalorieTarget.toDouble() : target;
   }
 }

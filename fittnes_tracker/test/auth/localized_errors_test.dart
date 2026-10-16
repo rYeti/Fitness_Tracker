@@ -93,6 +93,15 @@ void main() {
       expect(failure.localizedMessage(de), de.authFailureHealthConsentRequired);
     });
 
+    test('names an under-age registration from its error code', () {
+      final failure = classifyAuthError(
+        refusal(400, {'error': 'too_young', 'message': 'Registration needs an age of at least 16.'}),
+        registering: true,
+      );
+      expect(failure, AuthFailure.tooYoung);
+      expect(failure.localizedMessage(de), de.minimumAgeRequired);
+    });
+
     test('reads 401 as bad credentials even with a bare string body', () {
       // The login endpoint answers with a plain string, not a JSON error object.
       final e = DioException(

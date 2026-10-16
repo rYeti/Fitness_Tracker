@@ -1749,7 +1749,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordTooShort => 'Password must be at least 8 characters';
 
   @override
-  String get minimumAgeRequired => 'You must be at least 13 years old';
+  String get minimumAgeRequired => 'You must be at least 16 years old';
 
   @override
   String get freeChoiceMode => 'Free Choice Mode';
@@ -2322,11 +2322,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String paywallStartTrial(String duration) {
-    return 'Try Premium free for $duration';
-  }
-
-  @override
   String paywallTrialThen(String price, String plan) {
     return 'After the trial: $price ($plan). Cancel before it ends and you won\'t be charged.';
   }
@@ -2419,7 +2414,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountWarning =>
-      'This will permanently delete your account and all your data including workouts, meals, and weight history. Any trainer relationships will also be removed. This cannot be undone.';
+      'This permanently deletes your account and everything in it: workouts, meals, weight, measurements, progress photos, check-ins and chats. Trainer relationships end, and a trainer plan is cancelled. A Premium subscription from Google Play or the App Store must be cancelled there. This cannot be undone.';
 
   @override
   String get deleteAccountError =>
@@ -5157,4 +5152,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get leaveTrainerFailed =>
       'Couldn\'t leave your trainer. Check your connection and try again.';
+
+  @override
+  String get legalImprint => 'Imprint';
+
+  @override
+  String get legalPrivacy => 'Privacy';
+
+  @override
+  String get legalTerms => 'Terms';
+
+  @override
+  String get legalWithdrawal => 'Right of withdrawal';
+
+  @override
+  String paywallContinueToPurchase(String price) {
+    return 'Continue to purchase · $price';
+  }
+
+  @override
+  String paywallContinueToTrial(String duration) {
+    return 'Continue to $duration trial';
+  }
+
+  @override
+  String paywallPricePerYear(String price) {
+    return '$price / year';
+  }
+
+  @override
+  String paywallPricePerMonth(String price) {
+    return '$price / month';
+  }
+
+  @override
+  String paywallPricePerWeek(String price) {
+    return '$price / week';
+  }
+
+  @override
+  String paywallPricePerMonths(String price, int count) {
+    return '$price / $count months';
+  }
+
+  @override
+  String paywallPriceOnce(String price) {
+    return '$price once';
+  }
+
+  @override
+  String get paywallSellerGooglePlay =>
+      'Sold by ForgeForm. Google Play takes the payment.';
+
+  @override
+  String get deleteAccountSubscriptionError =>
+      'Your subscription couldn\'t be cancelled, so nothing was deleted. Please try again later.';
 }

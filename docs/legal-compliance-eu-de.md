@@ -47,16 +47,16 @@ repo, or nobody will ever trip over it.
 | P0 | Third-party requests on web | ~~Google Fonts and jsDelivr contacted at boot, before any consent~~ **Fixed, §17.1** | `app-boot.spec.ts:42-48` | code |
 | — | Cookie banner | **Not needed** once the line above is fixed | §4 | nothing |
 | P1 | Trainer plans (Stripe) | No AGB, no withdrawal notice, no cancellation button, no VAT collection, no price before checkout | `TrainerLicenceService.cs:52-73`, `licence_screen.dart:352-359` | decision + code |
-| P0 | Premium paywall (IAP) | On Google Play ForgeForm, not Google, is the seller (§8a, corrected in §18): button wording, no billing period, no links to terms/privacy, no withdrawal information | `paywall_screen.dart:330-352` | copy |
-| P1 | Account deletion | Doesn't cancel Stripe or tell RevenueCat; warning understates scope; no web deletion URL | `AuthService.cs:135-187`, `intl_en.arb:1408` | code |
-| P1 | Minimum age | 13, client side only; should be 16, enforced by the API | `register_screen.dart:97-103` | code |
+| P0 | Premium paywall (IAP) | ~~On Google Play ForgeForm, not Google, is the seller (§8a, corrected in §18): button wording, no billing period, no links to terms/privacy, no withdrawal information~~ **Fixed, §19.4** (the terms and withdrawal pages it links to still have to be written) | `paywall_screen.dart:330-352` | copy |
+| P1 | Account deletion | ~~Doesn't cancel Stripe or tell RevenueCat; warning understates scope~~ **Fixed, §19.2**; no web deletion URL | `AuthService.cs:135-187`, `intl_en.arb:1408` | code |
+| P1 | Minimum age | ~~13, client side only; should be 16, enforced by the API~~ **Fixed, §19.1** | `register_screen.dart:97-103` | code |
 | P1 | Right of access (Art. 15/20) | Export covers only the device's local DB | `data_exporter.dart` | code or process |
-| P1 | Retention (Art. 5(1)(e)) | Tokens, device tokens, ended chats never purged | §9 | code |
+| P1 | Retention (Art. 5(1)(e)) | ~~Tokens, device tokens~~ **swept, §19.3**; ended chats and inactive accounts still kept (no period chosen) | §9 | code |
 | P1 | Processors (Art. 28) | Transactional email through a personal Gmail account | `GmailApiEmailService.cs` | account change |
 | P1 | Security (Art. 32) | ~~Plaintext reset tokens; no session revocation on password change; no HSTS/headers; Android backup on~~ **Fixed, §17.4** (items 1–5 of §10; 6 and 7 remain) | §10 | code |
-| P2 | Wellness vs medical | No "not medical advice"; adaptive calorie target has no floor | `adaptive_tdee_service.dart` | copy + code |
+| P2 | Wellness vs medical | No "not medical advice"; ~~adaptive calorie target has no floor~~ **Fixed, §19.5** | `adaptive_tdee_service.dart` | copy + code |
 | P2 | Data minimisation | Sender name in plain text via FCM; personal email in OFF User-Agent | `PushNotificationService.cs:52-71`, `service_locator.dart:24-28` | code |
-| P2 | Accessibility (BFSG) | Probably exempt (micro-enterprise); `user-scalable=no`, no `lang` | `web/index.html` | code |
+| P2 | Accessibility (BFSG) | Probably exempt (micro-enterprise); ~~`user-scalable=no`, no `lang`~~ **Fixed, §19.6** | `web/index.html` | code |
 
 P0 is what a competitor's lawyer would send an *Abmahnung* for, or what a data
 protection authority would act on after one complaint. P1 is a clear obligation
@@ -830,22 +830,198 @@ the same kind of unchecked assumption as the conditional import of §17.1, and
 the cure is the same: check it against the source before building on it. A
 fact in this document carries its source from now on.
 
-**Still open after the second review**, nothing of it started:
+**Still open after the second review**. §19 records what code could fix; the table says what is left of each:
 
-| Item | Where | Kind |
+| Item | Where | After §19 |
 |---|---|---|
-| Impressum | §5 | text + links (needs §3's answers) |
-| Privacy policy text | §6, §17.5 | text; must now also cover the consents of §17 |
-| Age check: still 13, still only in the app | §11 | code, API-enforced |
-| Account deletion doesn't cancel Stripe (or tell RevenueCat) | §8d | code |
-| Paywall copy | §8a | copy, now P0 |
-| Stripe tax collection (and VAT ID, B2B confirmation, prices before checkout) | §8b, §8c | decision + code |
-| Data retention jobs | §9 | code |
-| Server-side export | §9 | code or process |
-| Transactional email from a personal Gmail account | §2, §6 | account change |
-| Calorie floor on the adaptive target, wellness disclaimer | §13 | code + copy |
-| `web/index.html`: zoom lock, `lang`, title and description | §12 | code |
+| Impressum | §5 | links in every screen that needs one; **the page itself is still to write** (needs §3's answers) |
+| Privacy policy text | §6, §17.5 | two false statements removed, retention periods added; **the full Art. 13 text is still to write** |
+| Age check | §11 | done: 16, calendar years, API-enforced |
+| Account deletion and Stripe/RevenueCat | §8d | done |
+| Paywall copy | §8a | done; links to terms and withdrawal pages that do not exist yet |
+| Stripe tax collection | §8b, §8c | address and VAT id collected; tax computed once `STRIPE_COLLECT_TAX` is on. B2B confirmation and prices before checkout still open |
+| Data retention jobs | §9 | tokens done; ended chats and inactive accounts wait for a period to be chosen |
+| Server-side export | §9 | **not done**, see §19.7 |
+| Transactional email from a personal Gmail account | §2, §6 | **not code**: a mailbox on the business's own domain, then the `GMAIL_*` secrets (or `SmtpEmailService`) pointed at it |
+| Calorie floor | §13 | done; the wellness disclaimer is still copy to write |
+| `web/index.html` | §12 | done |
 
 The Impressum and the privacy policy still wait on the operator facts in §3,
 and the Stripe work on the B2B decision in §8b; the rest can start now.
+
+---
+
+## 19. The code half of the second review
+
+§18 listed what was still open. This section is what code could close, in the order
+it was done, and what it could not. As in §17, the interesting part is rarely the
+diff: each item was a rule that lived only in this document, and the work was to
+put it somewhere a build or a request can fail on it.
+
+### 19.1 Age: one rule, written twice, and made to agree
+
+The app refused anyone younger than 13, counted as `365 × 13` days, and the API
+accepted any date of birth. Three defects in one line: the wrong number (Germany
+kept the GDPR's default of 16, §11), the wrong arithmetic (a 365-day year drifts by
+the leap days, about four days at 16), and the wrong place (a screen is a UX guard,
+and any caller that skips it registers a ten-year-old).
+
+`MinimumAge.IsMet` on the API and `meetsMinimumAge` in `minimum_age.dart` now both
+compute an age in calendar years: the difference of the years, minus one if this
+year's birthday has not come yet. The obvious alternative, `dateOfBirth.AddYears(16)
+<= today`, has a trap in it: for a 29 February birthday whose target year is not a
+leap year, .NET's `AddYears` lands on 28 February while Dart's `DateTime(year + n, 2,
+29)` rolls over to 1 March, so the app would refuse on a day the API accepts. At 16
+that cannot happen (16 is a multiple of 4), but at 13, the old number, it could, and
+the next person to change the constant would not think to look. Comparing (month,
+day) pairs has no such edge, and both sides' tests run the same five cases. The controller answers `too_young`, which `AuthFailure.tooYoung` words in the
+reader's language, and `RegisterAsync` refuses too, as it already did for consent, so
+no caller that skips the controller gets around it.
+
+Only the date part of the birth date is read. The app sends the picked day as a
+local midnight with no zone (`toIso8601String()` of a local `DateTime`), which
+ASP.NET binds as an unspecified-kind value carrying that same day. Converting it to
+UTC first would move someone east of UTC to the day before, which is exactly the
+mistake `docs/trainer-console-session-dates.md` describes.
+
+What it does not do: accounts that registered at 13 to 15 under the old rule are
+still there, and editing a profile's date of birth is not checked. Both are a
+decision (ask for a parent's consent, or close the account) rather than a check.
+
+### 19.2 Deletion ends the subscription first, or nothing is deleted
+
+`DeleteAccountAsync` deleted the user, the cascade took the `TrainerLicence` row with
+it, and the Stripe subscription it named kept billing someone who no longer had an
+account to cancel it from. Nothing failed: the API answered 204, the tests checked
+that rows and blobs were gone, and Stripe never hears about a row it was never told
+existed. That is the shape §1 describes: the requirement lives outside the
+repository, here in someone else's database.
+
+`ISubscriptionCanceller.CancelAllAsync` now runs right after the password check and
+before anything is deleted. The order is the whole design:
+
+| Stripe call | Account | Why |
+|---|---|---|
+| succeeds | deleted | the normal case |
+| fails | **kept**, 503 `subscription_not_cancelled` | a retry can still find the customer id; deleting first would lose the only record of it |
+| succeeds, a later step fails | kept, subscription gone | the user asked to leave; they lose nothing they meant to keep, and the retry is idempotent (a missing customer counts as done) |
+
+The call deletes the Stripe *customer* rather than cancelling the subscription.
+Stripe cancels every subscription of a deleted customer at once, so one call covers
+"no subscription", "one", and "one already cancelled" without reading first, and it
+also removes the saved card, which an account that no longer exists has no use for.
+Stripe keeps the invoices of a deleted customer, which is what the 8-year retention of
+§8c needs. The rejected alternative, `SubscriptionService.CancelAsync`, needed a read
+to avoid failing on an already cancelled subscription and left the card stored.
+
+RevenueCat is told too (`DELETE /v1/subscribers/{id}`, for the user id and for the
+username older customers were created under), but its failure only logs. Nothing is
+billed through RevenueCat: the store subscription belongs to the user's Apple or
+Google account, and only they can cancel it, which is why the deletion warning now
+says so. The secret key is new (`REVENUECAT_SECRET_API_KEY`); without it the account
+is still deleted and a warning says RevenueCat kept its copy.
+
+The interface exists for the tests, not for flexibility: `AuthService` cannot be
+tested against Stripe's static SDK, and what is worth pinning is the order (the
+canceller runs, the account survives its failure, a wrong password reaches neither).
+`LegalComplianceTests` pins exactly that, and the five older tests that build an
+`AuthService` pass a `NoSubscriptions` fake.
+
+One side effect to expect in the logs: Stripe sends `customer.subscription.deleted`
+after the deletion, and the webhook finds no licence for it and logs a warning. It is
+the existing "matched no licence" line, and here it is harmless.
+
+### 19.3 Retention: what a sweep may delete
+
+`RetentionSweeper` runs once at start and then daily, like `ChatAttachmentReaper`
+(Cloud Run instances rarely live a day), and deletes three things:
+
+| Rows | Deleted when | Why that is safe |
+|---|---|---|
+| Refresh tokens | expired | an expired token is refused with or without its row; a **revoked** token still inside its lifetime is kept, because presenting it again is what reuse detection looks for |
+| Password reset tokens | expired | they were only ever cleared when the same user asked again |
+| Device (push) tokens | unseen for 90 days | the app registers its token on every start (`registerForCurrentUser`), so 90 days unseen is an uninstalled app or a lost phone |
+
+The refresh-token rule is the one to understand. "Delete revoked tokens" sounds like
+the obvious cleanup and would have quietly disabled reuse detection: a stolen token
+that was rotated away is revoked, and the theft is detected only if its row is still
+there when the thief presents it. Expiry is the line after which the row no longer
+does anything.
+
+The deletes are `ExecuteDeleteAsync`, which `docs/sync-architecture.md` warns about
+for synced tables (no tombstone, no change stamp). None of these three is synced, so
+there is nothing to stamp. Two sweeps are deliberately missing: chat after a
+relationship ends and inactive accounts. Both need a period somebody chooses and
+writes into the privacy policy (§9); a job with an invented number would be a
+decision dressed up as code. The sweeper's `shortcut:` comment says where they go.
+
+The password-reset log lines no longer contain the address. A log line outlives the
+account it belongs to, and the user id is already logged where it is useful.
+
+### 19.4 The paywall says what the store's sheet will do
+
+With ForgeForm as the seller on Google Play (§18), the paywall's copy is the
+pre-contract information. Three changes, one rule each:
+
+- **Buttons** say where they lead: "Continue to purchase · €49.99 / year", "Continue
+  to 2 weeks trial". The order is placed on the store's sheet, and §312j BGB wants the
+  step that commits to paying to be unmistakable. "Upgrade" and "Try Premium free"
+  described a benefit, not a step. The trial button still names the duration of the
+  offer the purchase would start, which `docs/paywall-free-trial.md` requires.
+- **Every price carries its period** (`paywallBillingPrice`): on the plan cards, the
+  button and the line after a trial. The period comes from the package type, which is
+  how the cards already named the plan; a custom package shows the store's own title
+  beside a bare price, because a period guessed for it could be wrong.
+- **A seller line on Android only** ("Sold by ForgeForm. Google Play takes the
+  payment.") and the shared `LegalLinksRow(sale: true)` with terms, withdrawal,
+  privacy and imprint. On iOS Apple is the seller and its own sheet says so; a line
+  claiming ForgeForm sells would be false there.
+
+What could not be done in code: the terms and the withdrawal notice the links point
+at (`LegalLinks` in `legal_links.dart`) do not exist yet. They are text for a lawyer
+or a generator (§15 step 1). Until they are published the links 404, which is the
+honest state; a link to a page that says something wrong would be worse.
+
+German labels were not measured at 360 dp (the paywall cannot run on the web, so the
+text-wrap sweep cannot reach it). "Weiter zum Testzeitraum (2 Wochen)" is the longest
+and should fit a full-width button; check it on a phone.
+
+### 19.5 The calorie floor, in one place
+
+The formula path clamped to 1,200 kcal and the adaptive estimate did not: the same
+rule existed once and its sibling had never heard of it. `kMinimumCalorieTarget`
+in `user_goals_provider.dart` is now the one value, and
+`AdaptiveTdeeService.recommendedTarget` (pulled out of `compute()` so it can be tested
+without a database) applies it to every goal. The estimate itself (`tdee`) is left
+alone: it is a measurement, and only the recommendation is advice.
+
+### 19.6 `web/index.html`
+
+`user-scalable=no` and `maximum-scale=1.0` are gone (pinch-zoom is WCAG 1.4.4), the
+page has `lang="de"`, and the title, description and manifest say ForgeForm instead
+of the Flutter template's "A new Flutter project.". `lang` is fixed rather than
+following the app's locale, a shortcut recorded in the file: an English browser hears
+English text in a German voice until the app sets it at runtime.
+
+### 19.7 What was not done, and why
+
+- **Server-side export (Art. 15/20).** A complete export means every user-owned table
+  plus the photos and chat attachments from the bucket, and chat bodies the server
+  cannot decrypt (by design, `docs/chat-encryption.md`). Done properly it is its own
+  piece of work with its own document; done quickly it would be an export that looks
+  complete and is not, which is worse than the documented manual process §9 accepts
+  as the minimum.
+- **The Impressum, the privacy policy and the terms.** Text with facts only the
+  operator has (§3). The code side is ready: `LegalLinks` names the URLs, and every
+  screen that must link to them does.
+- **The personal Gmail account.** An account change, not code.
+
+### 19.8 The lesson
+
+Every fix here moved a rule from a sentence into something that answers back: an API
+that refuses a 15-year-old, a deletion that refuses to finish while a subscription
+runs, a sweep with a test that fails if it ever deletes a revoked token. The two
+places where it went wrong before were both "the rule exists, once": the calorie floor
+in one of two code paths, the age check in one of two programs. When a rule matters,
+search for its siblings before trusting the one you found.
 

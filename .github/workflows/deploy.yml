@@ -95,6 +95,13 @@ jobs:
           STRIPE_PRICE_SOLO: ${{ vars.STRIPE_PRICE_SOLO }}
           STRIPE_PRICE_PRO: ${{ vars.STRIPE_PRICE_PRO }}
           STRIPE_PRICE_STUDIO: ${{ vars.STRIPE_PRICE_STUDIO }}
+          # "true" once Stripe Tax is set up in the dashboard; never for a §19 UStG
+          # small business. With it on and no tax registration Stripe refuses every
+          # checkout. See docs/legal-compliance-eu-de.md §8c.
+          STRIPE_COLLECT_TAX: ${{ vars.STRIPE_COLLECT_TAX }}
+          # Lets account deletion remove the user's RevenueCat customer (§8d). Optional:
+          # without it the account is still deleted and RevenueCat keeps its copy.
+          REVENUECAT_SECRET_API_KEY: ${{ secrets.REVENUECAT_SECRET_API_KEY }}
         run: |
           set -euo pipefail
 
@@ -179,6 +186,14 @@ jobs:
           fi
           if [ -n "${STRIPE_PRICE_STUDIO:-}" ]; then
             env_vars="$env_vars,Stripe__Prices__Studio=$STRIPE_PRICE_STUDIO"
+          fi
+          if [ -n "${STRIPE_COLLECT_TAX:-}" ]; then
+            env_vars="$env_vars,Stripe__CollectTax=$STRIPE_COLLECT_TAX"
+          fi
+          if [ -n "${REVENUECAT_SECRET_API_KEY:-}" ]; then
+            env_vars="$env_vars,RevenueCat__SecretApiKey=$REVENUECAT_SECRET_API_KEY"
+          else
+            echo "::warning::REVENUECAT_SECRET_API_KEY is not set — deleted accounts stay in RevenueCat. See docs/legal-compliance-eu-de.md §8d."
           fi
 
           gcloud run deploy ${{ env.SERVICE }} \

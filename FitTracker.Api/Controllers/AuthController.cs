@@ -77,6 +77,15 @@ public class AuthController : ControllerBase
             });
         }
 
+        if (!MinimumAge.IsMet(request.DateOfBirth, DateOnly.FromDateTime(DateTime.UtcNow)))
+        {
+            return BadRequest(new
+            {
+                error = "too_young",
+                message = $"Registration needs an age of at least {MinimumAge.Years}.",
+            });
+        }
+
         var result = await _authService.RegisterAsync(request.Username, request.Email, request.Password, request.FirstName, request.LastName, request.DateOfBirth, request.HealthConsentVersion, accountType);
         if (result == null)
         {
@@ -148,7 +157,21 @@ public class AuthController : ControllerBase
         if (!User.TryGetUserId(out var userId))
             return Unauthorized();
 
-        var success = await _authService.DeleteAccountAsync(userId, request.Password);
+        bool success;
+        try
+        {
+            success = await _authService.DeleteAccountAsync(userId, request.Password);
+        }
+        catch (Stripe.StripeException ex)
+        {
+            // Nothing was deleted: the account stays until its subscription is cancelled.
+            _logger.LogError(ex, "Could not cancel the Stripe subscription of account {UserId}; nothing was deleted.", userId);
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                error = "subscription_not_cancelled",
+                message = "The subscription could not be cancelled, so nothing was deleted. Try again later.",
+            });
+        }
         if (!success) return BadRequest("Password is incorrect.");
 
         return NoContent();

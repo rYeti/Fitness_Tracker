@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ForgeForm/core/widgets/legal_links.dart';
 import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/core/widgets/consent_checkbox.dart';
 import 'package:ForgeForm/core/widgets/form_pane.dart';
@@ -11,6 +12,7 @@ import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/sign_out.dart';
 import 'package:ForgeForm/feature/auth/data/Models/account_type.dart';
 import 'package:ForgeForm/feature/auth/data/Models/auth_failure.dart';
+import 'package:ForgeForm/feature/auth/data/Models/minimum_age.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
@@ -107,8 +109,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       );
       return;
     }
-    final minDob = DateTime.now().subtract(const Duration(days: 365 * 13));
-    if (_selectedDate!.isAfter(minDob)) {
+    if (!meetsMinimumAge(_selectedDate!, DateTime.now())) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(l10n.minimumAgeRequired)));
@@ -448,8 +449,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             ? l10n.healthConsentNeededToRegister
                             : null,
                   ),
+                  const LegalLinksRow(),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
 
                   FilledButton(
                     onPressed: authState.isLoading ? null : () => _submit(l10n),

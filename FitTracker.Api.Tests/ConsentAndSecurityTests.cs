@@ -44,7 +44,8 @@ public class ConsentAndSecurityTests : IDisposable
         new TrainerLicenceRepository(_fx.Db),
         new InMemoryChatAttachmentStore(),
         NullLogger<AuthService>.Instance,
-        null!);
+        null!,
+        new NoSubscriptions());
 
     private Task<AuthResponseDto?> Register(string name = "sam") => Auth().RegisterAsync(
         name, $"{name}@example.com", "correct-horse", "Sam", "Reyes",

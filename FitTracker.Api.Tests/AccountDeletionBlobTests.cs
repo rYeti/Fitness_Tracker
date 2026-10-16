@@ -25,7 +25,8 @@ public class AccountDeletionBlobTests
         new TrainerLicenceRepository(ctx.Db),
         store,
         NullLogger<AuthService>.Instance,
-        new NoProgressPhotos());
+        new NoProgressPhotos(),
+        new NoSubscriptions());
 
     private static void GivePassword(ChatScenario ctx, User user)
     {

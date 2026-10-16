@@ -44,7 +44,8 @@ public class TrainerProvisioningTests : IDisposable
         new TrainerLicenceRepository(_fx.Db),
         new InMemoryChatAttachmentStore(),
         NullLogger<AuthService>.Instance,
-        null!); // photos: only account deletion uses them
+        null!, // photos: only account deletion uses them
+        new NoSubscriptions());
 
     private static IConfiguration Configuration() => new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?>
