@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+import 'package:ForgeForm/core/widgets/legal_links.dart';
 import 'package:ForgeForm/core/data_export/data_exporter.dart';
 import 'package:ForgeForm/feature/auth/data/repositories/auth_repository.dart';
 import 'package:file_picker/file_picker.dart';
@@ -232,11 +234,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
             (_) => false,
           );
         }
-      } catch (_) {
+      } catch (e) {
+        // A 503 means the API kept the account because a subscription could not be
+        // cancelled; the password was fine, so saying "check your password" would mislead.
+        final subscriptionKept =
+            e is DioException &&
+            e.response?.data is Map &&
+            (e.response!.data as Map)['error'] == 'subscription_not_cancelled';
         if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(l10n.deleteAccountError)));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                subscriptionKept
+                    ? l10n.deleteAccountSubscriptionError
+                    : l10n.deleteAccountError,
+              ),
+            ),
+          );
         }
       }
     }
@@ -1378,29 +1392,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 8),
-
-                Center(
-                  child: GestureDetector(
-                    onTap:
-                        () => launchUrl(
-                          Uri.parse(
-                            'https://forgefrom.netlify.app/privacy-policy',
-                          ),
-                          mode: LaunchMode.externalApplication,
-                        ),
-                    child: Text(
-                      'Privacy Policy',
-                      style: TextStyle(
-                        fontFamily: 'Exo 2',
-                        fontSize: 13,
-                        color: Theme.of(context).colorScheme.primary,
-                        decoration: TextDecoration.underline,
-                        decorationColor: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                ),
+                const LegalLinksRow(),
 
                 const SizedBox(height: 16),
               ],

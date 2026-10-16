@@ -59,6 +59,18 @@ public class TrainerLicenceService(
             LineItems = [new SessionLineItemOptions { Price = priceId, Quantity = 1 }],
             SuccessUrl = $"{WebOrigin()}/#/trainer/licence?checkout=success",
             CancelUrl = $"{WebOrigin()}/#/trainer/licence?checkout=cancelled",
+            // The address decides which VAT applies, and a business's VAT id turns an EU sale
+            // abroad into reverse charge (docs/legal-compliance-eu-de.md §8c). Both are saved to
+            // the existing customer, which Stripe requires before it collects either.
+            BillingAddressCollection = "required",
+            TaxIdCollection = new SessionTaxIdCollectionOptions { Enabled = true },
+            CustomerUpdate = new SessionCustomerUpdateOptions { Address = "auto", Name = "auto" },
+            // Off until Stripe Tax is set up in the dashboard (and never for a §19 UStG small
+            // business): with it on and no tax registration, Stripe refuses every checkout.
+            AutomaticTax = new SessionAutomaticTaxOptions
+            {
+                Enabled = _configuration.GetValue("Stripe:CollectTax", false),
+            },
         };
 
         if (!licence.HasUsedTrial)

@@ -79,6 +79,6 @@ public class GmailApiEmailService : IEmailService
 
         await gmailService.Users.Messages.Send(new Message { Raw = raw }, "me").ExecuteAsync();
 
-        _logger.LogInformation("Password reset email sent to {Email}", toEmail);
+        _logger.LogInformation("Password reset email sent.");
     }
 }

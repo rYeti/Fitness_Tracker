@@ -24,9 +24,11 @@ public class AuthService : IAuthService
     private readonly IChatAttachmentStore _chatAttachmentStore;
     private readonly ILogger<AuthService> _logger;
     private readonly IProgressPhotoService _progressPhotos;
+    private readonly ISubscriptionCanceller _subscriptions;
 
-    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos)
+    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos, ISubscriptionCanceller subscriptions)
     {
+        _subscriptions = subscriptions;
         _progressPhotos = progressPhotos;
         _userRepository = userRepository;
         _configuration = configuration;
@@ -61,6 +63,11 @@ public class AuthService : IAuthService
         // Health data may be processed only on explicit consent (Art. 9(2)(a) GDPR), so an
         // account is never created without it, whatever the client screen did.
         if (healthConsentVersion != ConsentVersions.Health)
+        {
+            return null;
+        }
+
+        if (!MinimumAge.IsMet(dateOfBirth, DateOnly.FromDateTime(DateTime.UtcNow)))
         {
             return null;
         }
@@ -164,6 +171,10 @@ public class AuthService : IAuthService
         if (user == null) return false;
 
         if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)) return false;
+
+        // First, and allowed to throw: a subscription that outlives its account keeps billing
+        // someone who can no longer sign in to cancel it. docs/legal-compliance-eu-de.md §8d.
+        await _subscriptions.CancelAllAsync(userId);
 
         // The user's cascade removes the photo rows and knows nothing of the bucket. Before the user
         // goes, so a process that dies between the two leaves an account that can be deleted again

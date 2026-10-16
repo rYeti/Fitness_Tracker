@@ -60,6 +60,6 @@ public class SmtpEmailService : IEmailService
         await client.SendAsync(message);
         await client.DisconnectAsync(true);
 
-        _logger.LogInformation("Password reset email sent to {Email}", toEmail);
+        _logger.LogInformation("Password reset email sent.");
     }
 }

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/widgets/legal_links.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
@@ -327,11 +328,13 @@ class _PaywallScreenState extends State<PaywallScreen> {
                         color: Colors.white,
                       ),
                     )
+                    // The order itself is placed on the store's sheet, so the button says
+                    // it leads there (§312j BGB): docs/legal-compliance-eu-de.md §8a.
                     : Text(
                       trial != null
-                          ? l10n.paywallStartTrial(paywallIntroDuration(l10n, trial))
+                          ? l10n.paywallContinueToTrial(paywallIntroDuration(l10n, trial))
                           : selected != null
-                          ? '${l10n.goPremiumBannerButton} · ${selected.storeProduct.priceString}'
+                          ? l10n.paywallContinueToPurchase(paywallBillingPrice(l10n, selected))
                           : l10n.goPremiumBannerButton,
                     ),
           ),
@@ -340,7 +343,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
         if (trial != null) ...[
           Text(
             l10n.paywallTrialThen(
-              selected!.storeProduct.priceString,
+              paywallBillingPrice(l10n, selected!),
               paywallPlanLabel(l10n, selected),
             ),
             textAlign: TextAlign.center,
@@ -353,6 +356,18 @@ class _PaywallScreenState extends State<PaywallScreen> {
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall,
         ),
+        // On Google Play the contract is with ForgeForm, Google only its agent; on the
+        // App Store Apple sells in its own name and says so on its sheet (§8a).
+        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
+          const SizedBox(height: 4),
+          Text(
+            l10n.paywallSellerGooglePlay,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+        const SizedBox(height: 8),
+        const LegalLinksRow(sale: true),
       ],
     );
   }
@@ -458,7 +473,7 @@ class _PackageCard extends StatelessWidget {
               ),
             ),
             Text(
-              package.storeProduct.priceString,
+              paywallBillingPrice(l10n, package),
               style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.bold),
             ),
           ],
@@ -493,6 +508,24 @@ String paywallPlanLabel(AppLocalizations l10n, Package package) {
     case PackageType.unknown:
       return package.storeProduct.title;
   }
+}
+
+/// The price with the period it is charged for, e.g. "€49.99 / year": a bare
+/// price on a subscription leaves out what the buyer is committing to (PAngV).
+@visibleForTesting
+String paywallBillingPrice(AppLocalizations l10n, Package package) {
+  final price = package.storeProduct.priceString;
+  return switch (package.packageType) {
+    PackageType.annual => l10n.paywallPricePerYear(price),
+    PackageType.sixMonth => l10n.paywallPricePerMonths(price, 6),
+    PackageType.threeMonth => l10n.paywallPricePerMonths(price, 3),
+    PackageType.twoMonth => l10n.paywallPricePerMonths(price, 2),
+    PackageType.monthly => l10n.paywallPricePerMonth(price),
+    PackageType.weekly => l10n.paywallPricePerWeek(price),
+    PackageType.lifetime => l10n.paywallPriceOnce(price),
+    // Not ours to name; the store's own title, beside it, says what it is.
+    PackageType.custom || PackageType.unknown => price,
+  };
 }
 
 String _periodUnitLabel(AppLocalizations l10n, PeriodUnit unit, int count) {

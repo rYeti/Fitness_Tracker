@@ -22,6 +22,14 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Registration now requires an age of 16.
+- Deleting your account also cancels a trainer plan and lists everything it removes.
+- Premium screen: clearer buttons, the billing period next to every price, and links to the terms and privacy policy.
+- Imprint and privacy links on the sign-in screens.
+- The recommended calorie target never goes below 1,200 kcal.
+
 ## 1.0.2+35
 
 - Progress charts now show real numbers, and dates no longer overlap.

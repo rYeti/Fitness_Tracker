@@ -398,7 +398,7 @@ public class ProgressPhotoTests : IDisposable
 
     private AuthService Auth(IChatAttachmentStore store) => new(
         new UserRepository(_fx.Db), new ConfigurationBuilder().Build(), _fx.Db, null!,
-        new TrainerLicenceRepository(_fx.Db), store, NullLogger<AuthService>.Instance, Photos(store));
+        new TrainerLicenceRepository(_fx.Db), store, NullLogger<AuthService>.Instance, Photos(store), new NoSubscriptions());
 
     private User SignUp(string password)
     {

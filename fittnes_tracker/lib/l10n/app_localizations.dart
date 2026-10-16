@@ -3143,7 +3143,7 @@ abstract class AppLocalizations {
   /// No description provided for @minimumAgeRequired.
   ///
   /// In en, this message translates to:
-  /// **'You must be at least 13 years old'**
+  /// **'You must be at least 16 years old'**
   String get minimumAgeRequired;
 
   /// No description provided for @freeChoiceMode.
@@ -4135,12 +4135,6 @@ abstract class AppLocalizations {
   /// **'{price} for {duration}'**
   String paywallIntroPrice(String price, String duration);
 
-  /// No description provided for @paywallStartTrial.
-  ///
-  /// In en, this message translates to:
-  /// **'Try Premium free for {duration}'**
-  String paywallStartTrial(String duration);
-
   /// No description provided for @paywallTrialThen.
   ///
   /// In en, this message translates to:
@@ -4312,7 +4306,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountWarning.
   ///
   /// In en, this message translates to:
-  /// **'This will permanently delete your account and all your data including workouts, meals, and weight history. Any trainer relationships will also be removed. This cannot be undone.'**
+  /// **'This permanently deletes your account and everything in it: workouts, meals, weight, measurements, progress photos, check-ins and chats. Trainer relationships end, and a trainer plan is cancelled. A Premium subscription from Google Play or the App Store must be cancelled there. This cannot be undone.'**
   String get deleteAccountWarning;
 
   /// No description provided for @deleteAccountError.
@@ -8880,6 +8874,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t leave your trainer. Check your connection and try again.'**
   String get leaveTrainerFailed;
+
+  /// No description provided for @legalImprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Imprint'**
+  String get legalImprint;
+
+  /// No description provided for @legalPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get legalPrivacy;
+
+  /// No description provided for @legalTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get legalTerms;
+
+  /// No description provided for @legalWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Right of withdrawal'**
+  String get legalWithdrawal;
+
+  /// The paywall's buy button. Says the next step is the store's order sheet, where the order is placed (§312j BGB).
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to purchase · {price}'**
+  String paywallContinueToPurchase(String price);
+
+  /// No description provided for @paywallContinueToTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to {duration} trial'**
+  String paywallContinueToTrial(String duration);
+
+  /// No description provided for @paywallPricePerYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} / year'**
+  String paywallPricePerYear(String price);
+
+  /// No description provided for @paywallPricePerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} / month'**
+  String paywallPricePerMonth(String price);
+
+  /// No description provided for @paywallPricePerWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} / week'**
+  String paywallPricePerWeek(String price);
+
+  /// No description provided for @paywallPricePerMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} / {count} months'**
+  String paywallPricePerMonths(String price, int count);
+
+  /// No description provided for @paywallPriceOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} once'**
+  String paywallPriceOnce(String price);
+
+  /// No description provided for @paywallSellerGooglePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold by ForgeForm. Google Play takes the payment.'**
+  String get paywallSellerGooglePlay;
+
+  /// No description provided for @deleteAccountSubscriptionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscription couldn\'t be cancelled, so nothing was deleted. Please try again later.'**
+  String get deleteAccountSubscriptionError;
 }
 
 class _AppLocalizationsDelegate

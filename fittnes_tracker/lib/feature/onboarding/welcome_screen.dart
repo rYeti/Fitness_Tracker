@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/widgets/legal_links.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/register_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
@@ -176,6 +177,7 @@ class _WelcomeBody extends StatelessWidget {
               ),
             ),
           ),
+          const LegalLinksRow(),
         ],
       ),
     );

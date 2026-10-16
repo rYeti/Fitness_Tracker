@@ -980,7 +980,7 @@
   "fieldRequired": "This field is required",
   "invalidEmailFormat": "Enter a valid email address",
   "passwordTooShort": "Password must be at least 8 characters",
-  "minimumAgeRequired": "You must be at least 13 years old",
+  "minimumAgeRequired": "You must be at least 16 years old",
   "freeChoiceMode": "Free Choice Mode",
   "freeChoiceModeSubtitle": "Pick workouts manually for each day",
   "cycleModeSubtitle": "Workouts follow a repeating cycle",
@@ -1359,14 +1359,6 @@
       }
     }
   },
-  "paywallStartTrial": "Try Premium free for {duration}",
-  "@paywallStartTrial": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
   "paywallTrialThen": "After the trial: {price} ({plan}). Cancel before it ends and you won't be charged.",
   "@paywallTrialThen": {
     "placeholders": {
@@ -1405,7 +1397,7 @@
   "paywallFeatureLongPlans": "Extended workout plan durations — up to 1 year",
   "paywallFeatureFreeChoice": "Free choice workout mode — schedule any workout on any day",
   "deleteAccount": "Delete Account",
-  "deleteAccountWarning": "This will permanently delete your account and all your data including workouts, meals, and weight history. Any trainer relationships will also be removed. This cannot be undone.",
+  "deleteAccountWarning": "This permanently deletes your account and everything in it: workouts, meals, weight, measurements, progress photos, check-ins and chats. Trainer relationships end, and a trainer plan is cancelled. A Premium subscription from Google Play or the App Store must be cancelled there. This cannot be undone.",
   "deleteAccountError": "Failed to delete account. Please check your password and try again.",
   "planDurationLabel": "Plan Duration",
   "nWeeks": "{count} weeks",
@@ -3560,5 +3552,25 @@
   "leaveTrainerConfirmBody": "{trainer} will no longer see your workouts, meals, photos or check-ins, and targets they set for you are removed. Your own data stays. You can join again with a new code.",
   "@leaveTrainerConfirmBody": {"placeholders": {"trainer": {"type": "String"}}},
   "leaveTrainerDone": "You left your trainer.",
-  "leaveTrainerFailed": "Couldn't leave your trainer. Check your connection and try again."
+  "leaveTrainerFailed": "Couldn't leave your trainer. Check your connection and try again.",
+  "legalImprint": "Imprint",
+  "legalPrivacy": "Privacy",
+  "legalTerms": "Terms",
+  "legalWithdrawal": "Right of withdrawal",
+  "paywallContinueToPurchase": "Continue to purchase · {price}",
+  "@paywallContinueToPurchase": {"description": "The paywall's buy button. Says the next step is the store's order sheet, where the order is placed (§312j BGB).", "placeholders": {"price": {"type": "String"}}},
+  "paywallContinueToTrial": "Continue to {duration} trial",
+  "@paywallContinueToTrial": {"placeholders": {"duration": {"type": "String"}}},
+  "paywallPricePerYear": "{price} / year",
+  "@paywallPricePerYear": {"placeholders": {"price": {"type": "String"}}},
+  "paywallPricePerMonth": "{price} / month",
+  "@paywallPricePerMonth": {"placeholders": {"price": {"type": "String"}}},
+  "paywallPricePerWeek": "{price} / week",
+  "@paywallPricePerWeek": {"placeholders": {"price": {"type": "String"}}},
+  "paywallPricePerMonths": "{price} / {count} months",
+  "@paywallPricePerMonths": {"placeholders": {"price": {"type": "String"}, "count": {"type": "int"}}},
+  "paywallPriceOnce": "{price} once",
+  "@paywallPriceOnce": {"placeholders": {"price": {"type": "String"}}},
+  "paywallSellerGooglePlay": "Sold by ForgeForm. Google Play takes the payment.",
+  "deleteAccountSubscriptionError": "Your subscription couldn't be cancelled, so nothing was deleted. Please try again later."
 }
