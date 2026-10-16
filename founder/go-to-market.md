@@ -1,9 +1,13 @@
-<!-- /go-to-market · 2026-10-13 · input: (empty; product, audience and stage from founder/product-brief.md, founder/mvp-scope.md and founder/validate-idea.md) -->
+<!-- /go-to-market · 2026-10-16 · input: (empty; rerun to fold in founder/landing-page.md, product and stage unchanged since 2026-10-13) -->
 
 # ForgeForm go-to-market
 
 Assumption: trainers launch first, in November 2026, once the 7 to 8 days of launch work in `founder/mvp-scope.md` are done. Non-trainers get their own push in the first week of January 2027, when gym sign-ups usually peak (estimate, not sourced).
 Assumption: Germany comes first, then Austria and Switzerland. All posts and assets are in German.
+Assumption: nothing about the product, prices or stage has changed since 2026-10-13. This rerun adds three things:
+- the landing page that now exists
+- a disclosure rule for pilot trainers' posts
+- the same no-competitor-names rule the landing page follows
 
 ## 1. Launch readiness check
 
@@ -20,7 +24,7 @@ Assumption: Germany comes first, then Austria and Switzerland. All posts and ass
 | Where | Who | Status | How to use it |
 |---|---|---|---|
 | Instagram, German PT accounts (#personaltrainer plus a city name) | Trainers | Active | Direct messages, Reels |
-| [r/FitnessDE](https://www.reddit.com/r/FitnessDE/) | Non-trainers | About 387k members ([GummySearch](https://gummysearch.com/r/FitnessDE)); rules not confirmed | Ask the moderators before any post about the app |
+| [r/FitnessDE](https://www.reddit.com/r/FitnessDE/) | Non-trainers | About 387k members ([GummySearch](https://gummysearch.com/r/FitnessDE)). Rules still not confirmed (rechecked 2026-10-16: not readable from here, and not found in search) | Ask the moderators before any post about the app |
 | [r/personaltraining](https://www.reddit.com/r/personaltraining/) | Trainers, mostly English-speaking | Bars software vendors from promoting apps (mod post, Sep 2024, [mirror](https://reddit.birdcat.cafe/r/personaltraining)) | Read and answer questions only. Never post the app |
 | LinkedIn | Studio owners, online coaches | Active | Founder posts in German |
 | [FIBO 2027](https://travel2fair.com/exhibitions/fibo/8-april-2027-11-april-2027), Cologne, 8 to 11 April 2027 | Trainers and studios | Confirmed dates. Open to private visitors ([messen.de](https://www.messen.de/de/14733/koeln/fibo/info)) | Walk the floor with the demo on your phone |
@@ -31,14 +35,18 @@ A German Facebook group for personal trainers: Not found. Don't spend time searc
 1. **Instagram Reel (your account):** 30 seconds, "Sonntagabend-Check-in in 0 Minuten". Screen-record a client's week arriving already filled in.
 2. **Instagram carousel:** "WhatsApp vs. ForgeForm: was dein Kunde diese Woche gegessen hat". Five slides comparing the screenshot pile with the console's nutrition view.
 3. **LinkedIn post:** "Ich habe [X] Monate an einer App für Personal Trainer gebaut. Ich suche 10 Trainer, die sie zerlegen." Ask for founding trainers, and link the list.
-4. **r/FitnessDE, only if the moderators say yes:** "Ich habe eine App gebaut, die Training und Ernährung zusammen loggt. Was fehlt euch bei Hevy + YAZIO?" Ask the question, and put the app in one line at the end.
+4. **r/FitnessDE, only if the moderators say yes:** "Ich habe eine App gebaut, die Training und Ernährung zusammen loggt. Wer von euch nutzt dafür zwei Apps, und was nervt daran?" Ask the question, and put the app in one line at the end. Don't name the other apps: a post about your own product is advertising, and the landing page avoids naming competitors for the same reason (§ 6 UWG).
 
 **Waitlist**
 - **Trainers: yes, a "founding trainer" list.** The reason to join is the 25% founding discount for life, and setup done together on a call. Cap it at 20 places, because the cap makes the reason real.
 - **Non-trainers: no.** The app is free. Send them to the store on launch day.
 
 **Assets**
-- **Landing page:** run `/landing-page`. It needs two entries: "Für Trainer" leading to the founding list, and "Für dich" leading to the Play Store.
+- **Landing page:** the copy is ready in `founder/landing-page.md`:
+  - `/` for trainers, with the button "Gründungsplatz sichern" leading to the founding list
+  - `/app` for non-trainers, leading to the Play Store
+
+  Build it as a static page on the same Cloudflare account as the console (`founder/mvp-scope.md`). Put the founding-list form on `/` first, because every pre-launch post links there.
 - **Demo video:** 90 seconds with German voice-over, on one phone and one laptop:
   1. Send the invite.
   2. The client registers with the code.
@@ -46,7 +54,7 @@ A German Facebook group for personal trainers: Not found. Don't spend time searc
   4. The console shows both.
   5. The check-in arrives filled in.
   Stop there. No settings, and no frozen features.
-- **Social proof before customers:** give 3 pilot trainers Solo free for 60 days. In return, ask for a 15-minute interview, a one-line quote, and permission to use their name. Those quotes fill email T4 and the landing page.
+- **Social proof before customers:** give 3 pilot trainers Solo free for 60 days. In return, ask for a 15-minute interview, a one-line quote, and permission to use their name. Those quotes fill email T4 and the two testimonial slots on the landing page. If a pilot trainer posts about ForgeForm on their own Instagram, they must label it "Werbung". The free Solo is a consideration, and paid-for posts have to be marked ([Ratgeber Recht](https://www.ratgeberrecht.eu/aktuell/werbung-auf-social-media-kennzeichnen/)). Your own posts about your own app don't need the label, because they're plainly self-promotion ([CMS, OLG Hamburg](https://cms.law/de/deu/legal-updates/influencer-marketing-keine-werbekennzeichnung-bei-klarer-eigenwerbung)). Not legal advice.
 
 ## 3. Launch day
 
@@ -83,9 +91,9 @@ Product Hunt, Hacker News and X don't fit. Their audiences are English-speaking 
 | 5 | Instagram ads for non-trainers | Not known until experiment 3 | 7 days per test | Run only if experiment 3 in `founder/validate-idea.md` clears 8% |
 
 **Content** (German search intent)
-1. **"Trainingsplan und Ernährung in einer App":** a comparison of the Hevy plus YAZIO setup against one app. Share it on r/FitnessDE (if allowed) and as an Instagram carousel.
+1. **"Trainingsplan und Ernährung in einer App":** the two-app setup against one app, without naming the other apps. Share it on r/FitnessDE (if allowed) and as an Instagram carousel.
 2. **"Makros berechnen für Muskelaufbau":** a calculator page that ends in "Setz die Ziele direkt in der App". Reuse it as a Reel.
-3. **"Personal Trainer Software Vergleich 2026":** ForgeForm against Trainerize, Everfit, TrueCoach and Hevy Coach, using `founder/competitor-matrix.md`, honestly, Unknowns included. Share it on LinkedIn.
+3. **"Personal Trainer Software Vergleich 2026":** ForgeForm against Trainerize, Everfit, TrueCoach and Hevy Coach, using `founder/competitor-matrix.md`, honestly, Unknowns included. A named comparison has to be objective and provable (§ 6 UWG): use only sourced facts, and date every price. Share it on LinkedIn.
 4. **"Wöchentlicher Check-in: Vorlage für Personal Trainer":** a free download that also shows the auto-filled version. Use it as lead capture for the founding list.
 5. **"Kundendaten auf WhatsApp: was Trainer wissen sollten":** why health data in a chat app is a question worth asking, and what end-to-end encryption changes. It isn't legal advice, so link to a lawyer's article for the legal part. Share it on LinkedIn.
 
