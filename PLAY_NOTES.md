@@ -22,7 +22,7 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+36
 
 - Registration now requires an age of 16.
 - Deleting your account also cancels a trainer plan and lists everything it removes.
