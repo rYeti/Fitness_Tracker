@@ -11,11 +11,13 @@ Assumption: the 200-seat Studio plan is what you'll sell. The code grants Studio
 
 **Headline:** Coach every client's training and nutrition from one screen
 
-**Subheadline:** For personal trainers and online coaches. Your clients log workouts and meals in the ForgeForm app, and you plan, review and reply from your browser.
+**Subheadline:** Clients log training and meals in the ForgeForm app. You review it in your browser. Free for 3 clients.
+
+(Shortened from the first draft to fit the built hero's 20-word limit; the free plan moved here from the proof line, because the hero carries no text under its buttons.)
 
 **Button:** Invite your first client
 
-**Proof line:** `[Number of trainers or clients coached, once you have one]` · Free for up to 3 clients, no card needed
+**Proof line:** `[Number of trainers or clients coached, once you have one]`. Not shown on the built page until a real number exists.
 
 ## 2. Problem
 
