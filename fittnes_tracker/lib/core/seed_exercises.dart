@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/seed_exercises_data.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/exercise.dart';
+import 'package:ForgeForm/core/models/exercise.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _kSeedVersionKey = 'exercise_seed_version';

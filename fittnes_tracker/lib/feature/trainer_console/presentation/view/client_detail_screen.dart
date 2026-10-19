@@ -16,8 +16,8 @@ import 'package:ForgeForm/feature/trainer_console/presentation/providers/client_
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
 import 'package:ForgeForm/core/widgets/client_avatar.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/macro_summary.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/stat_tile.dart';
+import 'package:ForgeForm/core/widgets/macro_summary.dart';
+import 'package:ForgeForm/core/widgets/stat_tile.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_failed_notice.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/check_in_card.dart';

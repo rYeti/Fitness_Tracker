@@ -12,9 +12,9 @@ import 'package:ForgeForm/feature/trainer_console/presentation/providers/console
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/client_switcher.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_failed_notice.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
+import 'package:ForgeForm/core/widgets/status_badge.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
+import 'package:ForgeForm/core/models/workout_set.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// "What did this client actually log" — session history list + detail

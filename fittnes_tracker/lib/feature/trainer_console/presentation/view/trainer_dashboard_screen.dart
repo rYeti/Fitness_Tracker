@@ -18,8 +18,8 @@ import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_f
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/seat_meter.dart';
 import 'package:ForgeForm/core/widgets/client_avatar.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/stat_tile.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
+import 'package:ForgeForm/core/widgets/stat_tile.dart';
+import 'package:ForgeForm/core/widgets/status_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// Trainer's home base: KPI row + client roster (grid/table toggle).

@@ -111,6 +111,23 @@ enum SyncDeletionKind {
   bodyMeasurement,
 }
 
+/// What the changes feed's tombstones (`entityType`) and a 410 name. Declared
+/// in the order deletions apply — rows before the rows they hang on — so the
+/// index is the rank, and a switch over it fails to compile until a new value
+/// has a case (`SyncService._goneElsewhere`).
+enum TombstoneType {
+  mealFood,
+  meal,
+  scheduledWorkout,
+  workoutPlan,
+  workout,
+  exercise,
+  foodItem,
+  weight,
+  bodyMeasurement,
+  mealTemplate,
+}
+
 const _entities = [
   _Entity(
     'exercise_table',

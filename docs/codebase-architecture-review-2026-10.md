@@ -457,3 +457,37 @@ hand-listed test is just the checklist again.
 three framework method names. Merging them would have produced one larger screen
 that does two jobs. Measure before you unify, and write down the rejections, because
 the same refactor will be proposed again.
+
+---
+
+## 8. What was done from §6.1, and what to learn from it
+
+Steps 1–4, 6 and 7 were done in one change; step 5 (moving the Progress screen) was not.
+
+**Dead files.** Each of the 13 was grepped by file name across `lib/` and `test/` before
+it was removed. The two `failure.dart`/`api_client.dart` hits were different files that
+only share a suffix, which is the same trap §4.5 describes in the other direction.
+
+**Moves are import rewrites, and the compiler is the only check.** Nothing about a move
+shows up in a test; a missed importer is a build error. So the rewrite was done by exact
+package path and then re-grepped for any survivor of the old path. The constants
+file keeps `serverUrlProvider` in `auth_provider.dart`, because that is a provider (UI
+state), while the three constants are configuration the sync engine needs. `PaneReads`
+went to `core/utils/`, not `core/widgets/`, because it is a sequencer with no widget in it.
+
+**`TombstoneType`.** The enum is declared in apply order, so its index is the rank that
+`_applyTombstones` used to keep in a separate string list: two lists that had to agree
+became one. An unknown name from a newer server is parsed once, logged and dropped
+before ordering, as before. `_goneElsewhere` has no `default`, so a new value stops
+compiling until it has a case. The string arm of the wire (`entityType`) is converted
+at the boundary and nowhere else.
+
+**The self-checking test.** `EverySyncRootIsDeletedInTheTestAboveOrNamedAsAnException`
+compares the `ISyncRoot` types found by reflection with the roots the delete test
+covers, plus one named exception (`UserSettings`, one row per user, never deleted alone).
+The covered list is still written by hand, but it is now checked against the model, so
+a new root can no longer be forgotten silently. It does not prove the delete test
+*asserts* the new root's tombstone; adding it to the list is a promise a reviewer checks.
+
+**Not verified.** The session had no Flutter or .NET SDK. `flutter analyze`,
+`flutter test` and `dotnet test` have not been run; run them before merging.

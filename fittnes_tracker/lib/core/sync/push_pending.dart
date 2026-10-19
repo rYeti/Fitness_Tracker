@@ -4,7 +4,7 @@ import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
-import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
+import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pushes whatever is pending, swallowing failures — offline is the ordinary

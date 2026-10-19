@@ -7,7 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/session_review_screen.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
+import 'package:ForgeForm/core/models/workout_set.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 import 'fakes.dart';

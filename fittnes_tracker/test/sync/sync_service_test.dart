@@ -1,9 +1,9 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_exercise.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
+import 'package:ForgeForm/core/models/workout.dart';
+import 'package:ForgeForm/core/models/workout_exercise.dart';
+import 'package:ForgeForm/core/models/workout_set.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

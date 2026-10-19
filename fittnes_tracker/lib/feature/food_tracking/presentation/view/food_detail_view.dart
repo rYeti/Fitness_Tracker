@@ -18,7 +18,7 @@ import '../../data/repositories/nutrition_repository.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
+import 'package:ForgeForm/core/widgets/status_badge.dart';
 
 class FoodDetailsScreen extends StatefulWidget {
   final FoodItemModel foodItem;

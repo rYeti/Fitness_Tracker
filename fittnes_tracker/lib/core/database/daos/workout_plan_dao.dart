@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
-import '../../../feature/workout_planning/data/models/workout.dart';
-import '../../../feature/workout_planning/data/models/workout_plan.dart';
+import '../../../core/models/workout.dart';
+import '../../../core/models/workout_plan.dart';
 import '../../app_database.dart';
 
 part 'workout_plan_dao.g.dart';

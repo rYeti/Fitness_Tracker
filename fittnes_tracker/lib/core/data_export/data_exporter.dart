@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/measurements/body_measure.dart';
 import 'package:ForgeForm/core/measurements/body_measurement_limits.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
+import 'package:ForgeForm/core/models/workout_set.dart';
 import 'package:csv/csv.dart';
 import 'package:drift/drift.dart';
 

@@ -9,7 +9,7 @@ import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/core/providers/theme_provider.dart';
 import 'package:ForgeForm/feature/food_tracking/data/models/food_item_model.dart';
 import 'package:ForgeForm/feature/food_tracking/presentation/view/food_detail_view.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
+import 'package:ForgeForm/core/widgets/status_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// What a German phone showed on the food detail screen: the amount field's

@@ -9,7 +9,7 @@ import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/core/nutrition/meal_template_limits.dart';
 import 'package:ForgeForm/feature/food_tracking/data/models/meal_template.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
+import 'package:ForgeForm/core/models/workout_set.dart';
 
 class TrainerDashboardKpis {
   final int activeClientCount;

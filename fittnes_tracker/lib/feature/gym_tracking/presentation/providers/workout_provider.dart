@@ -1,6 +1,6 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_plan.dart';
+import 'package:ForgeForm/core/models/workout_plan.dart';
 import 'package:flutter/foundation.dart';
 
 class WorkoutProvider extends ChangeNotifier {

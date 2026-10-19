@@ -2,7 +2,7 @@ import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_licence.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
+import 'package:ForgeForm/core/widgets/status_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// A one-line notice with an icon, a tone, and an action. Colour is paired with

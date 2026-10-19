@@ -8,7 +8,7 @@ import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/create
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/edit_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/importer/csv_import_screen.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/importer/fitnotes_import_view.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_plan.dart';
+import 'package:ForgeForm/core/models/workout_plan.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';

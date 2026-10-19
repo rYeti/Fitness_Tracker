@@ -4,8 +4,7 @@ import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/sync/foreground_pull.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
-import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart'
-    show lastPullPrefsKey;
+import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -6,8 +6,7 @@ import 'package:logger/logger.dart';
 import 'package:signalr_hub/signalr_client.dart';
 
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
-import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart'
-    show serverUrlDefault;
+import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_message.dart';
 

@@ -95,7 +95,7 @@ mirrors the same rule already encoded as a magic-number comment in that SQL
 string (`ws.set_type != 1 -- exclude warmup sets from volume/PR stats`).
 Both `_loadAllTimeBestSet` and `_currentWorkoutBestSet` now express it as
 `SetType.warmup.index`/`SetType.warmup` instead of a bare `1`, since the
-enum (`lib/feature/workout_planning/data/models/workout_set.dart`) is
+enum (`lib/core/models/workout_set.dart`) is
 already imported into this file for `SetType`/`SetSide`.
 
 ## 4. What ties a weight to its reps, and why that's not two separate `MAX()`s

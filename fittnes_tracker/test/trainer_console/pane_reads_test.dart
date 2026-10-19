@@ -6,7 +6,7 @@ import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/client_detail_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/nutrition_provider.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/providers/pane_reads.dart';
+import 'package:ForgeForm/core/utils/pane_reads.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/session_review_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_console_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/workout_builder_provider.dart';

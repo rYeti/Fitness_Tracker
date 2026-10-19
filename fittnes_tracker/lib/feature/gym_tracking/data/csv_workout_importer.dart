@@ -1,7 +1,7 @@
 import 'package:csv/csv.dart';
 import 'package:drift/drift.dart';
 import 'package:ForgeForm/core/app_database.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/exercise.dart';
+import 'package:ForgeForm/core/models/exercise.dart';
 
 /// Imports exercises from a structured CSV into the exercise library.
 ///

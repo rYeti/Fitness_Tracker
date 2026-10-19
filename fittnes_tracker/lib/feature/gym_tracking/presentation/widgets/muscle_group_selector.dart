@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/exercise.dart';
+import 'package:ForgeForm/core/models/exercise.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 

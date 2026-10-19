@@ -626,6 +626,26 @@ public class SyncChangeTrackingTests : IDisposable
     }
 
     [Fact]
+    public void EverySyncRootIsDeletedInTheTestAboveOrNamedAsAnException()
+    {
+        // A new ISyncRoot fails here until DeletingEachRootWritesItsTombstone covers it
+        // (or it is named below with the reason it needs no tombstone).
+        var covered = new[]
+        {
+            typeof(Exercise), typeof(Workout), typeof(WorkoutPlan), typeof(ScheduledWorkout),
+            typeof(FoodItem), typeof(Meal), typeof(MealTemplate), typeof(WeightTracking), typeof(BodyMeasurement),
+        };
+        var exceptions = new[] { typeof(UserSettings) }; // one row per user, never deleted on its own
+
+        var roots = typeof(ISyncRoot).Assembly.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISyncRoot).IsAssignableFrom(t));
+
+        Assert.Equal(
+            roots.Select(t => t.Name).Order(),
+            covered.Concat(exceptions).Select(t => t.Name).Order());
+    }
+
+    [Fact]
     public async Task RemovingAFoodFromAMealWritesATombstoneForTheEntry()
     {
         var meal = _fx.AddMeal(_me.Id, new DateTime(2026, 3, 1, 23, 0, 0, DateTimeKind.Utc));
