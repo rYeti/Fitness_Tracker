@@ -57,18 +57,23 @@ async function setTheme(username, themeMode) {
  * The part of each capture the page shows, in device pixels (the captures are
  * at 2x). The desktop screens drop the sidebar except on the dashboard, where
  * it is what says "this is the console"; the Client Detail captures keep their
- * app bar. Null keeps the whole frame.
+ * app bar. Every crop ends in the gap between two cards, never through one:
+ * Session Review after its first exercise, Programmes after the day's details
+ * (German labels make that card taller, hence one box per language), the chat
+ * at the thread and its composer, Lena's app at the card with her targets.
+ * Null keeps the whole frame.
  */
 const CROPS = {
   'checkin': [0, 0, 1440, 1440],
   'client-trends': [0, 890, 1440, 1775],
   'dashboard': null,
-  'session-review': [480, 0, 2560, 1600],
+  'session-review': [480, 0, 2560, 1166],
   'nutrition': [480, 0, 2560, 1230],
-  'chat': [546, 64, 1972, 1533],
-  'programmes': [480, 0, 2560, 1600],
-  'client-app': null,
+  'chat': [1148, 964, 1972, 1533],
+  'programmes': { en: [480, 0, 2560, 1148], de: [480, 0, 2560, 1232] },
+  'client-app': [0, 0, 780, 626],
 };
+const cropFor = (name, lang) => (CROPS[name] && !Array.isArray(CROPS[name]) ? CROPS[name][lang] : CROPS[name]);
 
 /** PNG from Playwright to a cropped WebP, a quarter of the size for the same pixels. */
 function toWebp(png, webp, crop) {
@@ -85,7 +90,7 @@ mkdirSync(SCRATCH, { recursive: true });
 async function shot(page, lang, theme, name) {
   const png = join(SCRATCH, `${lang}-${theme}-${name}.png`);
   await page.screenshot({ path: png });
-  toWebp(png, join(OUT, lang, theme, `${name}.webp`), CROPS[name]);
+  toWebp(png, join(OUT, lang, theme, `${name}.webp`), cropFor(name, lang));
   console.log(`  ${lang}/${theme}/${name}`);
 }
 

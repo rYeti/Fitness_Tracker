@@ -129,12 +129,43 @@ app at 390 × 844, all at 2× and in the `Europe/Berlin` time zone. German is
 the browser's `de-DE` locale, which is what the app follows. Each capture is
 cropped to the part the page shows (the sidebar is dropped everywhere but the
 dashboard, where it is what says "this is the console") and written as WebP.
-`website/tools/README.md` lists the steps.
+`website/tools/README.md` lists the steps, and `website/assets/shots/README.md`
+records where each image came from.
+
+A crop ends in the gap between two cards, never through one. The first set cut
+Session Review in the middle of the bench press table and the programme editor
+through its exercise list, and both looked unfinished, as a screenshot of a
+screen does when it stops at the viewport's edge. Session Review now ends after
+its first exercise, the editor after the day's details, the chat at the thread
+and its composer (the first crop was two thirds empty pane), and Lena's app at
+the card that carries her trainer's target. German labels make the editor's
+card taller, so that one crop is set per language. A capture narrower than its
+column is shown at its own size and never stretched: every image is taken at
+2x, so a 390 px phone is 780 pixels, and scaling it to a 680 px column made it
+the largest thing in the section and blurred it. `.shot--phone` and
+`.shot--chat` cap those two at their real width.
 
 The rings on the check-in are positioned in percentages of the cropped
 720 × 720 card. They hold in both languages and both themes because the card's
 layout does not change with either; if the console's check-in card changes,
 recapture and re-measure the five `.ring[data-ring]` boxes in `site.css`.
+
+### What the finish review changed
+
+An independent review of the built page against its direction contract found
+three things a screenshot pipeline gets wrong by default. The cuts and the
+stretched phone are above. The third was truth: the trace section says each
+figure on the check-in can be found on the screens below it, and three could
+not, as captured. The check-in averages the calories of the days logged, while
+the Nutrition pane shows one day. It compares this week's average weigh-in
+with last week's (−0.5 kg), while Client Detail shows the change since the
+programme began (−1.4 kg) and Lena's app the change since her starting weight
+(−2.2 kg). All three numbers are right, each for its own window, and a trainer
+who reads all three without being told which window is which would conclude
+the product disagrees with itself. The copy under those two sources now says
+which window each one is. The review also asked for a headline that states the
+thesis, German example data in the German screenshots, and tighter crops for
+phones; those are open, and §6 lists them.
 
 ## 4. What the compiler and the tests had nothing to say about
 
@@ -236,6 +267,9 @@ honest version of "this fills itself in" is to point at what filled in.
 | Impressum and privacy pages are drafts | The operator's legal identity is not in the repo | The owner's details; then remove the draft banners |
 | `hreflang` links are relative | The website's domain is not decided | The domain; make them absolute then |
 | Screenshots, not live HTML | The owner judged the HTML previews unlike the app | A console redesign: recapture (`website/tools/README.md`) |
+| H1 says "one screen", not "already filled in" | It is the headline from the copy round; the review asked for one that states the thesis | The owner choosing between the two |
+| German screenshots show English example data | The seed writes one set of data; a German note and chat need a second seed and capture | A German seed run (`website/tools/README.md`) |
+| Desktop console captures shown at about 65 % | A 1280 px screen in a 680 px column | Tighter crops per source, at the cost of the context around each figure |
 | Button goes to `app.forgeform.com` | The owner's choice; `docs/cors-and-signalr.md` lists it as the planned origin | That domain going live; until then the button leads nowhere |
 
 ## 7. The general lesson
