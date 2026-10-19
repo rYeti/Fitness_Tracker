@@ -53,7 +53,7 @@ import 'feature/food_tracking/data/repositories/meal_template_repository.dart';
 import 'feature/gym_tracking/presentation/providers/workout_provider.dart';
 import 'feature/gym_tracking/presentation/view/gym_tracking_screen.dart';
 import 'feature/food_tracking/presentation/view/food_tracking_screen.dart';
-import 'feature/progress_dashboard_view.dart';
+import 'package:ForgeForm/feature/progress/presentation/view/progress_dashboard_view.dart';
 import 'feature/dashboard/view/dashboard_screen.dart';
 import 'feature/settings/settings_screen.dart';
 import 'feature/trainer_console/presentation/view/trainer_console_gate.dart';

@@ -15,7 +15,7 @@ import 'package:ForgeForm/core/widgets/trainer_targets_note.dart';
 import 'package:ForgeForm/feature/dashboard/view/dashboard_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/feature/food_tracking/presentation/meal_category_label.dart';
-import 'package:ForgeForm/feature/progress_dashboard_view.dart';
+import 'package:ForgeForm/feature/progress/presentation/view/progress_dashboard_view.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';

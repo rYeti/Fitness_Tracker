@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
-import 'package:ForgeForm/feature/progress_dashboard_view.dart';
+import 'package:ForgeForm/feature/progress/presentation/view/progress_dashboard_view.dart';
 
 /// The Progress screen measures each day against that day's own goal. With a
 /// trainer's separate rest-day targets a day of 2,000 kcal is on target on a
