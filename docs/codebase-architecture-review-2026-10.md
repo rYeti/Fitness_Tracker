@@ -1,0 +1,459 @@
+# The shape of the codebase, October 2026
+
+An architecture review of both halves of ForgeForm (the ASP.NET Core API and the
+Flutter client) and the seam between them. It asks whether the code is in the right
+place and what it would cost to move it, not whether it is correct. Every finding
+starts from a measurement, and every recommendation says how many files it touches.
+
+Nothing here has been refactored. This is the map, the findings and a plan, written
+to be read on its own. Line references are to the commit that introduces this
+document.
+
+---
+
+## 1. How it was measured
+
+Opinions about architecture are cheap. The numbers below were taken with `wc`,
+`grep` and `git log` over the tree, and the commands are simple enough to re-run
+next quarter and compare.
+
+| | API (`FitTracker.Api/`) | Client (`fittnes_tracker/lib/`) |
+|---|---|---|
+| Source files (generated code, migrations and l10n excluded) | 284 | 327 |
+| Lines | 24,649 | 92,402 (7,875 of them seed data) |
+| Largest file | `Services/TrainerConsoleService.cs`, 1,574 | `gym_tracking/…/active_workout_view.dart`, 3,335 |
+| Tests | 56 files, 33 on a real SQLite `DbFixture` | 134 `_test.dart` files |
+
+The ten largest client files are screens: the active workout (3,335), the trainee's
+create and edit workout views (2,032 and 1,727), the Progress screen (1,680), Settings
+(1,570), the console's Workout Builder (1,546) and the food add screen (1,495). On the
+API, nothing else comes within a factor of two of `TrainerConsoleService`. The next
+largest service, `AuthService`, is 413 lines.
+
+---
+
+## 2. The current shape
+
+### The API is layered by kind
+
+```
+Controllers/ (27) ──► Services/ (48 + 31 interfaces) ──► Repositories/ (31 + 26 interfaces) ──► Data/AppDbContext
+      │                    │                                   │
+      └──── DTOs/ (63) ◄───┴───────────────────────────────────┘        Models/ (45)
+                                                       Filters/ Hubs/ Nutrition/ CheckIns/ Eums/
+```
+
+The layering holds in the direction that matters. No controller touches
+`AppDbContext`. Three take a repository directly: `TrainerClientController`,
+`DeviceTokenController` and `ChatKeyController`. Controllers are thin: the console's
+has 28 actions in 375 lines, about thirteen lines each. Nothing in `Repositories/`
+or `Models/` imports a controller. The one backwards arrow is from repositories to
+DTOs. Thirteen `Update…Async` methods take the request DTO they apply, and two
+repositories return response DTOs: `ChatRepository.GetConversationsAsync` and
+`ExerciseMediaRepository.GetForClientAsync`. §7 explains why that stays.
+
+Because the API is layered by kind rather than by feature, every feature is spread
+across the layers. The body-measurement work touched 20 directories across both
+sides, and the weekly check-in 28. That is the price of horizontal layering, and it
+is paid knowingly. Two vertical folders have grown anyway: `Nutrition/` and
+`CheckIns/`. Each holds domain logic that both a service and a DTO need.
+
+### The client is layered by feature, with a `core/` underneath
+
+```
+main.dart ── composition root, PostAuthHome, ProfileSetupGate, HomeScreen (the trainee shell)
+   │
+   ├── lib/feature/<name>/{data,domain,presentation/{providers,view,widgets}}
+   │        17 features; 4 have no inner structure (onboarding, premium, settings, dashboard)
+   │        plus one loose file: feature/progress_dashboard_view.dart
+   │
+   └── lib/core/  database (drift), sync, network, widgets, providers, services, utils
+```
+
+State runs on three mechanisms:
+
+| Mechanism | Files | What it holds |
+|---|---|---|
+| `provider` + `ChangeNotifier` | 59 | Everything except auth |
+| `flutter_riverpod` | 11 | Auth only: `authProvider`, `authRepositoryProvider`, `serverUrlProvider` |
+| `get_it` (`sl`) | 28 | `AppDatabase` (50 call sites), the two `ApiClient`s, push and notification services |
+
+The two state systems meet through one global: `late final ProviderContainer
+rootContainer` (`main.dart:81`). Non-Riverpod code asks it whether anyone is signed in
+(`main.dart:536`).
+
+**The active client lives where CLAUDE.md says it should.** There is one
+`ActiveClientProvider`. It is created in `trainer_console_home.dart:156` and provided
+at `:346`. Roster, Messages, Builder, Session Review and Nutrition all read it. None
+of them keeps a selection of its own. This was checked first, because a duplicated
+selection would have been the worst finding possible on the console. There isn't
+one.
+
+---
+
+## 3. Findings, worst structural debt first
+
+| # | Finding | Evidence | Cost of leaving it | Blast radius to fix |
+|---|---|---|---|---|
+| 1 | `TrainerConsoleService` is five services in one class | 1,574 lines; 13 constructor dependencies; 24 public methods spanning roster and KPIs, weight and measurements, training history, nutrition, and programme writes. Its 11 test constructions pass `null!` for 5 to 11 of the 13 arguments. The controller already routes around it (`TrainerConsoleController.cs:59-62`). | Every console feature edits it, plus about 11 test files. A method that starts using a dependency a test nulled fails at runtime, not at compile time. It also hosts one unguarded method, §4.1. | 1 service becomes 4, plus interfaces, `Program.cs` DI, the console controller's and `CheckInService`'s constructors, and 11 test files, which get simpler. No route change, no migration. Covered by `Trainer*Tests`. |
+| 2 | The active workout's persistence lives in the widget | `active_workout_view.dart` has 16 raw drift `select`/`update`/`delete`/`transaction` sites (`:203-538`, `:733-1092`) and 30 `setState`. Its save path is what `docs/sync-concurrent-runs.md` and `docs/test-phone-findings-2026-10.md` §8 were about. | The code with the most sync post-mortems can only be tested by pumping a 3,335-line widget (`test/gym/active_workout_harness.dart`). Rules the DAOs keep, such as "status 3 is hidden", are re-typed or missing here. | 1 view, plus `ScheduledWorkoutDao`/`WorkoutDao` methods. Existing tests: `next_set_saves_test`, `active_workout_layout_test`, `active_workout_demo_test`. No migration. |
+| 3 | A new synced table needs 16 hand-listed places | `docs/trainer-body-measurements.md` §6. On the device, `_deletionPath` is an exhaustive enum switch (`sync_service.dart:439`), but its two siblings `_tombstoneTypeOf` (`:326`) and `_goneElsewhere` (`:368`) switch on strings. On the API, `DeletingEachRootWritesItsTombstone` lists the roots by hand. | Each forgotten place compiles and passes the suite that existed before it. The cost is a silent sync defect on real phones, which is the history of this repo. | `sync_service.dart` and one API test. No migration, no wire change. |
+| 4 | `core/` depends on features | 16 `core/` files import from `feature/`. 12 of those imports are DAOs and sync importing `workout_planning/data/models`, a "feature" with no screens. App-wide constants (`serverUrlDefault`, `serverUrlPrefsKey`, `lastPullPrefsKey`) live in auth's *presentation* provider (`auth_provider.dart:254-284`) and are imported from there by `core/sync`, `core/di`, `chat/data` and `trainer/`. | `core` cannot be read, reused or tested without dragging features in. Sync knows auth's UI layer exists. | Imports only. The `workout_planning` models have 31 importers; the constants are used in 9 files. |
+| 5 | The design system has two homes, which creates import cycles | `StatTile`, `StatusBadge` and `MacroSummary` sit in `trainer_console/presentation/widgets/`, while `ClientAvatar` and `ProgressBar` sit in `core/widgets/`. Trainee features import the console's widgets in 5 places (check-in, food, weight, dashboard). `PaneReads`, a generic utility, sits in `trainer_console/providers` and is used by `progress_photos`. Result: cycles between check_in and trainer_console (2 imports one way, 13 the other), auth and chat, and auth and onboarding. | The trainee app depends on the console feature. A new screen can't tell where a shared widget lives, which is exactly how parallel copies start. | Imports only, about 30 files. |
+| 6 | About 990 lines of dead code | 13 files nothing imports (§4.5). | Readers maintain it, grep finds it, and two of the files define a class whose name matches a different class elsewhere. | Deletion. `flutter analyze` and `flutter test` are the check. |
+| 7 | Two ways to read an API refusal on the client, and two ways to write one on the server | Client: `core/errors/failure.dart` has no importers. The `error` code is pulled out of `DioException.response.data` in 8 places, two of them in screens (`food_tracking_screen.dart:345`, `settings_screen.dart:243`). Server: `{ error: "snake_code" }` (about 40 codes) sits beside plain-string bodies (`NotFound("Workout not found")` ×40, `BadRequest("…")` ×11) in 10 controllers, sometimes the same controller. | Transport details leak into screens. Each new refusal invents its own parsing. | Client: one helper and 8 call sites. Server: §6.3 says why not. |
+| 8 | Naming drift | `Eums/` declares `namespace FitTracker.Api.Enums`. `auth/data/Models/` is capitalised. There are PascalCase and camelCase Dart files (`ScheduledWorkoutExerciseRepository.dart`, `chatOutbox_dao.dart`). `core/dao/meal_template_dao.dart` is a SharedPreferences store named like a drift DAO and kept outside `core/database/daos/`. `feature/trainer/` holds the trainee's "join a trainer" screen. The Progress screen sits loose in `feature/` while `feature/progress/domain/` exists. | A small reading tax, every time. | Renames, mostly import-only. |
+
+---
+
+## 4. The findings, explained
+
+### 4.1 One service, five jobs, and the tests are the evidence
+
+`TrainerConsoleService` began as "everything the console reads about a client". That
+was one job when the console had a roster and a weight chart. It now covers:
+
+| Lines | Concern | Dependencies it actually uses |
+|---|---|---|
+| 1–147 | Roster and KPIs (the trainer's own) | `ITrainerClientService`, plans, sessions |
+| 148–188 | Weight and measurements | weight, measurements, `IRevenueCatService` |
+| 189–912 | Training: summary, session history, strength, check-in week | plans, sessions, workouts, exercises |
+| 913–1135 | Nutrition: summary, pins, targets, sending a meal | meals, foods, settings, pins, meal templates |
+| 1136–1574 | Programme writes: plans, workouts, exercises, scheduling | plans, workouts, exercises, sessions |
+
+The class does not tell you this, but the tests do. Here is
+`TrainerDashboardKpiTests.cs:25-40`:
+
+```csharp
+_console = new TrainerConsoleService(
+    new TrainerClientService(…),
+    null!,
+    new WorkoutPlanService(…),
+    new ScheduledWorkoutService(…),
+    null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
+```
+
+Ten of thirteen arguments are `null!`. Every test of this class says the same thing:
+the method under test uses a small, specific slice of the dependencies. Across the 11
+test constructions, 5 to 11 arguments are null. When a test has to pass null for most
+of a constructor, the class is several classes, and the test seam is pointing at the
+cut lines.
+
+**Why neither the compiler nor the tests object.** `null!` is the C# way of telling
+the compiler to stop checking, and it complies. A test that nulls a dependency stays
+green until the method it tests starts using that dependency. Then it fails with a
+`NullReferenceException` inside the service, which reads like a bug in the service,
+not like a test that needs a new argument. Adding a constructor parameter breaks all
+11 sites positionally. That is why the controller now takes `IProgressPhotoService`
+by `[FromServices]` with the comment "whose constructor thirteen test files build by
+hand". Routing around a class to avoid its tests is the clearest sign there is that
+the class is too big.
+
+**The one unguarded method.** Twenty-one of the 24 public methods begin with
+`IsActiveTrainerOfAsync`. Of the other three, two are the trainer's own roster and
+KPIs, which need no relationship check. The third is `ComputeCheckInWeekAsync(clientId, …)`,
+documented as "No access check: for callers that have already made one"
+(`ITrainerConsoleService.cs:125-128`). Its only caller, `CheckInService`, does check.
+Still, it is a method on a guarded interface that reads any client's data, and the
+only thing guarding it is a doc comment. It is safe today. It is one careless
+injection away from not being safe.
+
+**The split it suggests.** Cut along the lines the tests already draw: roster/KPIs,
+client training reads, client nutrition (reads and writes), and programme writes.
+`ComputeCheckInWeekAsync` then becomes an internal composition of the training and
+nutrition folds, and leaves the public interface. One invariant must survive the
+split. `docs/trainer-weekly-check-in.md` requires the check-in to reuse the nutrition
+pane's per-day fold and the attendance chart's count rather than traverse again, so
+those folds move with their concern and are called, never copied.
+
+### 4.2 The active workout saves itself
+
+The trainee's active workout is the screen that writes the most important rows in the
+app (logged sets) under the hardest conditions (two quick taps, an app suspended
+mid-save, a background isolate syncing). That write sits in a `State` object. It
+includes `db.transaction` at `:733`, a delete-then-insert of an exercise's sets at
+`:790`, and the previous-session lookup's own queries at `:428-538`.
+
+Two consequences follow, and neither shows up in a test run:
+
+* **The only test seam is the whole widget.** `next_set_saves_test.dart`, which pins
+  the double-tap fix from `docs/test-phone-findings-2026-10.md` §8, has to pump the
+  screen through a harness to test what is really a DAO transaction. A test that must
+  build the UI to check a write is slower and more brittle, and so fewer such tests
+  get written.
+* **The DAOs' rules don't reach it.** `ScheduledWorkoutDao.getForDate` excludes
+  `sync_status = 3` and says why. The view's previous-session query
+  (`:428-443`) is a fresh `db.select(db.scheduledWorkoutTable)` with no such filter.
+  Today that is harmless, because nothing marks a session 3 any more. That is luck,
+  not design: the rule exists in one copy of the query and not in the other.
+
+The fix does not need a new layer. The DAOs already exist (step 2 of the ladder:
+use what the codebase has). Move "load the previous log for this exercise" and "save
+this exercise's log" into `ScheduledWorkoutDao`/`WorkoutDao`, called from the view,
+with `_saveQueue` kept where it is. The behaviour and the tests stay, and the
+transaction gains a test that needs no widget.
+
+`create_view.dart` and `edit_view.dart` were checked for the same pattern. They go
+through DAOs (6 and 20 references) with few raw queries (7 and 4). They are large,
+but large is not the same as misplaced.
+
+### 4.3 Sixteen places, two of which could be the compiler's job
+
+`docs/trainer-body-measurements.md` §6 lists every place a new synced table must be
+added, with what forgetting each one looks like. It is a good document. It is also a
+list of sixteen ways to ship a silent sync bug, and this repo's history shows that a
+checklist in a document gets followed only most of the time.
+
+Most of the sixteen are inherent: a migration, a pull step, a DI registration. But
+look at the device's three deletion switches in `sync_service.dart`:
+
+```dart
+static String? _tombstoneTypeOf(TableInfo table) =>        // :326, String → String
+    switch (table.actualTableName) { 'exercise_table' => 'exercise', … _ => null };
+
+Future<void> _goneElsewhere(String entityType, …)            // :368, switch on a String
+    … default: _logger.w('Unknown deletion type …');
+
+String? _deletionPath(SyncDeletionData d) {                  // :439, switch on an enum
+  final kind = SyncDeletionKind.values.asNameMap()[d.kind];
+  switch (kind) { case SyncDeletionKind.exercise: … case null: … }
+```
+
+The third one is already right. It turns the stored string into an enum once, at the
+boundary, keeps a `null` arm for a newer build's names, and lets Dart 3's
+exhaustiveness check do the rest. Add a value to `SyncDeletionKind` and
+`_deletionPath` stops compiling until it handles it. The other two take the same kind
+of wire name and match it as a raw string with a `default`, so a missing case there
+is a log line on a phone.
+
+Applying the `_deletionPath` pattern to `_goneElsewhere` (one enum for the feed's
+tombstone types, parsed once with `asNameMap()`, unknown names still logged and
+ignored) turns one row of the §6 table into a compile error. `_tombstoneTypeOf`
+stays a match on table names, which no enum can make exhaustive, but its return
+type becomes that enum, so a typo stops compiling.
+
+On the API, `DeletingEachRootWritesItsTombstone` is hand-listed, and it is the only
+test that exercises `SyncChangeInterceptor.BuryAsync`'s per-type cases. Every root
+already implements `ISyncRoot`. Have the test assert that its covered set equals the
+`ISyncRoot` types found by reflection, minus a named exception list. A new root then
+fails that test until someone writes its case. Two "remember to" rows become two
+"cannot forget" rows, for about forty changed lines and no wire change.
+
+### 4.4 `core` that isn't
+
+Sixteen files under `lib/core/` import from `lib/feature/`. They are not all the same
+problem:
+
+| Kind | Files | Verdict |
+|---|---|---|
+| Composition roots: `app_router.dart`, `di/service_locator.dart` | 2 | Fine. A router has to know its screens. They are only misfiled in `core`. |
+| DAOs, sync, seed and export importing `feature/workout_planning/data/models` | 8 (12 imports) | A real inversion. `workout_planning` has models and two repositories (both dead, §4.5) and no screens. It is not a feature but the gym domain's model layer, and it belongs in `core`. |
+| `core/sync/foreground_pull.dart` and `push_pending.dart` importing auth's provider for `lastPullPrefsKey` and the server URL; `core/network/token_refresh_service.dart` importing auth's repository. (`service_locator.dart`, counted above, imports `serverUrlDefault` the same way.) | 3 | A real inversion. App-wide configuration lives in a UI file, so the sync engine knows the login layer exists. |
+| `core/services/chat_push_decoder.dart` importing four chat internals | 1 | Misplaced. This is chat's code, and it should move into `feature/chat`. |
+| `core/widgets/forge_nav_bar.dart` reading `UnreadBadge`'s colour constants | 1 | Minor. The constants belong in `design_tokens.dart`. |
+| `core/providers/user_goals_provider.dart` importing food's and weight's repositories | 1 | Minor. This is a cross-feature provider placed in `core` to avoid a cycle. |
+
+**Why nothing complained.** Dart has no module boundaries inside a package. Any file
+can import any other, and the analyzer has no notion of "core may not import
+feature". The only thing enforcing the layering is the folder names, and a folder name
+is a promise nothing checks.
+
+### 4.5 Dead code the analyzer cannot see
+
+`dart analyze` reports unused imports, private members and locals. It does not report
+a file nobody imports. These 13 are imported by nothing in `lib/` or `test/`.
+Conditional `_io`/`_web` imports were checked and excluded.
+
+| File | Lines | What it was |
+|---|---|---|
+| `feature/food_tracking/presentation/widgets/food_search_screen.dart` | 465 | A food search screen superseded by `food_add_screen` |
+| `feature/gym_tracking/presentation/view/workouts/date_selection_sheet.dart` | 129 | Unused sheet |
+| `feature/workout_planning/data/repositories/workout_repository.dart` | 126 | A repository over the DAOs nobody calls |
+| `feature/gym_tracking/presentation/view/workouts/schedule_view.dart` | 60 | Unused view |
+| `feature/workout_planning/data/repositories/ScheduledWorkoutExerciseRepository.dart` | 45 | Unused repository |
+| `core/network/services/{nutrition,user,workout}_api_service.dart` | 111 | Three API wrappers from before `SyncService` |
+| `feature/gym_tracking/data/models/ScheduledWorkoutWithDetails.dart` | 33 | Defines `ScheduledWorkoutUi`; the real `ScheduledWorkoutWithDetails` is in `scheduled_workout_dao.dart:8` |
+| `feature/food_tracking/data/models/user_settings_model.dart` | 13 | Defines a `UserSettings` class with the same name as the drift table class (`food_tables.dart:36`) |
+| `core/errors/failure.dart` | 4 | A `Failure` class no one throws |
+| `feature/gym_tracking/data/models/ScheduledWorkoutExerciseUi.dart` | 1 | `// TODO Implement this library.` |
+| `feature/food_tracking/network/api_client.dart` | 1 | `// TODO Implement this library.` |
+
+The two models that share names with live classes are the expensive ones. A reader
+who greps for `ScheduledWorkoutWithDetails` finds a file of that name first, and that
+file contains something else.
+
+### 4.6 The design system in two places
+
+CLAUDE.md asks for one shared widget per repeated pattern, and the repo mostly has
+that. What it lacks is one *place* for those widgets. `ClientAvatar` and
+`ProgressBar` live in `core/widgets/`. `StatTile`, `StatusBadge` and `MacroSummary`
+live in `trainer_console/presentation/widgets/`, because the console built them
+first. When the trainee's check-in card, food detail, weight card and dashboard
+greeting needed a status badge or a stat tile, they imported the console. That was
+the right call (better than copying), but it made the trainee app depend on the
+trainer console, and it closed a loop: `check_in` imports `trainer_console`, which
+imports `check_in` thirteen times.
+
+`PaneReads`, the "latest read wins" sequencer that CLAUDE.md says every pane must
+use, is the same story. It is a generic utility, and `progress_photos` reaches into
+`trainer_console/providers` to get it.
+
+Moving four files into `core/` fixes this and changes no behaviour.
+
+### 4.7 Errors: many dialects, no shared parser
+
+On the client, `lib/core/errors/` holds one unused three-line class. Each feature
+maps its own failures, with `AuthFailure`, `ConsoleError`, `InviteFailure`,
+`DemoFailure`, `CheckInSubmitError` and `WorkoutSaveFailure`. That is the right
+shape: a refusal means different things to different screens, and one global enum
+would be worse. What is missing is the step before that mapping. Reading the
+server's `error` code out of a `DioException` is written out 8 times. Two of those
+are in screens, where a widget's `catch` unwraps `e.response!.data as Map`. One
+`String? apiErrorCode(DioException e)` in `core/network`, used by the repositories,
+is the whole fix, and the screens then catch their feature's own failure type.
+
+On the server, the newer endpoints answer a refusal the client must tell apart with
+`{ error: "snake_code" }`. The older CRUD endpoints answer with English strings no
+client reads (`NotFound("Workout not found")`). Both are internally consistent. The
+rule worth writing down is the one the newer code already follows: **a refusal a
+client must distinguish carries `{ error: code }`; anything else is a bare status.**
+
+---
+
+## 5. Duplication that was measured and rejected
+
+Similar names are a hypothesis, not evidence. These were checked, and they stay
+apart. Recording that here should stop the same merge being proposed next quarter.
+
+| Pair | Measurement | Verdict |
+|---|---|---|
+| `create_view.dart` / `edit_view.dart` (trainee workouts) | 3 method names in common, all framework (`build`, `createState`, `didChangeDependencies`). 121 of about 1,700 distinct non-trivial lines are shared. | Two different screens with similar titles. Do not merge. |
+| `create_view.dart` / `edit_single_view.dart` | 7 common methods (`_addExercise`, `_removeSet`, `_saveWorkout`…), 122 shared lines | Shared vocabulary, not shared logic. Do not merge. |
+| `create_view.dart` / console `day_editor.dart` | 4 common methods, all framework | Trainee and trainer day editors are different products. Do not merge. |
+| `workout_builder_screen.dart` / `programmes_screen.dart` | 9 common methods, 200 shared lines | Already share `DayDraftEditor`, `DayCardList` and `confirmDiscardIfDirty`. What is left is about 20 lines of open-a-day-on-a-phone guarding (`workout_builder_screen.dart:1217-1239`, `programmes_screen.dart:365-383`). The providers each one carries to its pushed page differ on purpose: a programme day has no demo videos (`programme_library_provider.dart:62` returns null). Leave it. |
+| The active-client follow in Session Review, Builder and Nutrition | Three identical `_syncToActiveClient` methods, each re-scheduled after every build | Identical and tested (`route_sync_test`). Extract when a fourth pane needs it, not before. |
+
+---
+
+## 6. The plan
+
+Every step leaves the tree green and ships on its own. Each one is checked with
+`flutter analyze && flutter test` (client) or `dotnet test` (API) before the next.
+
+### 6.1 Now: cheap, contained, and making later steps easier
+
+1. **Delete the 13 dead files** (§4.5, about 990 lines). Do this first, because it
+   shrinks the import counts in steps 2 and 3.
+2. **Move the server-URL and pref-key constants** out of `auth_provider.dart` into
+   `core/network/` (9 files). Sync then no longer imports a UI file.
+3. **Move `workout_planning/data/models/` into `core/`** (31 importers, imports only).
+   That removes 12 of the 16 core→feature imports. `workout_planning/` then disappears.
+4. **Move `StatTile`, `StatusBadge`, `MacroSummary` into `core/widgets/` and
+   `PaneReads` into `core/`** (about 30 files, imports only). That breaks the
+   check_in↔trainer_console cycle.
+5. **Move `progress_dashboard_view.dart` into `feature/progress/presentation/view/`**
+   (3 importers and 1 test).
+6. **Make the device's tombstone types an enum** and switch on it exhaustively in
+   `_goneElsewhere`. **Derive `DeletingEachRootWritesItsTombstone`'s expected set
+   from `ISyncRoot`** (§4.3).
+7. **Rename `Eums/` to `Enums/`.** The namespace is already right, and the SDK-style
+   project globs the folder, so no code changes.
+
+### 6.2 Next: worth doing, each in a change of its own
+
+1. **Split `TrainerConsoleService`** along the four seams in §4.1, keeping the routes
+   and the check-in folds' reuse. Take `ComputeCheckInWeekAsync` off the public
+   interface. The test constructors shrink from 13 arguments to 3 to 5.
+2. **Move the active workout's queries and save transaction into the DAOs** (§4.2).
+   Keep `_saveQueue`, and add a DAO-level test for the replace-the-log transaction.
+3. **One `apiErrorCode` reader in `core/network`.** Take the two screens' `catch`
+   blocks back through their repositories.
+4. **Move `chat_push_decoder.dart` into `feature/chat`** and `UnreadBadge`'s colours
+   into `design_tokens.dart`.
+5. **File-name cleanup** (`data/Models`, PascalCase and camelCase Dart files), done
+   when the folder is next touched rather than as a sweep.
+
+### 6.3 Not worth it
+
+Each of these is a real problem whose fix costs more than it buys:
+
+* **Migrating auth off Riverpod.** Two state systems is a reading tax, but the
+  Riverpod part is one feature with one bridge (`rootContainer`). Moving it touches
+  the session-expiry latch from `docs/auth-session-expiry.md`, which exists because of
+  a real incident. The rule that costs nothing: **new state uses `provider` and
+  `ChangeNotifier`; no second Riverpod island.**
+* **Unifying route casing** (`api/Workout`, `api/exercise-media`, `api/chat`). ASP.NET
+  matches routes case-insensitively, and renaming breaks every shipped app.
+* **Rewriting plain-string refusals as `{ error: code }`.** Nobody parses those
+  strings. Apply the rule in §4.7 to new endpoints only.
+* **Removing the 26 repository interfaces.** The tests fake exactly one of them
+  (`FailingLicences`). The house style is integration over a SQLite `DbFixture`, so
+  the interfaces are ceremony rather than seams. Deleting them would touch every DI
+  registration and constructor for no change in behaviour.
+* **Taking request DTOs out of repository signatures.** Thirteen `Update…Async`
+  methods apply the request they are given. Mapping to a parameter object first would
+  add a type per method and move nothing.
+* **Reorganising the API into vertical slices**, or splitting `Services/` into
+  domain and infrastructure. Every feature pays the cost of the horizontal layers,
+  but a reshuffle pays it all at once, on every file, for navigation that `grep`
+  already provides.
+* **Splitting `main.dart`.** At 1,026 lines it holds the composition root and the
+  three gates. CLAUDE.md names `PostAuthHome` there as the *single* place routing is
+  decided, and keeping the gates together is the point.
+
+---
+
+## 7. What is deliberately not changing
+
+* **Authorization stays inside each console service method.** It is a per-method
+  `IsActiveTrainerOfAsync`, not a filter. A filter would separate the check from the
+  query it protects, and the check reads the relationship at the moment of the read,
+  which is the guarantee CLAUDE.md asks for.
+* **The `trainer:{id}` live-update group joined on a licence** (CLAUDE.md, the one
+  reasoned exception) and the 154 `Unauthorized()` answers that follow `TryGetUserId`. Both are
+  pinned by tests and both exist because of incidents.
+* **Repositories returning answer-shaped results** (`ChatConversationDto`,
+  `ClientExerciseMediaDto`). The conversation list is one query with correlated
+  subqueries (`ChatRepository.cs:60-80`), so a trainer with thirty clients costs one
+  database call. Returning entities and mapping in the service would cost a query per
+  row.
+* **`AuthService` reading `AppDbContext` beside `IUserRepository`.** It is the one
+  service that queries tables with no repository of their own: refresh tokens, reset
+  tokens, and the attachment keys account deletion collects. A repository per table
+  would add three interfaces for no seam, because its tests run against a real
+  database either way. Not a pattern to copy into other services, though.
+* **The composition roots in `core/`** (`app_router.dart`, `service_locator.dart`).
+  A router has to import screens. Moving the files would satisfy a folder rule
+  without changing a single dependency.
+
+---
+
+## 8. The lessons that outlive this review
+
+**Architectural debt is the kind the toolchain cannot see.** Every finding above
+compiles, passes its tests and runs correctly. A file nobody imports, a `core` that
+imports a feature, a 13-argument constructor, a query typed into a widget, a switch
+on a string: none of these is an error to `dart analyze` or to `dotnet build`, and
+none fails a test. That is the whole reason they accumulate. Each one was the
+smallest correct change on the day it was made, and nothing forced anyone to look at
+the shape afterwards.
+
+**Let the test seams tell you where the cuts are.** The clearest evidence in this
+review came from the tests, not the code. When ten of thirteen constructor arguments
+are `null!`, the class is several classes. When a DAO transaction can only be tested
+by pumping a screen, the transaction is in the wrong place. When a controller routes
+around a service to avoid its tests, the service is too big. Read the friction in the
+test setup before reading the production class.
+
+**Move a rule from the checklist to the compiler wherever the language allows it.**
+This repo is unusually good at writing down what not to forget, and §6 of the
+measurements doc is a model of that. But `_deletionPath` shows the stronger move:
+turn the string into an enum once, at the boundary, and a forgotten case becomes a
+build failure instead of a post-mortem. Where the compiler can't help, a test that
+derives its expectations by reflection beats one that lists them by hand, because the
+hand-listed test is just the checklist again.
+
+**Similar names are a hypothesis.** `create_view` and `edit_view` share a suffix and
+three framework method names. Merging them would have produced one larger screen
+that does two jobs. Measure before you unify, and write down the rejections, because
+the same refactor will be proposed again.
