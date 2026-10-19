@@ -11,9 +11,6 @@
   --orange: #ff6b3e;          /* brand: on dark grounds, and for non-text marks next to a label */
   --orange-fill: #b24b2b;     /* any fill under white text, either theme (5.32:1) */
   --charcoal: #333333;
-  --protein: #e53935;
-  --carbs: #1e88e5;
-  --fat: #43a047;
 
   --bg: #f5f5f5;
   --surface: #ffffff;
@@ -21,15 +18,9 @@
   --text: #1c1c1c;
   --muted: #666666;
   --line: #d6d6d6;
-  --line-strong: #808080;   /* 3.95:1 on white, for borders that carry state */
   --accent: #b24b2b;          /* orange as text or a ring on light grounds */
   --accent-tint: #fbe9e3;
   --ok: #327835;
-  --ok-tint: #e6f1e6;
-  --warn: #996000;
-  --warn-tint: #fbf0dc;
-  --bad: #b72e2a;
-  --bad-tint: #fbe5e4;
   --shadow: 0 1px 2px rgb(40 40 40 / 0.06), 0 2px 8px -2px rgb(40 40 40 / 0.10);
 
   --font-head: "Montserrat", system-ui, sans-serif;
@@ -52,15 +43,9 @@
     --text: #f2f2f2;
     --muted: #b0b0b0;
     --line: #3d3d3d;
-    --line-strong: #7a7a7a;
     --accent: #ff6b3e;        /* 4.94:1 on #2c2c2c, 5.89:1 on #1e1e1e */
     --accent-tint: #3a2620;
     --ok: #5cb860;
-    --ok-tint: #1f2f20;
-    --warn: #ffb74d;
-    --warn-tint: #3a2e1a;
-    --bad: #ef7a76;
-    --bad-tint: #3d2221;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.5);
   }
 }
@@ -220,7 +205,7 @@ p { margin: 0; }
 /* Pricing */
 .plans { margin-top: 40px; display: grid; gap: 12px; }
 .plan { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 24px; display: grid; gap: 4px; align-content: start; }
-@media (prefers-color-scheme: dark) { .plan { background: var(--sunk); border-color: #3a3a3a; } }
+@media (prefers-color-scheme: dark) { .plan { background: var(--sunk); border-color: var(--line); } }
 .plan h3 { font-size: 1.125rem; }
 .plan__seats { color: var(--muted); }
 .plan__price { margin-top: 12px; font-size: 2.25rem; letter-spacing: -0.02em; }
