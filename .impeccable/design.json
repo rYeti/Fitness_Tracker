@@ -1,0 +1,562 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-19T00:00:00Z",
+  "title": "Design System: ForgeForm website",
+  "extensions": {
+    "colorMeta": {
+      "forge-orange": {
+        "role": "primary",
+        "displayName": "Forge Orange",
+        "canonical": "#ff6b3e",
+        "tonalRamp": [
+          "#2c0000",
+          "#640000",
+          "#8b0000",
+          "#b31e00",
+          "#dc4a18",
+          "#ff7043",
+          "#ff9669",
+          "#ffd4b8"
+        ]
+      },
+      "forge-orange-fill": {
+        "role": "primary",
+        "displayName": "Forge Orange Fill",
+        "canonical": "#b24b2b",
+        "tonalRamp": [
+          "#250000",
+          "#570000",
+          "#7c1500",
+          "#a13c1b",
+          "#c85f3f",
+          "#ef8261",
+          "#ffa784",
+          "#ffdbc6"
+        ]
+      },
+      "forge-orange-fill-hover": {
+        "role": "primary",
+        "displayName": "Forge Orange Fill, hover",
+        "canonical": "#9c4125",
+        "tonalRamp": [
+          "#230000",
+          "#530000",
+          "#771e00",
+          "#9c4125",
+          "#c26347",
+          "#e98669",
+          "#ffab8c",
+          "#ffddca"
+        ]
+      },
+      "charcoal": {
+        "role": "neutral",
+        "displayName": "Charcoal App Bar",
+        "canonical": "#333333",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "nav-link": {
+        "role": "neutral",
+        "displayName": "Nav Link Grey",
+        "canonical": "#e6e6e6",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Light Ground",
+        "canonical": "#f5f5f5",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1c1c1c",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Grey",
+        "canonical": "#666666",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d6d6d6",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "accent-tint": {
+        "role": "primary",
+        "displayName": "Accent Tint",
+        "canonical": "#fbe9e3",
+        "tonalRamp": [
+          "#100907",
+          "#2e221d",
+          "#4c3e3a",
+          "#6d5d58",
+          "#8e7e79",
+          "#b2a19b",
+          "#d6c5bf",
+          "#f7ece8"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Ok Green",
+        "canonical": "#327835",
+        "tonalRamp": [
+          "#001200",
+          "#003200",
+          "#00510c",
+          "#2c7230",
+          "#4f9551",
+          "#72b973",
+          "#96de96",
+          "#d1fcd0"
+        ]
+      },
+      "close-text": {
+        "role": "neutral",
+        "displayName": "Warm Off-White",
+        "canonical": "#fff2ec",
+        "tonalRamp": [
+          "#0f0a08",
+          "#2c231e",
+          "#4a403b",
+          "#695f5a",
+          "#8b807a",
+          "#aea29d",
+          "#d3c6c0",
+          "#f4ede9"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Dark Ground",
+        "canonical": "#121212",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Dark Surface",
+        "canonical": "#1e1e1e",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "sunk-dark": {
+        "role": "neutral",
+        "displayName": "Dark Card",
+        "canonical": "#2c2c2c",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Dark Ink",
+        "canonical": "#f2f2f2",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Dark Muted Grey",
+        "canonical": "#b0b0b0",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Dark Hairline",
+        "canonical": "#3d3d3d",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "accent-tint-dark": {
+        "role": "primary",
+        "displayName": "Dark Accent Tint",
+        "canonical": "#3a2620",
+        "tonalRamp": [
+          "#120806",
+          "#331f1a",
+          "#523c36",
+          "#725b54",
+          "#947c75",
+          "#b89f97",
+          "#ddc2ba",
+          "#fbeae5"
+        ]
+      },
+      "ok-dark": {
+        "role": "status",
+        "displayName": "Ok Green, dark",
+        "canonical": "#5cb860",
+        "tonalRamp": [
+          "#001300",
+          "#003400",
+          "#005400",
+          "#0b761e",
+          "#3c9942",
+          "#61bd65",
+          "#86e388",
+          "#c9ffc9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings, max 22ch; closing band to 3rem."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Trace-section sub-headings."
+      },
+      "title-sm": {
+        "displayName": "Small Title",
+        "purpose": "Plan, feature-list and step titles."
+      },
+      "number": {
+        "displayName": "Number",
+        "purpose": "Prices and the invite code; every figure is Montserrat with tabular figures."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, 52 to 66ch."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Hero subline and section ledes, in muted."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons and links."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Screenshot captions with a leading icon."
+      }
+    },
+    "shadows": [
+      {
+        "name": "frame-lift",
+        "value": "0 1px 2px rgb(40 40 40 / 0.06), 0 2px 8px -2px rgb(40 40 40 / 0.10)",
+        "purpose": "Screenshot frames, light theme."
+      },
+      {
+        "name": "frame-lift-dark",
+        "value": "0 1px 2px rgb(0 0 0 / 0.5)",
+        "purpose": "Screenshot frames, dark theme."
+      },
+      {
+        "name": "button-lift",
+        "value": "0 1px 2px rgb(0 0 0 / 0.18)",
+        "purpose": "Primary buttons."
+      },
+      {
+        "name": "highlight-ring",
+        "value": "0 0 0 3px var(--accent), 0 0 0 9px rgb(178 75 43 / 0.16)",
+        "purpose": "Attention ring over one check-in figure; a state, not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one easing for every transition."
+      },
+      {
+        "name": "button",
+        "value": "180ms",
+        "purpose": "Button background and press scale (0.97); arrow nudge 200ms."
+      },
+      {
+        "name": "chevron",
+        "value": "220ms",
+        "purpose": "FAQ chevron rotation."
+      },
+      {
+        "name": "ring",
+        "value": "260ms",
+        "purpose": "Highlight ring fade and settle from scale 1.03."
+      },
+      {
+        "name": "ring-sequence",
+        "value": "600ms delay, 700ms step",
+        "purpose": "Hero rings sessions, calories, protein, weight, answers once, then clears."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "1ms",
+        "purpose": "All transitions collapse; hero sequence and smooth scroll are off."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "gutter-24",
+        "value": "600px"
+      },
+      {
+        "name": "plans-2",
+        "value": "640px"
+      },
+      {
+        "name": "list-2",
+        "value": "760px"
+      },
+      {
+        "name": "nav",
+        "value": "900px"
+      },
+      {
+        "name": "desktop",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one call to action, \"Invite your first client\", with a trailing arrow.",
+      "html": "<a class=\"ds-btn\" href=\"#\">Invite your first client <svg class=\"ds-icon\" viewBox=\"0 -960 960 960\" aria-hidden=\"true\"><path d=\"M647-440H200q-17 0-28.5-11.5T160-480q0-17 11.5-28.5T200-520h447L451-716q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l264 264q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L508-188q-11 11-27.5 11T452-188q-12-12-12-28.5t12-28.5l195-195Z\"/></svg></a>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 24px;border-radius:8px;background:#b24b2b;color:#fff;font:600 1rem/1 \"Exo 2\",system-ui,sans-serif;text-decoration:none;box-shadow:0 1px 2px rgb(0 0 0 / .18);transition:background-color 180ms cubic-bezier(.16,1,.3,1),transform 180ms cubic-bezier(.16,1,.3,1)}.ds-btn:hover{background:#9c4125}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:2px solid #b24b2b;outline-offset:3px}.ds-icon{width:20px;height:20px;fill:currentColor;transition:transform 200ms cubic-bezier(.16,1,.3,1)}.ds-btn:hover .ds-icon{transform:translateX(3px)}"
+    },
+    {
+      "name": "On-Fill Button",
+      "kind": "button",
+      "refersTo": "button-on-fill",
+      "description": "The primary action inverted on the closing band.",
+      "html": "<div class=\"ds-band\"><a class=\"ds-btn-on\" href=\"#\">Invite your first client</a></div>",
+      "css": ".ds-band{background:#b24b2b;padding:24px}.ds-btn-on{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:8px;background:#fff;color:#b24b2b;font:600 1rem/1 \"Exo 2\",system-ui,sans-serif;text-decoration:none;transition:background-color 180ms cubic-bezier(.16,1,.3,1)}.ds-btn-on:hover{background:#fdf1ed}.ds-btn-on:focus-visible{outline:2px solid #fff;outline-offset:3px}"
+    },
+    {
+      "name": "Text Link",
+      "kind": "button",
+      "refersTo": "text-link",
+      "description": "Secondary action beside a button, 44px tall.",
+      "html": "<a class=\"ds-link\" href=\"#\">See pricing</a>",
+      "css": ".ds-link{display:inline-flex;align-items:center;min-height:44px;color:#b24b2b;font:600 1rem/1 \"Exo 2\",system-ui,sans-serif;text-decoration:underline;text-underline-offset:.25em;text-decoration-thickness:1px}.ds-link:hover{text-decoration-thickness:2px}.ds-link:focus-visible{outline:2px solid #b24b2b;outline-offset:3px;border-radius:4px}"
+    },
+    {
+      "name": "App Bar Nav",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Charcoal app bar in both themes with links and the EN/DE pill.",
+      "html": "<header class=\"ds-nav\"><span class=\"ds-brand\">ForgeForm</span><a href=\"#\">Pricing</a><a href=\"#\">FAQ</a><span class=\"ds-lang\"><a aria-current=\"true\" href=\"#\">EN</a><a href=\"#\">DE</a></span></header>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:24px;min-height:64px;padding:0 24px;background:#333;color:#fff;font-family:\"Exo 2\",system-ui,sans-serif}.ds-brand{font:700 1.125rem/1 Montserrat,system-ui,sans-serif;margin-right:auto}.ds-nav>a{color:#e6e6e6;text-decoration:none;font-weight:500}.ds-nav>a:hover{color:#fff;text-decoration:underline}.ds-nav a:focus-visible{outline:2px solid #ff6b3e;outline-offset:3px}.ds-lang{display:inline-flex;border:1px solid #6b6b6b;border-radius:999px;padding:4px}.ds-lang a{min-width:44px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:#e6e6e6;text-decoration:none;font-weight:600;font-size:.875rem}.ds-lang a[aria-current]{background:#fff;color:#333}"
+    },
+    {
+      "name": "Screenshot Frame",
+      "kind": "card",
+      "refersTo": "shot",
+      "description": "The one frame for every real product screenshot; light and dark captures swap by colour scheme.",
+      "html": "<figure class=\"ds-shot\"><div class=\"ds-shot-img\"></div></figure><p class=\"ds-caption\">The Trainer Console, with an example client and her week.</p>",
+      "css": ".ds-shot{margin:0;position:relative;border-radius:12px;overflow:hidden;border:1px solid #d6d6d6;background:#fff;box-shadow:0 1px 2px rgb(40 40 40 / .06),0 2px 8px -2px rgb(40 40 40 / .10);max-width:392px}.ds-shot-img{aspect-ratio:16/10;background:#f5f5f5}.ds-caption{margin-top:12px;font:400 .875rem/1.6 \"Exo 2\",system-ui,sans-serif;color:#666}"
+    },
+    {
+      "name": "Highlight Ring",
+      "kind": "custom",
+      "refersTo": "shot",
+      "description": "Attention ring over one figure of the real check-in; fades in, one at a time.",
+      "html": "<div class=\"ds-ring-host\"><span class=\"ds-ring\"></span></div>",
+      "css": ".ds-ring-host{position:relative;width:280px;height:160px;border-radius:12px;background:#fff;border:1px solid #d6d6d6}.ds-ring{position:absolute;left:5%;top:20%;width:44%;height:40%;border-radius:12px;box-shadow:0 0 0 3px #b24b2b,0 0 0 9px rgb(178 75 43 / .16);opacity:0;transform:scale(1.03);transition:opacity 260ms cubic-bezier(.16,1,.3,1),transform 260ms cubic-bezier(.16,1,.3,1)}.ds-ring-host:hover .ds-ring{opacity:1;transform:none}@media (prefers-reduced-motion:reduce){.ds-ring{transition-duration:1ms}}"
+    },
+    {
+      "name": "Plan Card",
+      "kind": "card",
+      "refersTo": "plan-card",
+      "description": "Pricing card; price in Montserrat, check marks in ok green beside words.",
+      "html": "<div class=\"ds-plan\"><h3>Solo</h3><p class=\"ds-seats\">Up to 10 clients</p><p class=\"ds-price\">€59 <small>per month</small></p><ul><li>Trainer Console</li><li>14-day trial</li></ul></div>",
+      "css": ".ds-plan{background:#fff;border:1px solid #d6d6d6;border-radius:12px;padding:24px;display:grid;gap:4px;max-width:260px;font-family:\"Exo 2\",system-ui,sans-serif;color:#1c1c1c}.ds-plan h3{margin:0;font:700 1.125rem/1.12 Montserrat,system-ui,sans-serif;letter-spacing:-.02em}.ds-plan p{margin:0}.ds-seats{color:#666}.ds-price{margin-top:12px!important;font:700 2.25rem/1.1 Montserrat,system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.ds-price small{font:500 1rem/1 \"Exo 2\",system-ui,sans-serif;color:#666;letter-spacing:0}.ds-plan ul{list-style:none;margin:16px 0 0;padding:16px 0 0;border-top:1px solid #d6d6d6;display:grid;gap:8px;font-size:.9375rem}.ds-plan li::before{content:\"\\2713\";color:#327835;margin-right:8px}"
+    },
+    {
+      "name": "Invite Code",
+      "kind": "chip",
+      "refersTo": "invite-code",
+      "description": "Example invite code in a dashed accent border.",
+      "html": "<span class=\"ds-code\"><b>A3F2B891C7E4</b><span>Example code, valid for 7 days</span></span>",
+      "css": ".ds-code{display:inline-flex;flex-direction:column;gap:4px;padding:12px 16px;border-radius:8px;background:#fff;border:1.5px dashed #b24b2b}.ds-code b{font:700 1.375rem/1 Montserrat,system-ui,sans-serif;letter-spacing:.08em;font-variant-numeric:tabular-nums}.ds-code span{font:400 .8125rem/1.4 \"Exo 2\",system-ui,sans-serif;color:#666}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The App, Shown Plainly",
+    "overview": "The page wears the ForgeForm app's own material rather than a marketing skin: a charcoal app bar in both themes, a light grey ground with white 12px cards (near-black grounds and charcoal-grey cards in dark), Forge Orange as the single accent, Montserrat for headings and every number, Exo 2 for everything read. The proof is the product itself: real 2x screenshots of the Trainer Console and the trainee app, one frame for all of them, swapped for the reader's colour scheme so the product matches the page.\n\nDensity is calm and editorial. Sections breathe (64px, 96px on desktop), copy runs in measured columns (34ch to 66ch), and solid orange is kept for the primary button, the step numbers and the closing band. The one motion is attention, not decoration: a ring that points at the check-in's figures in reading order.",
+    "keyCharacteristics": [
+      "Light and dark follow `prefers-color-scheme`; the screenshots switch with it.",
+      "One accent, two tones: `#B24B2B` for anything under white text or on a light ground, `#FF6B3E` on dark grounds.",
+      "Real screenshots in one frame component; no device mockups, no illustrations.",
+      "Self-hosted everything; the page contacts no host but its own."
+    ],
+    "rules": [
+      {
+        "name": "The Fill Rule",
+        "body": "White text sits on Forge Orange only as `#B24B2B`. Raw `#FF6B3E` under white is 2.83:1 and never ships. (White on charcoal is the app bar and is correct.)",
+        "section": "colors"
+      },
+      {
+        "name": "The Rare Fill Rule",
+        "body": "Full orange fills are the primary button, the step numbers and the closing band. Everything else uses orange as a line, a ring or text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Inherited Brand Rule",
+        "body": "Brand hexes are copied from `design_tokens.dart`, not chosen here. A new site colour that the app does not have needs a reason in the stylesheet comment beside it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numbers Are Montserrat Rule",
+        "body": "A price, a count or a code is set in Montserrat Bold with tabular figures, as in the app.",
+        "section": "typography"
+      },
+      {
+        "name": "The Subset Rule",
+        "body": "No font is fetched from anywhere but `website/assets/fonts/`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Separate with a 1px line or a tonal step before reaching for a shadow. Plan cards carry none; the free plan is dashed and transparent.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do put white text on Forge Orange only as `#B24B2B`, in both themes; use `#FF6B3E` only on dark grounds or as a non-text mark.",
+      "Do keep every target at least 44px tall (buttons 48px).",
+      "Do show the product with real screenshots in the one screenshot frame, with light and dark captures in a `<picture>`.",
+      "Do honour `prefers-reduced-motion`: the page must read completely with no script and no motion.",
+      "Do regenerate the German page with `python3 -I tools/make-de.py index.html de/index.html` (from `website/`) after every change to `index.html`, and add the German string there.",
+      "Do keep spacing on the steps listed under Layout and corners at 8px, 12px or pill."
+    ],
+    "donts": [
+      "Don't write a `style` attribute or inline `<style>`/`<script>`: the CSP is `style-src 'self'; script-src 'self'`, so they are refused.",
+      "Don't load anything from another host (fonts, CDNs, analytics, images); `connect-src` is `'none'` and the page must contact no third party before consent.",
+      "Don't use en or em dashes in copy, in either language.",
+      "Don't hand-edit `de/index.html`; it is generated.",
+      "Don't add a device mockup, an illustration, a testimonial, a usage number or a logo the product does not have.",
+      "Don't change a brand value (Forge Orange, the fill, charcoal, the neutrals, the fonts, the radii) on the site alone; change it in the app's `design_tokens.dart` and copy it here."
+    ]
+  }
+}
