@@ -683,11 +683,6 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
         ),
       );
 
-  Future<void> markScheduledWorkoutPendingDelete(int id) =>
-      (update(scheduledWorkoutTable)..where(
-        (sw) => sw.id.equals(id),
-      )).write(const ScheduledWorkoutTableCompanion(syncStatus: Value(3)));
-
   // WorkoutSets
   Future<List<WorkoutSetTableData>> getUnsyncedWorkoutSets() =>
       (select(workoutSetTable)..where((s) => s.syncStatus.isNotValue(1))).get();
@@ -725,54 +720,6 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
             ..where((we) => we.serverId.equals(serverId))
             ..limit(1))
           .getSingleOrNull();
-
-  Future<List<WorkoutSetTableData>> getPreviousWorkoutSetsForExercise({
-    required int exerciseId,
-    required DateTime beforeDate,
-    required int templateWorkoutId,
-    int? excludeScheduledWorkoutId,
-  }) async {
-    final scheduledQuery = select(scheduledWorkoutTable)..where(
-      (sw) =>
-          sw.scheduledDate.isSmallerThanValue(beforeDate) &
-          sw.isCompleted.equals(true) &
-          sw.templateWorkoutId.equals(templateWorkoutId),
-    );
-    if (excludeScheduledWorkoutId != null) {
-      scheduledQuery.where((sw) => sw.id.isNotIn([excludeScheduledWorkoutId]));
-    }
-    final previousScheduledWorkout =
-        await (scheduledQuery
-              ..orderBy([(sw) => OrderingTerm.desc(sw.scheduledDate)])
-              ..limit(1))
-            .getSingleOrNull();
-
-    if (previousScheduledWorkout == null) return [];
-
-    final workoutExercises =
-        await (select(workoutExerciseTable)..where(
-          (we) =>
-              we.workoutId.equals(previousScheduledWorkout.workoutId) &
-              we.exerciseId.equals(exerciseId),
-        )).get();
-
-    if (workoutExercises.isEmpty) return [];
-
-    final allSets = <WorkoutSetTableData>[];
-    for (final workoutExercise in workoutExercises) {
-      final sets =
-          await (select(workoutSetTable)
-                ..where(
-                  (ws) =>
-                      ws.scheduledWorkoutExerciseId.equals(workoutExercise.id),
-                )
-                ..orderBy([(ws) => OrderingTerm.asc(ws.setNumber)]))
-              .get();
-      allSets.addAll(sets);
-    }
-
-    return allSets;
-  }
 
   /// The exercise a set was actually performed as.
   ///

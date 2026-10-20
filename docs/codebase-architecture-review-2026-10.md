@@ -669,10 +669,10 @@ cannot produce a log that never existed on screen.
 **The lookup still ignores a session's sync status, as before.** `getForDate` hides
 `pendingDelete` sessions and the previous-session lookup does not. That looked like a
 rule held in only one of two copies. Checking it: a session is hard-deleted today
-(`removeScheduled`), and `markScheduledWorkoutPendingDelete` has no callers, so no
-session is ever `pendingDelete` and the difference cannot show. Behaviour is unchanged.
-If that status comes back for sessions, the filter belongs in `previousLoggedSets`,
-now the only place to put it.
+(`removeScheduled`), and `markScheduledWorkoutPendingDelete` had no callers (it has
+since been deleted, §14), so no session is ever `pendingDelete` and the difference
+cannot show. Behaviour is unchanged. If that status comes back for sessions, the
+filter belongs in `previousLoggedSets`, now the only place to put it.
 
 ### 10.3 Why nothing said it was in the wrong place
 
@@ -704,11 +704,10 @@ and so does removing the find-before-insert.
   owned list, so any change to its rows marks the entry, because the push sends an
   exercise's whole log whenever any set in it is new. A test that expects a re-save of
   unchanged values to leave a synced entry synced is wrong (mine was, first).
-* **Two methods nobody calls remain.** `WorkoutDao.getPreviousWorkoutSetsForExercise` is
-  an older, different previous-sets lookup (it passes a workout-exercise id where a
-  scheduled-exercise id belongs), and `markScheduledWorkoutPendingDelete` has no
-  callers. Both are left for a change of their own, with the lookup now having a
-  correct home to be compared against.
+* **Two methods nobody called were left here and removed afterwards (§14).**
+  `WorkoutDao.getPreviousWorkoutSetsForExercise` was an older, different previous-sets
+  lookup (it passed a workout-exercise id where a scheduled-exercise id belongs), and
+  `markScheduledWorkoutPendingDelete` had no callers.
 
 ### 10.5 The lesson
 
@@ -848,3 +847,27 @@ it.
 The two `file_names` lints on the old drift names are gone, and no Dart file or folder
 under `lib/` or `test/` now has an upper-case letter in its name. The analyzer's `file_names` rule is on in this project and now has nothing to
 report, so a new offender will show up as an info as soon as it is written.
+
+---
+
+## 14. The two uncalled methods
+
+§10 found two methods in `WorkoutDao` with no callers and left them for their own change.
+This is that change: both deleted, 53 lines, nothing else touched.
+
+| Method | Why it was dead |
+|---|---|
+| `getPreviousWorkoutSetsForExercise` | A second "previous sets" lookup, beside the one the active workout actually uses. It was also wrong: it took the *workout exercise* ids it found and read sets by them as though they were *scheduled exercise* ids, two different id spaces, so it could only return nothing or the sets of an unrelated entry whose id happened to match. Left in place it was the obvious thing for the next person who wanted previous sets to reuse. |
+| `markScheduledWorkoutPendingDelete` | Wrote status 3 on a session. Sessions are hard-deleted (`removeScheduled`), so it was never called and nothing creates the state it names. |
+
+Both were checked for callers in `lib/`, `test/`, `e2e/` and the docs before the delete,
+not only by the analyzer, which does not report an unused public method. Removing a
+method is the one kind of change where a green test suite proves little (an unused
+method has, by definition, no test to fail), so the evidence is the search, and git
+keeps the code if a reason to want it back turns up.
+
+**The lesson is §4.5's again, for methods:** an unused file is invisible to the
+analyzer, and so is an unused public member, and the cost of leaving one is paid by
+whoever finds it and assumes it is the supported way. The wrong one here would have
+looked more official than the right one, because it sat in the DAO and the right one
+sat in the screen.
