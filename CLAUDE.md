@@ -166,3 +166,17 @@ Every planning phase ends with a **detailed written explanation of the implement
 - **How it reads:** narrative prose that can be read on its own, with tables and diagrams where they earn their place. Not a bullet-point restatement of the diff. Line references point at the commit that introduces the document.
 - **The model to follow:** `docs/chat-architecture.md` — match its depth, tone and structure.
 - **Not a substitute:** `CHANGELOG.md` records *what changed*; this explains *why it was wrong and how not to write it again*. Both get written.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `rYeti/Fitness_Tracker` (GitHub MCP tools in cloud sessions, where `gh` isn't signed in). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` plus `docs/adr/`, both created lazily when first needed. See `docs/agents/domain.md`.
