@@ -5365,4 +5365,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get builderCustomCycleLater =>
       'Den Zyklus legst du fest, sobald der Plan Tage hat.';
+
+  @override
+  String get fromYourCoach => 'Von deinem Trainer';
+
+  @override
+  String get fromYourCoachScheduleHint =>
+      'Dein Trainer legt den Zeitplan dieses Plans fest. Einzelne Einheiten kannst du weiterhin verschieben.';
 }

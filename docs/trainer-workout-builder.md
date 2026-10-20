@@ -594,6 +594,8 @@ these, which is exactly why `TrainerWorkoutBuilderTests.cs` now does:
 construct both halves in one test, on purpose, the same way §2's
 cross-account exercise-visibility tests already had to.
 
+*Closed for plans by schema 50: the device now has the flag and hides the button (`docs/trainer-plan-schedules.md` §9). What follows is why it was a gap, and why it was left.*
+
 **Known gap, and why it's left one:** the client's local database has no
 `assignedByTrainer` flag of its own, so the trainee app's delete affordance
 isn't hidden for a trainer-assigned row — the client can still tap delete,

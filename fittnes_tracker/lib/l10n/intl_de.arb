@@ -2485,5 +2485,7 @@
   "scheduleSaved": "Zeitplan aktualisiert",
   "builderCustomPlanTitle": "Eigener Plan",
   "builderCustomPlanBody": "Nur für {name}. Landet nicht in deiner Programmbibliothek.",
-  "builderCustomCycleLater": "Den Zyklus legst du fest, sobald der Plan Tage hat."
+  "builderCustomCycleLater": "Den Zyklus legst du fest, sobald der Plan Tage hat.",
+  "fromYourCoach": "Von deinem Trainer",
+  "fromYourCoachScheduleHint": "Dein Trainer legt den Zeitplan dieses Plans fest. Einzelne Einheiten kannst du weiterhin verschieben."
 }

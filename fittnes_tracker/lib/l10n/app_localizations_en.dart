@@ -5302,4 +5302,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get builderCustomCycleLater =>
       'You lay out the cycle once the plan has days.';
+
+  @override
+  String get fromYourCoach => 'From your trainer';
+
+  @override
+  String get fromYourCoachScheduleHint =>
+      'Your trainer sets this plan’s schedule. You can still postpone a session.';
 }

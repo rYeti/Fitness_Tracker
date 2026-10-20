@@ -7,11 +7,10 @@ start date. It works both when a programme from the library is assigned and when
 custom plan is built for one client in the Workout Builder, and a trainer can
 change the schedule later. The words are fixed in `GLOSSARY.md`.
 
-This document is about the first part of that work (the console and the API). Two
-more parts follow it: the phone learning which plans are a coach's (so the client
-can't switch a coach's Cycle to Free choice), and the "plan is running out" alerts
-with an Extend action on both sides. Their sections will be added here as they
-land.
+This document is about the first two parts of that work: the console and the API (§1–§8),
+and the phone learning which plans are a trainer's, so the client can't switch a trainer's
+Cycle to Free choice (§9). A third part follows: the "plan is running out" alerts with an
+Extend action on both sides. Its sections will be added here as it lands.
 
 Line references are to the commit that introduces this document.
 
@@ -234,11 +233,9 @@ test that only runs at offset zero can't see this bug.
 
 ## 8. What isn't here
 
-- **The phone's own switch.** On the phone, the plan editor still shows its
-  Free-choice switch on a coach's plan. Flipping it deletes the plan's future
-  sessions on the device, and those deletes reach the server. The server keeps the
-  plan's fields (§6). Hiding the switch needs the phone to know which plans are a
-  coach's, which is the next part of this work.
+- **The phone's own switch** is closed in §9. Phones that haven't updated still show
+  it, and flipping it still deletes the plan's future sessions on that phone, and those
+  deletes reach the server. The plan's own fields are safe (§6); the sessions are not.
 - **Running out, and Extend in the console.** The endpoint is here (§5); the alerts
   and buttons come with the third part.
 - **A custom plan's create mints no id.** A create whose answer is lost and then
@@ -252,7 +249,46 @@ test that only runs at offset zero can't see this bug.
   sessions**, including one the client had just postponed. That is what changing a
   schedule means (§5), and the confirmation says so.
 
-## 9. How it was checked
+## 9. The phone learns whose plan it is
+
+Everything above stops the trainer's schedule being undone *by a push*. Nothing in
+it stops the client pressing the switch. The trainee's plan editor shows a
+Free-choice switch on every plan, and flipping it deletes the plan's future sessions on
+the phone — which is the trainer's Cycle, laid with care and gone in one tap — before
+the server gets a say. The server had the answer all along (`WorkoutPlan.AssignedByTrainerId`,
+sent as `assignedByTrainer` on every plan the feed serves), but the device threw it
+away: no column, so nothing on the phone could tell a coach's plan from the user's.
+
+**The column is the server's.** `workout_plan_table.assigned_by_trainer` (schema 50) is
+written by the pull and never sent. The rules are the ones the trainer's nutrition
+targets already follow (`docs/trainer-nutrition-targets.md`), and each is a way to get
+it quietly wrong:
+
+| Rule | What breaks without it |
+| --- | --- |
+| Not in `sync_triggers.dart` | A trigger on the column makes every pull that writes it mark the plan for a push, and the push wakes another pull. A sync write that wakes a push is the loop that reset every new device's theme. |
+| Written over a dirty row, alone | A user who renames a coach's plan holds the plan back from the pull until the rename is sent. Skipping the flag with the rest means the switch stays on a coach's plan for as long as that takes. It is not the user's to have changed, so it does not wait. |
+| Written only when the answer names it | An older server's answer has no such key. `as bool? ?? false` on a clean update wrote *false* over a coach's plan; the test for "an answer that doesn't name it" is what found it. |
+| Re-read once after the upgrade | A phone on schema 49 pulled its plans without the column and moved its cursor past them. Nothing would ever tell it, short of the plan changing on the server. `if (from < 50)` remembers every synced plan in `sync_refetch`, and the next pull reads each once. Clearing the cursor would have downloaded the whole account (`docs/mobile-data-usage.md`). |
+
+**What the phone does with it.** On a trainer's plan the editor shows "From your trainer"
+where the switch was, with "Your trainer sets this plan's schedule. You can still
+postpone a session." (postponing was kept on purpose: it moves one session and does not
+change the plan). `_toggleFreeChoice` returns early as well, so a stale widget cannot reach
+it. The delete button goes too, in both the plan list's menu and the editor's list of plans.
+The server has always refused that delete (403, `docs/trainer-workout-builder.md` §8.2), so
+the button could only fail after the phone had already deleted its own copy. And the free
+plan's single-plan check counts only plans the user made, so a free user whose trainer gave
+them a plan can still make their own.
+
+**What it does not do.** A coach's plan is still editable in its days and exercises on the
+phone; only its schedule is locked. That is a separate decision with its own sync questions.
+Phones that haven't updated keep the switch (§8).
+
+The flag is also the only thing PR3's "who gets told the plan is running out" needs: the
+owner of the schedule is the trainer on a plan with the flag, and the user on one without.
+
+## 10. How it was checked
 
 - `dotnet test`: 758 passing, including nine new schedule tests in
   `TrainerProgrammeLibraryTests` and the interleaved-delete test in
@@ -266,8 +302,18 @@ test that only runs at offset zero can't see this bug.
   - the assign sheet's per-client schedule and "Use for all selected";
   - the schedule model;
   - `storedDayOf` in three time zones.
+Part two added:
 
-## 10. The general lesson
+- `plan_assigned_by_trainer_test.dart`: the pull (new plan, clean update, a plan with an
+  unsent change, an answer that doesn't name the flag, no push woken or carrying it, a
+  local save that doesn't clear it) and the 49 → 50 upgrade (column added, the right plans
+  remembered for a re-read). Taking out the dirty-row write fails the unsent-change test.
+- `coach_plan_screens_test.dart`: the editor and the plan list on a trainer's plan and on
+  the user's own, and the single-plan limit both ways. Taking out the `.where` fails the
+  limit test.
+- An API test that the plan list the phone pulls says which plans a trainer gave.
+
+## 11. The general lesson
 
 Three of the defects above share one shape. Each was a fact that had once been
 true, written down as a rule:

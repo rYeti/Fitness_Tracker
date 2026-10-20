@@ -3603,5 +3603,7 @@
   "builderCustomPlanTitle": "Custom plan",
   "builderCustomPlanBody": "Built for {name} only. It isn’t added to your programme library.",
   "@builderCustomPlanBody": {"placeholders": {"name": {"type": "String"}}},
-  "builderCustomCycleLater": "You lay out the cycle once the plan has days."
+  "builderCustomCycleLater": "You lay out the cycle once the plan has days.",
+  "fromYourCoach": "From your trainer",
+  "fromYourCoachScheduleHint": "Your trainer sets this plan’s schedule. You can still postpone a session."
 }

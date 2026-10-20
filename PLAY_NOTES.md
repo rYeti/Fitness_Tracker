@@ -25,6 +25,7 @@ See `docs/android-release.md`.
 ## Unreleased
 
 - If your coach sets a fixed schedule for your plan, its sessions now show up on the right day.
+- A plan your trainer gave you now says so. Its schedule is theirs to set, and the free plan limit no longer counts it.
 
 ## 1.0.2+36
 

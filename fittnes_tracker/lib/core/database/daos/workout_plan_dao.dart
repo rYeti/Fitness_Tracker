@@ -57,6 +57,7 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
       workouts: workouts,
       isActive: planData.isActive,
       isFreeChoice: planData.isFreeChoice,
+      assignedByTrainer: planData.assignedByTrainer,
     );
   }
 

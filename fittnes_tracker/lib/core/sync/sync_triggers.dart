@@ -169,6 +169,9 @@ const _entities = [
   // A session exercise sends only its note on its own; its logged sets are an
   // owned list below.
   _Entity('scheduled_workout_exercise_table', ['notes']),
+  // `assigned_by_trainer` is deliberately absent: the server owns it, the pull
+  // writes it and the push never sends it, so changing it must not mark a plan
+  // for a push (`docs/trainer-plan-schedules.md`).
   _Entity('workout_plan_table', [
     'name',
     'description',

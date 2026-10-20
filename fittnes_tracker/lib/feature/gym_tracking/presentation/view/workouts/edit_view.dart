@@ -329,19 +329,28 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
   Widget _buildSinglePlanView() {
     final plan = _plans!.first;
     final l10n = AppLocalizations.of(context)!;
+    // A trainer's plan has the trainer's schedule: switching it to Free choice
+    // would delete the sessions they laid, and the server keeps the plan's
+    // mode whatever this device says (docs/trainer-plan-schedules.md §6).
     final modeHeader = Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Card(
-        child: SwitchListTile(
-          title: Text(l10n.freeChoiceMode),
-          subtitle: Text(
-            plan.isFreeChoice
-                ? l10n.freeChoiceModeSubtitle
-                : l10n.cycleModeSubtitle,
-          ),
-          value: plan.isFreeChoice,
-          onChanged: _toggleFreeChoice,
-        ),
+        child: plan.assignedByTrainer
+            ? ListTile(
+                leading: const Icon(Icons.lock_outline_rounded),
+                title: Text(l10n.fromYourCoach),
+                subtitle: Text(l10n.fromYourCoachScheduleHint),
+              )
+            : SwitchListTile(
+                title: Text(l10n.freeChoiceMode),
+                subtitle: Text(
+                  plan.isFreeChoice
+                      ? l10n.freeChoiceModeSubtitle
+                      : l10n.cycleModeSubtitle,
+                ),
+                value: plan.isFreeChoice,
+                onChanged: _toggleFreeChoice,
+              ),
       ),
     );
 
@@ -370,6 +379,7 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
 
   Future<void> _toggleFreeChoice(bool value) async {
     final plan = _plans!.first;
+    if (plan.assignedByTrainer) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) {
@@ -924,6 +934,15 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
                                       : null,
                             ),
                           ),
+                          if (plan.assignedByTrainer) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              AppLocalizations.of(context)!.fromYourCoach,
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                           if (isActive) ...[
                             const SizedBox(height: 4),
                             Container(
@@ -989,14 +1008,17 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
                                 );
                               },
                             ),
-                            IconButton(
-                              icon: Icon(Icons.delete, color: ForgeColors.statusBadFor(Theme.of(context).brightness)),
-                              tooltip:
-                                  AppLocalizations.of(
-                                    context,
-                                  )!.deletePlanTooltip,
-                              onPressed: () => _deletePlan(plan),
-                            ),
+                            // The server refuses a trainer plan's deletion by
+                            // its user, so the button would only fail.
+                            if (!plan.assignedByTrainer)
+                              IconButton(
+                                icon: Icon(Icons.delete, color: ForgeColors.statusBadFor(Theme.of(context).brightness)),
+                                tooltip:
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.deletePlanTooltip,
+                                onPressed: () => _deletePlan(plan),
+                              ),
                           ],
                         ),
                       ],

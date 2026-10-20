@@ -598,6 +598,22 @@ public class TrainerProgrammeLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task ThePlansAPhonePullsSayWhichOnesATrainerGave()
+    {
+        // The phone hides the schedule switch and the delete on exactly these, from the
+        // plan list the sync feed serves (docs/trainer-plan-schedules.md).
+        var (saved, _, _) = await PushPullProgramme();
+        var own = _fx.AddPlan(_client.Id, "My own", isActive: false);
+        var given = await _programmes.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto { ClientId = _client.Id });
+
+        var pulled = await new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db))
+            .GetUserPlansAsync(_client.Id);
+
+        Assert.True(pulled.Single(p => p.Id == given.Value!.Id).AssignedByTrainer);
+        Assert.False(pulled.Single(p => p.Id == own.Id).AssignedByTrainer);
+    }
+
+    [Fact]
     public async Task ARetriedAssignWithACycleDoesNotScheduleTwice()
     {
         var (saved, push, _) = await PushPullProgramme();

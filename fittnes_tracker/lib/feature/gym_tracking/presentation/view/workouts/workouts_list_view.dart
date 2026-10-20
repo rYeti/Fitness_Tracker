@@ -61,7 +61,13 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
 
   void _showImportOptions(AppLocalizations l10n) {
     final hasPremium = context.read<AccessProvider>().hasPremiumAccess;
-    final planCount = context.read<WorkoutProvider>().plans.length;
+    // A plan a trainer gave you isn't one you chose to make, so it doesn't use
+    // up the free plan.
+    final planCount = context
+        .read<WorkoutProvider>()
+        .plans
+        .where((p) => !p.assignedByTrainer)
+        .length;
     showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
@@ -313,18 +319,21 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
                     }
                   },
                 ),
-                const Divider(),
-                ListTile(
-                  leading: Icon(Icons.delete, color: ForgeColors.statusBadFor(Theme.of(context).brightness)),
-                  title: Text(
-                    l10n.deleteWorkout,
-                    style: TextStyle(color: ForgeColors.statusBadFor(Theme.of(context).brightness)),
+                // The server refuses a trainer plan's deletion by its user.
+                if (!workout.assignedByTrainer) ...[
+                  const Divider(),
+                  ListTile(
+                    leading: Icon(Icons.delete, color: ForgeColors.statusBadFor(Theme.of(context).brightness)),
+                    title: Text(
+                      l10n.deleteWorkout,
+                      style: TextStyle(color: ForgeColors.statusBadFor(Theme.of(context).brightness)),
+                    ),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _showDeleteConfirmation(workout);
+                    },
                   ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _showDeleteConfirmation(workout);
-                  },
-                ),
+                ],
               ],
             ),
           ),
@@ -445,6 +454,10 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (plan.assignedByTrainer) ...[
+                        const SizedBox(height: 4),
+                        Text(l10n.fromYourCoach),
+                      ],
                       if (plan.description != null) ...[
                         const SizedBox(height: 4),
                         Text(

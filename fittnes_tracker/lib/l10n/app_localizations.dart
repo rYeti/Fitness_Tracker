@@ -9096,6 +9096,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You lay out the cycle once the plan has days.'**
   String get builderCustomCycleLater;
+
+  /// No description provided for @fromYourCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'From your trainer'**
+  String get fromYourCoach;
+
+  /// No description provided for @fromYourCoachScheduleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your trainer sets this plan’s schedule. You can still postpone a session.'**
+  String get fromYourCoachScheduleHint;
 }
 
 class _AppLocalizationsDelegate
