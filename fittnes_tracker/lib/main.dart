@@ -37,7 +37,7 @@ import 'core/debug/text_wrap_probe.dart';
 import 'core/di/service_locator.dart';
 import 'core/widgets/forge_nav_bar.dart';
 import 'core/widgets/lazy_indexed_stack.dart';
-import 'core/services/chat_push_decoder.dart';
+import 'package:ForgeForm/feature/chat/data/chat_push_decoder.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/push_messages.dart';
 import 'core/services/push_service.dart';

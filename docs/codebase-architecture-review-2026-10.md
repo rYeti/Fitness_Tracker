@@ -373,6 +373,7 @@ Every step leaves the tree green and ships on its own. Each one is checked with
    **Done, with the screens kept on the helper rather than behind typed failures: see §11.**
 4. **Move `chat_push_decoder.dart` into `feature/chat`** and `UnreadBadge`'s colours
    into `design_tokens.dart`.
+   **Done, with the whole badge widget moved instead of only its colours: see §12.**
 5. **File-name cleanup** (`data/Models`, PascalCase and camelCase Dart files), done
    when the folder is next touched rather than as a sweep.
 
@@ -779,3 +780,37 @@ caused. `api_error_test.dart` sends each of those bodies once, to one function.
 several answers, and the callers that nobody tests give the wrong ones.** Put the
 unwrapping where a single test can reach every shape, and leave the callers with only
 the question they are really asking: *which refusal was that?*
+
+---
+
+## 12. The last two `core/` → chat imports
+
+Two `core/` files still reached into the chat feature (§4.4): the push decoder and the
+navigation bar's badge. Both are fixed by moving the file to the side of the line it
+belongs on.
+
+**`chat_push_decoder.dart` → `feature/chat/data/`.** It decrypts a chat message for a
+notification and imported four chat internals (key store, crypto, attachment labels,
+body codec), so it was chat's code filed under `core/services/`. Its one importer is
+`main.dart`, which already imports chat. Where it lives does not matter to the
+background isolate it runs in: that isolate has no service locator and takes what it
+needs from the platform keystore either way.
+
+**`UnreadBadge` → `core/widgets/`, whole.** The plan said to move only the colours into
+`design_tokens.dart`. The navigation bar borrows three things from the badge, its
+background, its text style and the `99+` cap, and the widget's own comment explains why
+they sit beside the pill: "a count that renders one way in the inbox and another on the
+tab that leads to it is worse than either on its own". Splitting the colour into the
+token file and leaving the shape in the widget would have put one rule in two places to
+satisfy a folder boundary. Moving the widget keeps the pill, its colour and its cap
+together and lets chat, the console shell and the nav bar all import it from `core/`.
+
+Pure moves: six files re-imported, no content changed. After them `core/` files that
+import a feature are four: `app_router.dart` and `service_locator.dart` (composition
+roots, which §7 keeps), `user_goals_provider.dart` (a provider reading the food and
+weight repositories) and `token_refresh_service.dart` (reading the auth repository).
+The last two were never on this plan; they are the next place to look if the layering
+matters again.
+
+**The lesson is the one from §4.4, one more time:** a folder is a promise nothing checks.
+When a file imports only one feature's internals, that feature is where it lives.

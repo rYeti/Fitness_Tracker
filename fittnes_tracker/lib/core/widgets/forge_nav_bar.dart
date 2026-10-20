@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:ForgeForm/core/design_tokens.dart';
-import 'package:ForgeForm/feature/chat/presentation/widgets/unread_badge.dart';
+import 'package:ForgeForm/core/widgets/unread_badge.dart';
 
 /// One destination in a [ForgeNavBar].
 ///

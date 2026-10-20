@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_timestamps.dart';
 import 'package:ForgeForm/feature/chat/domain/models/conversation_summary.dart';
-import 'package:ForgeForm/feature/chat/presentation/widgets/unread_badge.dart';
+import 'package:ForgeForm/core/widgets/unread_badge.dart';
 import 'package:ForgeForm/core/widgets/client_avatar.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 

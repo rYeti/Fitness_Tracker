@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 
 import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
-import 'package:ForgeForm/feature/chat/presentation/widgets/unread_badge.dart';
+import 'package:ForgeForm/core/widgets/unread_badge.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_api.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_change.dart';

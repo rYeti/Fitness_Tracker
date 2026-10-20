@@ -5,7 +5,7 @@ import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/forge_nav_bar.dart';
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_provider.dart';
-import 'package:ForgeForm/feature/chat/presentation/widgets/unread_badge.dart';
+import 'package:ForgeForm/core/widgets/unread_badge.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/check_ins_provider.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
