@@ -232,10 +232,12 @@ public class SyncFeedTests : IDisposable
     public async Task ATrainersEditReachesTheClientsFeedAndNotTheTrainers()
     {
         _fx.AddRelationship(_someoneElse.Id, _me.Id, TrainerClientStatus.Active);
-        var console = new TrainerConsoleService(
-            new ActiveRelationshipStub(_someoneElse.Id, _me.Id), null!,
-            new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)), Sessions, null!, null!,
-            new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)), null!, Workouts, null!, null!, null!, null!);
+        var console = new TrainerWorkoutBuilderService(
+            new ActiveRelationshipStub(_someoneElse.Id, _me.Id),
+            new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+            Sessions,
+            new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+            Workouts);
         var created = await console.CreateClientWorkoutAsync(_someoneElse.Id, _me.Id, new ClientWorkoutRequestDto { Name = "Leg Day" });
         _fx.Backdate(LongAgo);
 

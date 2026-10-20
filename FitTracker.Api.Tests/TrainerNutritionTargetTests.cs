@@ -28,7 +28,7 @@ public class TrainerNutritionTargetTests : IDisposable
     private static readonly DateTime TheTwentyFirst = new(2026, 8, 21);
 
     private readonly DbFixture _fx = new();
-    private readonly TrainerConsoleService _console;
+    private readonly TrainerClientNutritionService _nutrition;
     private readonly Guid _trainerId;
     private readonly Guid _clientId;
 
@@ -49,18 +49,14 @@ public class TrainerNutritionTargetTests : IDisposable
         _clientId = _fx.AddUser("Marco", "Fenn").Id;
         _fx.AddRelationship(_trainerId, _clientId, TrainerClientStatus.Active);
 
-        _console = new TrainerConsoleService(
+        _nutrition = new TrainerClientNutritionService(
             new ActiveRelationshipStub(_trainerId, _clientId),
-            null!,
-            null!,
             new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
             new MealService(new MealRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            Settings,
-            null!,
             new FoodItemService(new FoodItemRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!,
+            Settings,
             new TrainerNutrientPinRepository(_fx.Db),
-            Templates, null!, null!);
+            Templates);
     }
 
     public void Dispose() => _fx.Dispose();
@@ -81,7 +77,7 @@ public class TrainerNutritionTargetTests : IDisposable
     {
         await Settings.UpsertSettingsAsync(_clientId, new UserSettingsRequestDto { DailyCalorieGoal = 2100 });
 
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, TrainingAndRest);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, TrainingAndRest);
 
         var settings = await ClientSettingsAsync();
         Assert.Equal(2800, settings.TrainerTargets!.TrainingDay.Calories);
@@ -94,7 +90,7 @@ public class TrainerNutritionTargetTests : IDisposable
     [Fact]
     public async Task AClientWhoNeverSavedSettingsGetsARow()
     {
-        var result = await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
+        var result = await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
 
         Assert.Equal(2600, result!.TrainingDay.Calories);
         var settings = await ClientSettingsAsync();
@@ -109,7 +105,7 @@ public class TrainerNutritionTargetTests : IDisposable
         // The settings PUT is a whole-row replace, sent by any device with an unsent edit —
         // a theme switch is enough. Were it to copy the targets, it would wipe the trainer's
         // with whatever the client's app last had.
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
 
         await Settings.UpsertSettingsAsync(_clientId, new UserSettingsRequestDto { ThemeMode = "dark", DailyCalorieGoal = 1900 });
 
@@ -121,9 +117,9 @@ public class TrainerNutritionTargetTests : IDisposable
     [Fact]
     public async Task SettingAgainWithoutARestDayMakesEveryDayTheSame()
     {
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, TrainingAndRest);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, TrainingAndRest);
 
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
 
         Assert.Null((await ClientSettingsAsync()).TrainerTargets!.RestDay);
     }
@@ -132,12 +128,12 @@ public class TrainerNutritionTargetTests : IDisposable
     public async Task ClearingHandsTheClientBackTheirOwnGoal()
     {
         await Settings.UpsertSettingsAsync(_clientId, new UserSettingsRequestDto { DailyCalorieGoal = 2100 });
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
 
-        Assert.True(await _console.ClearClientNutritionTargetsAsync(_trainerId, _clientId));
+        Assert.True(await _nutrition.ClearClientNutritionTargetsAsync(_trainerId, _clientId));
 
         Assert.Null((await ClientSettingsAsync()).TrainerTargets);
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
         Assert.Equal(2100, summary!.CalorieGoal);
         Assert.Null(summary.DayTargets.ProteinG);
     }
@@ -147,8 +143,8 @@ public class TrainerNutritionTargetTests : IDisposable
     {
         var stranger = _fx.AddUser("Lena", "Brandt").Id;
 
-        Assert.Null(await _console.SetClientNutritionTargetsAsync(stranger, _clientId, EveryDay));
-        Assert.False(await _console.ClearClientNutritionTargetsAsync(stranger, _clientId));
+        Assert.Null(await _nutrition.SetClientNutritionTargetsAsync(stranger, _clientId, EveryDay));
+        Assert.False(await _nutrition.ClearClientNutritionTargetsAsync(stranger, _clientId));
         Assert.Null(await Settings.GetSettingsAsync(_clientId));
     }
 
@@ -173,9 +169,9 @@ public class TrainerNutritionTargetTests : IDisposable
     public async Task TheSummaryMeasuresTheDayAgainstTheTrainersTargets()
     {
         await Settings.UpsertSettingsAsync(_clientId, new UserSettingsRequestDto { DailyCalorieGoal = 2100 });
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.Equal(2600, summary!.CalorieGoal);
         Assert.Equal(180, summary.DayTargets.ProteinG);
@@ -188,7 +184,7 @@ public class TrainerNutritionTargetTests : IDisposable
     [Fact]
     public async Task ARestDayIsMeasuredAgainstTheRestDayTarget()
     {
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, TrainingAndRest);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, TrainingAndRest);
         var exercise = Guid.NewGuid();
 
         // The 21st: a workout with an exercise — a training day, stored as Berlin's midnight
@@ -218,7 +214,7 @@ public class TrainerNutritionTargetTests : IDisposable
         // the target, not how the day went.
         _fx.AddSession(push.Id, Stored(17), skipped: true);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.True(summary!.IsTrainingDay);
         Assert.Equal(2800, summary.CalorieGoal);
@@ -235,9 +231,9 @@ public class TrainerNutritionTargetTests : IDisposable
     [Fact]
     public async Task OnARestDayTheDayTargetsAreTheRestDays()
     {
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, TrainingAndRest);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, TrainingAndRest);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.False(summary!.IsTrainingDay);
         Assert.Equal(2200, summary.CalorieGoal);
@@ -251,7 +247,7 @@ public class TrainerNutritionTargetTests : IDisposable
     public async Task RemovingTheRelationshipClearsTheTargets()
     {
         var relationship = await _fx.Db.TrainerClients.SingleAsync(t => t.TrainerId == _trainerId);
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
 
         Assert.True(await new TrainerClientRepository(_fx.Db).RemoveRelationshipAsync(relationship.Id, _clientId));
 
@@ -262,7 +258,7 @@ public class TrainerNutritionTargetTests : IDisposable
     [Fact]
     public async Task AcceptingANewTrainerClearsThePreviousTrainersTargets()
     {
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
         var next = _fx.AddUser("Aiko", "Mori").Id;
         _fx.AddLicence(next);
         var invite = _fx.AddRelationship(next, null, TrainerClientStatus.Pending);
@@ -276,7 +272,7 @@ public class TrainerNutritionTargetTests : IDisposable
     [Fact]
     public async Task DeletingTheTrainersAccountClearsTheTargets()
     {
-        await _console.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
+        await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
         _fx.Db.ChangeTracker.Clear();
 
         await new UserRepository(_fx.Db).DeleteUserAsync(_trainerId);
@@ -314,7 +310,7 @@ public class TrainerNutritionTargetTests : IDisposable
     {
         var source = await TrainersTemplateAsync();
 
-        var copy = await _console.SendMealTemplateAsync(_trainerId, _clientId,
+        var copy = await _nutrition.SendMealTemplateAsync(_trainerId, _clientId,
             new SendMealTemplateRequestDto { TemplateId = source.Id, Id = Guid.NewGuid() });
 
         Assert.NotEqual(source.Id, copy!.Id);
@@ -339,7 +335,7 @@ public class TrainerNutritionTargetTests : IDisposable
     {
         var someoneElses = await Templates.CreateAsync(new MealTemplateRequestDto { Name = "Not mine", Category = "Lunch" }, _clientId);
 
-        var copy = await _console.SendMealTemplateAsync(_trainerId, _clientId,
+        var copy = await _nutrition.SendMealTemplateAsync(_trainerId, _clientId,
             new SendMealTemplateRequestDto { TemplateId = someoneElses.Id });
 
         Assert.Null(copy);
@@ -350,12 +346,12 @@ public class TrainerNutritionTargetTests : IDisposable
     {
         var source = await TrainersTemplateAsync();
         var request = new SendMealTemplateRequestDto { TemplateId = source.Id, Id = Guid.NewGuid() };
-        var first = await _console.SendMealTemplateAsync(_trainerId, _clientId, request);
+        var first = await _nutrition.SendMealTemplateAsync(_trainerId, _clientId, request);
         await Templates.UpdateAsync(first!.Id, _clientId, new MealTemplateRequestDto { Name = "My oats", Category = "Breakfast" });
         _fx.Db.ChangeTracker.Clear();
 
         // The first answer was lost; the console sends the same request again.
-        var retried = await _console.SendMealTemplateAsync(_trainerId, _clientId, request);
+        var retried = await _nutrition.SendMealTemplateAsync(_trainerId, _clientId, request);
 
         Assert.Equal(first.Id, retried!.Id);
         Assert.Equal("My oats", retried.Name);
@@ -367,7 +363,7 @@ public class TrainerNutritionTargetTests : IDisposable
     public async Task AClientsEditKeepsTheMarker()
     {
         var source = await TrainersTemplateAsync();
-        var copy = await _console.SendMealTemplateAsync(_trainerId, _clientId,
+        var copy = await _nutrition.SendMealTemplateAsync(_trainerId, _clientId,
             new SendMealTemplateRequestDto { TemplateId = source.Id });
 
         var edited = await Templates.UpdateAsync(copy!.Id, _clientId, new MealTemplateRequestDto { Name = "My oats", Category = "Breakfast" });
@@ -381,7 +377,7 @@ public class TrainerNutritionTargetTests : IDisposable
         var stranger = _fx.AddUser("Lena", "Brandt").Id;
         var strangers = await Templates.CreateAsync(new MealTemplateRequestDto { Name = "Oats", Category = "Breakfast" }, stranger);
 
-        Assert.Null(await _console.SendMealTemplateAsync(stranger, _clientId,
+        Assert.Null(await _nutrition.SendMealTemplateAsync(stranger, _clientId,
             new SendMealTemplateRequestDto { TemplateId = strangers.Id }));
         _fx.Db.ChangeTracker.Clear();
         Assert.Empty(await Templates.GetAllAsync(_clientId));

@@ -22,7 +22,7 @@ namespace FitTracker.Api.Tests;
 public class TrainerSessionReviewTests : IDisposable
 {
     private readonly DbFixture _fx = new();
-    private readonly TrainerConsoleService _console;
+    private readonly TrainerClientProgressService _progress;
     private readonly WorkoutService _workouts;
     private readonly User _trainer;
     private readonly User _client;
@@ -39,17 +39,15 @@ public class TrainerSessionReviewTests : IDisposable
         _fx.Db.SaveChanges();
 
         _workouts = new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
-        _console = new TrainerConsoleService(
+        _progress = new TrainerClientProgressService(
             new ActiveRelationshipStub(_trainer.Id, _client.Id),
             null!,
             new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
             new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!,
-            null!,
             new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!,
             _workouts,
-            null!, null!, null!, null!);
+            null!,
+            null!);
     }
 
     public void Dispose() => _fx.Dispose();
@@ -746,7 +744,7 @@ public class TrainerSessionReviewTests : IDisposable
     private static DateTime DaysAgo(int days) => DateTime.UtcNow.Date.AddDays(-days);
 
     private async Task<List<ClientSessionSummaryDto>> LoadHistory() =>
-        (await _console.GetClientSessionHistoryAsync(_trainer.Id, _client.Id, 20))!;
+        (await _progress.GetClientSessionHistoryAsync(_trainer.Id, _client.Id, 20))!;
 
     private Workout AddWorkout(string name)
     {

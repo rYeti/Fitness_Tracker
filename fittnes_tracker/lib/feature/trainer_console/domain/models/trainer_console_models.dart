@@ -16,7 +16,7 @@ class TrainerDashboardKpis {
   final double avgAdherencePercent;
   final int sessionsThisWeek;
 
-  /// Always 0 today — TrainerConsoleService computes the other three but never
+  /// Always 0 today — TrainerRosterService computes the other three but never
   /// assigns this one. Don't surface an "Alerts" tile until it's populated;
   /// a permanent zero reads as "nothing is wrong", which isn't known.
   final int alertCount;
@@ -665,7 +665,7 @@ class ClientMeasurements {
 // README section 6 ("Session Review") for the screen spec this backs.
 //
 // Backed by `GET api/TrainerConsole/{clientId}/session-history?count=`
-// (TrainerConsoleService.GetClientSessionHistoryAsync), which returns
+// (TrainerClientProgressService.GetClientSessionHistoryAsync), which returns
 // `List<ClientSessionSummaryDto>` newest-first. Each entry carries both the
 // history-row fields AND its full exercise/set detail, so selecting a row in
 // the UI needs no second request — load once, select locally.

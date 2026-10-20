@@ -41,7 +41,7 @@ public class Workout : ISyncRoot
     /// themselves. No foreign key, deliberately: the row must stay readable after the
     /// trainer-client relationship ends or the trainer's account changes — see
     /// <c>Exercise.SourceExerciseId</c> for the same reasoning. Set only by
-    /// <c>TrainerConsoleService</c>; a client cannot delete a workout this is set on.</summary>
+    /// <c>TrainerWorkoutBuilderService</c>; a client cannot delete a workout this is set on.</summary>
     public Guid? AssignedByTrainerId { get; set; }
 
     /// <summary>Navigation property to the user who owns this workout.</summary>

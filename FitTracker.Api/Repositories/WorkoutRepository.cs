@@ -117,7 +117,7 @@ public class WorkoutRepository : IWorkoutRepository
         var workout = await _context.Workouts.FirstOrDefaultAsync(w => w.Id == id && w.UserId == userId);
         if (workout == null) return WorkoutDeleteResult.NotFound;
 
-        // A trainer's own delete (actingAsTrainer, reached only via TrainerConsoleService
+        // A trainer's own delete (actingAsTrainer, reached only via TrainerWorkoutBuilderService
         // after it has already checked IsActiveTrainerOfAsync) bypasses this: the trainer is
         // removing their own prescription. Every other caller is the workout's owner acting
         // for themselves, and a workout their trainer assigned is not theirs to remove.

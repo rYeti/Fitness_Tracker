@@ -208,7 +208,9 @@ Three consequences worth stating, because each is a decision, not an accident:
   until they expire. The access check is at the moment of the read, not of the
   fetch. That is the model every presigned design has; the number to turn down
   if it matters is the TTL.
-- **The console's endpoint does not live in `ITrainerConsoleService`.** The
+- **The console's endpoint does not live in the console services** (then one,
+  `ITrainerConsoleService`, since split into four: see
+  `docs/codebase-architecture-review-2026-10.md` §9; the reasoning below still holds). The
   action takes `IProgressPhotoService` with `[FromServices]`. The service's
   constructor is built by hand in thirteen test files (the measurements change
   touched ten of them for one more argument), and a photo read needs nothing the console

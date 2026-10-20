@@ -479,7 +479,7 @@ class _KpiRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // No "Alerts" tile: TrainerConsoleService never assigns AlertCount, so it
+    // No "Alerts" tile: TrainerRosterService never assigns AlertCount, so it
     // is always 0 and would read as "nothing is wrong" — which isn't known.
     // See TrainerDashboardKpis.alertCount.
     final tiles = <Widget>[

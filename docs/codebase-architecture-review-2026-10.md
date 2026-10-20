@@ -364,6 +364,7 @@ Every step leaves the tree green and ships on its own. Each one is checked with
 1. **Split `TrainerConsoleService`** along the four seams in §4.1, keeping the routes
    and the check-in folds' reuse. Take `ComputeCheckInWeekAsync` off the public
    interface. The test constructors shrink from 13 arguments to 3 to 5.
+   **Done: see §9.**
 2. **Move the active workout's queries and save transaction into the DAOs** (§4.2).
    Keep `_saveQueue`, and add a DAO-level test for the replace-the-log transaction.
 3. **One `apiErrorCode` reader in `core/network`.** Take the two screens' `catch`
@@ -460,7 +461,7 @@ the same refactor will be proposed again.
 
 ---
 
-## 8. What was done from §6.1, and what to learn from it
+## 8a. What was done from §6.1, and what to learn from it
 
 Steps 1–4, 6 and 7 were done in one change; step 5 (moving the Progress screen) was not.
 
@@ -491,3 +492,121 @@ a new root can no longer be forgotten silently. It does not prove the delete tes
 
 **Not verified.** The session had no Flutter or .NET SDK. `flutter analyze`,
 `flutter test` and `dotnet test` have not been run; run them before merging.
+## 9. Splitting `TrainerConsoleService`
+
+§4.1 diagnosed the class; this section records the change, written for someone who
+has to add the next console feature and wants to know where it goes and why the code
+is shaped the way it is.
+
+### 9.1 Where everything went
+
+| Was | Now | Constructor |
+|---|---|---|
+| `GetRosterAsync`, `GetDashboardKpisAsync` | `TrainerRosterService` | 3 services |
+| `GetClientWeightHistoryAsync`, `GetClientMeasurementsAsync`, `GetClientWorkoutSummaryAsync`, `GetClientWorkoutHistoryAsync`, `GetClientSessionHistoryAsync` | `TrainerClientProgressService` | 8 |
+| `GetClientNutritionSummaryAsync`, `SetClientNutrientPinsAsync`, `SetClientNutritionTargetsAsync`, `ClearClientNutritionTargetsAsync`, `SendMealTemplateAsync` | `TrainerClientNutritionService` | 7 |
+| the plan, workout, exercise-library and scheduling writes, and the prescription diff | `TrainerWorkoutBuilderService` | 5 |
+| `ComputeCheckInWeekAsync` | `CheckInWeekCalculator.ComputeAsync` | 6 |
+| `WeekStartFor`, `FilterToCurrentProgramme`, `SessionsBetween` | `ClientTrainingFolds` (internal static) | none |
+| `LoadIntakeAsync`, `FoodsEaten`, `FoodsInCategory`, `CollapseRepushedMeals` | `ClientIntakeFolds` (internal static) | none |
+
+`ITrainerConsoleService` and `TrainerConsoleService` no longer exist. Each new service
+has its own interface in `Services/Interfaces/`, `TrainerConsoleController` takes the
+four it uses, and `CheckInService` takes `ICheckInWeekCalculator`. The routes, DTOs and
+status codes are unchanged, so no client notices.
+
+Older documents in `docs/` still say `TrainerConsoleService` where they describe what
+was true when they were written. Read the name as the row above: roster and KPIs are
+the roster service, session review and the attendance chart the progress service, the
+Nutrition pane the nutrition service, and the Workout Builder the builder service.
+`FilterToCurrentProgramme` and `CollapseRepushedMeals` kept their names.
+
+### 9.2 What was wrong, and why nothing said so
+
+The class had grown by accretion. Each console feature was "a read about a client", so
+it went into the class that already did those, and each one needed a service the class
+did not yet hold, so the constructor grew a parameter. At thirteen it was a list of
+everything the console touched. Nothing is wrong with any one method. The defect was
+in the class: its parts shared a file, a constructor and a name, and nothing else.
+
+Neither the compiler nor the suite could object, for the same reason. The compiler
+checks that each call matches a signature, and every call did. The tests passed
+because each construction supplied exactly the dependencies its one method happened
+to use, and `null!` for the rest, which the compiler accepts without comment. That is
+what turned the tests into the measuring instrument: the number of `null!` in a
+construction is the number of dependencies the method under test does *not* use. Five
+to eleven of thirteen, in every file, says the class is several classes. The controller
+had already started working around it (`[FromServices] IProgressPhotoService` on one
+action, with a comment about thirteen test files), which is the same observation made
+the other way round.
+
+### 9.3 Decisions that are not obvious from the diff
+
+**The code moved verbatim.** The temptation in a split is to tidy as you go, and every
+tidy-up is an unreviewable behaviour change hiding in a move. The 21 repeated
+`IsActiveTrainerOfAsync` guards are still 21 repeated guards. The only lines that
+changed are the ones the move forces: a signature, a qualified call to a shared fold,
+a constructor. This was checked rather than asserted. The old file's non-blank lines
+were counted as a multiset against the union of the seven new files, and the whole
+difference was those forced edits, nothing missing. If you move code again, do this:
+a line-multiset diff is thirty lines of script and proves what a review cannot.
+
+**Shared rules stayed single-sourced.** The roster, the attendance chart and the
+weekly check-in all count sessions, and `docs/trainer-console-loading.md` says the
+current-programme predicate exists in exactly one place. Splitting the class could
+have made three copies by copying the helper into each. Instead the helpers moved to
+`ClientTrainingFolds` and `ClientIntakeFolds`, and each consumer calls them. These are
+`internal static`, not injected. They hold no state and no dependencies; making them
+services would add an interface and a registration to express nothing.
+`LoadIntakeAsync` was the one exception that had used the class's fields: it now takes
+`IMealService` and `IFoodItemService` as parameters, and both callers pass their own.
+The SQL half of the rule in `ScheduledWorkoutRepository` is still told, in its comment,
+to change together with `ClientTrainingFolds.FilterToCurrentProgramme`.
+
+**The check-in figures got a home instead of a place on a public interface.**
+`ComputeCheckInWeekAsync` was the one method on `ITrainerConsoleService` with no
+relationship check ("for callers that have already made one"), sitting on an interface
+whose contract says every method has one. It uses weights, plans, sessions, settings and
+the meal fold, which no other single concern holds. Putting it in `CheckInService` would
+have given that class six unrelated dependencies; leaving it on a console service would
+have kept the hole. `CheckInWeekCalculator` is its own small class that only
+`CheckInService` takes, and no controller can reach it. It is the same computation the
+client's preview, the frozen copy and the trainer's live view already shared.
+
+**Four services, not eight.** The line between "progress", "nutrition" and "builder" is drawn where the dependency
+lists stop overlapping, not where method names do. Weight history and measurements sit
+with the training reads rather than in a service of their own, because they use the same
+relationship check and one more dependency each, and a class of two methods would be a
+file without a reason to exist.
+
+**Rejected: `partial class`.** Splitting the file and keeping the class would have made
+the file sizes look right and changed nothing else: the same thirteen-argument
+constructor, the same nulls. It treats the symptom the eye sees.
+
+### 9.4 What it bought
+
+| | Before | After |
+|---|---|---|
+| Largest console service | 1,574 lines, 13 dependencies | 568 lines (progress), 8 dependencies |
+| A roster test's construction | 13 arguments, 10 of them `null!` | 3 arguments, none null |
+| A nutrition-pin test's construction | 13 arguments, 11 of them `null!` | 7 arguments, 5 `null!` |
+| Test files edited to add one dependency to the class | every file that builds it | only the files that build the service that takes it |
+| Public methods with no access check on a gated interface | 1 | 0 |
+| API tests | 749 passing | 749 passing |
+
+Some `null!` remain, and that is information too. The progress service still has eight
+dependencies because the workout summary, the session history and the measurements read
+share a class but not their needs. If that class becomes the next one to grow, that is
+where to cut again.
+
+### 9.5 The lesson
+
+**A constructor is a statement of what a class is for, and a test that has to pass
+`null!` is a reader of that statement telling you it is wrong.** Dependency lists are
+cheap to extend and expensive to read, so classes drift toward "everything this area
+touches". The corrective is not a rule about size. Count, in your own tests, how many
+arguments they do not need.
+
+**A move can be proved, so prove it.** Most refactors are argued from a diff and
+trusted. A pure move can be checked mechanically, and doing so is what lets the change
+be large without being risky.

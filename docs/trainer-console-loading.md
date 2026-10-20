@@ -18,7 +18,7 @@ model of what they were doing.
 
 | | Where | What it cost |
 |---|---|---|
-| 1 | `TrainerConsoleService.GetRosterAsync` / `GetDashboardKpisAsync` | `4N + 2` queries per dashboard paint, each reading a client's entire training history |
+| 1 | `TrainerRosterService.GetRosterAsync` / `GetDashboardKpisAsync` (then in `TrainerConsoleService`) | `4N + 2` queries per dashboard paint, each reading a client's entire training history |
 | 2 | `trainer_console_home.dart`, a plain `IndexedStack` | ~7 requests on open, five of them for sections nobody was looking at |
 | 3 | `trainer_console_provider.dart`, one `isLoading` over a `Future.wait` | the roster waited on the slowest thing beside it |
 | 4 | `ActiveClientProvider` and the Dashboard fetching the roster separately | the same list, twice, from two different queries |

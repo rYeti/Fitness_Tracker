@@ -16,28 +16,21 @@ namespace FitTracker.Api.Tests;
 public class TrainerDashboardKpiTests : IDisposable
 {
     private readonly DbFixture _fx = new();
-    private readonly TrainerConsoleService _console;
+    private readonly TrainerRosterService _roster;
     private readonly User _trainer;
 
     public TrainerDashboardKpiTests()
     {
         _trainer = _fx.AddUser("Dana", "Whitfield");
-        _console = new TrainerConsoleService(
+        _roster = new TrainerRosterService(
             new TrainerClientService(
                 new TrainerClientRepository(_fx.Db),
                 new TrainerLicenceRepository(_fx.Db),
                 new TrainerNutrientPinRepository(_fx.Db),
                 new UserNutrientPinRepository(_fx.Db),
                 new RevenueCatSubscriptionRepository(_fx.Db)),
-            null!,
             new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!,
-            null!,
-            null!,
-            null!,
-            null!,
-            null!, null!, null!, null!);
+            new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)));
     }
 
     public void Dispose() => _fx.Dispose();
@@ -68,7 +61,7 @@ public class TrainerDashboardKpiTests : IDisposable
         AddClient("Marco", "Fenn");
         AddClient("Ines", "Okafor");
 
-        var kpis = await _console.GetDashboardKpisAsync(_trainer.Id);
+        var kpis = await _roster.GetDashboardKpisAsync(_trainer.Id);
 
         Assert.Equal(2, kpis.ActiveClientCount);
     }
@@ -86,7 +79,7 @@ public class TrainerDashboardKpiTests : IDisposable
         // Completed, but last week.
         _fx.AddSession(workout.Id, WeekStart.AddDays(-2), completed: true);
 
-        var kpis = await _console.GetDashboardKpisAsync(_trainer.Id);
+        var kpis = await _roster.GetDashboardKpisAsync(_trainer.Id);
 
         Assert.Equal(2, kpis.SessionsThisWeek);
     }
@@ -99,7 +92,7 @@ public class TrainerDashboardKpiTests : IDisposable
         _fx.AddSession(_fx.AddWorkout(one.Id).Id, WeekStart, completed: true);
         _fx.AddSession(_fx.AddWorkout(two.Id).Id, WeekStart.AddDays(1), completed: true);
 
-        var kpis = await _console.GetDashboardKpisAsync(_trainer.Id);
+        var kpis = await _roster.GetDashboardKpisAsync(_trainer.Id);
 
         Assert.Equal(2, kpis.SessionsThisWeek);
     }
@@ -116,7 +109,7 @@ public class TrainerDashboardKpiTests : IDisposable
         // roster as half as adherent as it is, for a client who was asked to do nothing.
         AddClient("Ines", "Okafor");
 
-        var kpis = await _console.GetDashboardKpisAsync(_trainer.Id);
+        var kpis = await _roster.GetDashboardKpisAsync(_trainer.Id);
 
         Assert.Equal(50d, kpis.AvgAdherencePercent, 3);
     }
@@ -126,7 +119,7 @@ public class TrainerDashboardKpiTests : IDisposable
     {
         AddClient("Marco", "Fenn");
 
-        var kpis = await _console.GetDashboardKpisAsync(_trainer.Id);
+        var kpis = await _roster.GetDashboardKpisAsync(_trainer.Id);
 
         Assert.Equal(0d, kpis.AvgAdherencePercent, 3);
     }
@@ -160,7 +153,7 @@ public class TrainerDashboardKpiTests : IDisposable
         _fx.AddRelationship(solo.Id, _fx.AddUser("Solo", "Client").Id, TrainerClientStatus.Active);
 
         _fx.Queries.Reset();
-        await _console.GetDashboardKpisAsync(solo.Id);
+        await _roster.GetDashboardKpisAsync(solo.Id);
         var withOneClient = _fx.Queries.Count;
 
         for (var i = 0; i < 10; i++)
@@ -169,7 +162,7 @@ public class TrainerDashboardKpiTests : IDisposable
         }
 
         _fx.Queries.Reset();
-        await _console.GetDashboardKpisAsync(_trainer.Id);
+        await _roster.GetDashboardKpisAsync(_trainer.Id);
         var withTenClients = _fx.Queries.Count;
 
         Assert.Equal(withOneClient, withTenClients);

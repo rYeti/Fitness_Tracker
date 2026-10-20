@@ -16,7 +16,7 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 ///
 /// This is a *UX* guard, not a security boundary — every Trainer Console
 /// endpoint independently re-checks the caller against an Active
-/// TrainerClient relationship (see ITrainerConsoleService). Rendering the
+/// TrainerClient relationship (see the console services in FitTracker.Api). Rendering the
 /// console for a non-trainer would produce empty screens and 401s, not a data
 /// leak; the guard exists so they get an explanation instead.
 class TrainerConsoleGate extends StatelessWidget {

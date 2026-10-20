@@ -340,7 +340,7 @@ public class ProgressPhotoTests : IDisposable
     public async Task TheConsoleEndpointAnswers404ForAStrangerAnd401ForNoUser()
     {
         await AddPhoto(_client);
-        var console = new TrainerConsoleController(null!, null!)
+        var console = new TrainerConsoleController(null!, null!, null!, null!, null!)
         {
             ControllerContext = new ControllerContext
             {

@@ -18,7 +18,7 @@ public class TrainerNutrientPinTests : IDisposable
     private readonly DbFixture _fx = new();
     private readonly Guid _trainerId;
     private readonly Guid _clientId;
-    private readonly TrainerConsoleService _console;
+    private readonly TrainerClientNutritionService _nutrition;
 
     public TrainerNutrientPinTests()
     {
@@ -26,10 +26,14 @@ public class TrainerNutrientPinTests : IDisposable
         _clientId = _fx.AddUser("Marco", "Fenn").Id;
         _fx.AddRelationship(_trainerId, _clientId, TrainerClientStatus.Active);
 
-        _console = new TrainerConsoleService(
+        _nutrition = new TrainerClientNutritionService(
             new ActiveRelationshipStub(_trainerId, _clientId),
-            null!, null!, null!, null!, null!, null!, null!, null!,
-            new TrainerNutrientPinRepository(_fx.Db), null!, null!, null!);
+            null!,
+            null!,
+            null!,
+            null!,
+            new TrainerNutrientPinRepository(_fx.Db),
+            null!);
     }
 
     public void Dispose() => _fx.Dispose();
@@ -37,8 +41,8 @@ public class TrainerNutrientPinTests : IDisposable
     [Fact]
     public async Task PutReplacesRatherThanAppends()
     {
-        await _console.SetClientNutrientPinsAsync(_trainerId, _clientId, ["fibre", "sugar"]);
-        var result = await _console.SetClientNutrientPinsAsync(_trainerId, _clientId, ["iron"]);
+        await _nutrition.SetClientNutrientPinsAsync(_trainerId, _clientId, ["fibre", "sugar"]);
+        var result = await _nutrition.SetClientNutrientPinsAsync(_trainerId, _clientId, ["iron"]);
 
         Assert.Equal(SetNutrientPinsStatus.Ok, result.Status);
         var pins = await new TrainerNutrientPinRepository(_fx.Db).GetPinsAsync(_trainerId, _clientId);
@@ -49,8 +53,8 @@ public class TrainerNutrientPinTests : IDisposable
     [Fact]
     public async Task PuttingTheSameSetTwiceIsANoOp()
     {
-        await _console.SetClientNutrientPinsAsync(_trainerId, _clientId, ["fibre", "sugar", "sodium"]);
-        await _console.SetClientNutrientPinsAsync(_trainerId, _clientId, ["fibre", "sugar", "sodium"]);
+        await _nutrition.SetClientNutrientPinsAsync(_trainerId, _clientId, ["fibre", "sugar", "sodium"]);
+        await _nutrition.SetClientNutrientPinsAsync(_trainerId, _clientId, ["fibre", "sugar", "sodium"]);
 
         var pins = await new TrainerNutrientPinRepository(_fx.Db).GetPinsAsync(_trainerId, _clientId);
         Assert.Equal(["fibre", "sugar", "sodium"], pins);
@@ -59,7 +63,7 @@ public class TrainerNutrientPinTests : IDisposable
     [Fact]
     public async Task UnknownKeysAreRejectedAndNothingIsWritten()
     {
-        var result = await _console.SetClientNutrientPinsAsync(
+        var result = await _nutrition.SetClientNutrientPinsAsync(
             _trainerId, _clientId, ["fibre", "not-a-real-nutrient"]);
 
         Assert.Equal(SetNutrientPinsStatus.InvalidNutrientKey, result.Status);
@@ -72,7 +76,7 @@ public class TrainerNutrientPinTests : IDisposable
     {
         var stranger = _fx.AddUser().Id;
 
-        var result = await _console.SetClientNutrientPinsAsync(_trainerId, stranger, ["fibre"]);
+        var result = await _nutrition.SetClientNutrientPinsAsync(_trainerId, stranger, ["fibre"]);
 
         Assert.Equal(SetNutrientPinsStatus.NotAuthorized, result.Status);
     }
@@ -80,8 +84,8 @@ public class TrainerNutrientPinTests : IDisposable
     [Fact]
     public async Task EmptySetIsAValidReplacement()
     {
-        await _console.SetClientNutrientPinsAsync(_trainerId, _clientId, ["fibre"]);
-        var result = await _console.SetClientNutrientPinsAsync(_trainerId, _clientId, []);
+        await _nutrition.SetClientNutrientPinsAsync(_trainerId, _clientId, ["fibre"]);
+        var result = await _nutrition.SetClientNutrientPinsAsync(_trainerId, _clientId, []);
 
         Assert.Equal(SetNutrientPinsStatus.Ok, result.Status);
         var pins = await new TrainerNutrientPinRepository(_fx.Db).GetPinsAsync(_trainerId, _clientId);

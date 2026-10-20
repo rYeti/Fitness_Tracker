@@ -23,7 +23,7 @@ public class TrainerNutritionSummaryTests : IDisposable
     private static readonly DateTime TheTwentyFirst = new(2026, 8, 21);
 
     private readonly DbFixture _fx = new();
-    private readonly TrainerConsoleService _console;
+    private readonly TrainerClientNutritionService _nutrition;
     private readonly Guid _trainerId;
     private readonly Guid _clientId;
 
@@ -33,17 +33,14 @@ public class TrainerNutritionSummaryTests : IDisposable
         _clientId = _fx.AddUser("Marco", "Fenn").Id;
         _fx.AddRelationship(_trainerId, _clientId, TrainerClientStatus.Active);
 
-        _console = new TrainerConsoleService(
+        _nutrition = new TrainerClientNutritionService(
             new ActiveRelationshipStub(_trainerId, _clientId),
             null!,
-            null!,
-            null!,
             new MealService(new MealRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            new UserSettingsService(new UserSettingsRepository(_fx.Db)),
-            null!,
             new FoodItemService(new FoodItemRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!,
-            new TrainerNutrientPinRepository(_fx.Db), null!, null!, null!);
+            new UserSettingsService(new UserSettingsRepository(_fx.Db)),
+            new TrainerNutrientPinRepository(_fx.Db),
+            null!);
     }
 
     public void Dispose() => _fx.Dispose();
@@ -61,7 +58,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         _fx.AddFoodToMeal(first.Id, oats.Id);
         _fx.AddFoodToMeal(repushed.Id, berries.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         var meal = Assert.Single(summary!.LoggedMeals);
         // Order across two folded rows isn't meaningful — that both foods survive is.
@@ -82,7 +79,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         _fx.AddFoodToMeal(old.Id, nuts.Id);
         _fx.AddFoodToMeal(current.Id, yoghurt.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.Equal(300, Assert.Single(summary!.LoggedMeals).Calories);
     }
@@ -102,7 +99,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         _fx.AddFoodToMeal(repushed.Id, oats.Id);
         _fx.AddFoodToMeal(repushed.Id, berries.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         var meal = Assert.Single(summary!.LoggedMeals);
         // The repushed row is dropped whole, not merged food-by-food — merging would
@@ -123,7 +120,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         _fx.AddFoodToMeal(meal.Id, oats.Id);
         _fx.AddFoodToMeal(meal.Id, oats.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         var logged = Assert.Single(summary!.LoggedMeals);
         Assert.Equal(2, logged.Foods.Count);
@@ -140,7 +137,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         var repushed = _fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Breakfast");
         _fx.AddFoodToMeal(repushed.Id, oats.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         // The ring (TotalCalories) and the trend bar for the same day are built from
         // two different code paths; a fix that only touched one used to leave them
@@ -159,7 +156,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         _fx.AddFoodToMeal(_fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Breakfast").Id, oats.Id);
         _fx.AddFoodToMeal(_fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Dinner").Id, salmon.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.Equal(2, summary!.LoggedMeals.Count);
     }
@@ -173,7 +170,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         _fx.AddFoodToMeal(_fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Breakfast").Id, oats.Id);
         _fx.AddFoodToMeal(_fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Breakfast").Id, eggs.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         // The duplicate rows never inflated the totals, and folding them must not
         // deflate them either: both foods were eaten.
@@ -191,7 +188,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         _fx.AddFoodToMeal(_fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Breakfast").Id, oats.Id);
         _fx.AddFoodToMeal(_fx.AddMeal(_clientId, StoredOnTheTwentyFirst.AddDays(1), "Breakfast").Id, oats.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.Equal(320, Assert.Single(summary!.LoggedMeals).Calories);
     }
@@ -201,7 +198,7 @@ public class TrainerNutritionSummaryTests : IDisposable
     {
         var stranger = _fx.AddUser().Id;
 
-        Assert.Null(await _console.GetClientNutritionSummaryAsync(_trainerId, stranger, TheTwentyFirst));
+        Assert.Null(await _nutrition.GetClientNutritionSummaryAsync(_trainerId, stranger, TheTwentyFirst));
     }
 
     // ── Micronutrients ────────────────────────────────────────────────────
@@ -221,7 +218,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         _fx.AddFoodToMeal(breakfast.Id, berries.Id);
         _fx.AddFoodToMeal(_fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Lunch").Id, salad.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.False(summary!.MicronutrientsLocked);
         // Breakfast: oats' fibre + blueberries' fibre; lunch never reported any.
@@ -241,7 +238,7 @@ public class TrainerNutritionSummaryTests : IDisposable
             extendedNutrientsJson: """{"fiber":0.0093}""");
         _fx.AddFoodToMeal(_fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Breakfast").Id, oats.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.NotNull(summary!.Micronutrients);
         Assert.Null(summary.Micronutrients!.Zinc);
@@ -253,7 +250,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         var oats = _fx.AddFoodItem(_clientId, "Oats", calories: 320); // no blob at all
         _fx.AddFoodToMeal(_fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Breakfast").Id, oats.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.Null(summary!.Micronutrients);
         Assert.Null(Assert.Single(summary.LoggedMeals).Micronutrients);
@@ -273,7 +270,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         _fx.AddFoodToMeal(breakfast.Id, bad.Id);
 
         // Must not throw, and the good food's data must still come through.
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.Equal(0.0093, summary!.Micronutrients!.Fiber!.Value, precision: 6);
     }
@@ -293,7 +290,7 @@ public class TrainerNutritionSummaryTests : IDisposable
         _fx.AddFoodToMeal(first.Id, oats.Id);
         _fx.AddFoodToMeal(repushed.Id, berries.Id);
 
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         // 0.0093 + 0.0024, once each — never doubled by the fold.
         Assert.Equal(0.0117, summary!.Micronutrients!.Fiber!.Value, precision: 6);
@@ -306,15 +303,14 @@ public class TrainerNutritionSummaryTests : IDisposable
             extendedNutrientsJson: """{"fiber":0.0093}""");
         _fx.AddFoodToMeal(_fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Breakfast").Id, oats.Id);
 
-        var lockedConsole = new TrainerConsoleService(
+        var lockedConsole = new TrainerClientNutritionService(
             new ActiveRelationshipStub(_trainerId, _clientId, grantsPro: false),
-            null!, null!, null!,
+            null!,
             new MealService(new MealRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            new UserSettingsService(new UserSettingsRepository(_fx.Db)),
-            null!,
             new FoodItemService(new FoodItemRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!,
-            new TrainerNutrientPinRepository(_fx.Db), null!, null!, null!);
+            new UserSettingsService(new UserSettingsRepository(_fx.Db)),
+            new TrainerNutrientPinRepository(_fx.Db),
+            null!);
 
         var summary = await lockedConsole.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
@@ -328,7 +324,7 @@ public class TrainerNutritionSummaryTests : IDisposable
     [Fact]
     public async Task PinnedNutrientsDefaultWhenNoneAreSaved()
     {
-        var summary = await _console.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
+        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
 
         Assert.Equal(new[] { "fibre", "sugar", "sodium" }, summary!.PinnedNutrients);
     }

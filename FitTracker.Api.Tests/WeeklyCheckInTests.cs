@@ -54,33 +54,26 @@ public class WeeklyCheckInTests : IDisposable
 
     private UserSettingsService Settings => new(new UserSettingsRepository(_fx.Db));
 
-    private TrainerConsoleService Console(AppDbContext? db = null)
+    private CheckInWeekCalculator Calculator(AppDbContext? db = null)
     {
         db ??= _fx.Db;
-        return new TrainerConsoleService(
-            new ActiveRelationshipStub(_trainer.Id, _client.Id),
+        return new CheckInWeekCalculator(
             new WeightTrackingService(new WeightTrackingRepository(db), new SyncTombstoneRepository(db)),
             new WorkoutPlanService(new WorkoutPlanRepository(db), new SyncTombstoneRepository(db)),
             new ScheduledWorkoutService(new ScheduledWorkoutRepository(db), new SyncTombstoneRepository(db)),
             new MealService(new MealRepository(db), new SyncTombstoneRepository(db)),
-            new UserSettingsService(new UserSettingsRepository(db)),
-            null!,
             new FoodItemService(new FoodItemRepository(db), new SyncTombstoneRepository(db)),
-            null!,
-            new TrainerNutrientPinRepository(db),
-            null!,
-            null!,
-            null!);
+            new UserSettingsService(new UserSettingsRepository(db)));
     }
 
     private CheckInService Service(AppDbContext? db = null)
     {
         db ??= _fx.Db;
-        return new CheckInService(new TrainerClientRepository(db), new WeeklyCheckInRepository(db), Console(db), _clock);
+        return new CheckInService(new TrainerClientRepository(db), new WeeklyCheckInRepository(db), Calculator(db), _clock);
     }
 
     private Task<CheckInWeekStatsDto> WeekAsync(string macro = CheckInMacros.Protein) =>
-        Console().ComputeCheckInWeekAsync(_client.Id, Sunday23, macro);
+        Calculator().ComputeAsync(_client.Id, Sunday23, macro);
 
     private static SubmitCheckInRequestDto Answers(DateOnly week) =>
         new() { WeekEnding = week, Energy = 4, Sleep = 3, Note = "  Knee felt better on Thursday.  " };

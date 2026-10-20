@@ -65,7 +65,7 @@ public class ClientWorkoutExerciseDto
 /// currently see (system exercises, the client's own) plus the trainer's own library.</summary>
 /// <remarks>
 /// <see cref="IsTrainerOwned"/> is what lets the picker warn "prescribing this shares a copy
-/// with this client" — see <c>TrainerConsoleService</c>'s prescription diff, which is what
+/// with this client" — see <c>TrainerWorkoutBuilderService</c>'s prescription diff, which is what
 /// actually does the copying at save time. Listing it here without copying anything yet
 /// means browsing the picker never touches the client's library.
 /// </remarks>
@@ -147,7 +147,7 @@ public class ClientWorkoutExerciseRequestDto
 
     /// <summary>The exercise definition to prescribe. Must be one the client can already
     /// see, or one the trainer owns — a trainer-owned exercise is copied into the client's
-    /// library at save time (see <c>TrainerConsoleService</c>'s prescription diff). Changing
+    /// library at save time (see <c>TrainerWorkoutBuilderService</c>'s prescription diff). Changing
     /// it on an entry that already has an id is treated as a substitution: the old entry
     /// leaves the workout (keeping its history) and a new one takes its place.</summary>
     public Guid ExerciseId { get; set; }
@@ -166,7 +166,7 @@ public class ClientWorkoutExerciseRequestDto
 
 /// <summary>Why a trainer's write to a client's workout did or didn't go through.</summary>
 /// <remarks>
-/// Null-for-everything is what the rest of <c>ITrainerConsoleService</c> returns, and it is
+/// Null-for-everything is what the rest of <c>ITrainerWorkoutBuilderService</c> returns, and it is
 /// enough where the only failure is "not your client". It isn't enough here: a workout the
 /// trainer may not touch, a workout that doesn't exist, and a prescription naming an
 /// exercise the client cannot see are three different answers, and only the last one is the
@@ -203,7 +203,7 @@ public readonly record struct TrainerWorkoutResult(
 /// <remarks>Mirrors what the trainee's own create flow builds client-side from
 /// <c>WorkoutPlan.CyclePatternJson</c> — a name per day of the week, repeating. A name that
 /// doesn't match one of the client's workouts is treated as a rest day and simply produces no
-/// session for that date; see <c>TrainerConsoleService.ScheduleClientPlanAsync</c>.</remarks>
+/// session for that date; see <c>TrainerWorkoutBuilderService.ScheduleClientPlanAsync</c>.</remarks>
 public class SchedulePlanRequestDto
 {
     [Required, MinLength(1), MaxLength(14)]
