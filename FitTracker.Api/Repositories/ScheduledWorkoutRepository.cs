@@ -21,7 +21,7 @@ public class ScheduledWorkoutRepository : IScheduledWorkoutRepository
     }
 
     /// <summary>Whether a scheduled workout is still part of the client's current programme.
-    /// The SQL half of the rule <c>TrainerConsoleService.FilterToCurrentProgramme</c> applies
+    /// The SQL half of the rule <c>ClientTrainingFolds.FilterToCurrentProgramme</c> applies
     /// in memory — the two must always say the same thing.</summary>
     /// <remarks>
     /// Moving a client onto a new plan only clears <c>IsActive</c> on the old one: every date

@@ -364,14 +364,19 @@ Every step leaves the tree green and ships on its own. Each one is checked with
 1. **Split `TrainerConsoleService`** along the four seams in §4.1, keeping the routes
    and the check-in folds' reuse. Take `ComputeCheckInWeekAsync` off the public
    interface. The test constructors shrink from 13 arguments to 3 to 5.
+   **Done: see §9.**
 2. **Move the active workout's queries and save transaction into the DAOs** (§4.2).
    Keep `_saveQueue`, and add a DAO-level test for the replace-the-log transaction.
+   **Done: see §10.**
 3. **One `apiErrorCode` reader in `core/network`.** Take the two screens' `catch`
    blocks back through their repositories.
+   **Done, with the screens kept on the helper rather than behind typed failures: see §11.**
 4. **Move `chat_push_decoder.dart` into `feature/chat`** and `UnreadBadge`'s colours
    into `design_tokens.dart`.
+   **Done, with the whole badge widget moved instead of only its colours: see §12.**
 5. **File-name cleanup** (`data/Models`, PascalCase and camelCase Dart files), done
    when the folder is next touched rather than as a sweep.
+   **Done: see §13.**
 
 ### 6.3 Not worth it
 
@@ -460,9 +465,10 @@ the same refactor will be proposed again.
 
 ---
 
-## 8. What was done from §6.1, and what to learn from it
+## 8a. What was done from §6.1, and what to learn from it
 
 Steps 1–4, 6 and 7 were done in one change; step 5 (moving the Progress screen) was not.
+Step 5 was done afterwards, in the changes described from §9 on (`feature/progress/presentation/view/`).
 
 **Dead files.** Each of the 13 was grepped by file name across `lib/` and `test/` before
 it was removed. The two `failure.dart`/`api_client.dart` hits were different files that
@@ -491,3 +497,385 @@ a new root can no longer be forgotten silently. It does not prove the delete tes
 
 **Not verified.** The session had no Flutter or .NET SDK. `flutter analyze`,
 `flutter test` and `dotnet test` have not been run; run them before merging.
+
+**Verified since.** The work in §9 to §14 was built on top of this change with both SDKs
+installed. On the combined result `flutter analyze` reports no errors (118 issues, all
+pre-existing infos and warnings), `flutter test` passes 1,577 and `dotnet test` passes
+750, which includes the reflection test above. So the moves in this section compile and
+break nothing the suites cover. The two things a suite cannot show are unchanged: the
+web build and the Playwright run, which CI does.
+## 9. Splitting `TrainerConsoleService`
+
+§4.1 diagnosed the class; this section records the change, written for someone who
+has to add the next console feature and wants to know where it goes and why the code
+is shaped the way it is.
+
+### 9.1 Where everything went
+
+| Was | Now | Constructor |
+|---|---|---|
+| `GetRosterAsync`, `GetDashboardKpisAsync` | `TrainerRosterService` | 3 services |
+| `GetClientWeightHistoryAsync`, `GetClientMeasurementsAsync`, `GetClientWorkoutSummaryAsync`, `GetClientWorkoutHistoryAsync`, `GetClientSessionHistoryAsync` | `TrainerClientProgressService` | 8 |
+| `GetClientNutritionSummaryAsync`, `SetClientNutrientPinsAsync`, `SetClientNutritionTargetsAsync`, `ClearClientNutritionTargetsAsync`, `SendMealTemplateAsync` | `TrainerClientNutritionService` | 7 |
+| the plan, workout, exercise-library and scheduling writes, and the prescription diff | `TrainerWorkoutBuilderService` | 5 |
+| `ComputeCheckInWeekAsync` | `CheckInWeekCalculator.ComputeAsync` | 6 |
+| `WeekStartFor`, `FilterToCurrentProgramme`, `SessionsBetween` | `ClientTrainingFolds` (internal static) | none |
+| `LoadIntakeAsync`, `FoodsEaten`, `FoodsInCategory`, `CollapseRepushedMeals` | `ClientIntakeFolds` (internal static) | none |
+
+`ITrainerConsoleService` and `TrainerConsoleService` no longer exist. Each new service
+has its own interface in `Services/Interfaces/`, `TrainerConsoleController` takes the
+four it uses, and `CheckInService` takes `ICheckInWeekCalculator`. The routes, DTOs and
+status codes are unchanged, so no client notices.
+
+Older documents in `docs/` still say `TrainerConsoleService` where they describe what
+was true when they were written. Read the name as the row above: roster and KPIs are
+the roster service, session review and the attendance chart the progress service, the
+Nutrition pane the nutrition service, and the Workout Builder the builder service.
+`FilterToCurrentProgramme` and `CollapseRepushedMeals` kept their names.
+
+### 9.2 What was wrong, and why nothing said so
+
+The class had grown by accretion. Each console feature was "a read about a client", so
+it went into the class that already did those, and each one needed a service the class
+did not yet hold, so the constructor grew a parameter. At thirteen it was a list of
+everything the console touched. Nothing is wrong with any one method. The defect was
+in the class: its parts shared a file, a constructor and a name, and nothing else.
+
+Neither the compiler nor the suite could object, for the same reason. The compiler
+checks that each call matches a signature, and every call did. The tests passed
+because each construction supplied exactly the dependencies its one method happened
+to use, and `null!` for the rest, which the compiler accepts without comment. That is
+what turned the tests into the measuring instrument: the number of `null!` in a
+construction is the number of dependencies the method under test does *not* use. Five
+to eleven of thirteen, in every file, says the class is several classes. The controller
+had already started working around it (`[FromServices] IProgressPhotoService` on one
+action, with a comment about thirteen test files), which is the same observation made
+the other way round.
+
+### 9.3 Decisions that are not obvious from the diff
+
+**The code moved verbatim.** The temptation in a split is to tidy as you go, and every
+tidy-up is an unreviewable behaviour change hiding in a move. The 21 repeated
+`IsActiveTrainerOfAsync` guards are still 21 repeated guards. The only lines that
+changed are the ones the move forces: a signature, a qualified call to a shared fold,
+a constructor. This was checked rather than asserted. The old file's non-blank lines
+were counted as a multiset against the union of the seven new files, and the whole
+difference was those forced edits, nothing missing. If you move code again, do this:
+a line-multiset diff is thirty lines of script and proves what a review cannot.
+
+**Shared rules stayed single-sourced.** The roster, the attendance chart and the
+weekly check-in all count sessions, and `docs/trainer-console-loading.md` says the
+current-programme predicate exists in exactly one place. Splitting the class could
+have made three copies by copying the helper into each. Instead the helpers moved to
+`ClientTrainingFolds` and `ClientIntakeFolds`, and each consumer calls them. These are
+`internal static`, not injected. They hold no state and no dependencies; making them
+services would add an interface and a registration to express nothing.
+`LoadIntakeAsync` was the one exception that had used the class's fields: it now takes
+`IMealService` and `IFoodItemService` as parameters, and both callers pass their own.
+The SQL half of the rule in `ScheduledWorkoutRepository` is still told, in its comment,
+to change together with `ClientTrainingFolds.FilterToCurrentProgramme`.
+
+**The check-in figures got a home instead of a place on a public interface.**
+`ComputeCheckInWeekAsync` was the one method on `ITrainerConsoleService` with no
+relationship check ("for callers that have already made one"), sitting on an interface
+whose contract says every method has one. It uses weights, plans, sessions, settings and
+the meal fold, which no other single concern holds. Putting it in `CheckInService` would
+have given that class six unrelated dependencies; leaving it on a console service would
+have kept the hole. `CheckInWeekCalculator` is its own small class that only
+`CheckInService` takes, and no controller can reach it. It is the same computation the
+client's preview, the frozen copy and the trainer's live view already shared.
+
+**Four services, not eight.** The line between "progress", "nutrition" and "builder" is drawn where the dependency
+lists stop overlapping, not where method names do. Weight history and measurements sit
+with the training reads rather than in a service of their own, because they use the same
+relationship check and one more dependency each, and a class of two methods would be a
+file without a reason to exist.
+
+**Rejected: `partial class`.** Splitting the file and keeping the class would have made
+the file sizes look right and changed nothing else: the same thirteen-argument
+constructor, the same nulls. It treats the symptom the eye sees.
+
+### 9.4 What it bought
+
+| | Before | After |
+|---|---|---|
+| Largest console service | 1,574 lines, 13 dependencies | 568 lines (progress), 8 dependencies |
+| A roster test's construction | 13 arguments, 10 of them `null!` | 3 arguments, none null |
+| A nutrition-pin test's construction | 13 arguments, 11 of them `null!` | 7 arguments, 5 `null!` |
+| Test files edited to add one dependency to the class | every file that builds it | only the files that build the service that takes it |
+| Public methods with no access check on a gated interface | 1 | 0 |
+| API tests | 749 passing | 749 passing |
+
+Some `null!` remain, and that is information too. The progress service still has eight
+dependencies because the workout summary, the session history and the measurements read
+share a class but not their needs. If that class becomes the next one to grow, that is
+where to cut again.
+
+### 9.5 The lesson
+
+**A constructor is a statement of what a class is for, and a test that has to pass
+`null!` is a reader of that statement telling you it is wrong.** Dependency lists are
+cheap to extend and expensive to read, so classes drift toward "everything this area
+touches". The corrective is not a rule about size. Count, in your own tests, how many
+arguments they do not need.
+
+**A move can be proved, so prove it.** Most refactors are argued from a diff and
+trusted. A pure move can be checked mechanically, and doing so is what lets the change
+be large without being risky.
+
+---
+
+## 10. Moving the active workout's persistence into the DAOs
+
+§4.2 found the trainee's most sync-sensitive write sitting in a `State` object. This
+section records moving it, for whoever next has to change how a workout is saved.
+
+### 10.1 What moved
+
+| Was in `active_workout_view.dart` | Now |
+|---|---|
+| The session row read for its notes | `ScheduledWorkoutDao.getById` |
+| Finding this session's entry for an exercise; reading its logged sets | `ScheduledWorkoutExerciseDao.findForSession`, `.loggedSetsOf` |
+| The previous-session lookup with its three fallbacks (about 150 lines) | `ScheduledWorkoutExerciseDao.previousLoggedSets` |
+| Update-or-insert the entry, delete the sets, insert them again, in a transaction | `ScheduledWorkoutExerciseDao.saveLoggedExercise` |
+| Swapping an exercise for the day | `ScheduledWorkoutExerciseDao.swapExercise` |
+| Marking the session done with its notes | `ScheduledWorkoutDao.completeSession` |
+
+The screen went from 3,335 to 3,106 lines and from 16 raw `select`/`update`/`delete`/
+`into`/`transaction` calls to none; its `drift` import is gone. The DAOs are the ones
+the sync engine already calls, `AppDatabase` already exposes both, and the new methods
+need no code generation: the generated mixins already expose the tables they read, and
+the sets table is reached through `attachedDatabase`.
+
+**What stayed in the screen, on purpose.** Everything about the *widget*: reading the
+text fields (`_setsToStore`), the comma-for-point handling, the rule that a set exists
+when a weight or reps were typed, the 6 to 10 RPE window, the 800 ms debounce, the
+focus handling that makes "leave a set saves it now" true (`flushIme`,
+`_saveBeforeLeavingSet`), and `_saveQueue`. These are input rules and timing, and the
+two widget tests that pin them (`next_set_saves_test.dart`) still pass untouched. The
+DAO takes values, already parsed, as `LoggedSetInput`s, so it stores what it is given
+and has no opinion about what a keyboard produced. The same split the API rules use:
+a range belongs where the request is built.
+
+### 10.2 Two behaviours that changed, and one that did not
+
+**The swap now looks for the slot's entry before inserting one.** `_saveCurrentExercise`
+has always guarded against two saves that both start from "no entry yet" by looking
+first. `_replaceCurrentExercise` had no such guard: handed no id, it inserted. A save
+that had committed its entry but not yet reported the id back to the screen (the id is
+stored only after the commit) could therefore be followed by a swap that added a second
+entry for the same slot. Both now go through the same find-or-create, so there is one
+place that can be wrong. This is a fix to a path nothing exercised, not a feature, and
+a test pins it.
+
+**The fields are read in one pass before the transaction, not between its awaits.**
+The old code read each controller's text inside the transaction, after earlier awaits,
+so a long exercise could be saved from values that changed while it was saving. It is
+now a snapshot. No test could tell the two apart; the second is simply the one that
+cannot produce a log that never existed on screen.
+
+**The lookup still ignores a session's sync status, as before.** `getForDate` hides
+`pendingDelete` sessions and the previous-session lookup does not. That looked like a
+rule held in only one of two copies. Checking it: a session is hard-deleted today
+(`removeScheduled`), and `markScheduledWorkoutPendingDelete` had no callers (it has
+since been deleted, §14), so no session is ever `pendingDelete` and the difference
+cannot show. Behaviour is unchanged. If that status comes back for sessions, the
+filter belongs in `previousLoggedSets`, now the only place to put it.
+
+### 10.3 Why nothing said it was in the wrong place
+
+The compiler had no objection: a widget may call a database. The tests passed, because
+the one that covered the save was a widget test, and a widget test of a database write
+passes whether the write lives in the widget or in a DAO. What made the placement
+expensive was not any failure but what it ruled out. The code with the most sync
+post-mortems (`docs/sync-concurrent-runs.md`, `docs/test-phone-findings-2026-10.md` §8)
+could only be tested by building 3,000 lines of screen around it, and so the invariants
+those documents state in prose (the replace is atomic, a first save makes one entry, a
+write to a synced row marks it for pushing) were written down and never asserted.
+
+`test/gym/active_workout_dao_test.dart` asserts them, in sixteen tests with no widget:
+the replace is atomic (a trigger refuses the second insert and the first log survives),
+two first saves made together make one entry, replacing a synced entry's log re-queues
+it, a swap finds the slot's entry, the previous-session lookup's fallbacks each find
+what they should and nothing they should not, and completing a session re-queues it.
+They were checked by breaking the code: removing the transaction fails two of them,
+and so does removing the find-before-insert.
+
+### 10.4 What a reader should know
+
+* **A new write the active workout needs goes in `ScheduledWorkoutExerciseDao` or
+  `ScheduledWorkoutDao`, taking values.** Writing columns only is the rule. The
+  database marks a synced row for pushing by itself (`sync_triggers.dart`); a method
+  that sets `sync_status` by hand overwrites states like `pendingDelete`, which is the
+  bug the comment above `skipWorkout` records.
+* **Replacing a log re-queues the owning entry on purpose.** `workout_set_table` is an
+  owned list, so any change to its rows marks the entry, because the push sends an
+  exercise's whole log whenever any set in it is new. A test that expects a re-save of
+  unchanged values to leave a synced entry synced is wrong (mine was, first).
+* **Two methods nobody called were left here and removed afterwards (§14).**
+  `WorkoutDao.getPreviousWorkoutSetsForExercise` was an older, different previous-sets
+  lookup (it passed a workout-exercise id where a scheduled-exercise id belongs), and
+  `markScheduledWorkoutPendingDelete` had no callers.
+
+### 10.5 The lesson
+
+**Where a write lives decides what you can prove about it.** The save logic was
+correct, and had been made correct by hand through several incidents. But code that can
+only be reached through a widget can only be argued for in prose, and prose is not
+checked when someone edits the code. Moving persistence below the widget did not change
+a line of what the app does for the trainee; it changed what can be asserted about it.
+That is the test for whether something belongs in a DAO: could you state its invariant
+in a one-line test, if only you could call it?
+
+---
+
+## 11. One reader for the API's error code
+
+§4.7 found the server's `error` code read out of a `DioException` at eight places in
+six files, two of them screens. This section records replacing that with one function.
+
+### 11.1 What changed
+
+`apiErrorCode(Object? error)` in `lib/core/network/api_error.dart` returns the string in
+`{ "error": "…" }` on a refusal's body, or null for anything else: not a Dio error, no
+answer at all (offline, timed out), a body that isn't a JSON object, an `error` that
+isn't a string. All six files use it:
+
+| File | Was |
+|---|---|
+| `auth/data/Models/auth_failure.dart` | three `data is Map<String, dynamic> && data['error'] == …` tests |
+| `exercise_demo/data/exercise_demo_api.dart` | `data is Map ? data['error'] as String? : null` |
+| `trainer_console/data/trainer_licence_api.dart` | the same `is Map` test for `not_a_trainer` |
+| `trainer_console/data/trainer_licence_repository.dart` | `codes[data['error'] as String?]` |
+| `food_tracking/presentation/view/food_tracking_screen.dart` | `e is DioException && e.response?.data is Map ? (e.response!.data as Map)['error'] : null` |
+| `settings/settings_screen.dart` | the same, spelled for `subscription_not_cancelled` |
+
+Both screens stopped importing `dio`: the analyzer reported the import unused, which
+is the check that they no longer unwrap a transport type. The licence repository still
+reads `message`, `seatsUsed` and `seatLimit` from the body itself, because those are
+payload and not the code; only the code moved. The console repository's
+`unknownExerciseIds` and the sync service's `id`/`ids` are other keys, so they were left.
+
+**Two behaviour differences, both toward safer.** A body whose `error` is not a string
+(a number, say) used to throw a cast error in the demo and licence code and now reads
+as "no code". And two sites required the map to be a `Map<String, dynamic>`; the helper
+accepts any `Map`, which a decoded JSON object always satisfies.
+
+### 11.2 A revision to the plan
+
+§6.2 said the two screens should go "back through their repositories", so that they
+would catch their feature's own failure type. That was not done, and on looking at the
+two screens it should not be. Account deletion needs one yes/no (was the subscription
+the reason?) and the tracked-nutrients screen maps two codes to two sentences. A typed
+failure for each means a new enum, a new catch in the repository and a new branch in
+the screen, to carry one boolean and two cases. What was wrong in those screens was
+that they took apart `DioException.response.data`, and the helper ends that. They still
+know a code string, as `classifyAuthError` in the data layer does, and if a third code
+appears in either, that is the point to give it a type.
+
+### 11.3 Why nothing said it was wrong
+
+All eight reads were correct. The defect was the number of places that each decide what
+an unexpected body means, and a wrong decision there shows up only on a body no test
+sends: a proxy's HTML error page (`data` is a `String`), a 500 with no body, an `error`
+that is a number. The cast in `data['error'] as String?` was the one real hazard, and it
+throws a `TypeError` inside a `catch` that was written to handle the error it just
+caused. `api_error_test.dart` sends each of those bodies once, to one function.
+
+### 11.4 The lesson
+
+**When several callers each unwrap the same envelope, "what if it is malformed?" has
+several answers, and the callers that nobody tests give the wrong ones.** Put the
+unwrapping where a single test can reach every shape, and leave the callers with only
+the question they are really asking: *which refusal was that?*
+
+---
+
+## 12. The last two `core/` → chat imports
+
+Two `core/` files still reached into the chat feature (§4.4): the push decoder and the
+navigation bar's badge. Both are fixed by moving the file to the side of the line it
+belongs on.
+
+**`chat_push_decoder.dart` → `feature/chat/data/`.** It decrypts a chat message for a
+notification and imported four chat internals (key store, crypto, attachment labels,
+body codec), so it was chat's code filed under `core/services/`. Its one importer is
+`main.dart`, which already imports chat. Where it lives does not matter to the
+background isolate it runs in: that isolate has no service locator and takes what it
+needs from the platform keystore either way.
+
+**`UnreadBadge` → `core/widgets/`, whole.** The plan said to move only the colours into
+`design_tokens.dart`. The navigation bar borrows three things from the badge, its
+background, its text style and the `99+` cap, and the widget's own comment explains why
+they sit beside the pill: "a count that renders one way in the inbox and another on the
+tab that leads to it is worse than either on its own". Splitting the colour into the
+token file and leaving the shape in the widget would have put one rule in two places to
+satisfy a folder boundary. Moving the widget keeps the pill, its colour and its cap
+together and lets chat, the console shell and the nav bar all import it from `core/`.
+
+Pure moves: six files re-imported, no content changed. After them `core/` files that
+import a feature are four: `app_router.dart` and `service_locator.dart` (composition
+roots, which §7 keeps), `user_goals_provider.dart` (a provider reading the food and
+weight repositories) and `token_refresh_service.dart` (reading the auth repository).
+The last two were never on this plan; they are the next place to look if the layering
+matters again.
+
+**The lesson is the one from §4.4, one more time:** a folder is a promise nothing checks.
+When a file imports only one feature's internals, that feature is where it lives.
+
+---
+
+## 13. File names
+
+§3 listed the naming drift: a `Models/` folder and `chatOutbox_*` files, plus two
+PascalCase files and two stubs that earlier steps deleted. Seven files were left:
+
+| Was | Now |
+|---|---|
+| `feature/auth/data/Models/{auth_failure, auth_response_model, minimum_age, account_type}.dart` | `feature/auth/data/models/…` |
+| `core/database/tables/chatOutbox_table.dart` | `chat_outbox_table.dart` |
+| `core/database/daos/chatOutbox_dao.dart` and `chatOutbox_dao.g.dart` | `chat_outbox_dao.dart`, `chat_outbox_dao.g.dart` |
+
+The four models were renamed with the same import-rewriting script as §9 and eight
+files re-imported. The drift pair needed hand work for a reason worth knowing: the
+generated file begins `part of 'chatOutbox_dao.dart';`, a reference to its source by
+name that the compiler checks and nothing else does. It could not be regenerated here
+(`docs/trainer-body-measurements.md` §10: `build_runner` needs a temporary analyzer
+upgrade on this toolchain), so the rename was made with `git mv`, the `part` and
+`part of` lines and `app_database.dart`'s four references were edited, and the
+chat-outbox tests that use the renamed table passed. Drift names its output after the
+source file, so the next regeneration produces `chat_outbox_dao.g.dart`, the same name.
+
+**One thing to do on a Windows or macOS checkout.** `Models` to `models` changes only
+the case of a folder name. Git records that as a delete and an add and a pull normally
+applies it, but a case-insensitive file system can leave the old name behind. If
+`feature/auth/data/Models` is still there after pulling, delete it; nothing refers to
+it.
+
+The two `file_names` lints on the old drift names are gone, and no Dart file or folder
+under `lib/` or `test/` now has an upper-case letter in its name. The analyzer's `file_names` rule is on in this project and now has nothing to
+report, so a new offender will show up as an info as soon as it is written.
+
+---
+
+## 14. The two uncalled methods
+
+§10 found two methods in `WorkoutDao` with no callers and left them for their own change.
+This is that change: both deleted, 53 lines, nothing else touched.
+
+| Method | Why it was dead |
+|---|---|
+| `getPreviousWorkoutSetsForExercise` | A second "previous sets" lookup, beside the one the active workout actually uses. It was also wrong: it took the *workout exercise* ids it found and read sets by them as though they were *scheduled exercise* ids, two different id spaces, so it could only return nothing or the sets of an unrelated entry whose id happened to match. Left in place it was the obvious thing for the next person who wanted previous sets to reuse. |
+| `markScheduledWorkoutPendingDelete` | Wrote status 3 on a session. Sessions are hard-deleted (`removeScheduled`), so it was never called and nothing creates the state it names. |
+
+Both were checked for callers in `lib/`, `test/`, `e2e/` and the docs before the delete,
+not only by the analyzer, which does not report an unused public method. Removing a
+method is the one kind of change where a green test suite proves little (an unused
+method has, by definition, no test to fail), so the evidence is the search, and git
+keeps the code if a reason to want it back turns up.
+
+**The lesson is §4.5's again, for methods:** an unused file is invisible to the
+analyzer, and so is an unused public member, and the cost of leaving one is paid by
+whoever finds it and assumes it is the supported way. The wrong one here would have
+looked more official than the right one, because it sat in the DAO and the right one
+sat in the screen.

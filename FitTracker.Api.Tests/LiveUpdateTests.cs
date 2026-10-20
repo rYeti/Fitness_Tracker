@@ -164,7 +164,7 @@ public class LiveUpdateTests : IDisposable
     [Fact]
     public async Task ATrainersWriteToAClientsDataAsksTheClientsDevicesToPull()
     {
-        var console = Console(_trainer);
+        var console = Builder(_trainer);
 
         await console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto { Name = "Leg Day" });
         var sent = await EndRequestAsync(actor: _trainer.Id);
@@ -181,7 +181,7 @@ public class LiveUpdateTests : IDisposable
     {
         // Server-owned fields on the client's settings row: the same tracked write as any
         // other, so the device pulls the targets and the console refreshes the pane.
-        await Console(_trainer).SetClientNutritionTargetsAsync(_trainer.Id, _client.Id, new NutritionTargetsDto
+        await Nutrition(_trainer).SetClientNutritionTargetsAsync(_trainer.Id, _client.Id, new NutritionTargetsDto
         {
             TrainingDay = new DayTargetsDto { Calories = 2600, ProteinG = 180 },
         });
@@ -198,7 +198,7 @@ public class LiveUpdateTests : IDisposable
         await EndRequestAsync(actor: _trainer.Id);
         _db.ChangeTracker.Clear();
 
-        await Console(_trainer).SendMealTemplateAsync(_trainer.Id, _client.Id,
+        await Nutrition(_trainer).SendMealTemplateAsync(_trainer.Id, _client.Id,
             new SendMealTemplateRequestDto { TemplateId = mine.Id, Id = Guid.NewGuid() });
         var sent = await EndRequestAsync(actor: _trainer.Id);
 
@@ -515,7 +515,7 @@ public class LiveUpdateTests : IDisposable
     [Fact]
     public async Task ATrainersDeleteOfAClientsWorkoutReachesTheClient()
     {
-        var console = Console(_trainer);
+        var console = Builder(_trainer);
         var created = await console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto { Name = "Leg Day" });
         await EndRequestAsync(actor: _trainer.Id);
 
@@ -636,7 +636,7 @@ public class LiveUpdateTests : IDisposable
         // The trainer's write committed while the relationship was Active; the client ended it
         // before the notification ran. Nobody is left to tell, but the client's data still
         // changed under them, so the early return for "nobody to tell" can't be taken.
-        await Console(_trainer).CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto { Name = "Leg Day" });
+        await Builder(_trainer).CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto { Name = "Leg Day" });
         var relationship = _fx.Db.TrainerClients.Single(r => r.TrainerId == _trainer.Id && r.ClientId == _client.Id);
         relationship.Status = TrainerClientStatus.Revoked;
         _fx.Db.SaveChanges();
@@ -652,7 +652,7 @@ public class LiveUpdateTests : IDisposable
     [Fact]
     public async Task AFailedSendStillAsksForThePull()
     {
-        await Console(_trainer).CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto { Name = "Leg Day" });
+        await Builder(_trainer).CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto { Name = "Leg Day" });
 
         var sent = await EndRequestAsync(actor: _trainer.Id, hubFails: true);
 
@@ -792,18 +792,21 @@ public class LiveUpdateTests : IDisposable
 
     // ── Helpers and fakes ────────────────────────────────────────────────────
 
-    private TrainerConsoleService Console(User trainer) => new(
+    private TrainerWorkoutBuilderService Builder(User trainer) => new(
         new ActiveRelationshipStub(trainer.Id, _client.Id),
-        null!,
         Plans,
         Sessions,
+        Exercises,
+        Workouts);
+
+    private TrainerClientNutritionService Nutrition(User trainer) => new(
+        new ActiveRelationshipStub(trainer.Id, _client.Id),
+        Sessions,
+        null!,
         null!,
         Settings,
-        Exercises,
         null!,
-        Workouts,
-        null!,
-        Templates, null!, null!);
+        Templates);
 
     private static DefaultHttpContext Request(Guid userId, string claimType = ClaimTypes.NameIdentifier) => new()
     {

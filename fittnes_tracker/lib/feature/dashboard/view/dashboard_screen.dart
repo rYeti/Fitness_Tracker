@@ -16,7 +16,7 @@ import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/feature/dashboard/widgets/greeting_card.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
 import 'package:ForgeForm/feature/food_tracking/presentation/view/food_tracking_screen.dart';
-import 'package:ForgeForm/feature/progress_dashboard_view.dart';
+import 'package:ForgeForm/feature/progress/presentation/view/progress_dashboard_view.dart';
 import 'package:go_router/go_router.dart';
 
 // Global key so other tabs (e.g. Food) can trigger a refresh after mutating

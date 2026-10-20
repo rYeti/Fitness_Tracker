@@ -1,4 +1,4 @@
-import 'package:ForgeForm/feature/auth/data/Models/auth_failure.dart';
+import 'package:ForgeForm/feature/auth/data/models/auth_failure.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'

@@ -133,6 +133,23 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
     )).write(ScheduledWorkoutTableCompanion(scheduledDate: Value(newDate)));
   }
 
+  /// The session [id]. Throws if there is none: the caller holds a session it
+  /// was handed, so a missing row is a bug to surface, not a state to handle.
+  Future<ScheduledWorkoutTableData> getById(int id) =>
+      (select(scheduledWorkoutTable)..where((t) => t.id.equals(id))).getSingle();
+
+  /// Marks the session done and stores its workout [notes]. Writes the columns
+  /// only: the database marks a synced session pendingUpdate by itself, like
+  /// skip and postpone above.
+  Future<void> completeSession(int id, {required String? notes}) {
+    return (update(scheduledWorkoutTable)..where((t) => t.id.equals(id))).write(
+      ScheduledWorkoutTableCompanion(
+        notes: Value(notes),
+        isCompleted: const Value(true),
+      ),
+    );
+  }
+
   /// Returns a map of date → (color, isCompleted, isSkipped) for all scheduled
   /// workouts in the given month. Used to render the calendar color dots.
   Future<Map<DateTime, ({int? color, bool isCompleted, bool isSkipped})>>

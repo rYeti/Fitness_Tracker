@@ -158,7 +158,7 @@ suite that was there before.
 | `SyncFeedService` and `SyncChangesDto` | The row is never in the changes answer, so a second device never gets it. |
 | `DbFixture.Backdate` | Hand-listed. A root left out keeps its fresh `UpdatedAt`, so a "changed since the cursor" test sees a row that did not change. |
 | `SyncChangeTrackingTests.DeletingEachRootWritesItsTombstone` | Hand-listed. The only test that exercises the `BuryAsync` case. |
-| DI in `Program.cs`; the `TrainerConsoleService` constructor | A runtime failure, not a compile error, for the DI; the constructor is the reason ten test files changed. |
+| DI in `Program.cs`; the constructor of the console service the new read belongs to | A runtime failure, not a compile error, for the DI. (This row used to name the one `TrainerConsoleService` constructor, whose thirteen arguments were the reason ten test files changed. Since the split into four services, a new dependency touches only the tests of the service that takes it.) |
 
 **Device**
 

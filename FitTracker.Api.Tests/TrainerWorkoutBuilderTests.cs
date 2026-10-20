@@ -27,7 +27,8 @@ namespace FitTracker.Api.Tests;
 public class TrainerWorkoutBuilderTests : IDisposable
 {
     private readonly DbFixture _fx = new();
-    private readonly TrainerConsoleService _console;
+    private readonly TrainerWorkoutBuilderService _builder;
+    private readonly TrainerClientProgressService _progress;
     private readonly ExerciseService _exercises;
     private readonly User _trainer;
     private readonly User _client;
@@ -39,17 +40,20 @@ public class TrainerWorkoutBuilderTests : IDisposable
         _fx.AddRelationship(_trainer.Id, _client.Id, TrainerClientStatus.Active);
 
         _exercises = new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
-        _console = new TrainerConsoleService(
+        _builder = new TrainerWorkoutBuilderService(
+            new ActiveRelationshipStub(_trainer.Id, _client.Id),
+            new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+            new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+            _exercises,
+            new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)));
+        _progress = new TrainerClientProgressService(
             new ActiveRelationshipStub(_trainer.Id, _client.Id),
             null!,
             new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
             new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!,
-            null!,
             _exercises,
-            null!,
             new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!, null!, null!, null!);
+            null!, null!);
     }
 
     public void Dispose() => _fx.Dispose();
@@ -61,10 +65,10 @@ public class TrainerWorkoutBuilderTests : IDisposable
     {
         var stranger = _fx.AddUser("Nobody", "Special");
 
-        Assert.Null(await _console.GetClientWorkoutsAsync(stranger.Id, _client.Id));
-        Assert.Null(await _console.GetClientExerciseLibraryAsync(stranger.Id, _client.Id));
+        Assert.Null(await _builder.GetClientWorkoutsAsync(stranger.Id, _client.Id));
+        Assert.Null(await _builder.GetClientExerciseLibraryAsync(stranger.Id, _client.Id));
 
-        var result = await _console.CreateClientWorkoutAsync(stranger.Id, _client.Id, new ClientWorkoutRequestDto
+        var result = await _builder.CreateClientWorkoutAsync(stranger.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Push Day",
         });
@@ -80,7 +84,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var stranger = _fx.AddUser("Nobody", "Special");
 
         Assert.Equal(TrainerWorkoutStatus.NotPermitted,
-            await _console.DeleteClientWorkoutPlanAsync(stranger.Id, _client.Id, plan.Id));
+            await _builder.DeleteClientWorkoutPlanAsync(stranger.Id, _client.Id, plan.Id));
         Assert.NotNull(await _fx.Db.WorkoutPlans.AsNoTracking().SingleOrDefaultAsync(p => p.Id == plan.Id));
     }
 
@@ -92,19 +96,19 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var plan = _fx.AddPlan(otherClient.Id, "Someone Else's Plan", isActive: true);
 
         Assert.Equal(TrainerWorkoutStatus.NotFound,
-            await _console.DeleteClientWorkoutPlanAsync(_trainer.Id, _client.Id, plan.Id));
+            await _builder.DeleteClientWorkoutPlanAsync(_trainer.Id, _client.Id, plan.Id));
     }
 
     [Fact]
     public async Task DeletingAPlanKeepsItsDaysAndLoggedHistory()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5"] }],
         });
-        var planResult = await _console.CreateClientWorkoutPlanAsync(_trainer.Id, _client.Id, new WorkoutPlanRequestDto
+        var planResult = await _builder.CreateClientWorkoutPlanAsync(_trainer.Id, _client.Id, new WorkoutPlanRequestDto
         {
             Name = "Leg Day Block",
             StartDate = DateTime.UtcNow.Date,
@@ -121,13 +125,13 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var session = _fx.AddSession(created.Workout.Id, DateTime.UtcNow.Date, planId: planResult.Id);
         _fx.AddLoggedSet(session.Id, entry.Id);
 
-        var status = await _console.DeleteClientWorkoutPlanAsync(_trainer.Id, _client.Id, planResult.Id);
+        var status = await _builder.DeleteClientWorkoutPlanAsync(_trainer.Id, _client.Id, planResult.Id);
 
         Assert.Equal(TrainerWorkoutStatus.Ok, status);
         Assert.Null(await _fx.Db.WorkoutPlans.AsNoTracking().SingleOrDefaultAsync(p => p.Id == planResult.Id));
 
         // The plan is gone; the day it grouped, and the history logged against it, are not.
-        var workouts = await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
+        var workouts = await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
         Assert.Contains(workouts!, w => w.Id == created.Workout.Id);
         Assert.NotEmpty(await _fx.Db.WorkoutSets.AsNoTracking()
             .Where(s => s.ScheduledWorkoutExercise.WorkoutExerciseId == entry.Id)
@@ -147,7 +151,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var newerInactive = _fx.AddPlan(_client.Id, "Deload Block", isActive: false, createdAt: DateTime.UtcNow.AddDays(-10));
         var newestActive = _fx.AddPlan(_client.Id, "Peak Block", isActive: true, createdAt: DateTime.UtcNow);
 
-        var summary = await _console.GetClientWorkoutSummaryAsync(_trainer.Id, _client.Id);
+        var summary = await _progress.GetClientWorkoutSummaryAsync(_trainer.Id, _client.Id);
 
         Assert.Equal([newestActive.Id, newerInactive.Id, older.Id], summary!.Plans.Select(p => p.Id));
         Assert.Equal(newestActive.Id, summary.CurrentPlan!.Id);
@@ -159,7 +163,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var first = _fx.AddPlan(_client.Id, "Base Block", isActive: true);
         var second = _fx.AddPlan(_client.Id, "Peak Block", isActive: false);
 
-        var status = await _console.ActivateClientWorkoutPlanAsync(_trainer.Id, _client.Id, second.Id);
+        var status = await _builder.ActivateClientWorkoutPlanAsync(_trainer.Id, _client.Id, second.Id);
 
         Assert.Equal(TrainerWorkoutStatus.Ok, status);
         var plans = await _fx.Db.WorkoutPlans.AsNoTracking()
@@ -176,7 +180,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var plan = _fx.AddPlan(otherClient.Id, "Someone Else's Plan", isActive: false);
 
         Assert.Equal(TrainerWorkoutStatus.NotFound,
-            await _console.ActivateClientWorkoutPlanAsync(_trainer.Id, _client.Id, plan.Id));
+            await _builder.ActivateClientWorkoutPlanAsync(_trainer.Id, _client.Id, plan.Id));
     }
 
     [Fact]
@@ -186,7 +190,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var stranger = _fx.AddUser("Nobody", "Special");
 
         Assert.Equal(TrainerWorkoutStatus.NotPermitted,
-            await _console.ActivateClientWorkoutPlanAsync(stranger.Id, _client.Id, plan.Id));
+            await _builder.ActivateClientWorkoutPlanAsync(stranger.Id, _client.Id, plan.Id));
         Assert.False((await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == plan.Id)).IsActive);
     }
 
@@ -195,7 +199,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
     {
         var existing = _fx.AddPlan(_client.Id, "Base Block", isActive: true);
 
-        var created = await _console.CreateClientWorkoutPlanAsync(_trainer.Id, _client.Id, new WorkoutPlanRequestDto
+        var created = await _builder.CreateClientWorkoutPlanAsync(_trainer.Id, _client.Id, new WorkoutPlanRequestDto
         {
             Name = "Peak Block",
             StartDate = DateTime.UtcNow.Date,
@@ -211,7 +215,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
     {
         var plan = _fx.AddPlan(_client.Id, "Base Block", isActive: true);
 
-        var updated = await _console.UpdateClientWorkoutPlanAsync(_trainer.Id, _client.Id, plan.Id, new WorkoutPlanRequestDto
+        var updated = await _builder.UpdateClientWorkoutPlanAsync(_trainer.Id, _client.Id, plan.Id, new WorkoutPlanRequestDto
         {
             Name = "Base Block (renamed)",
             StartDate = plan.StartDate,
@@ -227,7 +231,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var first = _fx.AddPlan(_client.Id, "Base Block", isActive: true);
         var second = _fx.AddPlan(_client.Id, "Peak Block", isActive: true);
 
-        await _console.UpdateClientWorkoutPlanAsync(_trainer.Id, _client.Id, first.Id, new WorkoutPlanRequestDto
+        await _builder.UpdateClientWorkoutPlanAsync(_trainer.Id, _client.Id, first.Id, new WorkoutPlanRequestDto
         {
             Name = first.Name,
             StartDate = first.StartDate,
@@ -245,7 +249,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
     public async Task AClientCannotDeleteAWorkoutTheirTrainerAssigned()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5"] }],
@@ -259,13 +263,13 @@ public class TrainerWorkoutBuilderTests : IDisposable
 
         // The assigning trainer can still remove their own prescription.
         Assert.Equal(TrainerWorkoutStatus.Ok,
-            await _console.DeleteClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id));
+            await _builder.DeleteClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id));
     }
 
     [Fact]
     public async Task AClientCannotDeleteAPlanTheirTrainerAssigned()
     {
-        var planResult = await _console.CreateClientWorkoutPlanAsync(_trainer.Id, _client.Id, new WorkoutPlanRequestDto
+        var planResult = await _builder.CreateClientWorkoutPlanAsync(_trainer.Id, _client.Id, new WorkoutPlanRequestDto
         {
             Name = "Trainer's Block",
             StartDate = DateTime.UtcNow.Date,
@@ -277,7 +281,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
             await planService.DeletePlanAsync(planResult!.Id, _client.Id));
 
         Assert.Equal(TrainerWorkoutStatus.Ok,
-            await _console.DeleteClientWorkoutPlanAsync(_trainer.Id, _client.Id, planResult.Id));
+            await _builder.DeleteClientWorkoutPlanAsync(_trainer.Id, _client.Id, planResult.Id));
     }
 
     [Fact]
@@ -305,7 +309,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
     {
         var benchPress = AddExercise(_trainer.Id, "Cable Bench Press");
 
-        var result = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var result = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Push Day",
             Exercises =
@@ -337,12 +341,12 @@ public class TrainerWorkoutBuilderTests : IDisposable
     {
         var romanianDeadlift = AddExercise(_trainer.Id, "Romanian Deadlift");
 
-        await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Pull Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = romanianDeadlift.Id, TargetReps = ["10"] }],
         });
-        await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Lower Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = romanianDeadlift.Id, TargetReps = ["10"] }],
@@ -360,7 +364,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var stranger = _fx.AddUser("Someone", "Else");
         var strangersExercise = AddExercise(stranger.Id, "Stranger's Curl");
 
-        var result = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var result = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Arm Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = strangersExercise.Id, TargetReps = ["10"] }],
@@ -370,7 +374,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         Assert.Equal([strangersExercise.Id], result.UnknownExerciseIds);
 
         // Nothing was created — a rejected prescription must not leave a half-built workout.
-        Assert.Empty((await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id))!);
+        Assert.Empty((await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id))!);
     }
 
     // ── Editing without disturbing logged history ───────────────────────────
@@ -379,7 +383,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
     public async Task KeepingAnEntrysIdOnUpdateKeepsItsLoggedSetsAttached()
     {
         var squat = AddExercise(null, "Back Squat"); // system exercise
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5", "5", "5"] }],
@@ -390,7 +394,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var session = _fx.AddSession(created.Workout.Id, DateTime.UtcNow.Date);
         _fx.AddLoggedSet(session.Id, entry.Id, weight: 100);
 
-        var updated = await _console.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
+        var updated = await _builder.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises =
@@ -420,7 +424,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var squat = AddExercise(null, "Back Squat");
         var frontSquat = AddExercise(null, "Front Squat");
 
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5"] }],
@@ -431,7 +435,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         _fx.AddLoggedSet(session.Id, originalEntry.Id);
 
         // Same entry id, different exercise — a substitution, not an edit.
-        var updated = await _console.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
+        var updated = await _builder.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises =
@@ -454,14 +458,14 @@ public class TrainerWorkoutBuilderTests : IDisposable
     public async Task ClearingAnExercisesSetsActuallyClearsThem()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5", "5", "5"] }],
         });
         var entry = created.Workout!.Exercises.Single();
 
-        var updated = await _console.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
+        var updated = await _builder.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { Id = entry.Id, ExerciseId = squat.Id, TargetReps = [] }],
@@ -478,16 +482,16 @@ public class TrainerWorkoutBuilderTests : IDisposable
     public async Task SchedulingTwiceDoesNotDoubleUpAlreadyScheduledDates()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Full Body",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5"] }],
         });
         var plan = _fx.AddPlan(_client.Id, "Block 1", isActive: true);
 
-        var first = await _console.ScheduleClientPlanAsync(
+        var first = await _builder.ScheduleClientPlanAsync(
             _trainer.Id, _client.Id, plan.Id, ["Full Body"], durationWeeks: 1);
-        var second = await _console.ScheduleClientPlanAsync(
+        var second = await _builder.ScheduleClientPlanAsync(
             _trainer.Id, _client.Id, plan.Id, ["Full Body"], durationWeeks: 1);
 
         Assert.Equal(7, first);
@@ -510,14 +514,14 @@ public class TrainerWorkoutBuilderTests : IDisposable
     public async Task ADuplicateSlotIsShownOnce()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5", "5"] }],
         });
         AddRawEntry(created.Workout!.Id, squat.Id, orderPosition: 0, sets: 2);
 
-        var workouts = await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
+        var workouts = await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
 
         var only = Assert.Single(Assert.Single(workouts!).Exercises);
         Assert.Equal(2, only.Sets.Count);
@@ -527,7 +531,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
     public async Task TheSurvivorOfADuplicateSlotIsTheRowTheClientLoggedAgainst()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5", "5"] }],
@@ -539,7 +543,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         var session = _fx.AddSession(created.Workout.Id, DateTime.UtcNow.Date);
         _fx.AddLoggedSet(session.Id, live.Id);
 
-        var workouts = await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
+        var workouts = await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
 
         // Which row survives is not cosmetic: its id is what the builder sends back on
         // save, and every entry the payload omits is removed. Keeping the twin the
@@ -553,7 +557,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
     public async Task TheSameExerciseAtTwoPositionsIsARealSupersetNotADuplicate()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises =
@@ -564,7 +568,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         });
 
         Assert.Equal(TrainerWorkoutStatus.Ok, created.Status);
-        var workouts = await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
+        var workouts = await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
 
         // A movement paired with itself is a legitimate superset. Position is what tells
         // the two apart, which is why it is part of the fold's key and not just the
@@ -576,7 +580,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
     public async Task SeveralGenerationsOfAPrescriptionShowAsOneSetPerNumber()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5", "5", "5"] }],
@@ -586,7 +590,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         // batch post left behind before it was fixed.
         AddRawSetTemplates(entry.Id, count: 3);
 
-        var workouts = await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
+        var workouts = await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
 
         var only = Assert.Single(Assert.Single(workouts!).Exercises);
         Assert.Equal(3, only.Sets.Count);
@@ -598,7 +602,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
     {
         var squat = AddExercise(null, "Back Squat");
         var curl = AddExercise(_client.Id, "Preacher Curl");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises =
@@ -616,7 +620,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         _fx.Db.Exercise.Remove(_fx.Db.Exercise.Single(e => e.Id == curl.Id));
         _fx.Db.SaveChanges();
 
-        var workouts = await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
+        var workouts = await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
 
         var only = Assert.Single(Assert.Single(workouts!).Exercises);
         Assert.Equal(squat.Id, only.ExerciseId);
@@ -626,7 +630,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
     public async Task ARetiredEntryIsNotOfferedBackToTheTrainer()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5"] }],
@@ -638,21 +642,21 @@ public class TrainerWorkoutBuilderTests : IDisposable
 
         // Dropped from the prescription: retired rather than deleted, because the logged
         // set above still has to resolve through it.
-        await _console.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
+        await _builder.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [],
         });
 
         Assert.NotNull((await _fx.Db.WorkoutExercises.AsNoTracking().SingleAsync(e => e.Id == entry.Id)).RemovedAt);
-        Assert.Empty(Assert.Single((await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id))!).Exercises);
+        Assert.Empty(Assert.Single((await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id))!).Exercises);
     }
 
     [Fact]
     public async Task SavingADayRemovesTheDuplicateTheFoldHid()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5", "5"] }],
@@ -664,7 +668,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         // reads the *unfolded* rows, so the twin the fold hid is simply an entry the
         // payload does not account for, and the cleanup pass removes it. That is the
         // whole cleanup story for this data: no migration, no delete script.
-        var updated = await _console.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
+        var updated = await _builder.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { Id = live.Id, ExerciseId = squat.Id, TargetReps = ["5", "5"] }],
@@ -681,14 +685,14 @@ public class TrainerWorkoutBuilderTests : IDisposable
     public async Task ReadingAWorkoutCostsTheSameNumberOfQueriesHoweverManyExercisesItHas()
     {
         var squat = AddExercise(null, "Back Squat");
-        var created = await _console.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
         {
             Name = "Leg Day",
             Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5"] }],
         });
 
         _fx.Queries.Reset();
-        await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
+        await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
         var withOne = _fx.Queries.Count;
 
         for (var position = 1; position < 10; position++)
@@ -697,7 +701,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         }
 
         _fx.Queries.Reset();
-        await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
+        await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
         var withTen = _fx.Queries.Count;
 
         // The logged-history lookup the fold's survivor rule needs is one query for the
@@ -768,7 +772,7 @@ public class TrainerWorkoutBuilderTests : IDisposable
         _fx.Db.Exercise.AddRange(builtIn, trainerOwn, clientsCopy, clientsOwn, othersExercise, copyOfOthers);
         await _fx.Db.SaveChangesAsync();
 
-        var library = await _console.GetClientExerciseLibraryAsync(_trainer.Id, _client.Id);
+        var library = await _builder.GetClientExerciseLibraryAsync(_trainer.Id, _client.Id);
 
         Guid? FiledUnder(Guid id) => library!.Single(o => o.Id == id).MediaExerciseId;
         Assert.Equal(builtIn.Id, FiledUnder(builtIn.Id));

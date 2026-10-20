@@ -248,7 +248,11 @@ builder.Services.AddScoped<IUserNutrientPinRepository, UserNutrientPinRepository
 builder.Services.AddScoped<IRevenueCatSubscriptionRepository, RevenueCatSubscriptionRepository>();
 builder.Services.AddScoped<IRevenueCatService, RevenueCatService>();
 builder.Services.AddSingleton<RevenueCatStateMachine>();
-builder.Services.AddScoped<ITrainerConsoleService, TrainerConsoleService>();
+builder.Services.AddScoped<ITrainerRosterService, TrainerRosterService>();
+builder.Services.AddScoped<ITrainerClientProgressService, TrainerClientProgressService>();
+builder.Services.AddScoped<ITrainerClientNutritionService, TrainerClientNutritionService>();
+builder.Services.AddScoped<ITrainerWorkoutBuilderService, TrainerWorkoutBuilderService>();
+builder.Services.AddScoped<ICheckInWeekCalculator, CheckInWeekCalculator>();
 builder.Services.AddScoped<IWeeklyCheckInRepository, WeeklyCheckInRepository>();
 builder.Services.AddScoped<ICheckInService, CheckInService>();
 builder.Services.AddSingleton(TimeProvider.System);

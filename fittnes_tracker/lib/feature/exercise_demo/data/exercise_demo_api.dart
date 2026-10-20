@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:ForgeForm/core/network/api_error.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/feature/exercise_demo/domain/demo_video_check.dart';
@@ -126,8 +127,7 @@ class ExerciseDemoApi {
   /// the file or the network.
   static ExerciseDemoException _translate(DioException e) {
     final status = e.response?.statusCode;
-    final data = e.response?.data;
-    final code = data is Map ? data['error'] as String? : null;
+    final code = apiErrorCode(e);
 
     final failure = switch ((status, code)) {
       (402, _) => DemoFailure.licenceLapsed,

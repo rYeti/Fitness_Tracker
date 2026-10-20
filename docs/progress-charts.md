@@ -1,6 +1,6 @@
 # Progress charts: why they printed `0.3333333333333333`, and how two axes share a grid
 
-The Progress screen (`fittnes_tracker/lib/feature/progress_dashboard_view.dart`)
+The Progress screen (`fittnes_tracker/lib/feature/progress/presentation/view/progress_dashboard_view.dart`)
 draws three line charts: one per exercise on the Gym tab (reps and weight), plus
 the calorie trend and the weight & calorie correlation on the Nutrition tab.
 On a test phone, the tooltips read `0.3333333333333333`, `6.882352941176471` and

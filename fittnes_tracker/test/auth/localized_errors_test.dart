@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ForgeForm/feature/auth/data/Models/auth_failure.dart';
+import 'package:ForgeForm/feature/auth/data/models/auth_failure.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_licence.dart';
 import 'package:ForgeForm/l10n/app_localizations_de.dart';
 import 'package:ForgeForm/l10n/app_localizations_en.dart';

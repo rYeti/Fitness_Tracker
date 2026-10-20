@@ -39,7 +39,7 @@ public class WorkoutPlan : ISyncRoot
 
     /// <summary>The trainer who assigned this plan, or null for one the user built
     /// themselves. No foreign key — same reasoning as <c>Workout.AssignedByTrainerId</c>.
-    /// Set only by <c>TrainerConsoleService</c>; a client cannot delete a plan this is set on.</summary>
+    /// Set only by <c>TrainerWorkoutBuilderService</c>; a client cannot delete a plan this is set on.</summary>
     public Guid? AssignedByTrainerId { get; set; }
 
     /// <summary>Navigation property to the user who owns this plan.</summary>

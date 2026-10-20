@@ -28,7 +28,7 @@ public interface IScheduledWorkoutRepository
     /// <remarks>
     /// One grouped query for the whole roster, rather than one full-history read per client.
     /// Only sessions in the client's current programme are counted — the same rule as
-    /// <c>TrainerConsoleService.FilterToCurrentProgramme</c>, expressed in SQL here.
+    /// <c>ClientTrainingFolds.FilterToCurrentProgramme</c>, expressed in SQL here.
     ///
     /// Clients with no sessions in the window are absent from the result rather than present
     /// with zeroes; callers must treat a missing row as "no data".

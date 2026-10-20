@@ -41,7 +41,7 @@ public class Exercise : ISyncRoot
     public Guid? UserId { get; set; }
 
     /// <summary>When this row is a trainer's exercise copied into a client's library (see
-    /// <c>TrainerConsoleService</c>'s prescription diff), the exercise it was copied from.
+    /// <c>TrainerWorkoutBuilderService</c>'s prescription diff), the exercise it was copied from.
     /// Null for everything else. No foreign key: like <see cref="Models.WorkoutExercise.ExerciseId"/>,
     /// this deliberately doesn't enforce referential integrity against a trainer's original —
     /// the copy is a fully independent row, and must stay resolvable even after the trainer

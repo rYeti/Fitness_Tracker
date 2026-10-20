@@ -29,7 +29,7 @@ public class TrainerProgrammeLibraryTests : IDisposable
     private readonly DbFixture _fx = new();
     private readonly ExerciseService _exercises;
     private readonly TrainerProgrammeService _programmes;
-    private readonly TrainerConsoleService _console;
+    private readonly TrainerWorkoutBuilderService _builder;
     private readonly User _trainer;
     private readonly User _client;
 
@@ -51,17 +51,12 @@ public class TrainerProgrammeLibraryTests : IDisposable
             plans,
             new SyncTombstoneRepository(_fx.Db));
 
-        _console = new TrainerConsoleService(
+        _builder = new TrainerWorkoutBuilderService(
             relationship,
-            null!,
             plans,
             new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!,
-            null!,
             _exercises,
-            null!,
-            new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!, null!, null!, null!);
+            new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)));
     }
 
     public void Dispose() => _fx.Dispose();
@@ -359,7 +354,7 @@ public class TrainerProgrammeLibraryTests : IDisposable
         Assert.Empty(workouts.Single(w => w.Name == "Rest-day mobility").Exercises);
 
         // What the console's builder then reads is the same plan, same days.
-        var builderView = await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
+        var builderView = await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
         Assert.NotNull(builderView);
         Assert.All(builderView!, w => Assert.Equal([plan.Id], w.PlanIds));
     }
@@ -571,7 +566,7 @@ public class TrainerProgrammeLibraryTests : IDisposable
         var second = await _programmes.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto { ClientId = _client.Id });
 
         // Two workouts now share the name "Push".
-        var created = await _console.ScheduleClientPlanAsync(
+        var created = await _builder.ScheduleClientPlanAsync(
             _trainer.Id, _client.Id, first.Value!.Id, ["Push", "Rest"], durationWeeks: 1);
 
         Assert.True(created > 0);

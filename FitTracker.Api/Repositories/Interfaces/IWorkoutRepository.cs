@@ -56,7 +56,7 @@ public interface IWorkoutRepository
     /// <param name="userId">The ID of the user who owns the workout.</param>
     /// <param name="actingAsTrainer">True only when the caller is the trainer who assigned
     /// this workout, deleting their own prescription via the Trainer Console — see
-    /// <c>TrainerConsoleService</c>. False (the default) is every self-service call, where
+    /// <c>TrainerWorkoutBuilderService</c>. False (the default) is every self-service call, where
     /// a workout with a non-null <c>AssignedByTrainerId</c> is not the caller's to delete.</param>
     /// <returns>
     /// <see cref="WorkoutDeleteResult.Deleted"/> if the workout and any never-performed

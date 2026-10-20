@@ -7,7 +7,7 @@ namespace FitTracker.Api.Models;
 /// <remarks>
 /// Rows for a (trainer, client) pair are always replaced as a whole set, never
 /// added or removed individually — see
-/// <see cref="Services.TrainerConsoleService.SetClientNutrientPinsAsync"/>.
+/// <see cref="Services.TrainerClientNutritionService.SetClientNutrientPinsAsync"/>.
 /// Replacing a set is idempotent in its side effects; toggling one row alone
 /// isn't, and the trap that leaves is exactly what
 /// docs/trainer-console-duplicate-rows.md is about. A trainer with no saved

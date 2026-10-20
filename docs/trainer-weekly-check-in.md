@@ -42,8 +42,8 @@ CheckInDueCard ─┐
 CheckInScreen   ├─ api/CheckIn ──▶ CheckInService ◀── api/TrainerConsole ─┬─ CheckInsProvider (inbox)
 CheckInProvider ┘  (current,POST)       │              (check-ins,        └─ ClientDetailProvider
  reminders                              ▼               {id}/check-in,         └─ CheckInCard
-                              TrainerConsoleService      settings, reviewed)
-                              .ComputeCheckInWeekAsync
+                              CheckInWeekCalculator      settings, reviewed)
+                              .ComputeAsync
 ```
 
 ## 2. Why it is not a chat message, and not a synced table

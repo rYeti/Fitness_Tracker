@@ -5,7 +5,7 @@ import 'app_database_connection.dart'
     if (dart.library.io) 'app_database_connection_native.dart'
     if (dart.library.html) 'app_database_connection_web.dart';
 
-import 'database/daos/chatOutbox_dao.dart';
+import 'database/daos/chat_outbox_dao.dart';
 import 'database/daos/exercise_dao.dart';
 import 'database/daos/food_item_dao.dart';
 import 'database/daos/meal_dao.dart';
@@ -18,7 +18,7 @@ import 'database/daos/weight_record_dao.dart';
 import 'database/daos/workout_dao.dart';
 import 'database/daos/workout_plan_dao.dart';
 import 'database/daos/workout_set_template_dao.dart';
-import 'database/tables/chatOutbox_table.dart';
+import 'database/tables/chat_outbox_table.dart';
 import 'database/tables/food_tables.dart';
 import 'database/tables/measurement_tables.dart';
 import 'database/tables/sync_tables.dart';
@@ -26,7 +26,7 @@ import 'database/tables/weight_tables.dart';
 import 'database/tables/workout_tables.dart';
 import 'sync/sync_triggers.dart';
 
-export 'database/daos/chatOutbox_dao.dart';
+export 'database/daos/chat_outbox_dao.dart';
 export 'database/daos/exercise_dao.dart';
 export 'database/daos/food_item_dao.dart';
 export 'database/daos/meal_dao.dart';
@@ -39,7 +39,7 @@ export 'database/daos/weight_record_dao.dart';
 export 'database/daos/workout_dao.dart';
 export 'database/daos/workout_plan_dao.dart';
 export 'database/daos/workout_set_template_dao.dart';
-export 'database/tables/chatOutbox_table.dart';
+export 'database/tables/chat_outbox_table.dart';
 export 'database/tables/food_tables.dart';
 export 'database/tables/measurement_tables.dart';
 export 'database/tables/sync_tables.dart';

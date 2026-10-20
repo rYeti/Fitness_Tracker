@@ -10,7 +10,6 @@ import 'package:ForgeForm/core/models/workout_set.dart'
     show SetType, SetSide;
 import 'package:ForgeForm/core/widgets/personal_best_card.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -199,10 +198,9 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
       if (workout == null) {
         throw Exception('Workout not found');
       }
-      final scheduledWorkoutData =
-          await (db.select(db.scheduledWorkoutTable)..where(
-            (t) => t.id.equals(widget.scheduledWorkout.scheduled.id),
-          )).getSingle();
+      final scheduledWorkoutData = await db.scheduledWorkoutDao.getById(
+        widget.scheduledWorkout.scheduled.id,
+      );
       if (scheduledWorkoutData.notes != null) {
         _workoutNoteController.text = scheduledWorkoutData.notes!;
       }
@@ -224,8 +222,11 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
         final (
           previousSets,
           previousExerciseNote,
-        ) = await _loadPreviousWorkoutSets(
-          db: db,
+        ) = await db.scheduledWorkoutExerciseDao.previousLoggedSets(
+          currentSessionId: widget.scheduledWorkout.scheduled.id,
+          templateWorkoutId: widget.scheduledWorkout.scheduled.templateWorkoutId,
+          workoutId: widget.scheduledWorkout.scheduled.workoutId,
+          before: widget.scheduledDate,
           workoutExerciseId: workoutExercise.id,
           exerciseId: workoutExercise.exerciseId,
           exerciseOrderIndex: exIdx,
@@ -236,16 +237,11 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
         AppLogger.i(
           '[PrevSets] weId=${workoutExercise.id} previousSets keys=${previousSetsMap.keys.toList()} templateSetNumbers=${templates.map((t) => t.setNumber).toList()}',
         );
-        final scheduledExerciseRows =
-            await (db.select(db.scheduledWorkoutExerciseTable)
-                  ..where((t) => t.workoutExerciseId.equals(workoutExercise.id))
-                  ..where(
-                    (t) => t.scheduledWorkoutId.equals(
-                      widget.scheduledWorkout.scheduled.id,
-                    ),
-                  ))
-                .get();
-        final scheduledExercise = scheduledExerciseRows.firstOrNull;
+        final scheduledExercise = await db.scheduledWorkoutExerciseDao
+            .findForSession(
+              widget.scheduledWorkout.scheduled.id,
+              workoutExercise.id,
+            );
         // If a per-day override exercise was saved, load that instead
         final overrideId = scheduledExercise?.overrideExerciseId;
         final resolvedExercise =
@@ -260,14 +256,9 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
         _exerciseNoteControllers[exerciseNoteKey] = noteController;
         final existingSets =
             scheduledExercise != null
-                ? await (db.select(db.workoutSetTable)
-                      ..where(
-                        (t) => t.scheduledWorkoutExerciseId.equals(
-                          scheduledExercise.id,
-                        ),
-                      )
-                      ..orderBy([(t) => OrderingTerm.asc(t.setNumber)]))
-                    .get()
+                ? await db.scheduledWorkoutExerciseDao.loggedSetsOf(
+                  scheduledExercise.id,
+                )
                 : <WorkoutSetTableData>[];
         final existingSetsMap = {
           for (var set in existingSets) set.setNumber: set,
@@ -400,161 +391,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
         );
       }
       setState(() => _isLoading = false);
-    }
-  }
-
-  Future<(List<WorkoutSetTableData>, String?)> _loadPreviousWorkoutSets({
-    required AppDatabase db,
-    required int workoutExerciseId,
-    required int exerciseId,
-    required int exerciseOrderIndex,
-  }) async {
-    try {
-      final templateId = widget.scheduledWorkout.scheduled.templateWorkoutId;
-      final workoutId = widget.scheduledWorkout.scheduled.workoutId;
-
-      AppLogger.i(
-        '[PrevSets] weId=$workoutExerciseId templateId=$templateId workoutId=$workoutId scheduledDate=${widget.scheduledDate}',
-      );
-
-      // Build candidate sets: try templateWorkoutId match first (free-choice
-      // plans store the same ID in both columns), then fall back to workoutId.
-      // Using both means we find the previous session even when templateWorkoutId
-      // was not stored (e.g. older records or post-sync edge cases).
-      Future<List<ScheduledWorkoutTableData>> queryCandidates(
-        bool byTemplateId,
-      ) {
-        final baseQuery =
-            db.select(db.scheduledWorkoutTable)
-              ..where(
-                (t) =>
-                    byTemplateId
-                        ? t.templateWorkoutId.equals(templateId!)
-                        : t.workoutId.equals(workoutId),
-              )
-              ..where(
-                (t) => t.id.isNotValue(widget.scheduledWorkout.scheduled.id),
-              )
-              ..where((t) => t.isCompleted.equals(true))
-              ..where(
-                (t) => t.scheduledDate.isSmallerThanValue(widget.scheduledDate),
-              )
-              ..orderBy([(t) => OrderingTerm.desc(t.scheduledDate)]);
-        return baseQuery.get();
-      }
-
-      List<ScheduledWorkoutTableData> previousScheduledWorkouts =
-          templateId != null ? await queryCandidates(true) : [];
-
-      AppLogger.i(
-        '[PrevSets] templateId lookup found ${previousScheduledWorkouts.length} sessions',
-      );
-
-      // Fall back to workoutId lookup if the templateWorkoutId search found
-      // nothing (handles records created before templateWorkoutId was populated).
-      if (previousScheduledWorkouts.isEmpty) {
-        previousScheduledWorkouts = await queryCandidates(false);
-        AppLogger.i(
-          '[PrevSets] workoutId fallback found ${previousScheduledWorkouts.length} sessions',
-        );
-      }
-
-      if (previousScheduledWorkouts.isEmpty)
-        return (<WorkoutSetTableData>[], null);
-
-      // Walk from most-recent backwards until we find a session that actually
-      // recorded this exercise (the user may have skipped it in the last session).
-      for (final candidate in previousScheduledWorkouts) {
-        var exerciseRows =
-            await (db.select(db.scheduledWorkoutExerciseTable)
-                  ..where((t) => t.scheduledWorkoutId.equals(candidate.id))
-                  ..where((t) => t.workoutExerciseId.equals(workoutExerciseId))
-                  ..limit(1))
-                .get();
-
-        // Fallback 1: the exact workoutExerciseId wasn't found because the
-        // template was edited and the workoutExercise rows were replaced with
-        // new IDs. Resolve via exerciseId → current workoutExercise IDs, then
-        // retry. This works for sessions recorded AFTER the fix to saveCompleteWorkout.
-        if (exerciseRows.isEmpty) {
-          final altWeIds = await (db.select(db.workoutExerciseTable)
-                ..where((t) => t.workoutId.equals(candidate.workoutId))
-                ..where((t) => t.exerciseId.equals(exerciseId)))
-              .get()
-              .then((rows) => rows.map((r) => r.id).toList());
-
-          if (altWeIds.isNotEmpty) {
-            exerciseRows =
-                await (db.select(db.scheduledWorkoutExerciseTable)
-                      ..where((t) => t.scheduledWorkoutId.equals(candidate.id))
-                      ..where((t) => t.workoutExerciseId.isIn(altWeIds))
-                      ..limit(1))
-                    .get();
-          }
-        }
-
-        // Fallback 2: the workoutExercise rows from the previous session were
-        // hard-deleted (old-style edit before the saveCompleteWorkout fix).
-        // The scheduledWorkoutExercise rows still exist but their
-        // workoutExerciseId points to a row that no longer exists. Match by
-        // order position: get all swe rows for the candidate session whose
-        // workoutExerciseId is no longer in workoutExerciseTable (orphaned),
-        // sort by id (insertion order), and pick the one at exerciseOrderIndex.
-        if (exerciseRows.isEmpty) {
-          final currentWeIds = await (db.select(db.workoutExerciseTable)..where(
-            (t) => t.workoutId.equals(candidate.workoutId),
-          )).get().then((rows) => rows.map((r) => r.id).toSet());
-
-          final allSessionExercises =
-              await (db.select(db.scheduledWorkoutExerciseTable)
-                    ..where((t) => t.scheduledWorkoutId.equals(candidate.id))
-                    ..orderBy([(t) => OrderingTerm.asc(t.id)]))
-                  .get();
-
-          final orphaned =
-              allSessionExercises
-                  .where((swe) => !currentWeIds.contains(swe.workoutExerciseId))
-                  .toList();
-
-          AppLogger.i(
-            '[PrevSets] positional fallback: ${orphaned.length} orphaned rows, picking index $exerciseOrderIndex',
-          );
-
-          if (exerciseOrderIndex < orphaned.length) {
-            exerciseRows = [orphaned[exerciseOrderIndex]];
-          }
-        }
-
-        final previousScheduledExercise =
-            exerciseRows.isNotEmpty ? exerciseRows.first : null;
-
-        AppLogger.i(
-          '[PrevSets] candidate sw.id=${candidate.id} date=${candidate.scheduledDate} exercise=${previousScheduledExercise?.id}',
-        );
-
-        if (previousScheduledExercise == null) continue;
-
-        final sets =
-            await (db.select(db.workoutSetTable)
-                  ..where(
-                    (t) => t.scheduledWorkoutExerciseId.equals(
-                      previousScheduledExercise.id,
-                    ),
-                  )
-                  ..orderBy([(t) => OrderingTerm.asc(t.setNumber)]))
-                .get();
-
-        AppLogger.i('[PrevSets] sets found: ${sets.length}');
-
-        if (sets.isEmpty) continue;
-
-        return (sets, previousScheduledExercise.notes);
-      }
-
-      return (<WorkoutSetTableData>[], null);
-    } catch (e, st) {
-      AppLogger.i('Error loading previous sets: $e\n$st');
-      return (<WorkoutSetTableData>[], null);
     }
   }
 
@@ -727,138 +563,90 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     await WidgetsBinding.instance.endOfFrame;
 
     try {
-      // One transaction: the delete and the inserts that replace what it
-      // deleted are a replace only together. Between them, the push (or the
-      // background isolate) would read an exercise with no sets.
-      final savedId = await db.transaction(() async {
-      final exerciseNoteKey = _getExerciseNoteKey(
-        exerciseData.workoutExercise.id,
+      final noteController =
+          _exerciseNoteControllers[_getExerciseNoteKey(
+            exerciseData.workoutExercise.id,
+          )];
+      // Everything is read from the fields here, in one go, and handed over
+      // as values: the database call that follows is the replace, in one
+      // transaction (docs/sync-concurrent-runs.md §3).
+      final savedId = await db.scheduledWorkoutExerciseDao.saveLoggedExercise(
+        scheduledWorkoutId: widget.scheduledWorkout.scheduled.id,
+        workoutExerciseId: exerciseData.workoutExercise.id,
+        scheduledExerciseId: exerciseData.scheduledExerciseId,
+        notes:
+            noteController?.text.isEmpty ?? true ? null : noteController!.text,
+        sets: _setsToStore(exerciseData),
       );
-      final noteController = _exerciseNoteControllers[exerciseNoteKey];
-
-      int scheduledExerciseId;
-
-      if (exerciseData.scheduledExerciseId != null) {
-        scheduledExerciseId = exerciseData.scheduledExerciseId!;
-        final note =
-            noteController?.text.isEmpty ?? true ? null : noteController!.text;
-
-        // The note is what a client's trainer reads in Session Review. The
-        // database marks the entry for pushing when the note actually changes
-        // (lib/core/sync/sync_triggers.dart), so this runs on every debounced
-        // set edit without pushing anything it didn't change.
-        await (db.update(db.scheduledWorkoutExerciseTable)
-          ..where((t) => t.id.equals(scheduledExerciseId))).write(
-          ScheduledWorkoutExerciseTableCompanion(notes: Value(note)),
-        );
-      } else {
-        // Guard against concurrent saves both seeing scheduledExerciseId==null
-        // and each inserting a duplicate row.
-        final existing =
-            await (db.select(db.scheduledWorkoutExerciseTable)
-                  ..where(
-                    (t) => t.workoutExerciseId.equals(
-                      exerciseData.workoutExercise.id,
-                    ),
-                  )
-                  ..where(
-                    (t) => t.scheduledWorkoutId.equals(
-                      widget.scheduledWorkout.scheduled.id,
-                    ),
-                  ))
-                .get();
-
-        if (existing.isNotEmpty) {
-          scheduledExerciseId = existing.first.id;
-        } else {
-          scheduledExerciseId = await db
-              .into(db.scheduledWorkoutExerciseTable)
-              .insert(
-                ScheduledWorkoutExerciseTableCompanion.insert(
-                  scheduledWorkoutId: widget.scheduledWorkout.scheduled.id,
-                  workoutExerciseId: exerciseData.workoutExercise.id,
-                  notes: Value(
-                    noteController?.text.isEmpty ?? true
-                        ? null
-                        : noteController!.text,
-                  ),
-                ),
-              );
-        }
-      }
-
-      await (db.delete(db.workoutSetTable)..where(
-        (t) => t.scheduledWorkoutExerciseId.equals(scheduledExerciseId),
-      )).go();
-
-      for (final template in exerciseData.templates) {
-        final weightKey = _getSetControllerKey(
-          exerciseData.workoutExercise.id,
-          template.setNumber,
-          'weight',
-        );
-        final repsKey = _getSetControllerKey(
-          exerciseData.workoutExercise.id,
-          template.setNumber,
-          'reps',
-        );
-        final rpeKey = _getSetControllerKey(
-          exerciseData.workoutExercise.id,
-          template.setNumber,
-          'rpe',
-        );
-        final typeKey = _getSetControllerKey(
-          exerciseData.workoutExercise.id,
-          template.setNumber,
-          'setType',
-        );
-        final sideKey = _getSetControllerKey(
-          exerciseData.workoutExercise.id,
-          template.setNumber,
-          'side',
-        );
-        final weightController = _setControllers[weightKey];
-        final repsController = _setControllers[repsKey];
-        final rpeController = _setControllers[rpeKey];
-        final setType = _setTypes[typeKey] ?? SetType.normal;
-        final side = _setSides[sideKey] ?? SetSide.both;
-
-        if (weightController != null && repsController != null) {
-          final weight = double.tryParse(
-            weightController.text.replaceAll(',', '.'),
-          );
-          final reps = int.tryParse(repsController.text);
-          // RPE is only stored when it's a plausible value (6-10); anything
-          // else is treated as "not logged" rather than saved as bad data.
-          final rpeInput = int.tryParse(rpeController?.text ?? '');
-          final rpe = (rpeInput != null && rpeInput >= 6 && rpeInput <= 10)
-              ? rpeInput
-              : null;
-          if (weight != null || reps != null) {
-            await db
-                .into(db.workoutSetTable)
-                .insert(
-                  WorkoutSetTableCompanion.insert(
-                    scheduledWorkoutExerciseId: scheduledExerciseId,
-                    setNumber: template.setNumber,
-                    weight: Value(weight),
-                    reps: Value(reps),
-                    rpe: Value(rpe),
-                    setType: Value(setType.index),
-                    side: Value(side.index),
-                    isCompleted: const Value(true),
-                  ),
-                );
-          }
-        }
-      }
-      return scheduledExerciseId;
-      });
       // Only once committed: a rolled-back insert's id names no row.
       exerciseData.scheduledExerciseId = savedId;
     } catch (e) {
       AppLogger.i('Error saving exercise: $e');
     }
+  }
+
+  /// What the fields hold for [exerciseData], as the sets to store: one for
+  /// each planned set that has a weight or reps typed into it.
+  List<LoggedSetInput> _setsToStore(_ExerciseWithSets exerciseData) {
+    final sets = <LoggedSetInput>[];
+    for (final template in exerciseData.templates) {
+      final weightKey = _getSetControllerKey(
+        exerciseData.workoutExercise.id,
+        template.setNumber,
+        'weight',
+      );
+      final repsKey = _getSetControllerKey(
+        exerciseData.workoutExercise.id,
+        template.setNumber,
+        'reps',
+      );
+      final rpeKey = _getSetControllerKey(
+        exerciseData.workoutExercise.id,
+        template.setNumber,
+        'rpe',
+      );
+      final typeKey = _getSetControllerKey(
+        exerciseData.workoutExercise.id,
+        template.setNumber,
+        'setType',
+      );
+      final sideKey = _getSetControllerKey(
+        exerciseData.workoutExercise.id,
+        template.setNumber,
+        'side',
+      );
+      final weightController = _setControllers[weightKey];
+      final repsController = _setControllers[repsKey];
+      final rpeController = _setControllers[rpeKey];
+      final setType = _setTypes[typeKey] ?? SetType.normal;
+      final side = _setSides[sideKey] ?? SetSide.both;
+
+      if (weightController != null && repsController != null) {
+        final weight = double.tryParse(
+          weightController.text.replaceAll(',', '.'),
+        );
+        final reps = int.tryParse(repsController.text);
+        // RPE is only stored when it's a plausible value (6-10); anything
+        // else is treated as "not logged" rather than saved as bad data.
+        final rpeInput = int.tryParse(rpeController?.text ?? '');
+        final rpe = (rpeInput != null && rpeInput >= 6 && rpeInput <= 10)
+            ? rpeInput
+            : null;
+        if (weight != null || reps != null) {
+          sets.add(
+            LoggedSetInput(
+              setNumber: template.setNumber,
+              weight: weight,
+              reps: reps,
+              rpe: rpe,
+              setType: setType.index,
+              side: side.index,
+            ),
+          );
+        }
+      }
+    }
+    return sets;
   }
 
   Future<void> _completeWorkout() async {
@@ -890,17 +678,12 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
 
       final db = context.read<AppDatabase>();
 
-      await (db.update(
-        db.scheduledWorkoutTable,
-      )..where((t) => t.id.equals(widget.scheduledWorkout.scheduled.id))).write(
-        ScheduledWorkoutTableCompanion(
-          notes: Value(
+      await db.scheduledWorkoutDao.completeSession(
+        widget.scheduledWorkout.scheduled.id,
+        notes:
             _workoutNoteController.text.isEmpty
                 ? null
                 : _workoutNoteController.text,
-          ),
-          isCompleted: const Value(true),
-        ),
       );
 
       // Workout is done — remove the in-progress marker so the app no longer
@@ -1086,26 +869,13 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     final current = _exercises[_currentExerciseIndex];
 
     // Ensure a scheduledWorkoutExercise row exists so we can write the override
-    int scheduledExerciseId;
-    if (current.scheduledExerciseId != null) {
-      scheduledExerciseId = current.scheduledExerciseId!;
-      await (db.update(db.scheduledWorkoutExerciseTable)
-        ..where((t) => t.id.equals(scheduledExerciseId))).write(
-        ScheduledWorkoutExerciseTableCompanion(
-          overrideExerciseId: Value(selected.id),
-        ),
-      );
-    } else {
-      scheduledExerciseId = await db
-          .into(db.scheduledWorkoutExerciseTable)
-          .insert(
-            ScheduledWorkoutExerciseTableCompanion.insert(
-              scheduledWorkoutId: widget.scheduledWorkout.scheduled.id,
-              workoutExerciseId: current.workoutExercise.id,
-              overrideExerciseId: Value(selected.id),
-            ),
-          );
-    }
+    final scheduledExerciseId = await db.scheduledWorkoutExerciseDao
+        .swapExercise(
+          scheduledWorkoutId: widget.scheduledWorkout.scheduled.id,
+          workoutExerciseId: current.workoutExercise.id,
+          scheduledExerciseId: current.scheduledExerciseId,
+          overrideExerciseId: selected.id!,
+        );
 
     final setCount = current.templates.length;
     final newTemplates = List.generate(
