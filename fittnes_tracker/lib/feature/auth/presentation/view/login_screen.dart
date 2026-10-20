@@ -9,7 +9,7 @@ import 'package:ForgeForm/core/services/push_service.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/sign_out.dart';
-import 'package:ForgeForm/feature/auth/data/Models/auth_failure.dart';
+import 'package:ForgeForm/feature/auth/data/models/auth_failure.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
     show onboardingFieldDecoration;

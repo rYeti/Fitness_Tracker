@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ForgeForm/feature/auth/data/Models/minimum_age.dart';
+import 'package:ForgeForm/feature/auth/data/models/minimum_age.dart';
 
 /// Same cases as the API's `The_minimum_age_is_counted_in_calendar_years`: the
 /// two must agree, or the app lets through someone the API then refuses.

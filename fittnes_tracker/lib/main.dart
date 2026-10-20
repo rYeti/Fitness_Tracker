@@ -18,7 +18,7 @@ import 'package:ForgeForm/core/sync/sync_scheduler.dart';
 import 'package:ForgeForm/core/network/token_refresh_service.dart';
 import 'package:ForgeForm/core/seed_exercises.dart';
 import 'package:ForgeForm/core/seed_verified_foods.dart';
-import 'package:ForgeForm/feature/auth/data/Models/auth_response_model.dart';
+import 'package:ForgeForm/feature/auth/data/models/auth_response_model.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';

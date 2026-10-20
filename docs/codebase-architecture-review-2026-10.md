@@ -376,6 +376,7 @@ Every step leaves the tree green and ships on its own. Each one is checked with
    **Done, with the whole badge widget moved instead of only its colours: see §12.**
 5. **File-name cleanup** (`data/Models`, PascalCase and camelCase Dart files), done
    when the folder is next touched rather than as a sweep.
+   **Done: see §13.**
 
 ### 6.3 Not worth it
 
@@ -814,3 +815,36 @@ matters again.
 
 **The lesson is the one from §4.4, one more time:** a folder is a promise nothing checks.
 When a file imports only one feature's internals, that feature is where it lives.
+
+---
+
+## 13. File names
+
+§3 listed the naming drift: a `Models/` folder and `chatOutbox_*` files, plus two
+PascalCase files and two stubs that earlier steps deleted. Seven files were left:
+
+| Was | Now |
+|---|---|
+| `feature/auth/data/Models/{auth_failure, auth_response_model, minimum_age, account_type}.dart` | `feature/auth/data/models/…` |
+| `core/database/tables/chatOutbox_table.dart` | `chat_outbox_table.dart` |
+| `core/database/daos/chatOutbox_dao.dart` and `chatOutbox_dao.g.dart` | `chat_outbox_dao.dart`, `chat_outbox_dao.g.dart` |
+
+The four models were renamed with the same import-rewriting script as §9 and eight
+files re-imported. The drift pair needed hand work for a reason worth knowing: the
+generated file begins `part of 'chatOutbox_dao.dart';`, a reference to its source by
+name that the compiler checks and nothing else does. It could not be regenerated here
+(`docs/trainer-body-measurements.md` §10: `build_runner` needs a temporary analyzer
+upgrade on this toolchain), so the rename was made with `git mv`, the `part` and
+`part of` lines and `app_database.dart`'s four references were edited, and the
+chat-outbox tests that use the renamed table passed. Drift names its output after the
+source file, so the next regeneration produces `chat_outbox_dao.g.dart`, the same name.
+
+**One thing to do on a Windows or macOS checkout.** `Models` to `models` changes only
+the case of a folder name. Git records that as a delete and an add and a pull normally
+applies it, but a case-insensitive file system can leave the old name behind. If
+`feature/auth/data/Models` is still there after pulling, delete it; nothing refers to
+it.
+
+The two `file_names` lints on the old drift names are gone, and no Dart file or folder
+under `lib/` or `test/` now has an upper-case letter in its name. The analyzer's `file_names` rule is on in this project and now has nothing to
+report, so a new offender will show up as an info as soon as it is written.
