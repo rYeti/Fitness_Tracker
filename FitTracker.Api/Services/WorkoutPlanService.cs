@@ -28,8 +28,8 @@ public class WorkoutPlanService : IWorkoutPlanService
     }
 
     /// <inheritdoc/>
-    public Task<Dictionary<Guid, string>> GetActivePlanNamesAsync(IReadOnlyCollection<Guid> userIds) =>
-        _planRepository.GetActivePlanNamesAsync(userIds);
+    public Task<Dictionary<Guid, ActivePlanInfo>> GetActivePlansAsync(IReadOnlyCollection<Guid> userIds) =>
+        _planRepository.GetActivePlansAsync(userIds);
 
     /// <inheritdoc/>
     public async Task<WorkoutPlanResponseDto?> GetPlanByIdAsync(Guid id, Guid userId)

@@ -1,9 +1,21 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
+import '../../../core/utils/cycle_calendar.dart';
 import '../../../core/models/workout.dart';
 import '../../../core/models/workout_plan.dart';
 import '../../app_database.dart';
 
 part 'workout_plan_dao.g.dart';
+
+/// The user's own active Cycle plan and when it runs out: the day of its last
+/// session. [lastDay] is null for a plan with no sessions yet.
+class OwnCyclePlanEnd {
+  final int planId;
+  final String name;
+  final DateTime? lastDay;
+  const OwnCyclePlanEnd({required this.planId, required this.name, required this.lastDay});
+}
 
 @DriftAccessor(tables: [WorkoutPlanTable, WorkoutPlanWorkoutTable])
 class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
@@ -21,6 +33,146 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
   Future<List<WorkoutPlanTableData>> getActivePlans() => (select(
     workoutPlanTable,
   )..where((p) => p.isActive.equals(true) & p.syncStatus.isNotValue(3))).get();
+
+  // The plan the user is training, when it is a Cycle they made themselves: the
+  // one that can run out on their phone. A trainer's is the trainer's to extend
+  // (`docs/trainer-plan-schedules.md` §9), and a Free-choice plan has no end.
+  // A session being deleted (3) no longer counts.
+  static const _ownCyclePlanEndSql = '''
+    SELECT p.id AS plan_id, p.name AS name,
+      (SELECT MAX(s.scheduled_date) FROM scheduled_workout_table s
+        WHERE s.workout_plan_id = p.id AND s.sync_status != 3) AS last_day
+    FROM workout_plan_table p
+    WHERE p.is_active = 1 AND p.is_free_choice = 0 AND p.assigned_by_trainer = 0
+      AND p.sync_status != 3
+    ORDER BY p.created_at DESC, p.id DESC
+    LIMIT 1''';
+
+  OwnCyclePlanEnd _toOwnCyclePlanEnd(QueryRow row) => OwnCyclePlanEnd(
+    planId: row.read<int>('plan_id'),
+    name: row.read<String>('name'),
+    lastDay: row.readNullable<DateTime>('last_day'),
+  );
+
+  Selectable<OwnCyclePlanEnd> _ownCyclePlanEnd() => customSelect(
+    _ownCyclePlanEndSql,
+    readsFrom: {workoutPlanTable, attachedDatabase.scheduledWorkoutTable},
+  ).map(_toOwnCyclePlanEnd);
+
+  Future<OwnCyclePlanEnd?> ownCyclePlanEnd() => _ownCyclePlanEnd().getSingleOrNull();
+
+  Stream<OwnCyclePlanEnd?> watchOwnCyclePlanEnd() => _ownCyclePlanEnd().watchSingleOrNull();
+
+  /// Lengthens the user's own Cycle plan [planId] by [weeks] weeks, laying the
+  /// sessions its days put on the new dates, and returns how many it laid.
+  ///
+  /// The cycle carries on by calendar position from the plan's first day
+  /// ([cycleDays]), so a postponed session keeps its new date and the pattern behind
+  /// it does not move. A day that already holds a session of the plan is left alone,
+  /// which also makes a repeat of the same extension add nothing for the days it
+  /// already laid. The plan's length is written last and, being a pushed column,
+  /// marks the plan for the next push.
+  Future<int> extendCyclePlan(int planId, int weeks, {DateTime? now}) {
+    return transaction(() async {
+      final plan = await (select(workoutPlanTable)
+        ..where((p) => p.id.equals(planId))).getSingleOrNull();
+      if (plan == null) return 0;
+
+      final decoded = _decodeSlots(plan.cyclePatternJson);
+      if (decoded.isEmpty) return 0;
+
+      final today = now ?? DateTime.now();
+      final anchor = DateTime(plan.startDate.year, plan.startDate.month, plan.startDate.day);
+      final sessions = await (select(attachedDatabase.scheduledWorkoutTable)
+        ..where((s) => s.workoutPlanId.equals(planId) & s.syncStatus.isNotValue(3))).get();
+      final laid = {for (final s in sessions) _dayKey(s.scheduledDate)};
+
+      // A plan from before its length was kept reads it from its last session.
+      final lastIndex = sessions.isEmpty
+          ? -1
+          : sessions
+              .map((s) => calendarDaysBetween(anchor, s.scheduledDate))
+              .reduce((a, b) => a > b ? a : b);
+      final window = extensionWindow(
+        durationDays: plan.durationDays ?? lastIndex + 1,
+        daysSinceStart: calendarDaysBetween(anchor, today),
+        weeks: weeks,
+      );
+
+      final workoutIds = <String, int?>{};
+      var added = 0;
+      for (final (:day, :name) in cycleDays(
+        anchor: anchor,
+        slots: decoded,
+        fromIndex: window.from,
+        toIndex: window.to,
+      )) {
+        if (laid.contains(_dayKey(day))) continue;
+        final workoutId = workoutIds[name] ??= await _workoutIdFor(planId, name);
+        if (workoutId == null) continue;
+        await attachedDatabase.scheduledWorkoutDao.scheduleWorkout(
+          ScheduledWorkoutTableCompanion.insert(
+            workoutId: workoutId,
+            templateWorkoutId: Value(workoutId),
+            scheduledDate: day,
+            workoutPlanId: Value(planId),
+          ),
+        );
+        added++;
+      }
+
+      await (update(workoutPlanTable)..where((p) => p.id.equals(planId)))
+          .write(WorkoutPlanTableCompanion(durationDays: Value(window.to)));
+      return added;
+    });
+  }
+
+  /// The names in a Cycle plan's pattern, or none when it isn't a list of names
+  /// (a trainer's holds ids, and is never extended here).
+  static List<String> _decodeSlots(String json) {
+    try {
+      final decoded = jsonDecode(json);
+      if (decoded is List && decoded.every((s) => s is String)) return decoded.cast<String>();
+    } on FormatException {
+      // Not JSON: no slots.
+    }
+    return const [];
+  }
+
+  static String _dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
+
+  /// The workout a slot named [name] puts on the calendar. "Rest Day" is a workout of
+  /// its own that the create flow makes once and every plan's rest days point at; any
+  /// other name is one of the plan's own workouts.
+  Future<int?> _workoutIdFor(int planId, String name) async {
+    final workouts = attachedDatabase.workoutDao;
+    if (name == 'Rest Day') {
+      final existing = await workouts.getWorkoutByNameOrNull('Rest Day');
+      if (existing != null) return existing.id;
+      final id = await workouts.saveCompleteWorkout(
+        Workout(
+          name: 'Rest Day',
+          isTemplate: true,
+          exercises: [],
+          difficulty: WorkoutDifficulty.beginner,
+          estimatedDurationMinutes: 0,
+        ),
+      );
+      await (attachedDatabase.update(attachedDatabase.workoutTable)
+        ..where((w) => w.id.equals(id))).write(const WorkoutTableCompanion(color: Value(0xFF9E9E9E)));
+      return id;
+    }
+    final query = select(workoutPlanWorkoutTable).join([
+      innerJoin(
+        attachedDatabase.workoutTable,
+        attachedDatabase.workoutTable.id.equalsExp(workoutPlanWorkoutTable.workoutId),
+      ),
+    ])
+      ..where(workoutPlanWorkoutTable.planId.equals(planId) & attachedDatabase.workoutTable.name.equals(name))
+      ..limit(1);
+    final row = await query.getSingleOrNull();
+    return row?.read(attachedDatabase.workoutTable.id);
+  }
 
   // Get a specific plan with its workouts
   Future<WorkoutPlan?> getCompletePlanById(int id) async {

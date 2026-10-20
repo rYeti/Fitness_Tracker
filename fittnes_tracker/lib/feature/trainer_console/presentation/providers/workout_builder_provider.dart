@@ -61,7 +61,11 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   bool _isDeletingPlan = false;
   bool _isActivatingPlan = false;
   bool _isSchedulingPlan = false;
+  bool _isExtendingPlan = false;
   ConsoleError? _planError;
+
+  /// The day the client's active plan runs out, as the summary last said.
+  DateTime? _activePlanEndsOn;
 
   /// Whether the plan and the templates have come back for the loaded
   /// client — by a load, or by a refresh after a load that failed.
@@ -123,6 +127,8 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   bool get isDeletingPlan => _isDeletingPlan;
   bool get isActivatingPlan => _isActivatingPlan;
   bool get isSchedulingPlan => _isSchedulingPlan;
+  bool get isExtendingPlan => _isExtendingPlan;
+  DateTime? get activePlanEndsOn => _activePlanEndsOn;
   ConsoleError? get planError => _planError;
 
   /// Whether the last refresh failed, so the plan and days shown are older
@@ -220,6 +226,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     _daysError = null;
     _planError = null;
     _plans = [];
+    _activePlanEndsOn = null;
     _selectedPlanId = null;
     _planLoaded = false;
     _loadedClientId = clientId;
@@ -232,6 +239,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     _isSaving = false;
     _isDeletingPlan = false;
     _isSchedulingPlan = false;
+    _isExtendingPlan = false;
     _isSavingDay = false;
     _isDeletingDay = false;
     _isCreatingExercise = false;
@@ -249,6 +257,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
       _takeProgrammes(results[0] as List<ProgrammeSummary>?);
       final summary = results[1] as ClientWorkoutSummary;
       _plans = summary.effectivePlans;
+      _activePlanEndsOn = summary.activePlanEndsOn;
       _selectedPlanId =
           summary.currentPlan?.id ?? (_plans.isEmpty ? null : _plans.first.id);
       _planLoaded = true;
@@ -405,6 +414,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     if (!read.settle() || _overlappedOwnWrite(read)) return;
 
     final summary = results[0] as ClientWorkoutSummary;
+    _activePlanEndsOn = summary.activePlanEndsOn;
     _takeRefresh(
       plans: summary.effectivePlans,
       currentPlan: summary.currentPlan,
@@ -960,6 +970,41 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
       },
       dropped: false,
     );
+  }
+
+  /// Lengthens the open plan's Cycle by [weeks]. The target is counted from the
+  /// plan's start and is never earlier than today, so a plan that ran out some
+  /// time ago is extended from now — the server lays nothing in the past
+  /// either. The days read again afterwards: the plan's end has moved.
+  Future<bool> extendPlan(String clientId, int weeks) async {
+    final plan = currentPlan;
+    if (plan == null) return false;
+    final today = DateTime.now();
+    final sinceStart = DateTime.utc(today.year, today.month, today.day)
+        .difference(DateTime.utc(plan.startDate.year, plan.startDate.month, plan.startDate.day))
+        .inDays;
+    final current = plan.durationDays ?? 0;
+    final target = (current > sinceStart ? current : sinceStart) + weeks * 7;
+
+    _planError = null;
+    final extended = await _write(
+      clientId,
+      busy: (busy) => _isExtendingPlan = busy,
+      send: () => _repository.extendClientPlanSchedule(clientId, plan.id, target),
+      applied: (updated) {
+        _plans = [for (final p in _plans) p.id == updated.id ? updated : p];
+        return true;
+      },
+      failed: (_) {
+        _planError = ConsoleError.scheduleWorkoutPlan;
+        return false;
+      },
+      dropped: false,
+    );
+    // After the write settles, as createPlan does: the end the banner shows is the
+    // summary's, and it has just moved.
+    if (extended) unawaited(refresh(clientId));
+    return extended;
   }
 
   /// Makes the builder's currently open plan the client's active one,

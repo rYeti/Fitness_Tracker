@@ -26,6 +26,7 @@ See `docs/android-release.md`.
 
 - If your coach sets a fixed schedule for your plan, its sessions now show up on the right day.
 - A plan your trainer gave you now says so. Its schedule is theirs to set, and the free plan limit no longer counts it.
+- When your own plan is about to run out, the Gym tab says so and lets you extend it, and you get one reminder a week before.
 
 ## 1.0.2+36
 

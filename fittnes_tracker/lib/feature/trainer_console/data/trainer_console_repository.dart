@@ -179,6 +179,17 @@ class TrainerConsoleRepository {
     await _api.setClientPlanSchedule(clientId, planId, schedule.toJson()),
   );
 
+  /// Lengthens one of [clientId]'s trainer Cycles to [toDurationDays] in total,
+  /// adding the sessions its days put on the new dates and removing none. A
+  /// target, not an amount: a retry after a lost answer adds nothing.
+  Future<WorkoutPlanSummary> extendClientPlanSchedule(
+    String clientId,
+    String planId,
+    int toDurationDays,
+  ) async => WorkoutPlanSummary.fromJson(
+    await _api.extendClientPlanSchedule(clientId, planId, toDurationDays),
+  );
+
   /// The client's recent sessions, newest first, each already carrying its
   /// full exercise/set detail — status/volume/avgRpe/PR are derived
   /// server-side (see trainer_console_models.dart), so this is a straight

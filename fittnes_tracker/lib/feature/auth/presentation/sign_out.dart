@@ -7,6 +7,7 @@ import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
+import 'package:ForgeForm/core/services/notification_service.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_store.dart';
 import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
@@ -108,6 +109,7 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   await access.reset();
   // Also disarms the weekly check-in reminders: they belong to this account.
   await checkIn.reset();
+  await _disarmPlanEndReminder();
   await ref.read(authProvider.notifier).logout();
   // Not under a sync that is still running — here or in the background
   // isolate — which would go on writing the previous account's rows into a
@@ -150,4 +152,14 @@ Future<void> clearPerAccountPrefs() async {
     prefs.remove('active_workout_exercise_index'),
     prefs.remove('active_workout_set_index'),
   ]);
+}
+
+/// The plan-is-ending reminder belongs to the account that is leaving, like the
+/// check-in reminders. A reminder that can't be disarmed must not keep anyone signed in.
+Future<void> _disarmPlanEndReminder() async {
+  try {
+    await sl<NotificationService>().cancelPlanEndReminder();
+  } catch (_) {
+    // Nothing armed, or the plugin isn't available: there is nothing to disarm.
+  }
 }

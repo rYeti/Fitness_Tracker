@@ -4288,7 +4288,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallFeatureLongPlans.
   ///
   /// In en, this message translates to:
-  /// **'Extended workout plan durations — up to 1 year'**
+  /// **'Plans up to a year without re-extending'**
   String get paywallFeatureLongPlans;
 
   /// No description provided for @paywallFeatureFreeChoice.
@@ -9108,6 +9108,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your trainer sets this plan’s schedule. You can still postpone a session.'**
   String get fromYourCoachScheduleHint;
+
+  /// No description provided for @planEndsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Plan ends today} =1{Plan ends tomorrow} other{Plan ends in {days} days}}'**
+  String planEndsIn(int days);
+
+  /// No description provided for @planEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan ended'**
+  String get planEnded;
+
+  /// No description provided for @scheduleExtend.
+  ///
+  /// In en, this message translates to:
+  /// **'Extend'**
+  String get scheduleExtend;
+
+  /// No description provided for @extendPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extend {name}'**
+  String extendPlanTitle(String name);
+
+  /// No description provided for @extendPlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds weeks to the end of the cycle. Days already scheduled stay as they are.'**
+  String get extendPlanBody;
+
+  /// No description provided for @planEndReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your workout plan is ending soon'**
+  String get planEndReminderTitle;
+
+  /// No description provided for @planEndReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{planName}\" has its last session in {days} days. Open the app to extend it.'**
+  String planEndReminderBody(String planName, int days);
+
+  /// No description provided for @yourPlanEndsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Your plan ends today} =1{Your plan ends tomorrow} other{Your plan ends in {days} days}}'**
+  String yourPlanEndsIn(int days);
+
+  /// No description provided for @yourPlanEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan has ended'**
+  String get yourPlanEnded;
+
+  /// No description provided for @planExtendedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{Plan extended by 1 week} other{Plan extended by {weeks} weeks}}'**
+  String planExtendedBy(int weeks);
 }
 
 class _AppLocalizationsDelegate

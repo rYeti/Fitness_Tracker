@@ -5,6 +5,9 @@ import 'package:provider/single_child_widget.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/plan_run_out_badge.dart';
+import 'package:ForgeForm/core/widgets/status_badge.dart';
+import 'package:ForgeForm/core/utils/plan_run_out.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/plan_schedule.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/exercise_demo_provider.dart';
@@ -937,6 +940,7 @@ class _PlanWithDaysView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         planCard,
+        _PlanRunOutBanner(builder: builder, clientId: clientId, plan: plan),
         if (builder.planError != null) ...[
           const SizedBox(height: 8),
           Text(
@@ -1140,6 +1144,76 @@ Future<void> _activatePlan(
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l10n.builderPlanActivatedConfirmation(planName))),
     );
+  }
+}
+
+/// Under the plan card, on the client's active trainer Cycle when it is running
+/// out: how long is left, and the one action that helps. Nothing for a plan that
+/// isn't the one they are training, isn't a Cycle, or isn't the trainer's.
+class _PlanRunOutBanner extends StatelessWidget {
+  final WorkoutBuilderProvider builder;
+  final String clientId;
+  final WorkoutPlanSummary plan;
+
+  const _PlanRunOutBanner({required this.builder, required this.clientId, required this.plan});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final extendable = plan.id == builder.activePlanId &&
+        plan.assignedByTrainer &&
+        !plan.isFreeChoice &&
+        plan.slots.isNotEmpty &&
+        plan.durationDays != null;
+    final state = extendable ? planRunOut(builder.activePlanEndsOn, DateTime.now()) : null;
+    if (state == null) return const SizedBox.shrink();
+
+    final brightness = Theme.of(context).brightness;
+    final tone = PlanRunOutBadge.toneOf(state);
+    final color = StatusBadge.foregroundOf(tone, brightness);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: StatusBadge.tintOf(tone, brightness),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.event_busy_rounded, size: 18, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                PlanRunOutBadge.labelOf(l10n, state),
+                style: TextStyle(fontFamily: 'Exo 2', fontWeight: FontWeight.w700, fontSize: 13, color: color),
+              ),
+            ),
+            if (builder.isExtendingPlan)
+              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            else
+              TextButton(
+                onPressed: () => _extend(context),
+                style: TextButton.styleFrom(
+                  minimumSize: Size(0, Breakpoints.isDesktop(context) ? 32 : 44),
+                  foregroundColor: color,
+                ),
+                child: Text(l10n.scheduleExtend),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _extend(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final weeks = await showExtendPlanDialog(context, planName: plan.name);
+    if (weeks == null) return;
+    if (await builder.extendPlan(clientId, weeks)) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.scheduleSaved)));
+    }
   }
 }
 

@@ -384,6 +384,120 @@ void main() {
     expect(find.text('Schedule updated'), findsOneWidget);
   });
 
+  group('a Cycle running out', () {
+    DateTime inDays(int days) {
+      final now = DateTime.now();
+      return DateTime.utc(now.year, now.month, now.day + days);
+    }
+
+    FakeTrainerConsoleRepository repo({
+      required int endsInDays,
+      int startedDaysAgo = 10,
+      int durationDays = 84,
+      bool trainerPlan = true,
+      bool freeChoice = false,
+    }) => FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      workoutSummary: ClientWorkoutSummary(
+        currentPlan: WorkoutPlanSummary(
+          id: 'plan-1',
+          name: 'Block 1',
+          isActive: true,
+          startDate: inDays(-startedDaysAgo),
+          isFreeChoice: freeChoice,
+          durationDays: freeChoice ? null : durationDays,
+          assignedByTrainer: trainerPlan,
+          slots: freeChoice ? const [] : const ['push', null, null, null, null, null, null],
+        ),
+        activePlanEndsOn: inDays(endsInDays),
+        attendance: const [],
+        strengthProgression: const [],
+      ),
+      clientWorkouts: const [
+        ClientWorkout(id: 'push', name: 'Push', difficulty: 1, estimatedDurationMinutes: 60, planIds: ['plan-1'], exercises: []),
+      ],
+    );
+
+    testWidgets('says how long is left, with the one action that helps', (tester) async {
+      await _pump(tester, repo(endsInDays: 3));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Plan ends in 3 days'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Extend'), findsOneWidget);
+    });
+
+    testWidgets('and says nothing for a Cycle with a month left, Free choice, or the client\'s own plan', (tester) async {
+      for (final r in [
+        repo(endsInDays: 30),
+        repo(endsInDays: 2, freeChoice: true),
+        repo(endsInDays: 2, trainerPlan: false),
+      ]) {
+        await _pump(tester, r);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Plan end'), findsNothing);
+        expect(find.text('Extend'), findsNothing);
+      }
+    });
+
+    testWidgets('Extend adds the weeks to the plan\'s length, counted from its start', (tester) async {
+      final repository = repo(endsInDays: 3);
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(TextButton, 'Extend'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('8 wk'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Extend'));
+      await tester.pumpAndSettle();
+
+      // 84 days long and 10 days in: 84 + 8 weeks, as a target a retry can send again.
+      expect(repository.extensions.single, (planId: 'plan-1', toDurationDays: 84 + 56));
+      expect(find.text('Schedule updated'), findsOneWidget);
+    });
+
+    testWidgets('a plan that ended long ago is extended from today, not from where it stopped', (tester) async {
+      final repository = repo(endsInDays: -20, startedDaysAgo: 104, durationDays: 84);
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+      expect(find.text('Plan ended'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Extend'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Extend'));
+      await tester.pumpAndSettle();
+
+      // 104 days since its start + the default 4 weeks: 28 days from now, none in the past.
+      expect(repository.extensions.single.toDurationDays, 104 + 28);
+    });
+
+    testWidgets('cancelling asks for nothing', (tester) async {
+      final repository = repo(endsInDays: 3);
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(TextButton, 'Extend'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(repository.extensions, isEmpty);
+    });
+
+    testWidgets('a failed extend leaves the banner and says so', (tester) async {
+      final repository = repo(endsInDays: 3)..scheduleFailure = Exception('boom');
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(TextButton, 'Extend'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Extend'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Could not schedule'), findsOneWidget);
+      expect(find.text('Plan ends in 3 days'), findsOneWidget);
+    });
+  });
+
   testWidgets('a plan the client built shows when it started, and no schedule action', (
     tester,
   ) async {

@@ -46,6 +46,56 @@ Future<PlanScheduleChoice?> showPlanScheduleEditor(
   );
 }
 
+/// Asks how many weeks to add to [planName]'s Cycle; null when cancelled.
+/// The days stay as they are, so only the length is asked.
+Future<int?> showExtendPlanDialog(BuildContext context, {required String planName}) {
+  return showDialog<int>(
+    context: context,
+    builder: (_) => _ExtendPlanDialog(planName: planName),
+  );
+}
+
+class _ExtendPlanDialog extends StatefulWidget {
+  final String planName;
+  const _ExtendPlanDialog({required this.planName});
+
+  @override
+  State<_ExtendPlanDialog> createState() => _ExtendPlanDialogState();
+}
+
+class _ExtendPlanDialogState extends State<_ExtendPlanDialog> {
+  int _weeks = kScheduleWeekOptions.first;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.extendPlanTitle(widget.planName), maxLines: 2, overflow: TextOverflow.ellipsis),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.extendPlanBody,
+            style: TextStyle(
+              fontFamily: 'Exo 2',
+              fontSize: 13,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          ScheduleWeeksChips(weeks: _weeks, onChanged: (weeks) => setState(() => _weeks = weeks)),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel)),
+        FilledButton(onPressed: () => Navigator.of(context).pop(_weeks), child: Text(l10n.scheduleExtend)),
+      ],
+    );
+  }
+}
+
 class _PlanScheduleDialog extends StatefulWidget {
   final List<(String, String)> days;
   final PlanSchedule initial;

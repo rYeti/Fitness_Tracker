@@ -94,7 +94,7 @@ public class TrainerConsoleService(
                 ClientDayWindow.StartOf(weekEnd)))
             .ToDictionary(s => s.ClientId);
         var lastSessions = await _scheduledWorkoutService.GetLastCompletedSessionDatesAsync(clientIds);
-        var planNames = await _workoutPlanService.GetActivePlanNamesAsync(clientIds);
+        var activePlans = await _workoutPlanService.GetActivePlansAsync(clientIds);
 
         var roster = clients.Select(client =>
         {
@@ -106,7 +106,10 @@ public class TrainerConsoleService(
             {
                 ClientId = client.ClientId,
                 ClientName = client.ClientName,
-                ProgramLabel = planNames.GetValueOrDefault(client.ClientId),
+                ProgramLabel = activePlans.GetValueOrDefault(client.ClientId)?.Name,
+                PlanEndsOn = activePlans.GetValueOrDefault(client.ClientId)?.LastSessionDate is { } endsOn
+                    ? ClientDayWindow.DayOf(endsOn)
+                    : null,
                 AdherencePercent = hasStats && s.PlannedInWindow > 0
                     ? (double)s.CompletedInWindow / s.PlannedInWindow * 100
                     : null,
@@ -296,9 +299,16 @@ public class TrainerConsoleService(
             });
         }
 
+        // The same rule as the roster's, from the same read, so a client's row and their
+        // detail never disagree about when the plan runs out.
+        var activePlanEnd = activePlan == null
+            ? null
+            : (await _workoutPlanService.GetActivePlansAsync([clientId])).GetValueOrDefault(clientId)?.LastSessionDate;
+
         return new ClientWorkoutSummaryDto
         {
             CurrentPlan = activePlan,
+            ActivePlanEndsOn = activePlanEnd is { } endsOn ? ClientDayWindow.DayOf(endsOn) : null,
             Plans = orderedPlans,
             Attendance = attendanceWeek,
             StrengthProgression = strengthProgression,

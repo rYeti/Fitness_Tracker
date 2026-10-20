@@ -55,12 +55,18 @@ class TrainerRosterEntry {
   /// they are, never `toLocal()`. See [ClientSessionSummary.date].
   final DateTime? lastSessionDate;
 
+  /// The day the client's active plan runs out — a UTC-midnight day like
+  /// [lastSessionDate], read by its fields — when the trainer laid it as a
+  /// Cycle; null for any other plan. See `planRunOut`.
+  final DateTime? planEndsOn;
+
   const TrainerRosterEntry({
     required this.clientId,
     required this.clientName,
     this.programLabel,
     this.adherencePercent,
     this.lastSessionDate,
+    this.planEndsOn,
   });
 
   factory TrainerRosterEntry.fromJson(Map<String, dynamic> json) {
@@ -71,6 +77,7 @@ class TrainerRosterEntry {
       programLabel: json['programLabel'] as String?,
       adherencePercent: (json['adherencePercent'] as num?)?.toDouble(),
       lastSessionDate: last == null ? null : DateTime.parse(last),
+      planEndsOn: _day(json['planEndsOn']),
     );
   }
 
@@ -224,8 +231,14 @@ class WorkoutPlanSummary {
   );
 }
 
+/// A day the server sent as a string, or null.
+DateTime? _day(Object? raw) => raw is String ? DateTime.parse(raw) : null;
+
 class ClientWorkoutSummary {
   final WorkoutPlanSummary? currentPlan;
+
+  /// The day [currentPlan] runs out, as [TrainerRosterEntry.planEndsOn] has it.
+  final DateTime? activePlanEndsOn;
 
   /// Every plan the client has, newest first, as the summary carried it. May
   /// be empty even when [currentPlan] isn't — an older API response before
@@ -238,6 +251,7 @@ class ClientWorkoutSummary {
 
   const ClientWorkoutSummary({
     this.currentPlan,
+    this.activePlanEndsOn,
     this.plans = const [],
     required this.attendance,
     required this.strengthProgression,
@@ -254,6 +268,7 @@ class ClientWorkoutSummary {
     final rawPlans = json['plans'] as List?;
     return ClientWorkoutSummary(
       currentPlan: plan == null ? null : WorkoutPlanSummary.fromJson(plan),
+      activePlanEndsOn: _day(json['activePlanEndsOn']),
       plans: (rawPlans ?? const [])
           .map((p) => WorkoutPlanSummary.fromJson(p as Map<String, dynamic>))
           .toList(),

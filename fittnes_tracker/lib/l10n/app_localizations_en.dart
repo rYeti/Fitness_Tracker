@@ -2403,7 +2403,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallFeatureLongPlans =>
-      'Extended workout plan durations — up to 1 year';
+      'Plans up to a year without re-extending';
 
   @override
   String get paywallFeatureFreeChoice =>
@@ -5309,4 +5309,65 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fromYourCoachScheduleHint =>
       'Your trainer sets this plan’s schedule. You can still postpone a session.';
+
+  @override
+  String planEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Plan ends in $days days',
+      one: 'Plan ends tomorrow',
+      zero: 'Plan ends today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planEnded => 'Plan ended';
+
+  @override
+  String get scheduleExtend => 'Extend';
+
+  @override
+  String extendPlanTitle(String name) {
+    return 'Extend $name';
+  }
+
+  @override
+  String get extendPlanBody =>
+      'Adds weeks to the end of the cycle. Days already scheduled stay as they are.';
+
+  @override
+  String get planEndReminderTitle => 'Your workout plan is ending soon';
+
+  @override
+  String planEndReminderBody(String planName, int days) {
+    return '\"$planName\" has its last session in $days days. Open the app to extend it.';
+  }
+
+  @override
+  String yourPlanEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Your plan ends in $days days',
+      one: 'Your plan ends tomorrow',
+      zero: 'Your plan ends today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yourPlanEnded => 'Your plan has ended';
+
+  @override
+  String planExtendedBy(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Plan extended by $weeks weeks',
+      one: 'Plan extended by 1 week',
+    );
+    return '$_temp0';
+  }
 }

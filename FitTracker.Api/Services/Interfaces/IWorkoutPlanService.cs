@@ -12,9 +12,9 @@ public interface IWorkoutPlanService
     /// changes feed (docs/sync-architecture.md, part three); all of them when null.</param>
     Task<List<WorkoutPlanResponseDto>> GetUserPlansAsync(Guid userId, DateTime? changedSince = null);
 
-    /// <summary>The name of each client's active plan, keyed by client id. Clients with no
-    /// active plan are absent.</summary>
-    Task<Dictionary<Guid, string>> GetActivePlanNamesAsync(IReadOnlyCollection<Guid> userIds);
+    /// <summary>Each client's active plan, keyed by client id. Clients with no active plan are
+    /// absent. See <see cref="Repositories.Interfaces.ActivePlanInfo"/>.</summary>
+    Task<Dictionary<Guid, Repositories.Interfaces.ActivePlanInfo>> GetActivePlansAsync(IReadOnlyCollection<Guid> userIds);
 
     /// <summary>Returns a single workout plan belonging to the specified user, including its member workout IDs.</summary>
     /// <param name="id">The ID of the plan to retrieve.</param>

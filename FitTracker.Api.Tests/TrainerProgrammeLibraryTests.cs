@@ -732,6 +732,30 @@ public class TrainerProgrammeLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task ExtendingAPlanThatRanOutLaysNothingInThePast()
+    {
+        var (saved, push, _) = await PushPullProgramme();
+        var assigned = await _programmes.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto
+        {
+            ClientId = _client.Id,
+            Schedule = new AssignScheduleDto { StartDate = Tomorrow, Weeks = 1, Slots = [push] },
+        });
+        var plan = assigned.Value!.Id;
+        // The plan started a month ago and its week is long over.
+        var monthAgo = Tomorrow.AddDays(-31);
+        await _fx.Db.WorkoutPlans.Where(p => p.Id == plan).ExecuteUpdateAsync(u => u.SetProperty(p => p.StartDate, monthAgo));
+        await _fx.Db.ScheduledWorkouts.Where(s => s.WorkoutPlanId == plan).ExecuteDeleteAsync();
+        _fx.Db.ChangeTracker.Clear();
+
+        await _console.ExtendClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, 31 + 14);
+
+        var days = (await Sessions(plan)).Select(s => s.ScheduledDate).ToList();
+        Assert.NotEmpty(days);
+        Assert.All(days, d => Assert.True(d >= DateTime.UtcNow.Date.AddDays(-1), $"{d:O} is in the past"));
+        Assert.Equal(31 + 14, (await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == plan)).DurationDays);
+    }
+
+    [Fact]
     public async Task AClientsOwnPushLeavesATrainersScheduleAlone()
     {
         var plan = await AssignCycle(weeks: 1);

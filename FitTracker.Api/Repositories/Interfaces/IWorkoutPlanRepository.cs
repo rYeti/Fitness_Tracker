@@ -3,6 +3,12 @@ using FitTracker.Api.Models;
 
 namespace FitTracker.Api.Repositories.Interfaces;
 
+/// <summary>What the roster shows of a client's active plan: its name, and — only when a
+/// trainer laid its schedule as a Cycle — the stored instant of its last session, which is when
+/// the plan runs out (<c>docs/trainer-plan-schedules.md</c>). Null for Free choice and for a
+/// plan the client built, whose schedule is theirs to run out of.</summary>
+public record ActivePlanInfo(string Name, DateTime? LastSessionDate);
+
 /// <summary>Data-access contract for workout plans and their workout membership records.</summary>
 public interface IWorkoutPlanRepository
 {
@@ -12,12 +18,12 @@ public interface IWorkoutPlanRepository
     /// changes feed (docs/sync-architecture.md, part three); all of them when null.</param>
     Task<List<WorkoutPlan>> GetUserPlansAsync(Guid userId, DateTime? changedSince = null);
 
-    /// <summary>The name of each client's active plan, keyed by client id. Clients with no
-    /// active plan are absent.</summary>
+    /// <summary>Each client's active plan, keyed by client id. Clients with no active plan are
+    /// absent.</summary>
     /// <remarks>Where a client somehow holds more than one active plan, the most recently
     /// created wins. Picking the first row the database happened to return, as the roster
     /// used to, meant the label could change between two identical requests.</remarks>
-    Task<Dictionary<Guid, string>> GetActivePlanNamesAsync(IReadOnlyCollection<Guid> userIds);
+    Task<Dictionary<Guid, ActivePlanInfo>> GetActivePlansAsync(IReadOnlyCollection<Guid> userIds);
 
     /// <summary>Returns a single workout plan belonging to the specified user, including its member workouts.</summary>
     /// <param name="id">The ID of the plan to retrieve.</param>

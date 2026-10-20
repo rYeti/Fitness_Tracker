@@ -6,6 +6,7 @@ import 'package:ForgeForm/feature/gym_tracking/presentation/providers/workout_pr
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/create_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/workouts_list_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/exercises/exercise_management_screen.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/own_plan_run_out_banner.dart';
 import 'package:ForgeForm/core/models/workout.dart';
 import 'package:ForgeForm/core/models/workout_plan.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
@@ -191,6 +192,13 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
           body: ContentPane(
             child: Column(
             children: [
+              // The user's own Cycle, when it is about to run out.
+              OwnPlanRunOutBanner(
+                onExtended: () async {
+                  await _loadCalendarData();
+                  if (mounted) provider.refresh();
+                },
+              ),
               // ── Collapsible calendar ──────────────────────────────────
               Column(
                 mainAxisSize: MainAxisSize.min,

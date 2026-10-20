@@ -163,6 +163,18 @@ class TrainerConsoleApi {
     );
   }
 
+  Future<Map<String, dynamic>> extendClientPlanSchedule(
+    String clientId,
+    String planId,
+    int toDurationDays,
+  ) async {
+    final response = await _client.post(
+      'api/TrainerConsole/$clientId/workout-plans/$planId/schedule/extend',
+      data: {'toDurationDays': toDurationDays},
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> setClientPlanSchedule(
     String clientId,
     String planId,

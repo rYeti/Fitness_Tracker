@@ -7,10 +7,9 @@ start date. It works both when a programme from the library is assigned and when
 custom plan is built for one client in the Workout Builder, and a trainer can
 change the schedule later. The words are fixed in `GLOSSARY.md`.
 
-This document is about the first two parts of that work: the console and the API (§1–§8),
-and the phone learning which plans are a trainer's, so the client can't switch a trainer's
-Cycle to Free choice (§9). A third part follows: the "plan is running out" alerts with an
-Extend action on both sides. Its sections will be added here as it lands.
+This document is about three parts of that work: the console and the API (§1–§8); the phone
+learning which plans are a trainer's, so the client can't switch a trainer's Cycle to Free
+choice (§9); and the "plan is running out" alerts with an Extend action on both sides (§10).
 
 Line references are to the commit that introduces this document.
 
@@ -236,8 +235,10 @@ test that only runs at offset zero can't see this bug.
 - **The phone's own switch** is closed in §9. Phones that haven't updated still show
   it, and flipping it still deletes the plan's future sessions on that phone, and those
   deletes reach the server. The plan's own fields are safe (§6); the sessions are not.
-- **Running out, and Extend in the console.** The endpoint is here (§5); the alerts
-  and buttons come with the third part.
+- **A trainer is never told in the app's own chat or by push.** The console is a web page,
+  which has no push (`docs/push-notifications.md`), so a plan running out is a badge and a
+  banner that are there when the trainer looks (§10). A trainer who doesn't open the
+  console finds out when they do.
 - **A custom plan's create mints no id.** A create whose answer is lost and then
   retried makes two plans, as it always has. The assign flow mints an id; the custom
   create was out of scope.
@@ -285,15 +286,128 @@ them a plan can still make their own.
 phone; only its schedule is locked. That is a separate decision with its own sync questions.
 Phones that haven't updated keep the switch (§8).
 
-The flag is also the only thing PR3's "who gets told the plan is running out" needs: the
+The flag is also the only thing §10's "who gets told the plan is running out" needs: the
 owner of the schedule is the trainer on a plan with the flag, and the user on one without.
 
-## 10. How it was checked
+## 10. A plan that runs out, and Extend
+
+A Cycle has an end, and until now nothing said so. The trainee's create flow did arm one
+reminder (`schedulePlanExpiryWarning`), and it is worth reading what it got wrong, because
+every part was a valid thing to write and none of it was visible to a compiler or a test:
+
+| What it did | Why that stopped being right |
+| --- | --- |
+| Fired 7 days before `start + weeks`, once, when the plan was created | A postponed session moves the plan's real end, and the reminder was never armed again. |
+| Said "Tap to extend or create a new one" | There was no extend. The only way to carry on was to delete the plan and make another, which a free account's one-plan limit makes a deletion, and a deletion hides the plan's past sessions from the Gym tab. |
+| Asked for the notification permission itself, in hard-coded English, with exact alarms | The permission is asked at sign-in (`docs/push-notifications.md`); exact alarms need a permission of their own on Android 14; and the text ignored the app's language. |
+
+**"Ends" is the last session, not `start + duration`.** Every surface asks one function,
+`planRunOut(lastDay, now)` (`lib/core/utils/plan_run_out.dart`): nothing until 7 days before
+the plan's last scheduled session, then "ends in N days" (amber; 0 reads "today", 1
+"tomorrow"), then "ended" (red) from the day after it. The last session is the thing that
+moves — a postponement past the end, an Extend, a trainer's schedule change — and the
+start and length are not (a trailing rest day has no session, and the server's own
+Cycle can be shorter than its `DurationDays` says). The function compares calendar days
+only: the server sends the day as a UTC midnight and the phone stores a local one, and in
+both the year, month and day *are* the day. Converting either to local time moves a server
+day to the evening before for anyone west of UTC (`docs/trainer-console-session-dates.md`).
+Both sides are rebuilt as UTC midnights before subtracting, so a clock change can't make a
+week 6.96 days. It is tested in UTC, Los Angeles and Tokyo.
+
+**Whoever owns the schedule is told, and only them** (§9's flag decides):
+
+| Plan | Told | Where |
+| --- | --- | --- |
+| A trainer's Cycle | the trainer | amber/red badge on the client's roster card and table row and on Client Detail's plan card; a banner on that plan in the Workout Builder, with **Extend** |
+| The user's own Cycle | the user | a banner on the Gym tab with **Extend**, and one local reminder |
+| Free choice, or a plan with a month left | nobody | — |
+
+The roster stays one row per client and one query for all of them
+(`docs/trainer-console-loading.md`). The query that already folded "the newest active plan
+per client" now also carries whether it is a trainer's Cycle and the `MAX` of its sessions'
+dates, so `GetActivePlansAsync` replaced `GetActivePlanNamesAsync` rather than adding a
+second read; `RosterCostsTheSameNumberOfQueriesWhateverTheRosterSize` still passes. Client
+Detail asks the same method for one client, so a client's row and their detail can't
+disagree. The end is the plan's own, not the roster's four-week window
+(`AFarAwayLastSessionIsFoundNotJustOneInTheRostersWindow`).
+
+**Where the badge goes was decided by two failures.** The roster card is a fixed 132 px
+grid cell with a header as tall as the avatar; a badge under the plan's name overflowed it by
+7 px, so it sits on the "last session" row, which has room and whose text gives way first.
+On a phone's table the cells are about 100 px wide, and a badge's label is never made to fit
+by shrinking or cutting it (`docs/text-wrap-check.md`). A shorter wording ("Ends in 5 days")
+was tried and rejected: German is a third wider, and the widget test's font (Ahem) exaggerates
+every width so it can't tell. The badge goes under the row instead, at the row's full width,
+and the wide table keeps it in the programme column.
+
+**Extend adds weeks, and its end is an absolute target.** The console sends
+`toDurationDays = max(current length, days since start) + 7 × weeks`, which the server
+treats as "make the plan this long" (§5): a retry after a lost answer finds it already that
+long. Starting from `max(…, days since start)` is for a plan that ran out some time ago —
+extended from where it stopped it would fill the gap with sessions in the past, which read as
+sessions the client missed. The server clamps to yesterday as well
+(`ExtendingAPlanThatRanOutLaysNothingInThePast`), and the phone's window does the same
+(`extensionWindow`). On a trainer's plan the console's **Extend** asks only for the weeks;
+the days stay as they are.
+
+**The phone extends its own plan with the same rule, by calendar position.**
+`WorkoutPlanDao.extendCyclePlan` lays the sessions for the new dates from the plan's first
+day, the slot of day *i* being *i* mod the cycle's length — so a four-day cycle that has run
+14 days carries on with slot 2, not slot 0 (the test that first expected a restart at "Push"
+was wrong, and its failure is the clearest statement of the rule). Two details are the kind a
+green build never shows:
+
+- **Days are `DateTime(y, m, d + i)`, not `anchor.add(Duration(days: i))`.** The second adds
+  24-hour spans, so across a clock change every session after it lands an hour off midnight,
+  and for part of the year on the wrong calendar day. `cycle_calendar_test.dart` is run under
+  `TZ=Europe/Berlin`, where it fails if the arithmetic is reverted. The create flow had the
+  same bug (`_startDate!.add(Duration(days: day))`, from a start that carried the time of day it
+  was created at); it now starts at a local midnight and counts calendar days.
+- **A day that already has one of the plan's sessions is left alone**, so an extension never
+  doubles a day, and a session the user postponed keeps its new date because the pattern
+  behind it is a function of the calendar.
+
+The plan's length is written last, through the tracked path, so the plan and its new
+sessions are marked for the next push by the database as for any other edit.
+
+**Premium: Extend is free; the long lengths are the paid thing.** The chips are the create
+flow's (`PlanDurationChips`, now shared): 4, 8 and 12 weeks are free, 26 and 52 show a lock
+and open the paywall. The alternative was to make Extend itself Premium, and it was rejected
+for two reasons found in the code and in how comparable apps behave. For a free account,
+"create a new plan" is not available while the old one exists (one plan), so a paywalled
+Extend leaves deleting the plan as the only way forward — and deleting hides its past
+sessions from the Gym tab. And none of Hevy, Strong, Boostcamp, Caliber, JEFIT, Alpha
+Progression or Freeletics charges to *continue a plan the user built*; they charge for how many
+plans you can have, and for plans someone else wrote. The paywall line that sold the
+long lengths ("Extended workout plan durations — up to 1 year") is reworded to say what is
+now true: "Plans up to a year without re-extending".
+
+**The reminder is derived, not scheduled.** `armPlanEndReminder` reads the plan from the
+database and arms, moves or drops the one reminder to match: 18:00 local, 7 days before the
+last session (`planEndReminderTime`, built from the calendar day so it keeps 18:00 across a
+clock change, as the check-in reminders do — `docs/trainer-weekly-check-in.md` §8). It
+runs after every foreground pull (launch and resume, which is also how a plan extended on
+another phone moves it), after an Extend, and after a plan is created, and the reminder is
+disarmed on sign-out and on account deletion because it belongs to the account that left.
+Arming it once at creation was the old design's flaw; arming it from the state it describes
+is what makes it safe to call as often as is useful. It is a one-off at an absolute instant
+(an inexact alarm: a few minutes late is fine), asks for no permission, and its text is
+passed in already translated because the code that arms it runs after awaits where the
+`BuildContext` may be gone.
+
+**What this does not do.** Nobody is told a *Free-choice* plan has no end; a client on a
+trainer's plan gets no alert of their own (the trainer is told, and the client sees the sessions
+stop); and the trainer's console does not get a push. The three side bugs found on the way
+are separate issues, not part of this change: a deleted plan's kept sessions vanish from the
+Gym calendar; the CSV import skips the one-plan limit; and `edit_view`'s create button has no
+premium check.
+
+## 11. How it was checked
 
 - `dotnet test`: 758 passing, including nine new schedule tests in
   `TrainerProgrammeLibraryTests` and the interleaved-delete test in
   `SyncChangeTrackingTests`. The two tests of the removed endpoint were rewritten
-  against the new one.
+  against the new one. (767 after part three.)
 - `flutter test`: the console suite, with new tests for:
   - both create choices;
   - the programme tap opening the schedule step (and Cancel assigning nothing);
@@ -313,7 +427,40 @@ Part two added:
   limit test.
 - An API test that the plan list the phone pulls says which plans a trainer gave.
 
-## 11. The general lesson
+Part three added:
+
+- API: the roster carries `PlanEndsOn` for a trainer's Cycle only (Free choice, a plan the
+  client built and an inactive plan carry none, and a Cycle with no sessions has no end), the
+  client's detail agrees with their row, a last session far outside the roster's window is
+  found, and Extend on a plan that ran out lays nothing in the past. Removing the roster's
+  trainer-Cycle guard, and removing the clamp to today, each fail their tests.
+- `plan_run_out_test.dart` (the rule at 8, 7, 0 and −1 days, a server day read by its fields,
+  a clock change; and the reminder time) in UTC, Los Angeles and Tokyo.
+- Console: the badge on the roster card, the wide table and the phone table; Client Detail's
+  plan card; the Workout Builder banner and Extend (the request's target for a running plan
+  and for one that ended long ago, cancel, and a failed extend).
+- Phone, against a real database: `extend_cycle_plan_test.dart` (calendar position after a
+  postponement, nothing in the past, no day twice, local midnights, the plan and its sessions
+  marked to be sent, a trainer's plan not extended here, the plan that can run out and its
+  live stream), `cycle_calendar_test.dart` under `TZ=Europe/Berlin` (reverting to
+  `Duration` arithmetic fails it), `plan_end_reminder_test.dart` and
+  `own_plan_run_out_banner_test.dart` (the banner's states, Extend laying the weeks picked,
+  the long lengths locked for a free user and open for a Premium one). Removing the
+  `assigned_by_trainer = 0` condition from the phone's query fails both the DAO test and the
+  banner's.
+
+Not run: the e2e suite and a web build, and the new labels have not had the 360 px German
+text-wrap check (`docs/text-wrap-check.md`) in a real browser — the widget tests use a font
+in which every glyph is a full em wide, so they flag overflows that a real font would not,
+and cannot flag ones it would.
+
+## 12. The general lesson
+
+Part three added one more of the same shape, in the opposite direction: a *derived* date
+(when the plan ends) had been stored as an input (start plus length) and a reminder had
+been scheduled once from it. Anything that is true of the plan's current state — its end,
+the day to remind someone on — is a function of that state, and the only safe way to
+act on it is to read it again where it can change, not to remember what it was.
 
 Three of the defects above share one shape. Each was a fact that had once been
 true, written down as a rule:

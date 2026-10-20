@@ -25,6 +25,12 @@ public class TrainerRosterEntryDto
     /// <summary>Name of the client's active plan, or null if they have none.</summary>
     public string? ProgramLabel { get; set; }
 
+    /// <summary>The day the client's active plan runs out — the day of its last scheduled session
+    /// — when a trainer laid it as a Cycle; null for Free choice, for a plan the client built
+    /// (its schedule is theirs), and for a Cycle with no sessions yet. A day, as a UTC midnight
+    /// (<c>ClientDayWindow.DayOf</c>).</summary>
+    public DateTime? PlanEndsOn { get; set; }
+
     /// <summary>Completed / planned sessions over the trailing 4 weeks, 0-100.
     /// Null when nothing was scheduled, which is different from 0% adherence.</summary>
     public double? AdherencePercent { get; set; }
@@ -45,6 +51,10 @@ public class ClientWorkoutSummaryDto
     /// lets the trainer switch between them; Client Detail still only reads
     /// <see cref="CurrentPlan"/>.</summary>
     public List<WorkoutPlanResponseDto> Plans { get; set; } = [];
+
+    /// <summary>The day <see cref="CurrentPlan"/> runs out, as <see cref="TrainerRosterEntryDto.PlanEndsOn"/>
+    /// has it.</summary>
+    public DateTime? ActivePlanEndsOn { get; set; }
 
     public List<AttendanceWeekDto> Attendance { get; set; } = [];
     public List<StrengthProgressionDto> StrengthProgression { get; set; } = [];

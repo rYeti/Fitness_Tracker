@@ -614,6 +614,35 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     );
   }
 
+  /// Records every extendClientPlanSchedule call, newest last.
+  final List<({String planId, int toDurationDays})> extensions = [];
+
+  @override
+  Future<WorkoutPlanSummary> extendClientPlanSchedule(
+    String clientId,
+    String planId,
+    int toDurationDays,
+  ) async {
+    if (writeGate != null) await writeGate!.future;
+    extensions.add((planId: planId, toDurationDays: toDurationDays));
+    final failure = scheduleFailure;
+    scheduleFailure = null;
+    if (failure != null) throw failure;
+    final plan = (workoutSummary?.effectivePlans ?? const <WorkoutPlanSummary>[])
+        .firstWhere((p) => p.id == planId);
+    return WorkoutPlanSummary(
+      id: plan.id,
+      name: plan.name,
+      description: plan.description,
+      isActive: plan.isActive,
+      startDate: plan.startDate,
+      isFreeChoice: false,
+      durationDays: toDurationDays,
+      assignedByTrainer: true,
+      slots: plan.slots,
+    );
+  }
+
   @override
   Future<WorkoutPlanSummary> setClientPlanSchedule(
     String clientId,
@@ -796,12 +825,14 @@ TrainerRosterEntry fakeRosterEntry({
   String? program = 'Push / Pull / Legs',
   double? adherence = 86,
   DateTime? lastSession,
+  DateTime? planEndsOn,
 }) => TrainerRosterEntry(
   clientId: id,
   clientName: name,
   programLabel: program,
   adherencePercent: adherence,
   lastSessionDate: lastSession ?? DateTime(2026, 8, 17),
+  planEndsOn: planEndsOn,
 );
 
 ClientSessionSummary fakeSession({

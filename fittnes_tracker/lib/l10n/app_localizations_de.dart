@@ -2418,7 +2418,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get paywallFeatureLongPlans =>
-      'Erweiterte Trainingsplandauer — bis zu 1 Jahr';
+      'Pläne bis zu einem Jahr, ohne neu zu verlängern';
 
   @override
   String get paywallFeatureFreeChoice =>
@@ -5372,4 +5372,65 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get fromYourCoachScheduleHint =>
       'Dein Trainer legt den Zeitplan dieses Plans fest. Einzelne Einheiten kannst du weiterhin verschieben.';
+
+  @override
+  String planEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Plan endet in $days Tagen',
+      one: 'Plan endet morgen',
+      zero: 'Plan endet heute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planEnded => 'Plan beendet';
+
+  @override
+  String get scheduleExtend => 'Verlängern';
+
+  @override
+  String extendPlanTitle(String name) {
+    return '$name verlängern';
+  }
+
+  @override
+  String get extendPlanBody =>
+      'Hängt Wochen an das Ende des Zyklus an. Bereits geplante Tage bleiben, wie sie sind.';
+
+  @override
+  String get planEndReminderTitle => 'Dein Trainingsplan endet bald';
+
+  @override
+  String planEndReminderBody(String planName, int days) {
+    return '\"$planName\" hat in $days Tagen die letzte Einheit. Öffne die App, um ihn zu verlängern.';
+  }
+
+  @override
+  String yourPlanEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Dein Plan endet in $days Tagen',
+      one: 'Dein Plan endet morgen',
+      zero: 'Dein Plan endet heute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yourPlanEnded => 'Dein Plan ist beendet';
+
+  @override
+  String planExtendedBy(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Plan um $weeks Wochen verlängert',
+      one: 'Plan um 1 Woche verlängert',
+    );
+    return '$_temp0';
+  }
 }

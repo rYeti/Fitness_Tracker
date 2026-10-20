@@ -120,24 +120,27 @@ class NotificationService {
     );
   }
 
-  Future<void> schedulePlanExpiryWarning({
-    required String planName,
-    required DateTime planEndDate,
-    int daysBeforeEnd = 7,
+  /// Arms the one reminder that the user's own plan is running out, to ring at [at]
+  /// and replacing any armed before; with [at] already past it only disarms.
+  ///
+  /// A one-off at an absolute instant, as the check-in reminders are, and for the
+  /// same reason: the caller re-arms whenever it learns where the plan stands (on
+  /// launch, on resume, after an extension), which also drops a reminder for a plan
+  /// that has since been extended. The caller builds [at] from the plan's last
+  /// session — not from its start and length, which a postponement or an extension
+  /// makes wrong.
+  ///
+  /// Never asks for the notification permission: that is asked at sign-in
+  /// (docs/push-notifications.md). Without it Android simply shows nothing.
+  Future<void> schedulePlanEndReminder({
+    required DateTime at,
+    required String title,
+    required String body,
   }) async {
     if (kIsWeb) return;
     await _ensureInitialized();
-    await cancelPlanExpiryWarning();
-    final fireAt = planEndDate.subtract(Duration(days: daysBeforeEnd));
-    if (fireAt.isBefore(DateTime.now())) return;
-
-    // Asked for here rather than at startup: the user has just created a plan
-    // with an end date, so what the notification is for is obvious.
-    await _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
+    await cancelPlanEndReminder();
+    if (!at.isAfter(DateTime.now())) return;
 
     const androidDetails = AndroidNotificationDetails(
       'plan_expiry',
@@ -149,11 +152,13 @@ class NotificationService {
 
     await _plugin.zonedSchedule(
       _planExpiryId,
-      'Workout plan ending soon',
-      'Your plan "$planName" ends in 7 days. Tap to extend or create a new one.',
-      tz.TZDateTime.from(fireAt, tz.local),
+      title,
+      body,
+      tz.TZDateTime.from(at, tz.local),
       const NotificationDetails(android: androidDetails),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      // Inexact: a reminder a few minutes late is fine, and exact alarms need a
+      // permission of their own on Android 14.
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
     );
@@ -219,7 +224,7 @@ class NotificationService {
     }
   }
 
-  Future<void> cancelPlanExpiryWarning() async {
+  Future<void> cancelPlanEndReminder() async {
     if (kIsWeb) return;
     await _ensureInitialized();
     await _plugin.cancel(_planExpiryId);

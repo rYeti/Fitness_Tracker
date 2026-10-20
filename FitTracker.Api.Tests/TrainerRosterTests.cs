@@ -302,6 +302,94 @@ public class TrainerRosterTests : IDisposable
 
     // ── The shape, not the answer ───────────────────────────────────────────
 
+    // ── A plan running out (docs/trainer-plan-schedules.md) ──────────────────
+
+    /// <summary>An active plan for <paramref name="clientId"/> with a session on each of
+    /// <paramref name="sessionDays"/> (UTC midnights).</summary>
+    private WorkoutPlan ActivePlanWithSessions(
+        Guid clientId, bool byTrainer, bool freeChoice, bool active, params DateTime[] sessionDays)
+    {
+        var plan = _fx.AddPlan(clientId, "Block", isActive: active);
+        plan.AssignedByTrainerId = byTrainer ? _trainer.Id : null;
+        plan.IsFreeChoice = freeChoice;
+        _fx.Db.SaveChanges();
+        var workout = _fx.AddWorkout(clientId);
+        foreach (var day in sessionDays) _fx.AddSession(workout.Id, day, planId: plan.Id);
+        return plan;
+    }
+
+    [Fact]
+    public async Task ATrainersCyclePlanRunsOutOnItsLastSession()
+    {
+        ActivePlanWithSessions(_client.Id, byTrainer: true, freeChoice: false, active: true,
+            Today.AddDays(2), Today.AddDays(9), Today.AddDays(5));
+
+        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+
+        Assert.Equal(Today.AddDays(9), row.PlanEndsOn);
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]  // the client built it: its schedule is theirs
+    [InlineData(true, true, true)]    // Free choice has no end
+    [InlineData(true, false, false)]  // not the plan they are training
+    public async Task OnlyAnActiveTrainerCycleCanRunOut(bool byTrainer, bool freeChoice, bool active)
+    {
+        ActivePlanWithSessions(_client.Id, byTrainer, freeChoice, active, Today.AddDays(3));
+
+        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+
+        Assert.Null(row.PlanEndsOn);
+    }
+
+    [Fact]
+    public async Task ACycleWithNoSessionsYetHasNoEnd()
+    {
+        ActivePlanWithSessions(_client.Id, byTrainer: true, freeChoice: false, active: true);
+
+        Assert.Null(Assert.Single(await _console.GetRosterAsync(_trainer.Id)).PlanEndsOn);
+    }
+
+    [Fact]
+    public async Task TheClientsDetailSaysTheSameAsTheirRow()
+    {
+        ActivePlanWithSessions(_client.Id, byTrainer: true, freeChoice: false, active: true, Today.AddDays(6));
+
+        // The summary also names the exercises behind its strength chart, which the roster's
+        // console has no service for.
+        var detail = new TrainerConsoleService(
+            new TrainerClientService(
+                new TrainerClientRepository(_fx.Db),
+                new TrainerLicenceRepository(_fx.Db),
+                new TrainerNutrientPinRepository(_fx.Db),
+                new UserNutrientPinRepository(_fx.Db),
+                new RevenueCatSubscriptionRepository(_fx.Db)),
+            null!,
+            new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+            new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+            null!,
+            null!,
+            new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+            null!,
+            null!,
+            new TrainerNutrientPinRepository(_fx.Db),
+            null!, null!, null!);
+        var summary = await detail.GetClientWorkoutSummaryAsync(_trainer.Id, _client.Id);
+
+        Assert.Equal(Today.AddDays(6), summary!.ActivePlanEndsOn);
+        Assert.Equal(Today.AddDays(6), Assert.Single(await _console.GetRosterAsync(_trainer.Id)).PlanEndsOn);
+    }
+
+    [Fact]
+    public async Task AFarAwayLastSessionIsFoundNotJustOneInTheRostersWindow()
+    {
+        // The roster reads 4 weeks of sessions for adherence; the end is the plan's, however far.
+        ActivePlanWithSessions(_client.Id, byTrainer: true, freeChoice: false, active: true,
+            Today.AddDays(1), Today.AddDays(300));
+
+        Assert.Equal(Today.AddDays(300), Assert.Single(await _console.GetRosterAsync(_trainer.Id)).PlanEndsOn);
+    }
+
     [Fact]
     public async Task RosterCostsTheSameNumberOfQueriesWhateverTheRosterSize()
     {

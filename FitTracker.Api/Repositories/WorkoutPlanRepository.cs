@@ -30,23 +30,33 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
     }
 
     /// <inheritdoc/>
-    public async Task<Dictionary<Guid, string>> GetActivePlanNamesAsync(IReadOnlyCollection<Guid> userIds)
+    public async Task<Dictionary<Guid, ActivePlanInfo>> GetActivePlansAsync(IReadOnlyCollection<Guid> userIds)
     {
         if (userIds.Count == 0) return [];
 
         var ids = userIds.ToList();
+        // One query for the names and the ends together: the roster is read for every client at
+        // once, and its cost must not grow with them (docs/trainer-console-loading.md).
         var rows = await _context.WorkoutPlans
             .AsNoTracking()
             .Where(p => ids.Contains(p.UserId) && p.IsActive)
             .OrderByDescending(p => p.CreatedAt)
-            .Select(p => new { p.UserId, p.Name })
+            .Select(p => new
+            {
+                p.UserId,
+                p.Name,
+                // Only a Cycle a trainer laid runs out on the trainer's roster.
+                LastSession = p.AssignedByTrainerId != null && !p.IsFreeChoice
+                    ? p.ScheduledWorkouts.Max(sw => (DateTime?)sw.ScheduledDate)
+                    : null,
+            })
             .ToListAsync();
 
         // Folded here rather than in SQL: First() inside a GroupBy projection doesn't
         // translate, and there are only ever a handful of active plans per user.
         return rows
             .GroupBy(r => r.UserId)
-            .ToDictionary(g => g.Key, g => g.First().Name);
+            .ToDictionary(g => g.Key, g => new ActivePlanInfo(g.First().Name, g.First().LastSession));
     }
 
     /// <inheritdoc/>
@@ -174,7 +184,12 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
         // session (no transaction); the console sends one at a time, so upgrade only if
         // another caller appears.
         var start = ClientDayWindow.DayOf(plan.StartDate);
+        // A plan that ran out some time ago is extended from now, not from where it
+        // stopped: sessions laid in the past would show up as sessions the client missed.
+        // Yesterday's date is as far back as a trainer west of UTC can still be "today".
         var from = start.AddDays(current);
+        var earliest = DateTime.UtcNow.Date.AddDays(-1);
+        if (from < earliest) from = earliest;
         var since = ClientDayWindow.StartOf(from);
         var held = (await _context.ScheduledWorkouts
                 .Where(sw => sw.WorkoutPlanId == planId && sw.ScheduledDate >= since)

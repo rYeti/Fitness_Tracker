@@ -34,3 +34,11 @@ _Avoid_: Free mode, flexible plan
 A schedule of days in a fixed, repeating order, rest days included, laid out over a set
 number of weeks from a start date.
 _Avoid_: Circle, rotation, fixed schedule, weekly plan
+
+**Extend**:
+Adding weeks to the end of a Cycle. The cycle carries on from where the calendar is, and days already scheduled stay as they are.
+_Avoid_: Renew, restart, repeat
+
+**Running out**:
+A Cycle whose last scheduled session is within a week, or already behind us. Told to whoever owns the schedule: the trainer for a trainer's plan, the user for their own.
+_Avoid_: Expiring, expired
