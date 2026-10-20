@@ -1,8 +1,8 @@
 // lib/feature/presentation/view/food_tracking_screen.dart
 import 'dart:async';
 
-import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:ForgeForm/core/network/api_error.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
@@ -341,9 +341,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
       // Name the reason the server gave by its code, so the revert isn't
       // silent; its `message` is English-only, never shown.
       final l10n = AppLocalizations.of(context)!;
-      final code = e is DioException && e.response?.data is Map
-          ? (e.response!.data as Map)['error']
-          : null;
+      final code = apiErrorCode(e);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(switch (code) {

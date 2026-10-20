@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:ForgeForm/core/network/api_error.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// Why an authentication call failed.
@@ -48,18 +49,12 @@ AuthFailure classifyAuthError(Object error, {required bool registering}) {
     return AuthFailure.network;
   }
 
-  final data = error.response?.data;
-  if (data is Map<String, dynamic> &&
-      data['error'] == 'unknown_account_type') {
-    return AuthFailure.unknownAccountType;
-  }
-  if (data is Map<String, dynamic> &&
-      data['error'] == 'health_consent_required') {
+  final code = apiErrorCode(error);
+  if (code == 'unknown_account_type') return AuthFailure.unknownAccountType;
+  if (code == 'health_consent_required') {
     return AuthFailure.healthConsentRequired;
   }
-  if (data is Map<String, dynamic> && data['error'] == 'too_young') {
-    return AuthFailure.tooYoung;
-  }
+  if (code == 'too_young') return AuthFailure.tooYoung;
 
   return switch (error.response?.statusCode) {
     401 => AuthFailure.invalidCredentials,

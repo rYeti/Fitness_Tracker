@@ -370,6 +370,7 @@ Every step leaves the tree green and ships on its own. Each one is checked with
    **Done: see §10.**
 3. **One `apiErrorCode` reader in `core/network`.** Take the two screens' `catch`
    blocks back through their repositories.
+   **Done, with the screens kept on the helper rather than behind typed failures: see §11.**
 4. **Move `chat_push_decoder.dart` into `feature/chat`** and `UnreadBadge`'s colours
    into `design_tokens.dart`.
 5. **File-name cleanup** (`data/Models`, PascalCase and camelCase Dart files), done
@@ -716,3 +717,65 @@ checked when someone edits the code. Moving persistence below the widget did not
 a line of what the app does for the trainee; it changed what can be asserted about it.
 That is the test for whether something belongs in a DAO: could you state its invariant
 in a one-line test, if only you could call it?
+
+---
+
+## 11. One reader for the API's error code
+
+§4.7 found the server's `error` code read out of a `DioException` at eight places in
+six files, two of them screens. This section records replacing that with one function.
+
+### 11.1 What changed
+
+`apiErrorCode(Object? error)` in `lib/core/network/api_error.dart` returns the string in
+`{ "error": "…" }` on a refusal's body, or null for anything else: not a Dio error, no
+answer at all (offline, timed out), a body that isn't a JSON object, an `error` that
+isn't a string. All six files use it:
+
+| File | Was |
+|---|---|
+| `auth/data/Models/auth_failure.dart` | three `data is Map<String, dynamic> && data['error'] == …` tests |
+| `exercise_demo/data/exercise_demo_api.dart` | `data is Map ? data['error'] as String? : null` |
+| `trainer_console/data/trainer_licence_api.dart` | the same `is Map` test for `not_a_trainer` |
+| `trainer_console/data/trainer_licence_repository.dart` | `codes[data['error'] as String?]` |
+| `food_tracking/presentation/view/food_tracking_screen.dart` | `e is DioException && e.response?.data is Map ? (e.response!.data as Map)['error'] : null` |
+| `settings/settings_screen.dart` | the same, spelled for `subscription_not_cancelled` |
+
+Both screens stopped importing `dio`: the analyzer reported the import unused, which
+is the check that they no longer unwrap a transport type. The licence repository still
+reads `message`, `seatsUsed` and `seatLimit` from the body itself, because those are
+payload and not the code; only the code moved. The console repository's
+`unknownExerciseIds` and the sync service's `id`/`ids` are other keys, so they were left.
+
+**Two behaviour differences, both toward safer.** A body whose `error` is not a string
+(a number, say) used to throw a cast error in the demo and licence code and now reads
+as "no code". And two sites required the map to be a `Map<String, dynamic>`; the helper
+accepts any `Map`, which a decoded JSON object always satisfies.
+
+### 11.2 A revision to the plan
+
+§6.2 said the two screens should go "back through their repositories", so that they
+would catch their feature's own failure type. That was not done, and on looking at the
+two screens it should not be. Account deletion needs one yes/no (was the subscription
+the reason?) and the tracked-nutrients screen maps two codes to two sentences. A typed
+failure for each means a new enum, a new catch in the repository and a new branch in
+the screen, to carry one boolean and two cases. What was wrong in those screens was
+that they took apart `DioException.response.data`, and the helper ends that. They still
+know a code string, as `classifyAuthError` in the data layer does, and if a third code
+appears in either, that is the point to give it a type.
+
+### 11.3 Why nothing said it was wrong
+
+All eight reads were correct. The defect was the number of places that each decide what
+an unexpected body means, and a wrong decision there shows up only on a body no test
+sends: a proxy's HTML error page (`data` is a `String`), a 500 with no body, an `error`
+that is a number. The cast in `data['error'] as String?` was the one real hazard, and it
+throws a `TypeError` inside a `catch` that was written to handle the error it just
+caused. `api_error_test.dart` sends each of those bodies once, to one function.
+
+### 11.4 The lesson
+
+**When several callers each unwrap the same envelope, "what if it is malformed?" has
+several answers, and the callers that nobody tests give the wrong ones.** Put the
+unwrapping where a single test can reach every shape, and leave the callers with only
+the question they are really asking: *which refusal was that?*
