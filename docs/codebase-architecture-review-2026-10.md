@@ -468,6 +468,7 @@ the same refactor will be proposed again.
 ## 8a. What was done from §6.1, and what to learn from it
 
 Steps 1–4, 6 and 7 were done in one change; step 5 (moving the Progress screen) was not.
+Step 5 was done afterwards, in the changes described from §9 on (`feature/progress/presentation/view/`).
 
 **Dead files.** Each of the 13 was grepped by file name across `lib/` and `test/` before
 it was removed. The two `failure.dart`/`api_client.dart` hits were different files that
@@ -496,6 +497,13 @@ a new root can no longer be forgotten silently. It does not prove the delete tes
 
 **Not verified.** The session had no Flutter or .NET SDK. `flutter analyze`,
 `flutter test` and `dotnet test` have not been run; run them before merging.
+
+**Verified since.** The work in §9 to §14 was built on top of this change with both SDKs
+installed. On the combined result `flutter analyze` reports no errors (118 issues, all
+pre-existing infos and warnings), `flutter test` passes 1,577 and `dotnet test` passes
+750, which includes the reflection test above. So the moves in this section compile and
+break nothing the suites cover. The two things a suite cannot show are unchanged: the
+web build and the Playwright run, which CI does.
 ## 9. Splitting `TrainerConsoleService`
 
 §4.1 diagnosed the class; this section records the change, written for someone who
