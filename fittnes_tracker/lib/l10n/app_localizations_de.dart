@@ -5268,4 +5268,101 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get deleteAccountSubscriptionError =>
       'Dein Abo konnte nicht gekündigt werden, deshalb wurde nichts gelöscht. Bitte versuche es später erneut.';
+
+  @override
+  String get scheduleTitle => 'Zeitplan';
+
+  @override
+  String get scheduleFreeChoice => 'Freie Auswahl';
+
+  @override
+  String get scheduleCycle => 'Zyklus';
+
+  @override
+  String get scheduleFreeChoiceHint =>
+      'Der Klient wählt für jeden Trainingstag ein Workout.';
+
+  @override
+  String get scheduleCycleHint =>
+      'Du legst fest, wann welcher Tag kommt. Er wiederholt sich bis zum Planende.';
+
+  @override
+  String scheduleCycleSummary(int days, int weeks, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days Tage',
+      one: '1 Tag',
+    );
+    return 'Zyklus · $_temp0 · $weeks Wo. ab $date';
+  }
+
+  @override
+  String get scheduleCycleNotLaidOut =>
+      'Zyklus · Tage anlegen, dann Zyklus festlegen';
+
+  @override
+  String scheduleDayNumber(int number) {
+    return 'Tag $number';
+  }
+
+  @override
+  String get scheduleAddDay => 'Tag hinzufügen';
+
+  @override
+  String scheduleRemoveDay(int number) {
+    return 'Tag $number entfernen';
+  }
+
+  @override
+  String scheduleStartsOn(String date) {
+    return 'Beginnt $date';
+  }
+
+  @override
+  String get scheduleWeeksLabel => 'Wochen';
+
+  @override
+  String scheduleWeeksOption(int weeks) {
+    return '$weeks Wo.';
+  }
+
+  @override
+  String get scheduleApply => 'Übernehmen';
+
+  @override
+  String get scheduleUseForAll => 'Für alle übernehmen';
+
+  @override
+  String get scheduleChange => 'Zeitplan ändern';
+
+  @override
+  String get scheduleSetCycle => 'Zyklus festlegen';
+
+  @override
+  String get scheduleNeedsAWorkout =>
+      'Wähle für mindestens einen Tag ein Workout.';
+
+  @override
+  String get scheduleConfirmTitle => 'Zeitplan ändern?';
+
+  @override
+  String scheduleConfirmBody(String date) {
+    return 'Einheiten ab $date, die noch nicht trainiert, übersprungen oder protokolliert wurden, werden ersetzt. Alles Erledigte bleibt.';
+  }
+
+  @override
+  String get scheduleSaved => 'Zeitplan aktualisiert';
+
+  @override
+  String get builderCustomPlanTitle => 'Eigener Plan';
+
+  @override
+  String builderCustomPlanBody(String name) {
+    return 'Nur für $name. Landet nicht in deiner Programmbibliothek.';
+  }
+
+  @override
+  String get builderCustomCycleLater =>
+      'Den Zyklus legst du fest, sobald der Plan Tage hat.';
 }

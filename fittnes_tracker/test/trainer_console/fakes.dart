@@ -6,6 +6,7 @@ import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
+import 'package:ForgeForm/feature/trainer_console/domain/models/plan_schedule.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 
 /// Stands in for the network layer so each screen's states can be driven
@@ -73,7 +74,13 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   final Map<String, int> calls = {};
 
   /// Records what createClientWorkoutPlan was called with.
-  final List<({String clientId, String name})> createdPlans = [];
+  final List<({String clientId, String name, PlanSchedule schedule})> createdPlans = [];
+
+  /// Records every setClientPlanSchedule call, newest last.
+  final List<({String planId, PlanSchedule schedule})> schedules = [];
+
+  /// Thrown, once, by the next setClientPlanSchedule.
+  Object? scheduleFailure;
 
   /// Records every createClientWorkout/updateClientWorkout call, newest last.
   final List<({String clientId, String? workoutId, String name, List<ClientWorkoutExerciseDraft> exercises})>
@@ -421,7 +428,7 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   final List<String> deletedProgrammeIds = [];
 
   /// Records every assign, newest last.
-  final List<({String programmeId, String clientId, String planId, bool makeActive})>
+  final List<({String programmeId, String clientId, String planId, bool makeActive, PlanSchedule? schedule})>
   assigned = [];
 
   /// Records what createLibraryExercise was called with.
@@ -532,6 +539,7 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     required String clientId,
     required String planId,
     required bool makeActive,
+    PlanSchedule? schedule,
   }) async {
     if (assignGate != null) await assignGate!.future;
     assigned.add((
@@ -539,6 +547,7 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
       clientId: clientId,
       planId: planId,
       makeActive: makeActive,
+      schedule: schedule,
     ));
     final failure = assignFailure;
     assignFailure = null;
@@ -564,6 +573,8 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
       description: programme.description,
       isActive: makeActive,
       startDate: DateTime(2026, 10, 7),
+      isFreeChoice: schedule == null,
+      assignedByTrainer: true,
     );
   }
 
@@ -587,16 +598,46 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     required String clientId,
     required String name,
     String? description,
-    DateTime? startDate,
+    required PlanSchedule schedule,
   }) async {
     if (writeGate != null) await writeGate!.future;
-    createdPlans.add((clientId: clientId, name: name));
+    createdPlans.add((clientId: clientId, name: name, schedule: schedule));
     return WorkoutPlanSummary(
       id: 'plan-new',
       name: name,
       description: description,
       isActive: true,
-      startDate: startDate ?? DateTime(2026, 8, 20),
+      startDate: schedule.startDate,
+      isFreeChoice: schedule.isFreeChoice,
+      durationDays: schedule.isFreeChoice ? null : schedule.weeks * 7,
+      assignedByTrainer: true,
+    );
+  }
+
+  @override
+  Future<WorkoutPlanSummary> setClientPlanSchedule(
+    String clientId,
+    String planId,
+    PlanSchedule schedule,
+  ) async {
+    if (writeGate != null) await writeGate!.future;
+    schedules.add((planId: planId, schedule: schedule));
+    final failure = scheduleFailure;
+    scheduleFailure = null;
+    if (failure != null) throw failure;
+    final plan = (workoutSummary?.effectivePlans ?? const <WorkoutPlanSummary>[])
+        .firstWhere((p) => p.id == planId);
+    final start = schedule.startDate;
+    return WorkoutPlanSummary(
+      id: plan.id,
+      name: plan.name,
+      description: plan.description,
+      isActive: plan.isActive,
+      startDate: schedule.isFreeChoice ? plan.startDate : DateTime.utc(start.year, start.month, start.day),
+      isFreeChoice: schedule.isFreeChoice,
+      durationDays: schedule.isFreeChoice ? null : schedule.weeks * 7,
+      assignedByTrainer: true,
+      slots: schedule.isFreeChoice ? const [] : schedule.slots,
     );
   }
 
@@ -716,14 +757,6 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
     if (writeGate != null) await writeGate!.future;
     activatedPlanIds.add(planId);
   }
-
-  @override
-  Future<int> scheduleClientPlan(
-    String clientId,
-    String planId, {
-    required List<String> cyclePattern,
-    required int durationWeeks,
-  }) async => 0;
 
   List<ClientWorkoutExercise> _draftsToExercises(
     List<ClientWorkoutExerciseDraft> drafts,

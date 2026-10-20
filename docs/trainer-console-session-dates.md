@@ -119,10 +119,10 @@ on it would turn the fix back into the bug for any trainer west of UTC.
 - **`ScheduledWorkoutRepository.CreateScheduledWorkoutAsync`'s same-day check** still uses a UTC-day
   window. It is a write path, and consistent for one device; changing it changes what
   a create answers, which the sync client depends on.
-- **The device's own pull** (`session_sync.dart`, `toLocal()` then truncate) resolves
-  a server-written UTC midnight to the day *before* for a client west of UTC. It is
-  the mirror image of this bug, in the other direction, and does not affect
-  anyone east of UTC.
+- ~~**The device's own pull** (`session_sync.dart`, `toLocal()` then truncate) resolves
+  a server-written UTC midnight to the day *before* for a client west of UTC.~~ Fixed
+  once the server began laying a trainer's Cycle: the pull reads a session's day with
+  `storedDayOf` (`docs/trainer-plan-schedules.md` §7).
 - Stored rows are untouched: this is a read-side change, so existing sessions
   correct themselves the moment the API is deployed.
 

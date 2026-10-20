@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import 'package:ForgeForm/core/widgets/client_avatar.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
+import 'package:ForgeForm/feature/trainer_console/domain/models/plan_schedule.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/programme_assigner.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/plan_schedule_editor.dart';
 import 'package:ForgeForm/core/widgets/status_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
@@ -17,18 +19,19 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 /// a failed row stays ticked, and sending it again names the same copy if the
 /// first may have reached the server. The sheet stays open, so one that failed
 /// can be retried without the others being sent twice.
-/// See `docs/trainer-programme-library.md`.
+///
+/// Each client gets their own schedule, Free choice until the trainer picks
+/// otherwise; the editor's "Use for all selected" gives the rest the same.
+/// See `docs/trainer-programme-library.md` and `docs/trainer-plan-schedules.md`.
 class AssignProgrammeSheet extends StatefulWidget {
-  final String programmeId;
-  final String programmeName;
+  final Programme programme;
   final List<TrainerRosterEntry> clients;
   final String? preselectedClientId;
   final ProgrammeAssigner assigner;
 
   const AssignProgrammeSheet({
     super.key,
-    required this.programmeId,
-    required this.programmeName,
+    required this.programme,
     required this.clients,
     required this.preselectedClientId,
     required this.assigner,
@@ -36,11 +39,7 @@ class AssignProgrammeSheet extends StatefulWidget {
 
   /// Opens the sheet over [context]. Read here, not in the sheet: the sheet's
   /// route sits above the console's providers.
-  static Future<void> show(
-    BuildContext context, {
-    required String programmeId,
-    required String programmeName,
-  }) {
+  static Future<void> show(BuildContext context, {required Programme programme}) {
     final assigner = context.read<ProgrammeAssigner>();
     final active = context.read<ActiveClientProvider>();
     return showModalBottomSheet<void>(
@@ -48,8 +47,7 @@ class AssignProgrammeSheet extends StatefulWidget {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => AssignProgrammeSheet(
-        programmeId: programmeId,
-        programmeName: programmeName,
+        programme: programme,
         clients: active.clients,
         preselectedClientId: active.activeClientId,
         assigner: assigner,
@@ -70,6 +68,36 @@ class _AssignProgrammeSheetState extends State<AssignProgrammeSheet> {
   bool _makeActive = true;
   bool _running = false;
 
+  /// Each client's schedule, once the trainer has picked one; Free choice
+  /// from today until then.
+  final Map<String, PlanSchedule> _schedules = {};
+
+  PlanSchedule _scheduleOf(String clientId) =>
+      _schedules[clientId] ?? PlanSchedule.freeChoice(_today());
+
+  static DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  Future<void> _editSchedule(String clientId) async {
+    final choice = await showPlanScheduleEditor(
+      context,
+      days: [for (final day in widget.programme.days) (day.id, day.name)],
+      initial: _scheduleOf(clientId),
+      firstDate: _today(),
+      allowUseForAll: true,
+    );
+    if (choice == null || !mounted) return;
+    setState(() {
+      _schedules[clientId] = choice.schedule;
+      if (!choice.forAll) return;
+      for (final id in _selected) {
+        if (!_assigned(id)) _schedules[id] = choice.schedule;
+      }
+    });
+  }
+
   /// How each client's assign ended, in this sheet.
   final Map<String, ProgrammeAssignment> _outcomes = {};
 
@@ -85,9 +113,10 @@ class _AssignProgrammeSheetState extends State<AssignProgrammeSheet> {
     setState(() => _running = true);
     for (final clientId in targets) {
       final outcome = await widget.assigner.assign(
-        widget.programmeId,
+        widget.programme.id,
         clientId,
         makeActive: _makeActive,
+        schedule: _scheduleOf(clientId),
       );
       if (!mounted) return;
       // A tap on a pair that is still in flight answers "already running", which
@@ -117,7 +146,7 @@ class _AssignProgrammeSheetState extends State<AssignProgrammeSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              l10n.programmeAssignTitle(widget.programmeName),
+              l10n.programmeAssignTitle(widget.programme.name),
               style: TextStyle(
                 fontFamily: 'Montserrat',
                 fontWeight: FontWeight.w700,
@@ -160,11 +189,13 @@ class _AssignProgrammeSheetState extends State<AssignProgrammeSheet> {
               for (final client in widget.clients)
                 _ClientRow(
                   client: client,
-                  programmeId: widget.programmeId,
+                  programmeId: widget.programme.id,
                   assigner: widget.assigner,
                   selected: _selected.contains(client.clientId),
                   outcome: _outcomes[client.clientId],
                   enabled: !_running,
+                  schedule: _scheduleOf(client.clientId),
+                  onEditSchedule: () => _editSchedule(client.clientId),
                   onChanged: (value) => setState(() {
                     if (value) {
                       _selected.add(client.clientId);
@@ -204,6 +235,8 @@ class _ClientRow extends StatelessWidget {
   final ProgrammeAssignment? outcome;
   final bool enabled;
   final ValueChanged<bool> onChanged;
+  final PlanSchedule schedule;
+  final VoidCallback onEditSchedule;
 
   const _ClientRow({
     required this.client,
@@ -213,6 +246,8 @@ class _ClientRow extends StatelessWidget {
     required this.outcome,
     required this.enabled,
     required this.onChanged,
+    required this.schedule,
+    required this.onEditSchedule,
   });
 
   @override
@@ -259,9 +294,27 @@ class _ClientRow extends StatelessWidget {
           ),
         ],
       ),
-      subtitle: failure == null
-          ? null
-          : Text(
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Only while it can still be sent: an assigned copy's schedule is
+          // changed in the Workout Builder.
+          if (selected && !done)
+            TextButton.icon(
+              onPressed: enabled ? onEditSchedule : null,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              icon: const Icon(Icons.event_repeat_rounded, size: 18),
+              label: Text(
+                scheduleSummary(context, schedule),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          if (failure != null)
+            Text(
               failure.localizedMessage(l10n),
               style: TextStyle(
                 fontFamily: 'Exo 2',
@@ -272,6 +325,8 @@ class _ClientRow extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
     );
   }
 }

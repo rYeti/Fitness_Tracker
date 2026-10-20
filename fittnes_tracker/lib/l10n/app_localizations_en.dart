@@ -5207,4 +5207,99 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountSubscriptionError =>
       'Your subscription couldn\'t be cancelled, so nothing was deleted. Please try again later.';
+
+  @override
+  String get scheduleTitle => 'Schedule';
+
+  @override
+  String get scheduleFreeChoice => 'Free choice';
+
+  @override
+  String get scheduleCycle => 'Cycle';
+
+  @override
+  String get scheduleFreeChoiceHint =>
+      'The client picks a workout for each day they train.';
+
+  @override
+  String get scheduleCycleHint =>
+      'You set which day comes when. It repeats until the plan ends.';
+
+  @override
+  String scheduleCycleSummary(int days, int weeks, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Cycle · $_temp0 · $weeks wk from $date';
+  }
+
+  @override
+  String get scheduleCycleNotLaidOut => 'Cycle · add days, then set the cycle';
+
+  @override
+  String scheduleDayNumber(int number) {
+    return 'Day $number';
+  }
+
+  @override
+  String get scheduleAddDay => 'Add day';
+
+  @override
+  String scheduleRemoveDay(int number) {
+    return 'Remove day $number';
+  }
+
+  @override
+  String scheduleStartsOn(String date) {
+    return 'Starts $date';
+  }
+
+  @override
+  String get scheduleWeeksLabel => 'Weeks';
+
+  @override
+  String scheduleWeeksOption(int weeks) {
+    return '$weeks wk';
+  }
+
+  @override
+  String get scheduleApply => 'Apply';
+
+  @override
+  String get scheduleUseForAll => 'Use for all selected';
+
+  @override
+  String get scheduleChange => 'Change schedule';
+
+  @override
+  String get scheduleSetCycle => 'Set cycle';
+
+  @override
+  String get scheduleNeedsAWorkout => 'Pick a workout for at least one day.';
+
+  @override
+  String get scheduleConfirmTitle => 'Change the schedule?';
+
+  @override
+  String scheduleConfirmBody(String date) {
+    return 'Sessions from $date that haven’t been trained, skipped or logged are replaced. Everything already done stays.';
+  }
+
+  @override
+  String get scheduleSaved => 'Schedule updated';
+
+  @override
+  String get builderCustomPlanTitle => 'Custom plan';
+
+  @override
+  String builderCustomPlanBody(String name) {
+    return 'Built for $name only. It isn’t added to your programme library.';
+  }
+
+  @override
+  String get builderCustomCycleLater =>
+      'You lay out the cycle once the plan has days.';
 }

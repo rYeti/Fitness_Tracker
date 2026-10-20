@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
+import 'package:ForgeForm/feature/trainer_console/domain/models/plan_schedule.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/day_draft_editor.dart';
@@ -59,6 +60,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   String? _loadedClientId;
   bool _isDeletingPlan = false;
   bool _isActivatingPlan = false;
+  bool _isSchedulingPlan = false;
   ConsoleError? _planError;
 
   /// Whether the plan and the templates have come back for the loaded
@@ -120,6 +122,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   String? get loadedClientId => _loadedClientId;
   bool get isDeletingPlan => _isDeletingPlan;
   bool get isActivatingPlan => _isActivatingPlan;
+  bool get isSchedulingPlan => _isSchedulingPlan;
   ConsoleError? get planError => _planError;
 
   /// Whether the last refresh failed, so the plan and days shown are older
@@ -228,6 +231,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     _reads.forgetWrites();
     _isSaving = false;
     _isDeletingPlan = false;
+    _isSchedulingPlan = false;
     _isSavingDay = false;
     _isDeletingDay = false;
     _isCreatingExercise = false;
@@ -818,6 +822,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     required String clientId,
     required String name,
     String? description,
+    PlanSchedule? schedule,
   }) async {
     if (name.trim().isEmpty) {
       _error = ConsoleError.planNameRequired;
@@ -833,6 +838,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
         clientId: clientId,
         name: name.trim(),
         description: description?.trim(),
+        schedule: schedule ?? PlanSchedule.freeChoice(DateTime.now()),
       ),
       applied: (plan) {
         // Mirrors the server: a new plan is active by default, and the
@@ -879,6 +885,16 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     }
   }
 
+  /// One of the trainer's programmes with its days, for the schedule step of
+  /// starting a plan from it. Null when it can't be read.
+  Future<Programme?> readProgramme(String programmeId) async {
+    try {
+      return await _repository.getProgramme(programmeId);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// A failed read keeps the list that was there and says it failed.
   void _takeProgrammes(List<ProgrammeSummary>? read) {
     _programmesFailed = read == null;
@@ -920,6 +936,30 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     }
     notifyListeners();
     await loadDays(clientId);
+  }
+
+  /// Gives the open plan [schedule] (its slots the plan's workout ids). The
+  /// answer replaces the plan; the sessions it laid or removed are the
+  /// client's calendar, which the builder doesn't show.
+  Future<bool> setPlanSchedule(String clientId, PlanSchedule schedule) async {
+    final plan = currentPlan;
+    if (plan == null) return false;
+
+    _planError = null;
+    return _write(
+      clientId,
+      busy: (busy) => _isSchedulingPlan = busy,
+      send: () => _repository.setClientPlanSchedule(clientId, plan.id, schedule),
+      applied: (updated) {
+        _plans = [for (final p in _plans) p.id == updated.id ? updated : p];
+        return true;
+      },
+      failed: (_) {
+        _planError = ConsoleError.scheduleWorkoutPlan;
+        return false;
+      },
+      dropped: false,
+    );
   }
 
   /// Makes the builder's currently open plan the client's active one,

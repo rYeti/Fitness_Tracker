@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
+import 'package:ForgeForm/feature/trainer_console/domain/models/plan_schedule.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/exercise_demo_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
@@ -14,6 +16,7 @@ import 'package:ForgeForm/feature/trainer_console/domain/models/client_data_chan
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/console_live_updates.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/client_switcher.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/day_editor.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/plan_schedule_editor.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_failed_notice.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/core/widgets/client_avatar.dart';
@@ -303,6 +306,10 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
   String? _assigningProgrammeId;
   ConsoleError? _assignError;
 
+  /// The custom plan's schedule. A Cycle gets its start and length here and
+  /// its days once the plan has some ([_ScheduleLine]).
+  late PlanSchedule _schedule = PlanSchedule.freeChoice(_today());
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -319,6 +326,7 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
       description: _descriptionController.text.isEmpty
           ? null
           : _descriptionController.text,
+      schedule: _schedule,
     );
     if (!mounted) return;
     if (created) {
@@ -332,23 +340,43 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
     }
   }
 
-  /// Starts the client's plan from one of the trainer's programmes: assigns them
-  /// a copy as their current plan, and opens it to adjust. One tap, as the
-  /// design's "start from a template" list is; what the copy is, and why it is
-  /// a copy, is in `docs/trainer-programme-library.md`.
-  Future<void> _startFrom(ProgrammeSummary programme) async {
+  /// Starts the client's plan from one of the trainer's programmes: asks for
+  /// its schedule (Free choice already picked, so the usual case is one more
+  /// tap), then assigns them a copy as their current plan and opens it to
+  /// adjust. What the copy is, and why it is a copy, is in
+  /// `docs/trainer-programme-library.md`.
+  Future<void> _startFrom(ProgrammeSummary summary) async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final assigner = context.read<ProgrammeAssigner>();
     setState(() {
       _assignError = null;
-      _assigningProgrammeId = programme.id;
+      _assigningProgrammeId = summary.id;
     });
+
+    final programme = await widget.builder.readProgramme(summary.id);
+    if (!mounted) return;
+    // Not busy while the trainer is choosing: nothing is in flight.
+    setState(() {
+      _assigningProgrammeId = null;
+      if (programme == null) _assignError = ConsoleError.loadProgrammes;
+    });
+    if (programme == null) return;
+    final today = _today();
+    final choice = await showPlanScheduleEditor(
+      context,
+      days: [for (final day in programme.days) (day.id, day.name)],
+      initial: PlanSchedule.freeChoice(today),
+      firstDate: today,
+    );
+    if (!mounted || choice == null) return;
+    setState(() => _assigningProgrammeId = programme.id);
 
     final outcome = await assigner.assign(
       programme.id,
       widget.clientId,
       makeActive: true,
+      schedule: choice.schedule,
     );
     if (!mounted) return;
     setState(() => _assigningProgrammeId = null);
@@ -389,7 +417,16 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SectionTitle(title: l10n.newPlan),
+                  SectionTitle(title: l10n.builderCustomPlanTitle),
+                  Text(
+                    l10n.builderCustomPlanBody(widget.clientName),
+                    style: TextStyle(
+                      fontFamily: 'Exo 2',
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: _nameController,
                     decoration: InputDecoration(
@@ -411,6 +448,41 @@ class _CreatePlanFormState extends State<_CreatePlanForm> {
                     ),
                     maxLines: 2,
                   ),
+                  const SizedBox(height: 16),
+                  ScheduleModeSelector(
+                    isFreeChoice: _schedule.isFreeChoice,
+                    onChanged: (free) => setState(
+                      () => _schedule = _schedule.copyWith(isFreeChoice: free),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _schedule.isFreeChoice
+                        ? l10n.scheduleFreeChoiceHint
+                        : l10n.builderCustomCycleLater,
+                    style: TextStyle(
+                      fontFamily: 'Exo 2',
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (!_schedule.isFreeChoice) ...[
+                    const SizedBox(height: 12),
+                    ScheduleStartField(
+                      date: _schedule.startDate,
+                      firstDate: _today(),
+                      onChanged: (date) => setState(
+                        () => _schedule = _schedule.copyWith(startDate: date),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ScheduleWeeksChips(
+                      weeks: _schedule.weeks,
+                      onChanged: (weeks) => setState(
+                        () => _schedule = _schedule.copyWith(weeks: weeks),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   // On a phone, Cancel goes under the button rather than
                   // beside it: side by side, a 360 dp row left the button
@@ -739,11 +811,11 @@ class _PlanWithDaysView extends StatelessWidget {
         ? activePill
         : activateButton;
 
-    final startedOn = l10n.planStartedOn(
-      DateFormat(
-        'd MMM yyyy',
-        Localizations.localeOf(context).toString(),
-      ).format(plan.startDate),
+    final startedOn = _ScheduleLine(
+      builder: builder,
+      clientId: clientId,
+      plan: plan,
+      fontSize: isDesktop ? 12 : 11,
     );
 
     final deletePlanButton = Semantics(
@@ -796,14 +868,7 @@ class _PlanWithDaysView extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  startedOn,
-                  style: TextStyle(
-                    fontFamily: 'Exo 2',
-                    fontSize: 12,
-                    color: colors.onSurface.withValues(alpha: 0.65),
-                  ),
-                ),
+                startedOn,
                 if (plan.description != null &&
                     plan.description!.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -846,14 +911,7 @@ class _PlanWithDaysView extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  startedOn,
-                  style: TextStyle(
-                    fontFamily: 'Exo 2',
-                    fontSize: 11,
-                    color: colors.onSurface.withValues(alpha: 0.65),
-                  ),
-                ),
+                startedOn,
               ],
             ),
           );
@@ -1082,6 +1140,123 @@ Future<void> _activatePlan(
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l10n.builderPlanActivatedConfirmation(planName))),
     );
+  }
+}
+
+DateTime _today() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}
+
+/// Under the plan's name: when it started, for a plan the client built (its
+/// schedule is theirs), or its schedule with the action that changes it, for
+/// one a trainer gave them.
+class _ScheduleLine extends StatelessWidget {
+  final WorkoutBuilderProvider builder;
+  final String clientId;
+  final WorkoutPlanSummary plan;
+  final double fontSize;
+
+  const _ScheduleLine({
+    required this.builder,
+    required this.clientId,
+    required this.plan,
+    required this.fontSize,
+  });
+
+  /// A Cycle with no days yet has nothing on the client's calendar to replace.
+  bool get _laidOut => plan.isFreeChoice || plan.slots.isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final style = TextStyle(
+      fontFamily: 'Exo 2',
+      fontSize: fontSize,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    // The server's day is a UTC midnight; its fields are the day.
+    final start = DateTime(plan.startDate.year, plan.startDate.month, plan.startDate.day);
+
+    if (!plan.assignedByTrainer) {
+      return Text(
+        l10n.planStartedOn(DisplayFormat.of(context).dayMonthYear(start)),
+        style: style,
+      );
+    }
+
+    final summary = scheduleSummary(
+      context,
+      PlanSchedule(
+        isFreeChoice: plan.isFreeChoice,
+        slots: plan.slots,
+        startDate: start,
+        weeks: (plan.durationDays ?? 0) ~/ 7,
+      ),
+    );
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        Text(summary, style: style),
+        if (builder.isSchedulingPlan)
+          const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+        else
+          TextButton(
+            onPressed: () => _change(context),
+            style: TextButton.styleFrom(
+              minimumSize: Size(0, Breakpoints.isDesktop(context) ? 32 : 44),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            child: Text(_laidOut ? l10n.scheduleChange : l10n.scheduleSetCycle),
+          ),
+      ],
+    );
+  }
+
+  /// Asks for the new schedule, then — when it replaces sessions already on
+  /// the client's calendar — for confirmation, and sends it.
+  Future<void> _change(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    // From tomorrow when sessions are laid, so today's is never taken away.
+    final firstDate = _laidOut ? _today().add(const Duration(days: 1)) : _today();
+    final choice = await showPlanScheduleEditor(
+      context,
+      days: [for (final day in builder.planWorkouts) (day.id, day.name)],
+      initial: PlanSchedule.of(plan, firstDate),
+      firstDate: firstDate,
+    );
+    if (choice == null || !context.mounted) return;
+
+    if (_laidOut) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.scheduleConfirmTitle),
+          content: Text(
+            l10n.scheduleConfirmBody(
+              DisplayFormat.of(context).shortWeekdayDate(choice.schedule.startDate),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.scheduleChange),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    if (await builder.setPlanSchedule(clientId, choice.schedule)) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.scheduleSaved)));
+    }
   }
 }
 

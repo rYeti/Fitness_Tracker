@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- If your coach sets a fixed schedule for your plan, its sessions now show up on the right day.
+
 ## 1.0.2+36
 
 - Registration now requires an age of 16.

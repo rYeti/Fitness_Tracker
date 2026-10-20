@@ -328,8 +328,8 @@ the first plan.
   library, so nothing pushes it live and nothing refreshes it. A second tab's stale save
   replaces the first's.
 - **No superset editing.** The group survives a save now, but nothing in the editor sets one.
-- **Free choice only.** An assigned plan has no cycle schedule, like every plan the console
-  builds (`docs/trainer-workout-builder.md` §5).
+- ~~**Free choice only.**~~ An assign now takes a schedule, Free choice or a Cycle, chosen
+  per client; see `docs/trainer-plan-schedules.md`.
 
 ## 10. How it was checked
 

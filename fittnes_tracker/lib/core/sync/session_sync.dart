@@ -571,9 +571,10 @@ extension SessionSync on SyncService {
         );
       }
     } else {
-      // Convert to local time for comparison — locally stored dates use local midnight.
-      final scheduledDate =
-          DateTime.parse(sw['scheduledDate'] as String).toLocal();
+      // Locally stored dates are local midnights; a server-laid day is a UTC midnight.
+      final scheduledDate = storedDayOf(
+        DateTime.parse(sw['scheduledDate'] as String),
+      );
       final dateStart = DateTime(
         scheduledDate.year,
         scheduledDate.month,

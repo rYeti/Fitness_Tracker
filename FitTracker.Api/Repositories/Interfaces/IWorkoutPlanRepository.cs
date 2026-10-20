@@ -37,8 +37,10 @@ public interface IWorkoutPlanRepository
     /// rows it passes. When the plan is active, the user's other plans are deactivated in the
     /// same save, as <see cref="CreatePlanAsync"/> does. <paramref name="exerciseCopies"/> are the
     /// not-yet-saved exercises the plan's days use, stored in that same save.</remarks>
+    /// <paramref name="sessions"/>, when given, are a Cycle's sessions, stored in that same save.
     Task<WorkoutPlan> CreatePlanWithWorkoutsAsync(
-        WorkoutPlan plan, IReadOnlyList<Workout> workouts, IReadOnlyList<Exercise> exerciseCopies);
+        WorkoutPlan plan, IReadOnlyList<Workout> workouts, IReadOnlyList<Exercise> exerciseCopies,
+        IReadOnlyList<ScheduledWorkout>? sessions = null);
 
     /// <summary>Who owns the plan stored under <paramref name="id"/>, or null when there is
     /// none. Lets a create tell a repeat of its own id from someone else's (see
@@ -55,8 +57,23 @@ public interface IWorkoutPlanRepository
     /// <param name="id">The ID of the plan to update.</param>
     /// <param name="userId">The ID of the user who owns the plan.</param>
     /// <param name="dto">The updated plan data.</param>
+    /// <param name="actingAsTrainer">Whether the caller is the client's trainer. Anyone else
+    /// leaves a trainer plan's schedule fields as they are.</param>
     /// <returns>The updated workout plan, or <c>null</c> if not found.</returns>
-    Task<WorkoutPlan?> UpdatePlanAsync(Guid id, Guid userId, WorkoutPlanRequestDto dto);
+    Task<WorkoutPlan?> UpdatePlanAsync(Guid id, Guid userId, WorkoutPlanRequestDto dto, bool actingAsTrainer = false);
+
+    /// <summary>Gives the plan a schedule from <paramref name="startDay"/> (a UTC midnight) on:
+    /// Free choice, or a Cycle of <paramref name="slots"/> for <paramref name="durationDays"/>.
+    /// Sessions from that day which nobody trained, skipped or logged against are removed
+    /// where the schedule doesn't want them, and the ones it wants are added; the same call
+    /// twice changes nothing. Null when the user has no such plan.</summary>
+    Task<WorkoutPlan?> SetScheduleAsync(
+        Guid planId, Guid userId, bool isFreeChoice, DateTime startDay, IReadOnlyList<Guid?> slots, int? durationDays);
+
+    /// <summary>Lengthens a Cycle plan to <paramref name="toDurationDays"/>, adding the
+    /// sessions its slots put on the new days and removing nothing. A plan already that long
+    /// is returned as it is. Null when the user has no such plan.</summary>
+    Task<WorkoutPlan?> ExtendScheduleAsync(Guid planId, Guid userId, int toDurationDays);
 
     /// <summary>Makes the given plan the user's one active plan, clearing every other one of
     /// theirs in the same save. Used by the Trainer Console's dedicated activate endpoint,

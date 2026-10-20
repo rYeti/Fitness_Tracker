@@ -545,11 +545,7 @@ class _ProgrammeCard extends StatelessWidget {
     final assign = FilledButton.icon(
       onPressed: busy
           ? null
-          : () => AssignProgrammeSheet.show(
-              context,
-              programmeId: programme.id,
-              programmeName: programme.name,
-            ),
+          : () => AssignProgrammeSheet.show(context, programme: programme),
       icon: const Icon(Icons.group_add_outlined, size: 18),
       label: Text(l10n.programmeAssign),
     );

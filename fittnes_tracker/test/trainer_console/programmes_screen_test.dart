@@ -272,6 +272,33 @@ void main() {
       expect(find.text('Assigned'), findsOneWidget);
     });
 
+    testWidgets('each client gets the schedule picked for them, and one can be used for all', (
+      tester,
+    ) async {
+      final repository = _repo(roster: two);
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+
+      await openSheet(tester);
+      await tester.tap(find.byType(CheckboxListTile).last);
+      await tester.pumpAndSettle();
+      // Every ticked client starts on Free choice.
+      expect(find.widgetWithText(TextButton, 'Free choice'), findsNWidgets(2));
+
+      await tester.tap(find.widgetWithText(TextButton, 'Free choice').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Cycle')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use for all selected'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Cycle · 7 days · 12 wk'), findsNWidgets(2));
+      await tester.tap(find.widgetWithText(FilledButton, 'Assign'));
+      await tester.pumpAndSettle();
+
+      expect(repository.assigned.map((a) => a.schedule!.isFreeChoice), [false, false]);
+    });
+
     testWidgets('one programme goes to every client that is ticked', (tester) async {
       final repository = _repo(roster: two);
       await _pump(tester, repository);

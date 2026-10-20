@@ -355,6 +355,26 @@ public class SyncChangeTrackingTests : IDisposable
     }
 
     [Fact]
+    public async Task ChangingAScheduleKeepsASetLoggedAfterItsCheck()
+    {
+        // A trainer's schedule change finds a placeholder session nobody trained, and the
+        // phone logs a set in it before the bulk delete runs.
+        var plan = _fx.AddPlan(_me.Id, "Block 1", isActive: true);
+        var workout = _fx.AddWorkout(_me.Id);
+        var entry = _fx.AddWorkoutExercise(workout.Id, Guid.NewGuid());
+        var tomorrow = DateTime.UtcNow.Date.AddDays(1);
+        var placeholder = _fx.AddSession(workout.Id, tomorrow, planId: plan.Id);
+        var slot = AddSessionEntry(placeholder.Id, entry.Id);
+        var set = SetLoggedElsewhere();
+        await using var db = _fx.NewContext(new InterleavedCommit(MoveSet(set, slot)));
+
+        await new WorkoutPlanRepository(db).SetScheduleAsync(plan.Id, _me.Id, isFreeChoice: true, tomorrow, [], null);
+
+        Assert.Equal(slot, (await _fx.Db.WorkoutSets.AsNoTracking().SingleAsync(s => s.Id == set.Id)).ScheduledWorkoutExerciseId);
+        Assert.DoesNotContain(Tombstones(), t => t.EntityId == placeholder.Id);
+    }
+
+    [Fact]
     public async Task DeletingAWorkoutBumpsAPlanThatListedItJustBefore()
     {
         var plan = _fx.AddPlan(_me.Id, "Block 1", isActive: true);

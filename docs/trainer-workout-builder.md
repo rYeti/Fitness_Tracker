@@ -226,6 +226,10 @@ account for it. The same reasoning is why the optional cycle-schedule
 endpoint (`ScheduleClientPlanAsync`, `docs/…` below) only ever adds
 sessions for dates that don't already have one.
 
+*Later:* that constraint no longer holds — a session the server deletes now
+reaches the phone as a tombstone — and the endpoint has been replaced. See
+`docs/trainer-plan-schedules.md` §1.
+
 ## 5. What's deliberately not here yet
 
 - **Prescribed weight and RPE.** The design's SET / REPS / WEIGHT / RPE table
@@ -239,7 +243,10 @@ sessions for dates that don't already have one.
   trainee side ever rendered it. It now shows, read-only, in both the
   workout overview and the set-focused view, visually distinct from the
   client's own editable note beneath it.
-- **A UI for the cycle-schedule endpoint.** `ScheduleClientPlanAsync` exists
+- **A UI for the cycle-schedule endpoint.** *(Done, differently: the endpoint
+  was replaced by a schedule a trainer picks at create, at assign and later —
+  `docs/trainer-plan-schedules.md`. What follows is the original note.)*
+  `ScheduleClientPlanAsync` exists
   and is tested — a trainer can lay a weekly cycle of named days across a
   plan's duration, additive-only for the reasons in section 4 — but nothing
   in the Workout Builder screen calls it yet. Plans built through the console

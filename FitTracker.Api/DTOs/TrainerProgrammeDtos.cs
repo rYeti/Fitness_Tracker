@@ -94,4 +94,22 @@ public class AssignProgrammeRequestDto
     /// says otherwise; a request that doesn't mention it (null binds to the default) gets
     /// the default.</summary>
     public bool MakeActive { get; set; } = true;
+
+    /// <summary>The copy's Cycle, or null for Free choice (what every assign was before).</summary>
+    public AssignScheduleDto? Schedule { get; set; }
+}
+
+/// <summary>A Cycle for a programme's copy, laid in the same save as the copy itself.</summary>
+public class AssignScheduleDto
+{
+    /// <summary>The day the Cycle starts on, sent as its UTC midnight.</summary>
+    public DateTime StartDate { get; set; }
+
+    [Range(1, 52)]
+    public int Weeks { get; set; }
+
+    /// <summary>One of the programme's day ids per day of the Cycle, null for a rest day.
+    /// Ids, not positions: a programme edited while the sheet is open can't shift them.</summary>
+    [Required, MinLength(1), MaxLength(365)]
+    public List<Guid?> Slots { get; set; } = [];
 }

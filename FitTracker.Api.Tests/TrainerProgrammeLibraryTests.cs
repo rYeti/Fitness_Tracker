@@ -562,25 +562,227 @@ public class TrainerProgrammeLibraryTests : IDisposable
         Assert.Single(await _fx.Db.WorkoutPlans.AsNoTracking().Where(p => p.UserId == _client.Id && p.IsActive).ToListAsync());
     }
 
+    // ── Schedules (docs/trainer-plan-schedules.md) ───────────────────────────
+    //
+    // A Cycle is sessions on the client's calendar, laid by the server and pulled by the
+    // phone. Every one of these failures is a set of valid rows: a session too many, a
+    // session gone that someone trained, a schedule the phone quietly put back.
+
+    private static readonly DateTime Tomorrow = DateTime.UtcNow.Date.AddDays(1);
+
     [Fact]
-    public async Task AssigningTheSameProgrammeTwiceDoesNotBreakSchedulingEitherPlan()
+    public async Task AnAssignWithACycleLaysItsSessionsInTheCopysOwnSave()
+    {
+        var (saved, push, pull) = await PushPullProgramme();
+
+        var result = await _programmes.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto
+        {
+            ClientId = _client.Id,
+            Schedule = new AssignScheduleDto { StartDate = Tomorrow, Weeks = 1, Slots = [push, null, pull] },
+        });
+
+        var plan = await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == result.Value!.Id);
+        var copyOf = await CopiesByName(plan.Id);
+        Assert.False(plan.IsFreeChoice);
+        Assert.Equal(7, plan.DurationDays);
+        Assert.Equal(Tomorrow, plan.StartDate);
+        // The copy's own workouts, not the programme's days: the phone resolves only its own rows.
+        Assert.Equal([copyOf["Push"], null, copyOf["Pull"]], CycleCalendar.Parse(plan.CyclePatternJson));
+
+        var sessions = await Sessions(plan.Id);
+        Assert.Equal(
+            [(0, copyOf["Push"]), (2, copyOf["Pull"]), (3, copyOf["Push"]), (5, copyOf["Pull"]), (6, copyOf["Push"])],
+            sessions.Select(s => ((int)(s.ScheduledDate - Tomorrow).TotalDays, (Guid?)s.WorkoutId)));
+        // Each session carries an entry per exercise, so the phone has something to log against.
+        Assert.All(sessions, s => Assert.Single(s.Exercises));
+    }
+
+    [Fact]
+    public async Task ARetriedAssignWithACycleDoesNotScheduleTwice()
+    {
+        var (saved, push, _) = await PushPullProgramme();
+        var request = new AssignProgrammeRequestDto
+        {
+            ClientId = _client.Id,
+            PlanId = Guid.NewGuid(),
+            Schedule = new AssignScheduleDto { StartDate = Tomorrow, Weeks = 2, Slots = [push] },
+        };
+
+        await _programmes.AssignAsync(_trainer.Id, saved.Id, request);
+        await _programmes.AssignAsync(_trainer.Id, saved.Id, request);
+
+        Assert.Equal(14, (await Sessions(request.PlanId.Value)).Count);
+    }
+
+    [Fact]
+    public async Task AnAssignWhoseCycleNamesADayTheProgrammeDoesNotHaveCreatesNothing()
+    {
+        var (saved, _, _) = await PushPullProgramme();
+
+        var result = await _programmes.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto
+        {
+            ClientId = _client.Id,
+            Schedule = new AssignScheduleDto { StartDate = Tomorrow, Weeks = 1, Slots = [Guid.NewGuid()] },
+        });
+
+        Assert.Equal(TrainerWorkoutStatus.InvalidSchedule, result.Status);
+        Assert.Empty(await _fx.Db.WorkoutPlans.AsNoTracking().Where(p => p.UserId == _client.Id).ToListAsync());
+    }
+
+    [Fact]
+    public async Task ChangingAScheduleRemovesOnlySessionsNobodyTrained()
+    {
+        var plan = await AssignCycle(weeks: 1);
+        var copyOf = await CopiesByName(plan);
+        var before = await Sessions(plan);
+        // The first three days are history: trained, skipped, and one with a set logged.
+        await _fx.Db.ScheduledWorkouts.Where(s => s.Id == before[0].Id).ExecuteUpdateAsync(u => u.SetProperty(s => s.IsCompleted, true));
+        await _fx.Db.ScheduledWorkouts.Where(s => s.Id == before[1].Id).ExecuteUpdateAsync(u => u.SetProperty(s => s.IsSkipped, true));
+        _fx.AddLoggedSet(before[2].Id, before[2].Exercises.Single().WorkoutExerciseId);
+
+        var result = await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, new SetPlanScheduleRequestDto
+        {
+            StartDate = Tomorrow,
+            Weeks = 1,
+            Slots = [copyOf["Pull"], null],
+        });
+
+        Assert.Equal(TrainerWorkoutStatus.Ok, result.Status);
+        var after = await Sessions(plan);
+        // Days 0–2 stay as they were, whatever the new Cycle says; 3–6 were untouched pushes and
+        // go; the new Cycle wants pulls on 0, 2, 4 and 6, and 0 and 2 are already taken.
+        Assert.Equal(
+            [(0, copyOf["Push"]), (1, copyOf["Push"]), (2, copyOf["Push"]), (4, copyOf["Pull"]), (6, copyOf["Pull"])],
+            after.Select(s => ((int)(s.ScheduledDate - Tomorrow).TotalDays, (Guid?)s.WorkoutId)));
+        Assert.Equal(
+            before.Skip(3).Select(s => s.Id).Order(),
+            _fx.Db.SyncTombstones.AsNoTracking().Where(t => t.EntityType == SyncEntityTypes.ScheduledWorkout).Select(t => t.EntityId).AsEnumerable().Order());
+    }
+
+    [Fact]
+    public async Task SendingTheSameScheduleTwiceChangesNothing()
+    {
+        var plan = await AssignCycle(weeks: 1);
+        var request = new SetPlanScheduleRequestDto { StartDate = Tomorrow, Weeks = 2, Slots = [(await CopiesByName(plan))["Pull"], null] };
+
+        await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, request);
+        var first = (await Sessions(plan)).Select(s => s.Id).ToList();
+        var tombstones = await _fx.Db.SyncTombstones.CountAsync();
+        await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, request);
+
+        Assert.Equal(first, (await Sessions(plan)).Select(s => s.Id));
+        Assert.Equal(tombstones, await _fx.Db.SyncTombstones.CountAsync());
+    }
+
+    [Fact]
+    public async Task SwitchingToFreeChoiceClearsTheCycleAndReachesTheFeed()
+    {
+        var plan = await AssignCycle(weeks: 1);
+        var longAgo = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        _fx.Backdate(longAgo);
+
+        var result = await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan,
+            new SetPlanScheduleRequestDto { IsFreeChoice = true, StartDate = Tomorrow });
+
+        Assert.True(result.Plan!.IsFreeChoice);
+        Assert.Equal("", result.Plan.CyclePatternJson);
+        Assert.Null(result.Plan.DurationDays);
+        Assert.Empty(await Sessions(plan));
+        Assert.True(_fx.UpdatedAtOf<WorkoutPlan>(plan) > longAgo);
+    }
+
+    [Fact]
+    public async Task ExtendingFollowsTheCalendarAndARetryAddsNothing()
+    {
+        var (saved, push, _) = await PushPullProgramme();
+        var assigned = await _programmes.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto
+        {
+            ClientId = _client.Id,
+            Schedule = new AssignScheduleDto { StartDate = Tomorrow, Weeks = 1, Slots = [push, null, null] },
+        });
+        var plan = assigned.Value!.Id;
+        // The client postpones day 3's session to day 4.
+        var postponed = (await Sessions(plan))[1];
+        await _fx.Db.ScheduledWorkouts.Where(s => s.Id == postponed.Id)
+            .ExecuteUpdateAsync(u => u.SetProperty(s => s.ScheduledDate, Tomorrow.AddDays(4)));
+
+        await _console.ExtendClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, 14);
+        await _console.ExtendClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, 14);
+
+        // Day 7 is slot 1, a rest day: the extension carries on from the calendar, not from
+        // the postponed session, and leaves that session where the client put it.
+        Assert.Equal([0, 4, 6, 9, 12], (await Sessions(plan)).Select(s => (int)(s.ScheduledDate - Tomorrow).TotalDays));
+        Assert.Equal(14, (await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == plan)).DurationDays);
+    }
+
+    [Fact]
+    public async Task AClientsOwnPushLeavesATrainersScheduleAlone()
+    {
+        var plan = await AssignCycle(weeks: 1);
+        var stored = await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == plan);
+
+        // What the phone sends when it renames or activates a copy it pulled before the Cycle.
+        await new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)).UpdatePlanAsync(
+            plan, _client.Id, new WorkoutPlanRequestDto
+            {
+                Name = "Renamed",
+                StartDate = DateTime.UtcNow.AddDays(-30),
+                CyclePatternJson = "",
+                IsFreeChoice = true,
+                DurationDays = null,
+            });
+
+        var after = await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == plan);
+        Assert.Equal("Renamed", after.Name);
+        Assert.Equal((stored.StartDate, stored.CyclePatternJson, stored.IsFreeChoice, stored.DurationDays),
+            (after.StartDate, after.CyclePatternJson, after.IsFreeChoice, after.DurationDays));
+    }
+
+    [Fact]
+    public async Task OnlyATrainerPlanOfTheirsTakesTheirSchedule()
+    {
+        var own = _fx.AddPlan(_client.Id, "My own", isActive: false);
+        var plan = await AssignCycle(weeks: 1);
+        var elsewhere = _fx.AddWorkout(_client.Id, "Not in this plan");
+
+        Assert.Equal(TrainerWorkoutStatus.NotTrainerPlan, (await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, own.Id,
+            new SetPlanScheduleRequestDto { IsFreeChoice = true, StartDate = Tomorrow })).Status);
+        Assert.Equal(TrainerWorkoutStatus.InvalidSchedule, (await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan,
+            new SetPlanScheduleRequestDto { StartDate = Tomorrow, Weeks = 1, Slots = [elsewhere.Id] })).Status);
+        Assert.Equal(TrainerWorkoutStatus.InvalidSchedule, (await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan,
+            new SetPlanScheduleRequestDto { IsFreeChoice = true, StartDate = Tomorrow.AddDays(-5) })).Status);
+    }
+
+    /// <summary>A programme of a Push and a Pull day, and the two days' ids.</summary>
+    private async Task<(ProgrammeDto Saved, Guid Push, Guid Pull)> PushPullProgramme()
     {
         var bench = AddExercise(null, "Bench Press");
-        var saved = await Create(_trainer.Id, Programme("Block", Day("Push", Ex(bench.Id, "8"))));
-        var first = await _programmes.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto { ClientId = _client.Id });
-        var second = await _programmes.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto { ClientId = _client.Id });
-
-        // Two workouts now share the name "Push".
-        var created = await _console.ScheduleClientPlanAsync(
-            _trainer.Id, _client.Id, first.Value!.Id, ["Push", "Rest"], durationWeeks: 1);
-
-        Assert.True(created > 0);
-        var scheduledWorkoutIds = await _fx.Db.ScheduledWorkouts.AsNoTracking().Select(s => s.WorkoutId).Distinct().ToListAsync();
-        var firstPlanWorkoutIds = (await _fx.Db.WorkoutPlanWorkouts.AsNoTracking()
-            .Where(l => l.PlanId == first.Value.Id).Select(l => l.WorkoutId).ToListAsync());
-        Assert.All(scheduledWorkoutIds, id => Assert.Contains(id, firstPlanWorkoutIds));
-        Assert.NotEqual(first.Value.Id, second.Value!.Id);
+        var row = AddExercise(null, "Barbell Row");
+        var saved = await Create(_trainer.Id, Programme("Block", Day("Push", Ex(bench.Id, "8")), Day("Pull", Ex(row.Id, "8"))));
+        return (saved, saved.Days.Single(d => d.Name == "Push").Id, saved.Days.Single(d => d.Name == "Pull").Id);
     }
+
+    /// <summary>Assigns the Push/Pull programme as a Cycle of Push every day, and returns the copy's id.</summary>
+    private async Task<Guid> AssignCycle(int weeks)
+    {
+        var (saved, push, _) = await PushPullProgramme();
+        var result = await _programmes.AssignAsync(_trainer.Id, saved.Id, new AssignProgrammeRequestDto
+        {
+            ClientId = _client.Id,
+            Schedule = new AssignScheduleDto { StartDate = Tomorrow, Weeks = weeks, Slots = [push] },
+        });
+        return result.Value!.Id;
+    }
+
+    private async Task<Dictionary<string, Guid?>> CopiesByName(Guid planId)
+    {
+        var ids = await _fx.Db.WorkoutPlanWorkouts.AsNoTracking().Where(l => l.PlanId == planId).Select(l => l.WorkoutId).ToListAsync();
+        return await _fx.Db.Workouts.AsNoTracking().Where(w => ids.Contains(w.Id)).ToDictionaryAsync(w => w.Name, w => (Guid?)w.Id);
+    }
+
+    private Task<List<ScheduledWorkout>> Sessions(Guid planId) =>
+        _fx.Db.ScheduledWorkouts.AsNoTracking().Include(s => s.Exercises)
+            .Where(s => s.WorkoutPlanId == planId).OrderBy(s => s.ScheduledDate).ToListAsync();
 
     // ── The licence ──────────────────────────────────────────────────────────
 

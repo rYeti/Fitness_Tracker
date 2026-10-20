@@ -8952,6 +8952,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your subscription couldn\'t be cancelled, so nothing was deleted. Please try again later.'**
   String get deleteAccountSubscriptionError;
+
+  /// No description provided for @scheduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get scheduleTitle;
+
+  /// No description provided for @scheduleFreeChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Free choice'**
+  String get scheduleFreeChoice;
+
+  /// No description provided for @scheduleCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle'**
+  String get scheduleCycle;
+
+  /// No description provided for @scheduleFreeChoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The client picks a workout for each day they train.'**
+  String get scheduleFreeChoiceHint;
+
+  /// No description provided for @scheduleCycleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You set which day comes when. It repeats until the plan ends.'**
+  String get scheduleCycleHint;
+
+  /// No description provided for @scheduleCycleSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle · {days, plural, =1{1 day} other{{days} days}} · {weeks} wk from {date}'**
+  String scheduleCycleSummary(int days, int weeks, String date);
+
+  /// No description provided for @scheduleCycleNotLaidOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle · add days, then set the cycle'**
+  String get scheduleCycleNotLaidOut;
+
+  /// No description provided for @scheduleDayNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {number}'**
+  String scheduleDayNumber(int number);
+
+  /// No description provided for @scheduleAddDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Add day'**
+  String get scheduleAddDay;
+
+  /// No description provided for @scheduleRemoveDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove day {number}'**
+  String scheduleRemoveDay(int number);
+
+  /// No description provided for @scheduleStartsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {date}'**
+  String scheduleStartsOn(String date);
+
+  /// No description provided for @scheduleWeeksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks'**
+  String get scheduleWeeksLabel;
+
+  /// No description provided for @scheduleWeeksOption.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks} wk'**
+  String scheduleWeeksOption(int weeks);
+
+  /// No description provided for @scheduleApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get scheduleApply;
+
+  /// No description provided for @scheduleUseForAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Use for all selected'**
+  String get scheduleUseForAll;
+
+  /// No description provided for @scheduleChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change schedule'**
+  String get scheduleChange;
+
+  /// No description provided for @scheduleSetCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set cycle'**
+  String get scheduleSetCycle;
+
+  /// No description provided for @scheduleNeedsAWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a workout for at least one day.'**
+  String get scheduleNeedsAWorkout;
+
+  /// No description provided for @scheduleConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the schedule?'**
+  String get scheduleConfirmTitle;
+
+  /// No description provided for @scheduleConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions from {date} that haven’t been trained, skipped or logged are replaced. Everything already done stays.'**
+  String scheduleConfirmBody(String date);
+
+  /// No description provided for @scheduleSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule updated'**
+  String get scheduleSaved;
+
+  /// No description provided for @builderCustomPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom plan'**
+  String get builderCustomPlanTitle;
+
+  /// No description provided for @builderCustomPlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Built for {name} only. It isn’t added to your programme library.'**
+  String builderCustomPlanBody(String name);
+
+  /// No description provided for @builderCustomCycleLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You lay out the cycle once the plan has days.'**
+  String get builderCustomCycleLater;
 }
 
 class _AppLocalizationsDelegate

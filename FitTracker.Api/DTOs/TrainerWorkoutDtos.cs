@@ -191,6 +191,13 @@ public enum TrainerWorkoutStatus
     /// deleted — the same rule <see cref="Models.WorkoutDeleteResult.HasLoggedHistory"/>
     /// applies to the client's own deletes.</summary>
     HasLoggedHistory,
+
+    /// <summary>The plan is the client's own: its schedule is theirs, not the trainer's.</summary>
+    NotTrainerPlan,
+
+    /// <summary>The schedule asked for can't be laid: a slot names a workout the plan doesn't
+    /// have, every slot is a rest day, or it starts in the past.</summary>
+    InvalidSchedule,
 }
 
 /// <summary>Outcome of a trainer write, carrying the saved workout on success.</summary>
@@ -199,16 +206,35 @@ public readonly record struct TrainerWorkoutResult(
     ClientWorkoutDto? Workout = null,
     IReadOnlyList<Guid>? UnknownExerciseIds = null);
 
-/// <summary>Request payload for generating a plan's dated sessions from a weekly cycle.</summary>
-/// <remarks>Mirrors what the trainee's own create flow builds client-side from
-/// <c>WorkoutPlan.CyclePatternJson</c> — a name per day of the week, repeating. A name that
-/// doesn't match one of the client's workouts is treated as a rest day and simply produces no
-/// session for that date; see <c>TrainerConsoleService.ScheduleClientPlanAsync</c>.</remarks>
-public class SchedulePlanRequestDto
+/// <summary>The schedule a trainer gives one of a client's plans: Free choice, or a Cycle of
+/// <see cref="Slots"/> laid for <see cref="Weeks"/> from <see cref="StartDate"/>. Sessions
+/// from <see cref="StartDate"/> on that nobody trained are made to match it; see
+/// <c>IWorkoutPlanRepository.SetScheduleAsync</c>.</summary>
+public class SetPlanScheduleRequestDto
 {
-    [Required, MinLength(1), MaxLength(14)]
-    public List<string> CyclePattern { get; set; } = [];
+    public bool IsFreeChoice { get; set; }
 
+    /// <summary>The day the Cycle starts on, or from which a switch to Free choice clears the
+    /// trainer's sessions. A day, sent as its UTC midnight.</summary>
+    public DateTime StartDate { get; set; }
+
+    /// <summary>One of the plan's workout ids per day of the Cycle, null for a rest day.
+    /// Ignored for Free choice.</summary>
+    [MaxLength(365)]
+    public List<Guid?>? Slots { get; set; }
+
+    /// <summary>How many weeks the Cycle is laid for. Ignored for Free choice.</summary>
     [Range(1, 52)]
-    public int DurationWeeks { get; set; }
+    public int? Weeks { get; set; }
 }
+
+/// <summary>Lengthens a Cycle to <see cref="ToDurationDays"/> in total — a target, not an
+/// amount, so a retry adds nothing.</summary>
+public class ExtendPlanScheduleRequestDto
+{
+    [Range(1, 3650)]
+    public int ToDurationDays { get; set; }
+}
+
+/// <summary>Outcome of a trainer's write to a client's plan, carrying the plan on success.</summary>
+public readonly record struct TrainerPlanResult(TrainerWorkoutStatus Status, WorkoutPlanResponseDto? Plan = null);

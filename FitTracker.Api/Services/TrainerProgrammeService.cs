@@ -1,5 +1,6 @@
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
+using FitTracker.Api.Repositories;
 using FitTracker.Api.Repositories.Interfaces;
 using FitTracker.Api.Services.Interfaces;
 
@@ -133,6 +134,15 @@ public class TrainerProgrammeService(
         var programme = await _programmes.GetTrainerProgrammeAsync(programmeId, trainerId);
         if (programme == null) return new ProgrammeResult<WorkoutPlanResponseDto>(TrainerWorkoutStatus.NotFound);
 
+        // A slot names a day of this programme or nothing; anything else is a request the
+        // console built wrong, refused before anything is made.
+        var dayIds = programme.Days.Select(d => d.Id).ToHashSet();
+        if (dto.Schedule is { } schedule
+            && (!schedule.Slots.Any(s => s != null) || schedule.Slots.Any(s => s != null && !dayIds.Contains(s.Value))))
+        {
+            return new ProgrammeResult<WorkoutPlanResponseDto>(TrainerWorkoutStatus.InvalidSchedule);
+        }
+
         var clientId = dto.ClientId;
         var outcome = await ClientIds.CreateOrResolveAsync(
             dto.PlanId,
@@ -167,7 +177,9 @@ public class TrainerProgrammeService(
                     IsFreeChoice = true,
                     AssignedByTrainerId = trainerId,
                 };
-                await _planRepository.CreatePlanWithWorkoutsAsync(plan, BuildWorkouts(programme, clientId, trainerId, resolved), copies);
+                var workoutByDay = BuildWorkouts(programme, clientId, trainerId, resolved);
+                var sessions = dto.Schedule is { } cycle ? LayCycle(plan, cycle, workoutByDay) : null;
+                await _planRepository.CreatePlanWithWorkoutsAsync(plan, [.. workoutByDay.Values], copies, sessions);
                 return new AssignOutcome(await _workoutPlanService.GetPlanByIdAsync(id, clientId));
             });
 
@@ -184,10 +196,12 @@ public class TrainerProgrammeService(
     /// <summary>The client's workouts for a programme's days — new rows under new ids, owned
     /// by the client and marked as the trainer's, shaped like the ones the Workout Builder
     /// makes so the device needs nothing new to read them.</summary>
-    private static List<Workout> BuildWorkouts(
+    private static Dictionary<Guid, Workout> BuildWorkouts(
         WorkoutPlanTemplate programme, Guid clientId, Guid trainerId, Dictionary<Guid, Guid> resolvedExerciseIds)
     {
-        var workouts = new List<Workout>();
+        // By programme day id, in the programme's order (a Dictionary keeps insertion order
+        // while nothing is removed).
+        var workouts = new Dictionary<Guid, Workout>();
         foreach (var day in programme.Days.OrderBy(d => d.Position))
         {
             var workoutId = Guid.NewGuid();
@@ -215,7 +229,7 @@ public class TrainerProgrammeService(
                 });
             }
 
-            workouts.Add(new Workout
+            workouts.Add(day.Id, new Workout
             {
                 Id = workoutId,
                 UserId = clientId,
@@ -230,6 +244,23 @@ public class TrainerProgrammeService(
         }
 
         return workouts;
+    }
+
+    /// <summary>Turns <paramref name="plan"/> into a Cycle of the copy's workouts and returns its
+    /// sessions, unsaved, for the copy's own save.</summary>
+    private static List<ScheduledWorkout> LayCycle(WorkoutPlan plan, AssignScheduleDto cycle, Dictionary<Guid, Workout> workoutByDay)
+    {
+        var start = ClientDayWindow.DayFor(cycle.StartDate);
+        List<Guid?> slots = [.. cycle.Slots.Select(day => day is Guid id ? workoutByDay[id].Id : (Guid?)null)];
+        plan.IsFreeChoice = false;
+        plan.StartDate = start;
+        plan.DurationDays = cycle.Weeks * 7;
+        plan.CyclePatternJson = CycleCalendar.Serialize(slots);
+
+        var workouts = workoutByDay.Values.ToDictionary(w => w.Id);
+        return [.. CycleCalendar.Days(start, slots, start, start.AddDays(plan.DurationDays.Value))
+            .Select(d => ScheduledWorkoutRepository.NewSession(
+                d.WorkoutId, plan.Id, d.Day, workouts[d.WorkoutId].Exercises.OrderBy(e => e.OrderPosition).Select(e => e.Id)))];
     }
 
     /// <summary>The request's exercise ids a programme may not name: anything that is not a
