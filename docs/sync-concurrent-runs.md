@@ -79,7 +79,10 @@ which no Dart field can see. So `_replaceLocalSetTemplates` is now a single
 This is the one Session Review showed, and it doesn't need twin templates at all.
 
 `_saveCurrentExercise` (the active workout's debounced save, and the full pass
-`_completeWorkout` makes at the end) does this for the current exercise:
+`_completeWorkout` makes at the end) does this for the current exercise. (Written
+when the delete and inserts sat in the widget; they now live in
+`ScheduledWorkoutExerciseDao.saveLoggedExercise`, in one transaction, with the same
+shape. See `docs/codebase-architecture-review-2026-10.md` §10.)
 
 ```dart
 await (db.delete(db.workoutSetTable)..where(...)).go();

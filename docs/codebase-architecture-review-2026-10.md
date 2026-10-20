@@ -367,6 +367,7 @@ Every step leaves the tree green and ships on its own. Each one is checked with
    **Done: see §9.**
 2. **Move the active workout's queries and save transaction into the DAOs** (§4.2).
    Keep `_saveQueue`, and add a DAO-level test for the replace-the-log transaction.
+   **Done: see §10.**
 3. **One `apiErrorCode` reader in `core/network`.** Take the two screens' `catch`
    blocks back through their repositories.
 4. **Move `chat_push_decoder.dart` into `feature/chat`** and `UnreadBadge`'s colours
@@ -610,3 +611,108 @@ arguments they do not need.
 **A move can be proved, so prove it.** Most refactors are argued from a diff and
 trusted. A pure move can be checked mechanically, and doing so is what lets the change
 be large without being risky.
+
+---
+
+## 10. Moving the active workout's persistence into the DAOs
+
+§4.2 found the trainee's most sync-sensitive write sitting in a `State` object. This
+section records moving it, for whoever next has to change how a workout is saved.
+
+### 10.1 What moved
+
+| Was in `active_workout_view.dart` | Now |
+|---|---|
+| The session row read for its notes | `ScheduledWorkoutDao.getById` |
+| Finding this session's entry for an exercise; reading its logged sets | `ScheduledWorkoutExerciseDao.findForSession`, `.loggedSetsOf` |
+| The previous-session lookup with its three fallbacks (about 150 lines) | `ScheduledWorkoutExerciseDao.previousLoggedSets` |
+| Update-or-insert the entry, delete the sets, insert them again, in a transaction | `ScheduledWorkoutExerciseDao.saveLoggedExercise` |
+| Swapping an exercise for the day | `ScheduledWorkoutExerciseDao.swapExercise` |
+| Marking the session done with its notes | `ScheduledWorkoutDao.completeSession` |
+
+The screen went from 3,335 to 3,106 lines and from 16 raw `select`/`update`/`delete`/
+`into`/`transaction` calls to none; its `drift` import is gone. The DAOs are the ones
+the sync engine already calls, `AppDatabase` already exposes both, and the new methods
+need no code generation: the generated mixins already expose the tables they read, and
+the sets table is reached through `attachedDatabase`.
+
+**What stayed in the screen, on purpose.** Everything about the *widget*: reading the
+text fields (`_setsToStore`), the comma-for-point handling, the rule that a set exists
+when a weight or reps were typed, the 6 to 10 RPE window, the 800 ms debounce, the
+focus handling that makes "leave a set saves it now" true (`flushIme`,
+`_saveBeforeLeavingSet`), and `_saveQueue`. These are input rules and timing, and the
+two widget tests that pin them (`next_set_saves_test.dart`) still pass untouched. The
+DAO takes values, already parsed, as `LoggedSetInput`s, so it stores what it is given
+and has no opinion about what a keyboard produced. The same split the API rules use:
+a range belongs where the request is built.
+
+### 10.2 Two behaviours that changed, and one that did not
+
+**The swap now looks for the slot's entry before inserting one.** `_saveCurrentExercise`
+has always guarded against two saves that both start from "no entry yet" by looking
+first. `_replaceCurrentExercise` had no such guard: handed no id, it inserted. A save
+that had committed its entry but not yet reported the id back to the screen (the id is
+stored only after the commit) could therefore be followed by a swap that added a second
+entry for the same slot. Both now go through the same find-or-create, so there is one
+place that can be wrong. This is a fix to a path nothing exercised, not a feature, and
+a test pins it.
+
+**The fields are read in one pass before the transaction, not between its awaits.**
+The old code read each controller's text inside the transaction, after earlier awaits,
+so a long exercise could be saved from values that changed while it was saving. It is
+now a snapshot. No test could tell the two apart; the second is simply the one that
+cannot produce a log that never existed on screen.
+
+**The lookup still ignores a session's sync status, as before.** `getForDate` hides
+`pendingDelete` sessions and the previous-session lookup does not. That looked like a
+rule held in only one of two copies. Checking it: a session is hard-deleted today
+(`removeScheduled`), and `markScheduledWorkoutPendingDelete` has no callers, so no
+session is ever `pendingDelete` and the difference cannot show. Behaviour is unchanged.
+If that status comes back for sessions, the filter belongs in `previousLoggedSets`,
+now the only place to put it.
+
+### 10.3 Why nothing said it was in the wrong place
+
+The compiler had no objection: a widget may call a database. The tests passed, because
+the one that covered the save was a widget test, and a widget test of a database write
+passes whether the write lives in the widget or in a DAO. What made the placement
+expensive was not any failure but what it ruled out. The code with the most sync
+post-mortems (`docs/sync-concurrent-runs.md`, `docs/test-phone-findings-2026-10.md` §8)
+could only be tested by building 3,000 lines of screen around it, and so the invariants
+those documents state in prose (the replace is atomic, a first save makes one entry, a
+write to a synced row marks it for pushing) were written down and never asserted.
+
+`test/gym/active_workout_dao_test.dart` asserts them, in sixteen tests with no widget:
+the replace is atomic (a trigger refuses the second insert and the first log survives),
+two first saves made together make one entry, replacing a synced entry's log re-queues
+it, a swap finds the slot's entry, the previous-session lookup's fallbacks each find
+what they should and nothing they should not, and completing a session re-queues it.
+They were checked by breaking the code: removing the transaction fails two of them,
+and so does removing the find-before-insert.
+
+### 10.4 What a reader should know
+
+* **A new write the active workout needs goes in `ScheduledWorkoutExerciseDao` or
+  `ScheduledWorkoutDao`, taking values.** Writing columns only is the rule. The
+  database marks a synced row for pushing by itself (`sync_triggers.dart`); a method
+  that sets `sync_status` by hand overwrites states like `pendingDelete`, which is the
+  bug the comment above `skipWorkout` records.
+* **Replacing a log re-queues the owning entry on purpose.** `workout_set_table` is an
+  owned list, so any change to its rows marks the entry, because the push sends an
+  exercise's whole log whenever any set in it is new. A test that expects a re-save of
+  unchanged values to leave a synced entry synced is wrong (mine was, first).
+* **Two methods nobody calls remain.** `WorkoutDao.getPreviousWorkoutSetsForExercise` is
+  an older, different previous-sets lookup (it passes a workout-exercise id where a
+  scheduled-exercise id belongs), and `markScheduledWorkoutPendingDelete` has no
+  callers. Both are left for a change of their own, with the lookup now having a
+  correct home to be compared against.
+
+### 10.5 The lesson
+
+**Where a write lives decides what you can prove about it.** The save logic was
+correct, and had been made correct by hand through several incidents. But code that can
+only be reached through a widget can only be argued for in prose, and prose is not
+checked when someone edits the code. Moving persistence below the widget did not change
+a line of what the app does for the trainee; it changed what can be asserted about it.
+That is the test for whether something belongs in a DAO: could you state its invariant
+in a one-line test, if only you could call it?

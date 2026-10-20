@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:ForgeForm/core/utils/app_logger.dart';
 import '../../../core/models/workout_template_models.dart';
 import '../../app_database.dart';
 
@@ -13,6 +14,32 @@ class ScheduledWorkoutExerciseFull {
     required this.scheduled,
     required this.workoutExercise,
     required this.exercise,
+  });
+}
+
+/// One logged set as the active workout hands it to [ScheduledWorkoutExerciseDao.saveLoggedExercise]:
+/// already parsed from the fields, and already known to be worth storing. What
+/// counts as a set (a weight or reps was typed) and what counts as a plausible
+/// RPE are the screen's input rules and stay there; this is only what to write.
+class LoggedSetInput {
+  final int setNumber;
+  final double? weight;
+  final int? reps;
+  final int? rpe;
+
+  /// A `SetType` ordinal.
+  final int setType;
+
+  /// A `SetSide` ordinal.
+  final int side;
+
+  const LoggedSetInput({
+    required this.setNumber,
+    this.weight,
+    this.reps,
+    this.rpe,
+    required this.setType,
+    required this.side,
   });
 }
 
@@ -121,6 +148,286 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
       // Not a column the push sends, so nothing to mark.
       ScheduledWorkoutExerciseTableCompanion(isCompleted: Value(completed)),
     );
+  }
+
+  // ── The active workout ───────────────────────────────────────────────────
+
+  /// The entry for [workoutExerciseId] within one session, if it has one yet.
+  Future<ScheduledWorkoutExerciseTableData?> findForSession(
+    int scheduledWorkoutId,
+    int workoutExerciseId,
+  ) async =>
+      (await (select(scheduledWorkoutExerciseTable)
+                ..where((t) => t.workoutExerciseId.equals(workoutExerciseId))
+                ..where((t) => t.scheduledWorkoutId.equals(scheduledWorkoutId)))
+              .get())
+          .firstOrNull;
+
+  /// The sets logged against one entry, in set order.
+  Future<List<WorkoutSetTableData>> loggedSetsOf(int scheduledExerciseId) =>
+      (select(attachedDatabase.workoutSetTable)
+            ..where(
+              (t) => t.scheduledWorkoutExerciseId.equals(scheduledExerciseId),
+            )
+            ..orderBy([(t) => OrderingTerm.asc(t.setNumber)]))
+          .get();
+
+  /// Replaces what was logged for one exercise of a session with [sets], and
+  /// writes its [notes]. Returns the entry's id, which the caller keeps for the
+  /// next save.
+  ///
+  /// Delete-then-insert is a replace only inside one transaction: between the
+  /// two, a push or the background isolate would read an exercise with no sets
+  /// (`docs/sync-concurrent-runs.md` §3). Drift runs one connection's
+  /// transactions one after another, so two saves of one exercise started
+  /// together do not interleave either (`active_workout_dao_test.dart`
+  /// removes the transaction and fails). The screen still queues its saves, as
+  /// it did before.
+  ///
+  /// Without a [scheduledExerciseId] the entry is looked for before one is
+  /// made, so two saves that both start from "no entry yet" cannot each insert
+  /// a row. An entry that is found has its notes left as they are, which is
+  /// what the screen has always done on that path.
+  Future<int> saveLoggedExercise({
+    required int scheduledWorkoutId,
+    required int workoutExerciseId,
+    required int? scheduledExerciseId,
+    required String? notes,
+    required List<LoggedSetInput> sets,
+  }) => transaction(() async {
+    final int entryId;
+    if (scheduledExerciseId != null) {
+      entryId = scheduledExerciseId;
+      // The note is what a client's trainer reads in Session Review. The
+      // database marks the entry for pushing when the note actually changes
+      // (lib/core/sync/sync_triggers.dart), so this runs on every debounced
+      // set edit without pushing anything it didn't change.
+      await updateNotes(entryId, notes);
+    } else {
+      final existing = await findForSession(
+        scheduledWorkoutId,
+        workoutExerciseId,
+      );
+      entryId =
+          existing?.id ??
+          await into(scheduledWorkoutExerciseTable).insert(
+            ScheduledWorkoutExerciseTableCompanion.insert(
+              scheduledWorkoutId: scheduledWorkoutId,
+              workoutExerciseId: workoutExerciseId,
+              notes: Value(notes),
+            ),
+          );
+    }
+
+    final setTable = attachedDatabase.workoutSetTable;
+    await (delete(
+      setTable,
+    )..where((t) => t.scheduledWorkoutExerciseId.equals(entryId))).go();
+
+    for (final set in sets) {
+      await into(setTable).insert(
+        WorkoutSetTableCompanion.insert(
+          scheduledWorkoutExerciseId: entryId,
+          setNumber: set.setNumber,
+          weight: Value(set.weight),
+          reps: Value(set.reps),
+          rpe: Value(set.rpe),
+          setType: Value(set.setType),
+          side: Value(set.side),
+          isCompleted: const Value(true),
+        ),
+      );
+    }
+    return entryId;
+  });
+
+  /// Records that, for this session only, the slot holds [overrideExerciseId]
+  /// instead of the exercise the workout planned. Returns the entry's id.
+  ///
+  /// The entry is found before one is made, as in [saveLoggedExercise]. The
+  /// screen used to insert whenever it had not yet been handed an id, which
+  /// could add a second entry for a slot whose first save had committed but
+  /// not yet reported back.
+  Future<int> swapExercise({
+    required int scheduledWorkoutId,
+    required int workoutExerciseId,
+    required int? scheduledExerciseId,
+    required int overrideExerciseId,
+  }) => transaction(() async {
+    final entryId =
+        scheduledExerciseId ??
+        (await findForSession(scheduledWorkoutId, workoutExerciseId))?.id;
+    if (entryId != null) {
+      await (update(scheduledWorkoutExerciseTable)
+        ..where((t) => t.id.equals(entryId))).write(
+        ScheduledWorkoutExerciseTableCompanion(
+          overrideExerciseId: Value(overrideExerciseId),
+        ),
+      );
+      return entryId;
+    }
+    return into(scheduledWorkoutExerciseTable).insert(
+      ScheduledWorkoutExerciseTableCompanion.insert(
+        scheduledWorkoutId: scheduledWorkoutId,
+        workoutExerciseId: workoutExerciseId,
+        overrideExerciseId: Value(overrideExerciseId),
+      ),
+    );
+  });
+
+  /// The sets, and the exercise note, the trainee last logged for this slot in
+  /// an earlier completed session of the same workout, to show beside the one
+  /// in progress. Empty and null when there is no such session.
+  ///
+  /// The earlier session is found by `templateWorkoutId` (free-choice plans
+  /// store the same id in both columns) and, failing that, by `workoutId`, so
+  /// an older record or a post-sync edge case still finds its predecessor. The
+  /// slot is then found in it by exact `workoutExerciseId`, then by the
+  /// exercise, then by position, because editing a workout once replaced its
+  /// slots' ids. Sessions are tried newest first until one actually recorded
+  /// the exercise, since the trainee may have skipped it last time.
+  Future<(List<WorkoutSetTableData>, String?)> previousLoggedSets({
+    required int currentSessionId,
+    required int? templateWorkoutId,
+    required int workoutId,
+    required DateTime before,
+    required int workoutExerciseId,
+    required int exerciseId,
+    required int exerciseOrderIndex,
+  }) async {
+    try {
+      AppLogger.i(
+        '[PrevSets] weId=$workoutExerciseId templateId=$templateWorkoutId workoutId=$workoutId scheduledDate=$before',
+      );
+
+      // Build candidate sets: try templateWorkoutId match first (free-choice
+      // plans store the same ID in both columns), then fall back to workoutId.
+      // Using both means we find the previous session even when templateWorkoutId
+      // was not stored (e.g. older records or post-sync edge cases).
+      Future<List<ScheduledWorkoutTableData>> queryCandidates(
+        bool byTemplateId,
+      ) {
+        final baseQuery =
+            select(scheduledWorkoutTable)
+              ..where(
+                (t) =>
+                    byTemplateId
+                        ? t.templateWorkoutId.equals(templateWorkoutId!)
+                        : t.workoutId.equals(workoutId),
+              )
+              ..where((t) => t.id.isNotValue(currentSessionId))
+              ..where((t) => t.isCompleted.equals(true))
+              ..where((t) => t.scheduledDate.isSmallerThanValue(before))
+              ..orderBy([(t) => OrderingTerm.desc(t.scheduledDate)]);
+        return baseQuery.get();
+      }
+
+      List<ScheduledWorkoutTableData> previousScheduledWorkouts =
+          templateWorkoutId != null ? await queryCandidates(true) : [];
+
+      AppLogger.i(
+        '[PrevSets] templateId lookup found ${previousScheduledWorkouts.length} sessions',
+      );
+
+      // Fall back to workoutId lookup if the templateWorkoutId search found
+      // nothing (handles records created before templateWorkoutId was populated).
+      if (previousScheduledWorkouts.isEmpty) {
+        previousScheduledWorkouts = await queryCandidates(false);
+        AppLogger.i(
+          '[PrevSets] workoutId fallback found ${previousScheduledWorkouts.length} sessions',
+        );
+      }
+
+      if (previousScheduledWorkouts.isEmpty) {
+        return (<WorkoutSetTableData>[], null);
+      }
+
+      // Walk from most-recent backwards until we find a session that actually
+      // recorded this exercise (the user may have skipped it in the last session).
+      for (final candidate in previousScheduledWorkouts) {
+        var exerciseRows =
+            await (select(scheduledWorkoutExerciseTable)
+                  ..where((t) => t.scheduledWorkoutId.equals(candidate.id))
+                  ..where((t) => t.workoutExerciseId.equals(workoutExerciseId))
+                  ..limit(1))
+                .get();
+
+        // Fallback 1: the exact workoutExerciseId wasn't found because the
+        // template was edited and the workoutExercise rows were replaced with
+        // new IDs. Resolve via exerciseId → current workoutExercise IDs, then
+        // retry. This works for sessions recorded AFTER the fix to saveCompleteWorkout.
+        if (exerciseRows.isEmpty) {
+          final altWeIds = await (select(workoutExerciseTable)
+                ..where((t) => t.workoutId.equals(candidate.workoutId))
+                ..where((t) => t.exerciseId.equals(exerciseId)))
+              .get()
+              .then((rows) => rows.map((r) => r.id).toList());
+
+          if (altWeIds.isNotEmpty) {
+            exerciseRows =
+                await (select(scheduledWorkoutExerciseTable)
+                      ..where((t) => t.scheduledWorkoutId.equals(candidate.id))
+                      ..where((t) => t.workoutExerciseId.isIn(altWeIds))
+                      ..limit(1))
+                    .get();
+          }
+        }
+
+        // Fallback 2: the workoutExercise rows from the previous session were
+        // hard-deleted (old-style edit before the saveCompleteWorkout fix).
+        // The scheduledWorkoutExercise rows still exist but their
+        // workoutExerciseId points to a row that no longer exists. Match by
+        // order position: get all swe rows for the candidate session whose
+        // workoutExerciseId is no longer in workoutExerciseTable (orphaned),
+        // sort by id (insertion order), and pick the one at exerciseOrderIndex.
+        if (exerciseRows.isEmpty) {
+          final currentWeIds = await (select(workoutExerciseTable)..where(
+            (t) => t.workoutId.equals(candidate.workoutId),
+          )).get().then((rows) => rows.map((r) => r.id).toSet());
+
+          final allSessionExercises =
+              await (select(scheduledWorkoutExerciseTable)
+                    ..where((t) => t.scheduledWorkoutId.equals(candidate.id))
+                    ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+                  .get();
+
+          final orphaned =
+              allSessionExercises
+                  .where((swe) => !currentWeIds.contains(swe.workoutExerciseId))
+                  .toList();
+
+          AppLogger.i(
+            '[PrevSets] positional fallback: ${orphaned.length} orphaned rows, picking index $exerciseOrderIndex',
+          );
+
+          if (exerciseOrderIndex < orphaned.length) {
+            exerciseRows = [orphaned[exerciseOrderIndex]];
+          }
+        }
+
+        final previousScheduledExercise =
+            exerciseRows.isNotEmpty ? exerciseRows.first : null;
+
+        AppLogger.i(
+          '[PrevSets] candidate sw.id=${candidate.id} date=${candidate.scheduledDate} exercise=${previousScheduledExercise?.id}',
+        );
+
+        if (previousScheduledExercise == null) continue;
+
+        final sets = await loggedSetsOf(previousScheduledExercise.id);
+
+        AppLogger.i('[PrevSets] sets found: ${sets.length}');
+
+        if (sets.isEmpty) continue;
+
+        return (sets, previousScheduledExercise.notes);
+      }
+
+      return (<WorkoutSetTableData>[], null);
+    } catch (e, st) {
+      AppLogger.i('Error loading previous sets: $e\n$st');
+      return (<WorkoutSetTableData>[], null);
+    }
   }
 
   // ── Sync helpers ─────────────────────────────────────────────────────────────
