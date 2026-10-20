@@ -8,7 +8,7 @@ import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_triggers.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
+import 'package:ForgeForm/core/models/workout_set.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -323,16 +323,16 @@ class SyncService {
   /// The changes feed's name for what a row of [table] is, for the tables
   /// whose rows the server records a deletion of (a tombstone). A table not
   /// listed has none, and so no create of it is ever answered 410.
-  static String? _tombstoneTypeOf(TableInfo table) =>
+  static TombstoneType? _tombstoneTypeOf(TableInfo table) =>
       switch (table.actualTableName) {
-        'exercise_table' => 'exercise',
-        'workout_table' => 'workout',
-        'workout_plan_table' => 'workoutPlan',
-        'scheduled_workout_table' => 'scheduledWorkout',
-        'meal_table' => 'meal',
-        'food_item' => 'foodItem',
-        'weight_record' => 'weight',
-        'body_measurement_record' => 'bodyMeasurement',
+        'exercise_table' => TombstoneType.exercise,
+        'workout_table' => TombstoneType.workout,
+        'workout_plan_table' => TombstoneType.workoutPlan,
+        'scheduled_workout_table' => TombstoneType.scheduledWorkout,
+        'meal_table' => TombstoneType.meal,
+        'food_item' => TombstoneType.foodItem,
+        'weight_record' => TombstoneType.weight,
+        'body_measurement_record' => TombstoneType.bodyMeasurement,
         _ => null,
       };
 
@@ -365,34 +365,31 @@ class SyncService {
   /// that name it name it only here (see each `_…Gone`). These are the
   /// protections the old absence-inferred sweep had, now applied to a fact
   /// rather than to a guess.
-  Future<void> _goneElsewhere(String entityType, String serverId) =>
+  Future<void> _goneElsewhere(TombstoneType type, String serverId) =>
       _db.untracked(() async {
-        switch (entityType) {
-          case 'mealFood':
+        switch (type) {
+          case TombstoneType.mealFood:
             await _mealFoodGone(serverId);
-          case 'meal':
+          case TombstoneType.meal:
             await _mealGone(serverId);
-          case 'scheduledWorkout':
+          case TombstoneType.scheduledWorkout:
             await _sessionGone(serverId);
-          case 'workoutPlan':
+          case TombstoneType.workoutPlan:
             await _planGone(serverId);
-          case 'workout':
+          case TombstoneType.workout:
             await _workoutGone(serverId);
-          case 'exercise':
+          case TombstoneType.exercise:
             await _exerciseGone(serverId);
-          case 'foodItem':
+          case TombstoneType.foodItem:
             await _foodItemGone(serverId);
-          case 'weight':
+          case TombstoneType.weight:
             await (_db.delete(_db.weightRecord)
               ..where((t) => t.serverId.equals(serverId))).go();
-          case 'bodyMeasurement':
+          case TombstoneType.bodyMeasurement:
             await (_db.delete(_db.bodyMeasurementRecord)
               ..where((t) => t.serverId.equals(serverId))).go();
-          case 'mealTemplate':
+          case TombstoneType.mealTemplate:
             await _mealTemplateDao.removeDeletedElsewhere(serverId);
-          default:
-            // Recorded by a newer server; nothing here knows what it was.
-            _logger.w('Unknown deletion type "$entityType"; ignored');
         }
       });
 
@@ -909,28 +906,23 @@ class SyncService {
   /// history still hangs on a workout sees its sessions as the server left
   /// them, not as they were a moment before.
   Future<void> _applyTombstones(List<Map<String, dynamic>> deleted) {
-    const order = [
-      'mealFood',
-      'meal',
-      'scheduledWorkout',
-      'workoutPlan',
-      'workout',
-      'exercise',
-      'foodItem',
-      'weight',
-      'bodyMeasurement',
-      'mealTemplate',
-    ];
-    int rank(Map<String, dynamic> t) {
-      final i = order.indexOf(t['entityType'] as String? ?? '');
-      return i < 0 ? order.length : i;
+    final types = TombstoneType.values.asNameMap();
+    final known = <Map<String, dynamic>>[];
+    for (final t in deleted) {
+      if (types.containsKey(t['entityType'])) {
+        known.add(t);
+      } else {
+        // Recorded by a newer server; nothing here knows what it was.
+        _logger.w('Unknown deletion type "${t['entityType']}"; ignored');
+      }
     }
+    int rank(Map<String, dynamic> t) => types[t['entityType']]!.index;
 
-    final ordered = [...deleted]..sort((a, b) => rank(a) - rank(b));
+    known.sort((a, b) => rank(a) - rank(b));
     return _applyEach(
       'deletions',
-      ordered,
-      (t) => _goneElsewhere(t['entityType'] as String, t['entityId'] as String),
+      known,
+      (t) => _goneElsewhere(types[t['entityType']]!, t['entityId'] as String),
     );
   }
 

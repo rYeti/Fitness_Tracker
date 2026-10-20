@@ -12,6 +12,7 @@ it is what those users have, and nothing new belongs in it. See
 
 ## Unreleased
 
+- Refactor, no behaviour change (architecture review §6.1, steps 1–4, 6, 7): deleted the 13 files nothing imported (about 990 lines); moved `serverUrlPrefsKey`, `lastPullPrefsKey` and `serverUrlDefault` to `core/network/server_config.dart`, the gym models from `feature/workout_planning/data/models/` to `core/models/`, and `StatTile`, `StatusBadge`, `MacroSummary` and `PaneReads` into `core/`; the device's tombstone types are now the `TombstoneType` enum, switched on exhaustively in `_goneElsewhere`; a new API test fails when an `ISyncRoot` has no tombstone case; `Eums/` is `Enums/`. Not run: `flutter analyze`, `flutter test`, `dotnet test` (no SDKs in the session that made it).
 - Docs only: an architecture review of the API and the app (`docs/codebase-architecture-review-2026-10.md`), with measured findings and a sequenced plan. No code changed. The findings: `TrainerConsoleService` is five services in one class (its tests pass `null!` for 5–11 of 13 arguments); the active workout writes its own drift transactions; two of the device's three tombstone switches match on strings beside an enum the compiler already checks; 16 `core/` files import features; the design system's widgets live in two places, which creates a check-in ↔ console import cycle; and about 990 lines in 13 files are imported by nothing.
 
 ## 1.0.2+36

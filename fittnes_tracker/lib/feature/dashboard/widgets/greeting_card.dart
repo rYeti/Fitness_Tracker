@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/widgets/client_avatar.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/stat_tile.dart';
+import 'package:ForgeForm/core/widgets/stat_tile.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// The trainee dashboard's hero card: avatar and greeting, three stat tiles,

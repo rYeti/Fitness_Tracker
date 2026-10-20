@@ -5,9 +5,9 @@ import 'package:ForgeForm/feature/food_tracking/data/repositories/meal_template_
 import 'package:ForgeForm/core/sync/sync_service.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_scheduler.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_exercise.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
+import 'package:ForgeForm/core/models/workout.dart';
+import 'package:ForgeForm/core/models/workout_exercise.dart';
+import 'package:ForgeForm/core/models/workout_set.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

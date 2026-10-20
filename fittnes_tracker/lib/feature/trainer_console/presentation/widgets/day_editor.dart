@@ -6,7 +6,7 @@ import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.da
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/day_draft_editor.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/exercise_demo_editor.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
+import 'package:ForgeForm/core/widgets/status_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 // The day editor: the widgets that edit one day of a plan or a programme —

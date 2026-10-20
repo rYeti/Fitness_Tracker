@@ -57,7 +57,7 @@ human-readable `note` (§3).
 
 The three columns are still on the model, still plumbed, still never
 written. Both enums still gained the new values — nominal on the C# side
-(`FitTracker.Api/Eums/Media.cs`), the manifest's own `kind` vocabulary on
+(`FitTracker.Api/Enums/Media.cs`), the manifest's own `kind` vocabulary on
 the Dart side — but the Dart lookup that decodes a manifest's `kind`
 (`ChatAttachmentRef.tryFromJson`) is bounds-checked and falls back to
 `document` on an index it doesn't recognise, because *that* field really is

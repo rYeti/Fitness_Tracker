@@ -13,7 +13,7 @@ import 'package:ForgeForm/feature/trainer_console/presentation/widgets/client_sw
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_failed_notice.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/core/widgets/tracked_nutrients_card.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/macro_summary.dart';
+import 'package:ForgeForm/core/widgets/macro_summary.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/nutrition_targets_card.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/nutrition_targets_sheet.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/send_meal_template_sheet.dart';

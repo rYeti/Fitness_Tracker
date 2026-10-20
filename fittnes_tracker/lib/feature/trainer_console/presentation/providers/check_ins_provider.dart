@@ -4,7 +4,7 @@ import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/providers/pane_reads.dart';
+import 'package:ForgeForm/core/utils/pane_reads.dart';
 
 /// The check-in inbox: one row per client, where their week stands.
 ///

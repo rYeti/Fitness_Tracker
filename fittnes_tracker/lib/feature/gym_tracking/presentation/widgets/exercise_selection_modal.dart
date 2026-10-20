@@ -1,6 +1,6 @@
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/exercise.dart';
+import 'package:ForgeForm/core/models/exercise.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/muscle_group_selector.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_list_view.dart';
 

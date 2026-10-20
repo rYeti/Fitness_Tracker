@@ -7,7 +7,7 @@ import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/nutrition_provider.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/status_badge.dart';
+import 'package:ForgeForm/core/widgets/status_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// The editor for a client's nutrition targets: calories and protein, carbs

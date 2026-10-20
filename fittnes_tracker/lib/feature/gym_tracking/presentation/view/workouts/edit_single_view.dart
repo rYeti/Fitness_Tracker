@@ -1,9 +1,9 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_exercise.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart';
+import 'package:ForgeForm/core/models/workout.dart';
+import 'package:ForgeForm/core/models/workout_exercise.dart';
+import 'package:ForgeForm/core/models/workout_set.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';

@@ -3,7 +3,7 @@ import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/feature/chat/data/image_downscale.dart';
 import 'package:ForgeForm/feature/progress_photos/data/progress_photo_repository.dart';
 import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/providers/pane_reads.dart';
+import 'package:ForgeForm/core/utils/pane_reads.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 

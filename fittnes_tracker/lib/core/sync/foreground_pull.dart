@@ -1,8 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ForgeForm/core/sync/sync_service.dart';
-import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart'
-    show lastPullPrefsKey;
+import 'package:ForgeForm/core/network/server_config.dart';
 
 /// The pull the app runs while someone is looking at it: on launch, on
 /// resume, and when the server asks for one.

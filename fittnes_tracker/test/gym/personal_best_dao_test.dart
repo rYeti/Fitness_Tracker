@@ -6,7 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ForgeForm/core/app_database.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/workout_set.dart'
+import 'package:ForgeForm/core/models/workout_set.dart'
     show SetType;
 
 /// A personal best is one set that actually happened, and every filter that

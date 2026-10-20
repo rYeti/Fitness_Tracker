@@ -3,7 +3,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ForgeForm/core/app_database.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/exercise.dart';
+import 'package:ForgeForm/core/models/exercise.dart';
 
 /// A German phone drew every user- and trainer-made exercise with no name:
 /// the API keeps a missing German name as `""`, the pull stores it, and the

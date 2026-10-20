@@ -6,8 +6,7 @@ import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/widgets/consent_checkbox.dart';
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
-import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart'
-    show serverUrlDefault;
+import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_licence_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_licence.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';

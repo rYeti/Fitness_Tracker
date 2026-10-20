@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:ForgeForm/core/network/api_client.dart';
+import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
 import 'package:ForgeForm/feature/auth/data/Models/account_type.dart';
 import 'package:ForgeForm/feature/auth/data/Models/auth_failure.dart';
@@ -249,35 +250,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = const AuthState();
   }
 }
-
-/// SharedPreferences key and fallback for the API server URL.
-const serverUrlPrefsKey = 'server_url';
-
-/// When the app last *downloaded* server state, as opposed to
-/// `last_sync_timestamp`, which records the last push. It spaces out the
-/// pulls launch and resume ask for (two minutes, `_runInitialSync`).
-///
-/// They have to be separate keys. The background task stamped the shared one
-/// after a push, so a background run that had downloaded nothing still
-/// convinced the startup sync that everything was fresh — and the pull it then
-/// skipped was the one that would have fetched the account's real data.
-/// Cleared alongside the local database whenever accounts change, so the next
-/// account's first launch pulls at once.
-const lastPullPrefsKey = 'last_pull_timestamp';
-/// The API this build talks to.
-///
-/// Overridable at build time so a review or e2e build can be pointed at a
-/// local API with `--dart-define=FORGE_API_URL=http://127.0.0.1:5080/`. The
-/// default is production and is what every shipped build uses.
-///
-/// It is a `fromEnvironment` rather than a plain const because the previous
-/// way of pointing a build at localhost was to edit this line and remember to
-/// revert it — which is a production URL one forgotten `git checkout` away
-/// from being wrong, and it has to be re-verified by hand every time.
-const serverUrlDefault = String.fromEnvironment(
-  'FORGE_API_URL',
-  defaultValue: 'https://fittracker-api-soav3zyeaa-ey.a.run.app/',
-);
 
 /// Holds the active API server URL. Seeded at startup from SharedPreferences
 /// (see main.dart). Update this provider to instantly switch the URL at runtime.

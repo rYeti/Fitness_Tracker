@@ -1,9 +1,9 @@
 import 'package:csv/csv.dart';
 import 'package:drift/drift.dart';
-import '../../../feature/workout_planning/data/models/exercise.dart';
-import '../../../feature/workout_planning/data/models/workout.dart';
-import '../../../feature/workout_planning/data/models/workout_exercise.dart';
-import '../../../feature/workout_planning/data/models/workout_set.dart';
+import '../../../core/models/exercise.dart';
+import '../../../core/models/workout.dart';
+import '../../../core/models/workout_exercise.dart';
+import '../../../core/models/workout_set.dart';
 import '../../app_database.dart';
 
 part 'workout_dao.g.dart';

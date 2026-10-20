@@ -3,7 +3,7 @@
 //
 // Data only. The seeding *logic* lives in seed_exercises.dart, which is
 // hand-written and must never be regenerated.
-import 'package:ForgeForm/feature/workout_planning/data/models/exercise.dart';
+import 'package:ForgeForm/core/models/exercise.dart';
 
 /// Bumped by the generator on every regeneration. seed_exercises.dart uses it
 /// to decide whether a launch has any seeding work to do at all.

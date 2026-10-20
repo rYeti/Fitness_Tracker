@@ -6,7 +6,7 @@ import 'package:ForgeForm/feature/exercise_demo/presentation/widgets/exercise_de
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
-import 'package:ForgeForm/feature/workout_planning/data/models/exercise.dart';
+import 'package:ForgeForm/core/models/exercise.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_form_sheet.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 

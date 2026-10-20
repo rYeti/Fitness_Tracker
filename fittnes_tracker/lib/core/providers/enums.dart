@@ -16,7 +16,7 @@ enum ActivityLevel {
 /// and [ChatBodyCodec] both deserialise this by ordinal, so a value inserted
 /// anywhere but the end reassigns every index after it and silently relabels
 /// every attachment a client has ever stored. Mirrors `Media` on the API side
-/// (`FitTracker.Api/Eums/Media.cs`) — the two must stay in the same order.
+/// (`FitTracker.Api/Enums/Media.cs`) — the two must stay in the same order.
 enum MediaType {
   picture,
   video,

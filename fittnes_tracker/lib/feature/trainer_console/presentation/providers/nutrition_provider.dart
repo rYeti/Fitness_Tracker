@@ -8,7 +8,7 @@ import 'package:ForgeForm/feature/food_tracking/data/models/meal_template.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/providers/pane_reads.dart';
+import 'package:ForgeForm/core/utils/pane_reads.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/request_failure.dart';
 
 /// How [NutritionProvider.sendMealTemplate] ended.
