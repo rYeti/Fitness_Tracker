@@ -292,6 +292,41 @@ as a number.
 `SafeArea`, whatever `useSafeArea` says. And a test that is about an inset has
 to set one.
 
+### The audit that followed
+
+Every `showModalBottomSheet` in `lib/` was then read for the same question:
+does the sheet's content keep clear of the bottom inset? Seventeen did. Eight
+more did not, and between them they show the three ways it goes wrong:
+
+| Sheet | What it did | Why it looked handled |
+|---|---|---|
+| Food portion sheet (`portion_sheet.dart`) | 8 px under the buttons | padded for `viewInsets` (the keyboard) |
+| Meal template portion sheet (`meal_templates_screen.dart`) | 24 px fixed | a generous-looking constant |
+| Exercise picker (`exercise_selection_modal.dart`) | nothing; the list ran to the edge | a scroll view, so "you can scroll" |
+| Builder's exercise picker (`day_editor.dart`) | `viewInsets` only | padded for the keyboard |
+| Invite, nutrition targets, assign programme, send meal (console) | `viewInsets + 24` | both of the above |
+
+`viewInsets` is the keyboard, not the system bar. They are different fields
+of `MediaQueryData`, and padding for one says nothing about the other. A
+fixed 24 px is shorter than a three-button navigation bar (48 dp), so the
+bottom half of the last button sat under it. And a list that runs to the
+edge cannot be scrolled out from under the bar, because the viewport itself
+ends there.
+
+The fix follows the one sheet that already had it right,
+`check_in_settings_sheet.dart`: add `MediaQuery.paddingOf(context).bottom`
+to the bottom padding the sheet already has. Adding it to `viewInsets` is
+not double-counting. While the keyboard is up, `padding` (unlike
+`viewPadding`) already has the keyboard subtracted and reads 0, so the sum
+is whichever of the two is larger. Where the sheet paints its own
+background (the transparent-backed template and exercise pickers), the inset
+goes *inside* the coloured container, so the colour still reaches the screen
+edge.
+
+`portion_sheet_test.dart` pins the food sheet the same way `shell_test.dart`
+pins the More sheet: give the view a bottom inset and ask where the last
+button ends.
+
 ## What to take from this
 
 1. **Prefer a layout that cannot express the bug** over one that expresses it

@@ -55,7 +55,11 @@ class _InviteClientSheetState extends State<InviteClientSheet> {
         left: 16,
         right: 16,
         top: 8,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+        // Above the keyboard and the system bar both.
+        bottom:
+            24 +
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom,
       ),
       child: SingleChildScrollView(
         child: Column(

@@ -30,10 +30,15 @@ class ExerciseSelectionModal extends StatefulWidget {
                       top: Radius.circular(20),
                     ),
                   ),
-                  child: ExerciseSelectionModal(
-                    onExerciseSelected: (exercise) {
-                      Navigator.of(context).pop(exercise);
-                    },
+                  // Inside the Container, so its colour reaches the screen
+                  // edge and the last row stays above the system bar.
+                  child: SafeArea(
+                    top: false,
+                    child: ExerciseSelectionModal(
+                      onExerciseSelected: (exercise) {
+                        Navigator.of(context).pop(exercise);
+                      },
+                    ),
                   ),
                 ),
           ),
