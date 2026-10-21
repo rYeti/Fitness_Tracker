@@ -1,119 +1,147 @@
-<!-- /pitch-deck · 2026-10-21 · input: run every founder skill for ForgeForm; context from founder/ and the repo docs -->
+<!-- /pitch-deck · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
 
 # Pitch deck outline: ForgeForm
 
-Assumption: this deck is sent ahead (read without you), so slides carry fuller text and there are no speaker notes.
-Assumption: no raise amount is set. `founder/fundraise-prep.md` says to wait for campaign results, so this deck is a draft for March 2027 and the numbers stay as placeholders.
+Assumption: the deck is sent ahead, so slides carry fuller text and there are no speaker notes.
+Assumption: no raise is set. This is a draft for about March 2027 (`founder/fundraise-prep.md`), so the numbers are placeholders.
 
 ## Slide 1: Title
-**Headline:** ForgeForm: personal trainers see what their clients actually trained and ate, in one console
+**Headline:** ForgeForm: one app for training and nutrition, with your coach in the same app
 - ForgeForm. [Your name], founder.
-- Party test: "An app for coaches. Their clients log workouts and meals, and the coach sees it all."
-- **Visual:** the app icon and the pre-filled check-in card.
+- Party test: "A fitness app for lifting and food together. Personal trainers coach their clients through it."
+- **Visual:** app progress screen beside the console check-in card.
 
 ## Slide 2: Problem
-**Headline:** Independent PTs lose about [N] hours a week reassembling each client's week from WhatsApp, spreadsheets and screenshots
-- Persona estimate: 6 hours a week for 18 clients (to be replaced with interview data).
-- [Number of self-employed PTs in DACH, sourced].
-- Today: WhatsApp, Google Sheets and MyFitnessPal screenshots. Clients forget, and coaches coach blind.
-- **Visual:** a chaotic phone screen versus a weekly calendar.
+**Headline:** Lifters split training and food across two apps, and their coaches rebuild the week by hand
+- Solo users:
+  - a training app (Hevy $23.99 a year) plus a calorie app (YAZIO about 30 to 50 EUR, MyFitnessPal $79.99);
+  - neither app sees the other.
+- Trainers:
+  - [N] hours a week reassembling clients' weeks from WhatsApp and screenshots;
+  - persona estimate 6 hours for 18 clients, to be replaced with interview data.
+- **Visual:** two phones with two apps, and a WhatsApp thread full of screenshots.
 
 ## Slide 3: Solution
-**Headline:** Clients log in their app; the trainer reads it in one console
-- Check-ins arrive pre-filled: sessions, average calories, days on target, weight trend.
-- Build a programme once, assign copies to every client.
-- Calorie and macro targets, rest days included, show in the client's app.
-- **Visual:** console dashboard screenshot (`website/assets/shots`).
+**Headline:** ForgeForm puts training and nutrition in one app, and lets a coach see it in one console
+- Free:
+  - workouts with 873 exercises;
+  - barcode scanning;
+  - targets;
+  - 90 days of progress.
+- Pro (49.99 EUR a year): all-time history, personal bests, micronutrients, measurements, an adaptive calorie estimate.
+- Console:
+  - programme library;
+  - nutrition targets;
+  - check-ins that fill themselves in from logs.
+- **Visual:** app screens and a console screenshot (`website/assets/shots`).
 
 ## Slide 4: Product
-**Headline:** From invite to the first pre-filled check-in in one week, with 15 minutes of the trainer's time
-1. Invite with a code.
-2. Assign a programme and set targets.
-3. The client logs sets and meals.
-4. The check-in fills itself in.
+**Headline:** A solo user becomes a coached client with one invite code, and keeps their history
+1. A solo user logs workouts and meals for weeks.
+2. They hire a PT, who sends a code.
+3. The PT's first check-in already shows the past weeks.
+4. The PT's licence gives the client Pro.
 
-- The unexpected moment: the trainer opens the check-in and the numbers are already there.
-- **Visual:** before (WhatsApp and a sheet) and after (check-in card) side by side.
+- **Visual:** the loop diagram.
 
 ## Slide 5: Market
-**Headline:** [N] independent PTs in DACH; [N]% already pay for coaching software
-- Bottom-up SAM: [N PTs] × 25% paying × 90 EUR × 12 = [X] EUR.
-- SOM in 3 years: 1,000 trainers × 90 × 12 = about 1.08M EUR ARR (estimate).
+**Headline:** [N] million DACH adults use fitness apps; [N] personal trainers coach them
+- Solo, bottom-up:
+
+| Step | Value |
+|---|---|
+| German adults using fitness apps regularly | [N] (Statista put it at 23% of 18 to 64 year olds; date and source to confirm) |
+| Using one that tracks both training and food | [N]% |
+| Price | 49.99 EUR |
+| Market | [X] |
+
+- Trainers: [N PTs, sourced] × 25% paying × 90 EUR × 12 = [X]. Statista says no reliable PT total exists, so a source is still needed.
 - Why now:
-  - English-led tools don't advertise German interfaces or GDPR handling;
-  - German health-data law raises the bar for coaches using WhatsApp.
-- **Visual:** a bottom-up funnel.
+  - rivals split the category in two;
+  - German health-data law raises the bar;
+  - coaching has moved online.
+- **Visual:** two bottom-up funnels.
 
 ## Slide 6: Traction
-**Headline:** [N] activated trainers coaching [N] clients after the 12-week launch
-- [Activated trainers], [invite redemption %], [weekly logging clients %], [paid trainers], [trial-to-paid %].
-- Today (Oct 2026): 0 users. The product is shipped on Android and the web, through 36 builds of version 1.0.2.
-- **Visual:** a weekly activated-trainers line chart from the campaign.
+**Headline:** [N] activated trainers, [N] solo users, [N] paying after 12 weeks
+- [Activated trainers], [invite redemption %], [solo week-2 logging %], [store rating and count], [paying trainers], [Pro subscribers].
+- Today (Oct 2026): 0 users; Android and web shipped; 36 builds of 1.0.2.
+- **Visual:** weekly activated trainers, and solo week-2 retention by cohort.
 
 ## Slide 7: Business model
-**Headline:** Coaches pay per client band; every paid plan includes Pro for their clients
-- Free 3 clients · Solo 49 for 10 · Pro 119 for 30 · Studio 239 for 100 (recommended prices, `founder/pricing-strategy.md`).
-- Gross margin about 97% (estimate). CAC [N]. LTV [N]. LTV/CAC [N].
-- 24-month projection: [N] trainers × [ARPU] with [churn %] stated.
-- **Visual:** the plan table.
+**Headline:** Two revenue lines from one codebase: Pro subscriptions and trainer licences
+- **Pro:** 6.99 EUR a month or 49.99 EUR a year (recommended), about 2.98 EUR net a month after VAT and store fee (estimate).
+- **Trainer licences:**
+  - Solo 49 for 10 clients;
+  - Pro 119 for 30;
+  - Studio 239 for 100;
+  - Pro included for every client.
+- Gross margin about 97% (estimate). CAC [N]. LTV [N].
+- 24-month projection: [N] trainers × [ARPU] + [N] subscribers × 35.71 net a year.
+- **Visual:** the two price tables.
 
 ## Slide 8: Competition
-**Headline:** Rivals are English-first and charge extra for nutrition; ForgeForm is German-first with nutrition included
-- 2×2, axes: "German and GDPR-first" × "Training and nutrition included".
-- Trainerize, Everfit (nutrition as add-ons), Hevy Coach (no nutrition), TrueCoach, My PT Hub.
-- Defensible because:
-  - check-ins are computed from logs;
-  - compliance work is built in (consent recorded and enforced, no trackers, Frankfurt servers).
-- **Visual:** the 2×2 with sources in a footnote.
+**Headline:** Rivals cover either training or nutrition, and either solo users or coaches; ForgeForm covers both twice
+- 2×2 axes: "training and nutrition in one app" × "solo and coached in the same app".
+- Hevy/Hevy Coach: training only. YAZIO, FDDB, MyFitnessPal: nutrition only. MacroFactor: both, as two apps at $89.99, no coaching. Trainerize and Everfit: coaching, with nutrition as a paid add-on.
+- Defensible because of German and GDPR-first design, pre-filled check-ins and the bridge from solo to coached.
+- **Visual:** the 2×2 with a sources footnote.
 
 ## Slide 9: Go-to-market
-**Headline:** Trainers come one by one through peers; each trainer brings 3 to 30 clients at no cost
-- Main channel: personal outreach and founding trainers. CAC [N].
-- Partners: certification schools.
-- What the money changes: a commercial hire, iOS, and paid acquisition once activation is proven.
-- **Visual:** the trainer to client loop diagram.
+**Headline:** Trainers bring users for free; users bring ratings; ratings bring store users
+- Trainers: personal outreach and certification schools. CAC [N].
+- Each trainer installs the app for 3 to 30 clients.
+- Store: German ASO first. Paid installs only after 20+ ratings.
+- What the money changes: iOS, a growth hire, paid acquisition.
+- **Visual:** the flywheel.
 
 ## Slide 10: Team
-**Headline:** [Your name] built the whole product alone: apps, console, API, sync and compliance
-- 36 builds shipped, end-to-end encrypted chat, offline sync and GDPR-driven design.
-- [Coaching or fitness background, if any].
-- Hire this round pays for: a commercial lead from the DACH fitness industry.
+**Headline:** [Your name] built both apps, the console and the API alone
+- Offline sync, end-to-end encrypted chat, two billing systems and GDPR-driven design.
+- [Fitness or coaching background].
+- Hire: a growth lead from DACH fitness.
 - **Visual:** photo and a short timeline.
 
 ## Slide 11: The ask
-**Headline:** Raising [amount] for 18 months to reach [N] paying trainers
+**Headline:** Raising [amount] for 18 months to reach [N] trainers and [N] subscribers
 - Use of funds:
-  - 40% team (commercial hire);
-  - 25% product (iOS, client billing);
-  - 25% acquisition;
-  - 10% legal and operations.
-- Milestones: [N] paying trainers, [X] EUR MRR, launch in a second market.
-- Next round: [when], at [metric].
+
+| Bucket | Share |
+|---|---|
+| Team | 40% |
+| Product (iOS, Health Connect, client billing) | 25% |
+| Acquisition | 25% |
+| Legal and operations | 10% |
+
+- Milestones: [MRR], [trainers], [subscribers], a second market.
 - **Visual:** a milestone bar.
 
 ## Slide 12: Closing
-**Headline:** Every personal trainer in Europe should know what their clients actually did last week
-- [Email], [website].
-- The data point to remember: [hours saved per trainer per week, from interviews].
+**Headline:** Everyone who trains should see whether it's working, alone or with a coach
+- [Email] · [website].
+- Remember: [hours saved per trainer per week, from interviews].
 
 ## Appendix
-1. Technical architecture: Flutter, ASP.NET Core in Frankfurt, offline-first sync, E2E chat.
-2. Compliance: GDPR health-data consent, minimum age 16 enforced by the API, no third-party requests.
-3. Founding-trainer case studies.
-4. Detailed competitor matrix (`founder/competitor-matrix.md`).
-5. Pricing and unit economics.
+1. Architecture: Flutter on phone, web and desktop; ASP.NET Core in Frankfurt; offline-first sync; E2E chat.
+2. Compliance: health-data consent enforced by the API, minimum age 16, no third-party requests.
+3. Founding-trainer case studies and store reviews.
+4. Competitor matrix (`founder/competitor-matrix.md`).
+5. Pricing and unit economics per side.
 
 ## Numbers to find
-- self-employed PTs in DACH (sourced);
+- DACH fitness-app users (dated source);
+- DACH personal trainers (sourced);
 - share of PTs paying for software;
-- hours saved per trainer per week (interviews);
-- activated trainers, redemption %, logging %, paid trainers, trial-to-paid % (campaign);
-- CAC, LTV, churn;
-- raise amount and next-round timing;
+- hours saved per trainer;
+- campaign results;
+- store rating and count;
+- solo retention by cohort;
+- CAC and LTV per side;
+- raise amount;
 - founder background.
 
 ## Checklist
 - [x] Every headline states a takeaway.
 - [x] One idea per slide.
-- [ ] Body text under 30 words: not needed, this is a sent-ahead deck.
-- [x] Order: problem, solution, proof, opportunity, team, ask.
+- [x] Story order: problem, solution, proof, opportunity, team, ask.
+- [ ] Under 30 words per slide: not required for a sent-ahead deck.

@@ -1,83 +1,106 @@
-<!-- /competitor-matrix · 2026-10-21 · input: what my app is still missing vs competitors; read all .md files for context -->
+<!-- /competitor-matrix · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
 
-# ForgeForm Trainer Console: competitor matrix
+# Competitor matrix: ForgeForm (trainers and solo users)
 
-Assumption: the target customer is a solo online coach or small studio trainer in Germany and the EU, with 3 to 50 clients. This comes from `PRODUCT.md` and `founder/landing-page.md`.
-Assumption: ForgeForm prices are euros per month (not confirmed by you). Competitor prices are USD.
-Source limit: every competitor price below comes from comparison sites, not the vendors' own pricing pages. A web fetch of the vendor pages was not run in this session. Treat each price as "reported", and check it before it goes on a public page. Checked 2026-10-21.
+**Sources:** prices come from comparison sites and app-store trackers, checked 2026-10-21, not from the vendors' own pricing pages. Verify each one before using it in public. Funding is Not found unless linked.
 
-## 1. Landscape
+## Part A: Trainer Console
 
-| Competitor | Segment | Reported pricing (source) | Funding | One-line pitch |
-|---|---|---|---|---|
-| ABC Trainerize (trainerize.com) | PT and gym, from solo to studio | Free 1 client; Grow about $9 to 10 for 2 clients; Pro from about $23 to 25 for 5 clients, scaling by roster; Studio Plus about $248 to 275 per location. Add-ons: Stripe payments $10, branded app $169 one-time, advanced nutrition $20 to 45 ([FitBudd](https://www.fitbudd.com/insights/trainerize-pricing-explained-what-it-actually-costs-trainers-in-2026-vs-better-alternatives), [QuickCoach](https://www.quickcoach.fit/trainerize-pricing-2026.html)) | Not found | All-in-one training, nutrition and payments app |
-| TrueCoach (truecoach.co) | Online and in-person coaches | Starter 5 clients about $30; Standard 20 clients about $70; Pro 50 clients about $165; custom above 50 ([QuickCoach](https://www.quickcoach.fit/truecoach-pricing-2026.html)). Older listings show $19, $49, $99, so prices moved. | Not found | Simple workout delivery for coaches |
-| Everfit (everfit.io) | Online coaches, studios | Starter free to 5 clients; Pro from about $19 for 5 clients, about $77 for 50; Studio from about $105 for 50. Add-ons: Autoflow $29, meal plans $39 ([QuickCoach](https://www.quickcoach.fit/everfit-pricing-2026.html), [Exercise.com](https://www.exercise.com/grow/how-much-does-everfit-cost)) | Not found | Coaching platform with automation |
-| Hevy Coach (hevycoach.com) | Strength coaches | $25 for 1 to 10 clients, $50 for 11 to 25, $90 for 26 to 50, $160 for 51 to 100. Clients get Hevy Pro free ([Coachway](https://coachway.io/articles/hevy-coach-review), [Capterra](https://www.capterra.com/p/10015732/Hevy-Coach/)) | Not found | Coaching on top of a popular lifting tracker |
-| My PT Hub (mypthub.net) | PT and online coaches, UK/EU | Starter about $25 for 3 clients; Premium about $59 unlimited clients; branding and white-label app are add-ons ([G2](https://www.g2.com/products/my-pt-hub/pricing)) | Not found | Business app for PTs |
+### Landscape
 
-Where ForgeForm sits on price (from `founder/facts.md`, may change): Free 3 clients, Solo 10 clients at 59, Pro 30 at 119, Studio 200 at 239. Every paid plan also includes ForgeForm Pro for every active client.
+| Competitor | Reported pricing | Pitch |
+|---|---|---|
+| ABC Trainerize | Free 1 client; Pro from about $23 to 25 for 5 clients, scaling; add-ons: payments $10, branded app $169 one-time, nutrition $20 to 45 ([FitBudd](https://www.fitbudd.com/insights/trainerize-pricing-explained-what-it-actually-costs-trainers-in-2026-vs-better-alternatives)) | All-in-one with payments |
+| TrueCoach | about $30 for 5, $70 for 20, $165 for 50 ([QuickCoach](https://www.quickcoach.fit/truecoach-pricing-2026.html)) | Simple workout delivery |
+| Everfit | Free to 5; Pro from about $19 for 5; add-ons: meal plans $39, automation $29 ([QuickCoach](https://www.quickcoach.fit/everfit-pricing-2026.html)) | Coaching with automation |
+| Hevy Coach | $25 for 1 to 10, $50 for 11 to 25, $90 for 26 to 50; no nutrition, client billing or branded app ([Coachway](https://coachway.io/articles/hevy-coach-review)) | Coaching on a lifting tracker |
+| My PT Hub | about $25 for 3; about $59 unlimited ([G2](https://www.g2.com/products/my-pt-hub/pricing)) | Business app for PTs |
 
-Read that against the table: ForgeForm costs more per client at the small end (59 for 10 versus Hevy Coach 25 for 10, Everfit about 19 to 40 for the same band). It is cheaper at the large end (239 for 200 versus Everfit Studio and Trainerize Pro, which run in the hundreds for similar rosters). The client-Pro bundle is the only reason the small plan is defensible, and it must be stated on the pricing page.
+ForgeForm today: Free 3 · Solo 59 for 10 · Pro 119 for 30 · Studio 239 for 200 (100 in code). `founder/pricing-strategy.md` recommends Solo 49 and Studio 100.
 
-## 2. Feature matrix
-
-Yes / No / Partial / Unknown. "Unknown" means I found no source this session. The ForgeForm column comes from `PRODUCT.md`, `CLAUDE.md` and the docs, so it is about shipped behaviour.
+### Feature matrix (Unknown means not sourced this session)
 
 | Feature | ForgeForm | Trainerize | TrueCoach | Everfit | Hevy Coach | My PT Hub |
 |---|---|---|---|---|---|---|
 | Programme library, assign copies | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
-| Logged sets with weight, reps, RPE visible to coach | Yes | Unknown | Unknown | Unknown | Yes (lifting tracker) | Unknown |
-| Nutrition targets plus food diary the coach can see | Yes | Partial (advanced nutrition is a paid add-on) | Unknown | Partial (meal plans are a paid add-on) | No | Unknown |
-| Micronutrient tracking in coach view | Yes (client Premium) | Unknown | Unknown | Unknown | No | Unknown |
-| Weekly check-in pre-filled from logged data | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
-| End-to-end encrypted chat with attachments | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
-| Progress photos and body measurements | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
-| Coach's own exercise demo videos | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
-| Take client payments inside the app | No | Partial (Stripe add-on) | Partial (transaction fees apply) | Unknown | No | Unknown |
-| Branded or white-label client app | No | Partial (one-time $169 add-on) | Unknown | Unknown | No | Partial (add-on) |
-| Automation or habit sequences | No | Unknown | Unknown | Partial (Autoflow add-on) | Unknown | Unknown |
-| Wearable sync (Apple Health, Garmin, etc.) | No (none found in the docs) | Unknown | Unknown | Unknown | Unknown | Unknown |
-| Native iPhone app | No (Android only; confirmed in the "Coach ohne Chaos" campaign brief) | Unknown | Unknown | Unknown | Unknown | Unknown |
-| German UI and German legal posture | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
+| Logged sets with RPE for the coach | Yes | Unknown | Unknown | Unknown | Yes | Unknown |
+| Nutrition targets plus visible diary | Yes, included | Paid add-on | Unknown | Paid add-on | No | Unknown |
+| Check-in pre-filled from logs | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
+| E2E encrypted chat | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
+| Client billing | No | Paid add-on | Partial (fees) | Unknown | No | Unknown |
+| Branded app | No | Paid add-on | Unknown | Unknown | No | Paid add-on |
+| Automation and habits | No | Unknown | Unknown | Paid add-on | Unknown | Unknown |
+| iPhone app | **No** | Unknown | Unknown | Unknown | Yes (Hevy is on iOS) | Unknown |
+| German UI and GDPR posture | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
 
-Honest reading: most "Unknown" cells are cells where I should have opened the vendor pages. Fill them from a 30-minute trial of the three closest rivals before you put any comparison on the website.
+## Part B: The app for solo users
 
-## 3. What ForgeForm is still missing
+### Landscape
 
-Ranked by how often a coach would hit it in the first month:
+| App | Covers | Reported price | Free tier (reported) |
+|---|---|---|---|
+| YAZIO (yazio.com) | Nutrition | about 30 to 50 EUR a year, varies by promotion ([Giga](https://www.giga.de/artikel/yazio-welche-kosten-gibt-es-was-gibt-es-kostenlos/), [Nutrola](https://nutrola.app/en/blog/why-is-yazio-so-expensive-now)) | Basic diary; about 2M weekly active users in Germany, Q2 2025 ([Sensor Tower](https://sensortower.com/blog/2025-q2-unified-top-5-health%20and%20fitness-revenue-de-600af518241bc16eb8dce802)) |
+| FDDB (fddb.info) | Nutrition, German food database | Premium 39.99 EUR a year list, often 12 to 18 EUR on promotion ([mydealz](https://www.mydealz.de/deals/1-jahr-fddb-premium-fur-1499eur-statt-3999eur-2737890)) | Unknown |
+| MyFitnessPal | Nutrition | Premium $19.99 a month or $79.99 a year; Premium+ $99.99 a year ([Recurdash](https://recurdash.com/subscription-pricing/myfitnesspal)) | Ads; barcode scanning is Premium only |
+| Hevy | Training | Pro $2.99 a month, $23.99 a year, $74.99 lifetime ([SensAI](https://www.sensai.fit/blog/fitness-app-pricing-free-tier-comparison)) | 4 routines, 7 custom exercises (reported) |
+| Strong | Training | PRO $4.99 a month, $29.99 a year, $99.99 lifetime ([SensAI](https://www.sensai.fit/blog/strong-app-review-2026)) | Unlimited workouts, 3 templates |
+| MacroFactor | Nutrition plus a workouts app | $71.99 a year per app; $89.99 a year for both ([MacroFactor help](https://help.macrofactorapp.com/en/articles/393-how-macrofactor-subscriptions-and-bundles-work)) | Unknown |
 
-1. **Client billing.** The licence is the only Stripe flow. A coach who cannot charge clients in the tool still needs a second app. Trainerize and TrueCoach both sell payments. Build effort: medium (Stripe Connect plus German VAT and invoice rules, `docs/legal-compliance-eu-de.md` already flags VAT as open).
-2. **An iPhone app.** There is none; the app is Android only. In a trainer-led product this is worse than a missing feature: every client with an iPhone is lost at the moment they redeem the invite. Effort: medium, needs a Mac runner and the App Store listing.
-3. **Wearable and Health data import.** Nothing in the docs. Coaches ask for steps, sleep and heart rate. Effort: medium.
-4. **Branded app or at least a branded invite and client page.** Competitors sell it as an add-on. Effort: high for a real white-label app, low for a branded invite page.
-5. **Automation and habits** (recurring reminders, habit streaks). Everfit sells it. Effort: medium.
-6. **Trust and launch basics, not features:**
-   - no testers or testimonials;
-   - no Impressum operator identity;
-   - the Impressum, terms and withdrawal pages the app now links to return 404 until you publish them;
-   - the Trainer Console is not hosted anywhere;
-   - Stripe is not live in production;
-   - transactional email goes through a personal Gmail account;
-   - there is no server-side data export.
+ForgeForm Pro: 4.89 EUR a month, 49.99 EUR a year, 2-week trial.
 
-   Sources: `PRODUCT.md`, `docs/legal-compliance-eu-de.md`, the "Legal review corrections" session ([rYeti/Fitness_Tracker#144](https://github.com/rYeti/Fitness_Tracker/pull/144)). These block a public launch more than any feature.
-7. **Console on a phone.** It exists, but Library, Nutrition and Check-ins sit under a "More" tab (`CHANGELOG.md`, 1.0.2+35). Fine for now.
+### Feature matrix
 
-## 4. Positioning gaps no competitor fully covers (from what I could source)
+| Feature | ForgeForm | YAZIO | FDDB | MyFitnessPal | Hevy | Strong | MacroFactor |
+|---|---|---|---|---|---|---|---|
+| Food diary | Free | Yes | Yes | Yes | No | No | Yes |
+| Barcode scanning on the free tier | Yes | Unknown | Unknown | **No** | n/a | n/a | Unknown |
+| Workout logging | Free | Unknown | No | Partial | Yes | Yes | Separate app |
+| Training and nutrition in one app | Yes | Unknown | No | Partial | No | No | Two apps, one bundle |
+| Adaptive calorie estimate | Pro | Unknown | Unknown | Unknown | No | No | Yes |
+| Vitamins and minerals | Pro | Unknown | Unknown | Unknown | No | No | Unknown |
+| Personal bests | Pro | No | No | No | Yes | Yes | Unknown |
+| German interface | Yes | Yes | Yes | Unknown | Unknown | Unknown | Unknown |
+| No ads | Yes | Unknown | Unknown | No (free tier) | Unknown | Unknown | Unknown |
+| iPhone app | **No** | Yes | Unknown | Yes | Yes | Yes | Yes |
+| Coach can join later in the same app | Yes | No | No | No | Yes (Hevy Coach) | No | No |
 
-1. **Check-ins that arrive already filled in from what the client logged.** Why it matters: it removes the Sunday-night adding up. Build difficulty: low for a rival that already stores the data; ForgeForm has it shipped. Head start: about 6 months, estimate. A rival with logged sets and meals needs one report job and a review inbox, then design polish.
-2. **EU-first compliance as a selling point** (health-data consent recorded and enforced by the API, no third-party calls from the web bundle, German UI, account deletion that ends the Stripe subscription). Why it matters: German coaches handling client health data are exposed to Abmahnung and GDPR complaints. Difficulty: medium for a US rival, because it touches consent, retention and legal text. Head start: 12 months or more, estimate, but only if the legal pages are finished and published.
-3. **Seat model where the client gets Pro too.** Competitors charge the coach per client and give the client little. Difficulty: low to copy as a price move. Head start: weeks. Do not build strategy on it.
+## What ForgeForm is still missing
 
-## 5. Threat ranking
+| # | Gap | Sides | Notes |
+|---|---|---|---|
+| 1 | **iPhone app** | Both | Every solo competitor above is on iOS. In the console's invite loop, every iPhone client is lost |
+| 2 | **Public store presence** | App | Releases go to the Play internal track; whether production is live is Unknown from the repo. No ratings or reviews yet |
+| 3 | **Health Connect, Apple Health and wearables** | Both | Nothing in the code. Solo users expect steps and calories burned |
+| 4 | **Client billing** | Console | Rivals sell it as an add-on |
+| 5 | **A bigger German food database or verified foods** | App | Open Food Facts covers packaged food. FDDB's whole pitch is the German database. ForgeForm's quality on fresh and restaurant food is unknown |
+| 6 | **Lifetime purchase option** | App | Hevy and Strong offer one; some lifters prefer it |
+| 7 | **Launch basics** | Both | The Impressum and terms pages the app links to return 404; the console is not hosted; email goes through a personal Gmail account |
 
-1. **Everfit: high.** Free to 5 clients undercuts ForgeForm's free 3, has automation and meal-plan add-ons, and ranks on every comparison list. Overlap: high. Funding: Not found.
-2. **ABC Trainerize: high.** Widest feature set and payments, backed by a larger parent (ownership not verified this session). Slow-moving and priced by roster, so not a fast follower. Funding: Not found.
-3. **Hevy Coach: medium.** Cheapest entry ($25 for 10 clients) and strong lifting-tracker brand, but no nutrition, billing or branded app per [Coachway](https://coachway.io/articles/hevy-coach-review). It would hurt if it added nutrition.
+## Positioning gaps
 
-## 6. Recommendations
+1. **Training and nutrition in one app, one German subscription.**
+   - Today a lifter pays for Hevy ($23.99) plus YAZIO (about 30 to 50 EUR). MacroFactor's bundle is $89.99.
+   - ForgeForm's 49.99 EUR covers both. Difficulty for rivals: high, because each would need the other half built.
+   - Head start: 12 months or more, estimate.
+2. **The coach path inside the same app.**
+   - A solo user can join a trainer and keep all their history; the trainer gets a console built on it.
+   - Only Hevy has a coaching product, and it has no nutrition.
+   - Head start: 12 months, estimate.
+3. **Check-ins pre-filled from logs** (console). Head start about 6 months, estimate.
 
-- **Position to own:** the German-speaking online coach who also coaches nutrition and wants check-ins that do themselves. Own "Sunday night check-in in five minutes" before widening to gyms.
-- **Feature to ship first:** the iPhone app. Client billing is the bigger feature gap against Trainerize and TrueCoach. But without iOS, the invite loop that every trainer depends on breaks for part of each roster, and no amount of marketing fixes that. Billing comes after.
-- **Competitor to watch:** Hevy Coach. It has the trainee installs, it is cheap, and nutrition is the one gap standing between it and your niche.
+## Threat ranking
+
+1. **Hevy and Hevy Coach: high.**
+   - Cheapest training app, on iOS, with a coaching product already.
+   - If it adds nutrition, it covers both of ForgeForm's audiences.
+   - Release speed not checked.
+2. **YAZIO: high on the solo side.**
+   - German, with millions of users and promotions that undercut 49.99.
+   - It doesn't do training (Unknown, verify), so it threatens the nutrition half only.
+3. **Everfit: medium on the console side.** Free to 5 clients, with add-ons that cover ForgeForm's features.
+
+## Recommendations
+
+- **Position to own:** "One app for training and nutrition, in German, with your coach in the same app when you want one." Lead the console pitch with check-ins, and the app pitch with the bundle.
+- **Ship first:** iOS. It is the only gap that blocks both audiences at once. Health Connect comes next for solo users, and client billing for trainers.
+- **Watch:** Hevy. It has iOS, a cheap Pro and a coaching product. Nutrition is all it lacks to meet ForgeForm head-on.

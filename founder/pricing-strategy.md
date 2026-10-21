@@ -1,101 +1,141 @@
-<!-- /pricing-strategy · 2026-10-21 · input: run every founder skill for ForgeForm; context from founder/ and the repo docs -->
+<!-- /pricing-strategy · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
 
-# Pricing strategy: ForgeForm Trainer Console
+# Pricing strategy: ForgeForm
 
-Your current idea (`founder/facts.md`, may change): Free 3 clients, Solo 10 at 59, Pro 30 at 119, Studio 200 at 239. All paid plans include ForgeForm Pro for the trainer and every client.
-Assumption: euros per month, VAT shown as Stripe Tax decides (Stripe Tax is still to be configured).
-Constraint from `docs/trainer-licensing.md`: the effective price per seat should stay near the 4.89 EUR consumer Pro price. Below it, a group of friends can buy a trainer plan to get Pro cheaper than the app store sells it ("bulk-discount pooling").
+There are two price lists, and they constrain each other.
+
+| | Today |
+|---|---|
+| Solo users | Free, or Pro at 4.89 EUR a month or 49.99 EUR a year, with a 2-week trial on the annual plan (`docs/paywall-free-trial.md`, `docs/trainer-licensing.md`). Confirm both prices in the Play Console. |
+| Trainers (your idea, may change) | Free 3 clients · Solo 10 at 59 · Pro 30 at 119 · Studio 200 at 239. Every paid plan includes Pro for the trainer and every client. |
+
+**The constraint between them** (`docs/trainer-licensing.md`): a trainer seat must not be a cheaper way to buy Pro than the store. Otherwise a group of friends buys a trainer plan instead ("bulk-discount pooling").
 
 ## 1. Pricing model analysis
 
-| Model | Fit (1 to 5) | Pros | Cons |
+| Model | Solo app | Console | Notes |
 |---|---|---|---|
-| Flat subscription | 2 | Simple | A 5-client PT and a 50-client coach pay the same |
-| Usage-based | 1 | Fair | "Usage" for coaching is clients, which is per-seat anyway |
-| Per-seat (banded) | 5 | Matches how coaches think ("I have 18 clients"); every rival does it | Bands create cliffs |
-| Freemium | 4 | Free 3 clients lets a PT try with real clients | Free users cost support time |
-| Credits | 1 | None for this product | Confusing to coaches |
-| One-time purchase | 1 | None | No recurring revenue; Pro for clients is a running cost |
+| Flat subscription | 4 | 2 | Solo: the category norm. Console: ignores roster size |
+| Usage-based | 1 | 1 | No natural unit |
+| Per-seat (banded) | n/a | 5 | Every coaching rival does it |
+| Freemium | 5 | 4 | Solo users need to log for weeks before they see value |
+| Credits | 1 | 1 | Confusing |
+| One-time (lifetime) | 3 | 1 | Hevy and Strong offer it. It hurts recurring revenue |
 
-**Recommendation: freemium plus seat bands, as you have.** Every competitor in `founder/competitor-matrix.md` prices by client count. Coaches compare per client, so fight on that axis.
+**Recommendation:**
+- Solo app: freemium plus a flat subscription.
+- Console: freemium plus seat bands.
 
-## 2. Tier design (recommended changes in bold)
+Both are what you already have. The changes below are the numbers.
 
-| | Free | **Solo** | Pro | Studio |
-|---|---|---|---|---|
-| Monthly | 0 | **49** (was 59) | 119 | 239 |
-| Annual (per month, 2 months free, 17% off) | 0 | **41** | **99** | **199** |
-| Clients | 3 | 10 | 30 | **100** (was 200) |
-| Per seat | n/a | 4.90 | 3.97 | 2.39 |
-| Console, programmes, check-ins, nutrition targets, chat | Yes | Yes | Yes | Yes |
-| Pro for trainer and every client | No | Yes | Yes | Yes |
-| Demo videos, progress photos, measurements | Yes | Yes | Yes | Yes |
-| Self-serve | Yes | Yes | Yes | Yes |
+## 2. Tier design
 
-**Why Solo goes to 49:**
-- 49 for 10 is 4.90 a seat, exactly at the consumer price, so pooling is not cheaper than the store.
-- It closes most of the gap to the rivals Jana compares against: Hevy Coach $25 for 10 and TrueCoach about $70 for 20 ([Coachway](https://coachway.io/articles/hevy-coach-review), [QuickCoach](https://www.quickcoach.fit/truecoach-pricing-2026.html)).
-- At 59 you are the most expensive small plan on the list, and Jana is the primary persona.
+### Solo app
 
-**Why Studio stays at 100 seats:**
-- 239 for 200 is 1.20 a seat, a quarter of the consumer price. Anyone can buy it to give 200 people Pro.
-- The code already says 100 (`LicencePlanCatalog`), so this also ends the mismatch with your price list.
-- If a real 200-client coach appears, sell them a custom plan by hand.
+| | Free | Pro monthly | Pro annual |
+|---|---|---|---|
+| Price | 0 | **6.99** (was 4.89) | **49.99** (unchanged), shown as 4.17 a month, 40% off |
+| Trial | n/a | none | 2 weeks |
+| Food diary, barcode scan, targets | Yes | Yes | Yes |
+| Workout logging, 873 exercises | Yes | Yes | Yes |
+| Own workout plans | 1, up to 12 weeks | Unlimited, up to 52 weeks | Same |
+| Meal templates | 3 | Unlimited | Same |
+| Progress history | 90 days | All-time and custom | Same |
+| Personal bests, correlation chart, adaptive calories, vitamins and minerals, body measurements | No | Yes | Same |
+| Progress photos, no ads | Yes | Yes | Yes |
+
+**Why the monthly price goes up:**
+- At 4.89 a month the annual plan saves only 15% (58.68 against 49.99), so few people choose it, and the annual plan is where the trial and retention are.
+- At 6.99 the annual plan saves 40%, about the size of Hevy's discount (33%) and Strong's (50%) ([SensAI](https://www.sensai.fit/blog/fitness-app-pricing-free-tier-comparison), [SensAI review](https://www.sensai.fit/blog/strong-app-review-2026)).
 
 **Upgrade triggers:**
-- Free to Solo: the 4th client. Their invite is refused until the trainer upgrades.
-- Solo to Pro: the 11th client.
-- Pro to Studio: the 31st client.
+- the first time a chart would show day 91;
+- a second plan;
+- a fourth meal template.
 
-Over the limit blocks new invites and never removes a client.
+The 90-day limit is the honest one: the user's own history is what they're paying to keep seeing.
 
-## 3. Competitive context (reported prices, checked 2026-10-21 via comparison sites)
+### Console
 
-| Competitor | Reported price | ForgeForm Solo 49 sits |
+| | Free | Solo | Pro | Studio |
+|---|---|---|---|---|
+| Monthly | 0 | **49** (was 59) | 119 | 239 |
+| Annual per month (2 months free) | 0 | 41 | 99 | 199 |
+| Clients | 3 | 10 | 30 | **100** (was 200) |
+| Per seat per month | n/a | 4.90 | 3.97 | 2.39 |
+| Pro for trainer and every client | No | Yes | Yes | Yes |
+
+**Why these numbers:**
+- A trainer seat at 4.90 or less costs more per person than solo Pro annual (4.17 a month), but must be bought monthly by one person for ten. Pooling no longer pays.
+- Studio at 200 seats for 239 would be 1.20 a seat. Anyone could buy it to hand out Pro. 100 seats is also what the code grants.
+- Solo at 49 closes most of the gap to Hevy Coach ($25 for 10, [Coachway](https://coachway.io/articles/hevy-coach-review)).
+
+## 3. Competitive context (reported prices, checked 2026-10-21)
+
+**Solo app (Pro annual 49.99 EUR, training and nutrition together):**
+
+| App | Reported price | ForgeForm sits |
 |---|---|---|
-| Hevy Coach | $25 for 1 to 10, $50 for 11 to 25 ([Coachway](https://coachway.io/articles/hevy-coach-review)) | Above. Justified by nutrition and check-ins, which Hevy Coach lacks |
-| TrueCoach | about $30 for 5, $70 for 20 ([QuickCoach](https://www.quickcoach.fit/truecoach-pricing-2026.html)) | Between |
-| Everfit | free to 5, Pro from about $19, scaling ([QuickCoach](https://www.quickcoach.fit/everfit-pricing-2026.html)) | Above at the low end. Everfit charges add-ons for meal plans ($39) and automation ($29) |
-| Trainerize | Pro from about $23 to 25 for 5, plus nutrition add-on $20 to 45 ([FitBudd](https://www.fitbudd.com/insights/trainerize-pricing-explained-what-it-actually-costs-trainers-in-2026-vs-better-alternatives)) | Similar once the nutrition add-on is counted |
-| My PT Hub | about $59 unlimited ([G2](https://www.g2.com/products/my-pt-hub/pricing)) | Same price, fewer seats; win on German and check-ins |
+| Hevy Pro | $23.99 a year, training only ([SensAI](https://www.sensai.fit/blog/fitness-app-pricing-free-tier-comparison)) | Above; it adds nutrition |
+| Strong PRO | $29.99 a year, training only ([SensAI](https://www.sensai.fit/blog/strong-app-review-2026)) | Above; same reason |
+| YAZIO PRO | about 30 to 50 EUR a year, nutrition only, often discounted ([Giga](https://www.giga.de/artikel/yazio-welche-kosten-gibt-es-was-gibt-es-kostenlos/)) | Same or above; it adds training |
+| FDDB Premium | 39.99 EUR a year list, nutrition ([mydealz](https://www.mydealz.de/deals/1-jahr-fddb-premium-fur-1499eur-statt-3999eur-2737890)) | Above |
+| MyFitnessPal Premium | $79.99 a year, nutrition ([Recurdash](https://recurdash.com/subscription-pricing/myfitnesspal)) | Below, and the barcode scan is free |
+| MacroFactor bundle | $89.99 a year, both ([MacroFactor](https://help.macrofactorapp.com/en/articles/393-how-macrofactor-subscriptions-and-bundles-work)) | Well below |
 
-The position: **"Everything included, no add-ons, and your clients get Pro."** That holds only if you verify each rival's add-ons on their own pages before saying it publicly.
+The message: **"Hevy plus YAZIO in one app, for less than both."**
 
-## 4. Unit economics (all estimates)
+**Console:** see `founder/competitor-matrix.md` Part A. Solo at 49 sits:
+- above Hevy Coach, but with nutrition included;
+- between TrueCoach's tiers;
+- level with Trainerize or Everfit once their nutrition add-ons are counted.
 
-Fixed infrastructure (Cloud Run in Frankfurt, Postgres, object storage, domain, email provider):
-- Estimate: 60 EUR a month at low volume.
-- Not confirmed against your bills: check the Google Cloud invoice.
+## 4. Unit economics (estimates)
 
-Variable cost per trainer:
-- Storage and egress for photos, videos and attachments: estimate 0.50 EUR a month for a 10-client trainer.
-- Stripe card fee (EEA cards, from general knowledge, Not sourced here): estimate 1.5% + 0.25 EUR.
-  - 49 × 1.5% + 0.25 = about 1.00 EUR.
-- Support time: not counted.
+**Solo Pro annual, 49.99 EUR:**
 
-| Tier | Price | Variable cost | Gross margin |
-|---|---|---|---|
-| Solo | 49 | about 1.50 | about 97% |
-| Pro | 119 | about 3.60 | about 97% |
-| Studio | 239 | about 7.00 | about 97% |
+| Step | Amount |
+|---|---|
+| Price including German VAT | 49.99 |
+| Less 19% VAT | 42.01 |
+| Less store commission (15% for subscriptions on Google Play: general knowledge, Not sourced here) | 35.71 net a year |
+| Per month | about 2.98 |
+| Hosting per active user (sync, photos) | estimate 0.05 EUR a month |
+| Gross margin | about 98% |
 
-- Break-even on fixed infrastructure: 60 / 47.50 = 2 Solo trainers.
-- Break-even on a modest founder salary of 3,000 EUR a month (assumption): 3,060 / 80 blended margin = about 39 paying trainers.
-- Target blended ARPU: 80 EUR a month. Estimate: 60% Solo, 30% Pro, 10% Studio = 29.40 + 35.70 + 23.90 = 89.
+- RevenueCat is free below a revenue threshold. Its current terms were not checked.
 
-The real cost is store-free Pro for clients: you give away a product you sell for 4.89. That costs no cash, but it caps how low the per-seat price can go.
+**Console Solo, 49 EUR a month:**
+- Less Stripe fees: estimate 1.5% + 0.25 = about 1.00 EUR.
+- Storage: about 0.50 EUR.
+- Gross margin: about 97%.
+- VAT handling depends on Stripe Tax, which is not configured yet.
+
+**Fixed infrastructure** (Cloud Run Frankfurt, Postgres, storage, email): estimate 60 EUR a month. Check the actual bill.
+
+**Break-even on infrastructure:** 2 Solo trainers, or 20 annual Pro subscribers.
+
+**Break-even on a 3,000 EUR monthly founder salary (assumption):**
+- about 39 trainers at an 80 EUR blended margin;
+- or about 1,030 annual Pro subscribers (3,060 / 2.98);
+- or a mix.
+
+The trainer side gets there with 25 times fewer customers. That is why it leads.
 
 ## 5. Pricing psychology
 
-- **Anchor:** show Pro (119, 30 clients) in the middle and highlighted. Most hybrid PTs grow past 10 clients in January.
-- **Decoy:** Studio at 239 makes Pro look like the sensible choice for anyone above 10.
-- **Annual framing:** show "2 months free" and the monthly equivalent (41 instead of 49) next to the yearly price. PAngV requires the full price and the billing period to be visible.
+- **Anchor (solo):** show monthly 6.99 first, struck against annual "4.17 a month, billed 49.99 a year, 40% off". The trial is attached to annual.
+- **Anchor (console):** highlight Pro (119 for 30) in the middle. Studio at 239 is the decoy that makes Pro look sensible.
+- **Framing:** solo, "less than Hevy plus YAZIO". Console, "your clients get Pro included (worth 49.99 a year each)".
+- **PAngV (German price rules):** always show the full price, with VAT and the billing period. The paywall already does this since #144.
 
 ## 6. Launch pricing vs. scale pricing
 
-- **Launch (first 90 days):** founding trainers (campaign brief) get Solo at 29 a month for 12 months, given as a Stripe coupon, never a code change. It rewards them for testing and giving quotes.
-- **Grandfathering:** founding and launch customers keep their price for as long as they stay subscribed. Say so in writing at signup.
-- **Price increases:**
-  - Raise Solo to 59 when 30 paying trainers are on Solo and monthly churn is under 5% for 3 months.
-  - Raise all tiers when iOS and client billing ship, because each removes a reason to stay with a rival.
-  - Give 30 days' notice by email.
+- **Launch:**
+  - Solo: keep 49.99 a year and add a launch offer of 34.99 for the first year, for the first 1,000 subscribers (store promo or intro price).
+  - Console: founding trainers get Solo at 29 a month for 12 months, as a Stripe coupon, never a code change.
+- **Grandfathering:** launch prices hold for as long as the subscription runs. Store intro prices end after the intro period by design; say so on the paywall.
+- **Raise prices when:**
+  - solo annual: iOS and Health Connect ship, and month-12 renewal is above 40%;
+  - console: 30 paying trainers on Solo with monthly churn under 5% for 3 months.
+  - Give 30 days' notice by email for console plans. App-store increases follow each store's own consent rules.

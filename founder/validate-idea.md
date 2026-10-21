@@ -1,82 +1,105 @@
-<!-- /validate-idea · 2026-10-21 · input: run every founder skill for ForgeForm; context from founder/ and the repo docs -->
+<!-- /validate-idea · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
 
-# Validate the idea: ForgeForm Trainer Console
+# Validate the idea: ForgeForm, two products in one
 
-Assumption: the idea is "a coaching workspace for personal trainers in Germany and DACH, fed by a tracking app their clients already log in", as described in `PRODUCT.md` and `founder/landing-page.md`.
-Assumption: the founder is one developer who built the app and API alone (the repo's history and `CLAUDE.md` show one owner). Coaching experience and network are unknown.
+ForgeForm sells to two audiences from one codebase:
+
+- **A. Trainers:** the Trainer Console, a browser workspace for coaching a roster. Paid by the trainer (Free 3 clients, then seat plans).
+- **B. Solo users:** the ForgeForm app on its own, found in an app store, for people who train without a coach. It is free, with ForgeForm Pro at 4.89 EUR a month or 49.99 EUR a year and a 2-week trial (`docs/paywall-free-trial.md`, `docs/trainer-licensing.md`).
+
+Assumption: there is one founder, a developer, who built both (the repo's history). Coaching network and marketing experience are unknown.
+
+What the solo user gets today (from `fittnes_tracker/lib`):
+
+| | Included |
+|---|---|
+| **Free** | Food diary with barcode scanning (Open Food Facts) · 873 built-in exercises in English and German · workout logging with a rest timer · 1 own workout plan of 4 to 12 weeks · 3 meal templates · weight log · progress photos · 90 days of progress charts · FitNotes CSV import · offline use with sync to the web app · no ads |
+| **Pro** | All-time and custom history · personal bests all-time and per plan · unlimited plans of up to a year · Free-choice workout mode · unlimited meal templates · weight and calorie correlation chart · adaptive calorie estimate · vitamins and minerals with your own tracked nutrients · body measurements |
 
 ## 1. The 30-second assessment
 
-The problem is real and already proven by paying customers: Trainerize, TrueCoach, Everfit, Hevy Coach and My PT Hub all charge coaches monthly for roughly this job (`founder/competitor-matrix.md`). ForgeForm is not a solution looking for a problem. It is a late entrant into a crowded category. It can win only with a narrow wedge: German-speaking coaches, GDPR handled properly, and check-ins that fill themselves in.
+- **Trainer side:** a real, paid-for problem, sold by crowded English-led rivals. It wins only narrowly: German-speaking PTs, GDPR handled properly, and check-ins that fill themselves in.
+- **Solo side:** a real need, but one of the most crowded app categories there is. YAZIO alone had about 2 million weekly active users in Germany in 2025 ([Sensor Tower, Q4 2025](https://sensortower.com/blog/2025-q4-unified-top-5-health-and-fitness-units-de-600af518241bc16eb8dce802)). Training and nutrition in one app at a fair price is a real gap. But "a better tracker" does not win app-store users without distribution.
+
+The honest shape: **the solo app is the funnel and the safety net, and the trainer console is the business.**
 
 ## 2. The five fatal questions
 
-**Q1: Who is the customer, and would they pay today?**
-An independent PT in Germany with 5 to 30 clients, coaching in person and online, who runs the week on WhatsApp, a spreadsheet and a separate nutrition app. They already pay for software when it saves admin time. The competitor ladder shows the going rate: reported $25 to $70 a month for 10 to 20 clients (Hevy Coach, TrueCoach). ForgeForm's Solo plan is 59 for 10 clients. Estimate: willingness to pay is 25 to 60 EUR a month at 10 clients, because that is what rivals charge and a PT bills one client about that much for a single session (estimate, not sourced). Answer: yes, they pay today, but they are paying someone else.
+**Q1: Who pays, and would they pay today?**
+- **Trainers:** independent PTs with 5 to 30 clients already pay rivals $25 to $165 a month (`founder/competitor-matrix.md`). Yes.
+- **Solo users:** someone who lifts 3 to 4 times a week and counts calories in a separate app. People do pay for each half today:
 
-**Q2: Why hasn't someone built this already?**
-Someone has, several times:
-- [Trainerize](https://www.fitbudd.com/insights/trainerize-pricing-explained-what-it-actually-costs-trainers-in-2026-vs-better-alternatives): the broadest feature set.
-- [Everfit](https://www.quickcoach.fit/everfit-pricing-2026.html): free up to 5 clients, with paid add-ons.
-- [Hevy Coach](https://coachway.io/articles/hevy-coach-review): built on a lifting tracker, no nutrition.
-- [TrueCoach](https://www.quickcoach.fit/truecoach-pricing-2026.html): simple workout delivery.
+| App | Covers | Reported price |
+|---|---|---|
+| [Hevy Pro](https://www.sensai.fit/blog/fitness-app-pricing-free-tier-comparison) | Training | $23.99 a year |
+| [Strong PRO](https://www.sensai.fit/blog/strong-app-review-2026) | Training | $29.99 a year |
+| [FDDB Premium](https://www.mydealz.de/deals/1-jahr-fddb-premium-fur-1499eur-statt-3999eur-2737890) | Nutrition | 39.99 EUR list |
+| [MyFitnessPal Premium](https://recurdash.com/subscription-pricing/myfitnesspal) | Nutrition | $79.99 a year |
+| [MacroFactor](https://help.macrofactorapp.com/en/articles/393-how-macrofactor-subscriptions-and-bundles-work) | Both | $89.99 a year for both apps |
 
-They succeeded in English-speaking markets. What could be different now for Germany:
-- None of them advertise a German interface or GDPR posture (Unknown in the matrix, so verify).
-- German consumer and data law is strict enough that a native product has an edge (`docs/legal-compliance-eu-de.md`).
-- ForgeForm's check-in is computed from logged data rather than self-reported.
+So willingness to pay is proven. Willingness to switch is not.
 
-**Q3: Distribution advantage?**
-There is a built-in loop: every trainer invites 3 to 30 clients, who install the app. That loop brings in trainees, not trainers. The first 100 trainers will come from manual outreach: Instagram DMs, PT groups, certification schools (campaign brief "Coach ohne Chaos"). That is slow, but it costs nothing. One weakness: the app is Android only, so the loop breaks on every iPhone client.
+**Q2: Why hasn't someone built this?**
+They have, on both sides:
+- Trainer side: Trainerize, Everfit, Hevy Coach, TrueCoach, My PT Hub.
+- Solo side: MacroFactor already bundles nutrition and training, and MyFitnessPal has 2026 pricing for a meal planner tier.
+
+What is different for ForgeForm:
+- German-first and GDPR-first in both apps;
+- one subscription covers both training and nutrition, at 49.99 EUR a year;
+- a free tier that includes barcode scanning, which MyFitnessPal charges for ([Recurdash](https://recurdash.com/subscription-pricing/myfitnesspal));
+- a path from solo user to coached client with no app switch.
+
+**Q3: Distribution**
+- **Trainers:** manual outreach. Each trainer brings 3 to 30 app users at no cost, which is the best channel the solo app has.
+- **Solo users:** the app store's own search, ratings and German keywords. That is slow and needs reviews, and you have none yet.
+- **The loop is one-way today.** A coached client never becomes a reason for a solo user to find ForgeForm, because nothing in the app lets a solo user find a coach.
 
 **Q4: Big business or feature?**
-It is a product, not a feature, but the category ceiling is modest per customer. Estimate for 1M EUR ARR at a blended 90 EUR a month per trainer:
-1,000,000 / (90 × 12) = about 926 paying trainers.
-That is plausible across DACH only if a meaningful share of independent PTs pay for software. The number of PTs in DACH is Not found. Run that count before believing any ceiling.
+
+| Side | Target | Arithmetic |
+|---|---|---|
+| Trainers | 1M EUR ARR | about 926 trainers at 90 EUR a month (1,000,000 / 1,080) |
+| Solo users | 1M EUR ARR | about 20,000 paying subscribers at 49.99 EUR, before the store's commission |
+
+Estimate for solo: at a 2% to 5% conversion from active free users, 20,000 subscribers needs 400,000 to 1,000,000 active users. That is YAZIO-scale distribution. Solo alone is unlikely to reach it without paid acquisition.
 
 **Q5: Can the founder build it?**
-Already built: the console, sync, encrypted chat, nutrition targets, check-ins, Stripe licensing and the legal work. The hard part ahead is not technical:
-- selling to coaches;
-- an iOS release (needs a Mac and App Store work);
-- the legal operator decision.
-
-The first-hire problem is go-to-market, not engineering.
+Yes. Both apps exist, with sync, encryption, payments and legal work done. The gaps are:
+- iOS (Android only today);
+- a public store listing (releases go to the Play internal track; whether production is live is Unknown from the repo);
+- marketing.
 
 ## 3. Idea scorecard
 
-| Dimension | Score | Notes |
-|---|---|---|
-| Problem severity | 4 | Weekly check-ins and scattered logs cost coaches hours. Rivals prove it. |
-| Market size | 3 | DACH only at first; PT count Not found |
-| Willingness to pay | 4 | Coaches already pay $25 to $165 a month to rivals |
-| Competition gap | 2 | Crowded; the gap is language, GDPR and pre-filled check-ins only |
-| Distribution | 3 | Trainer to client loop exists, but trainers themselves come by hand |
-| Timing | 3 | January intake is a real yearly moment; nothing structural changed |
-| Founder fit | ? | Strong builder. Coaching network and sales experience unknown |
-| **Total** | **19/30 + ?** | With founder fit at 3, total 22/35: promising, with gaps |
+| Dimension | Trainers | Solo users | Notes |
+|---|---|---|---|
+| Problem severity | 4 | 3 | Trainers lose hours a week; solo users juggle two apps |
+| Market size | 3 | 4 | The PT count is unknown: Statista says no reliable total exists ([Statista](https://de.statista.com/statistik/daten/studie/664704/umfrage/personal-trainer-in-deutschland-nach-ort-der-dienstleistung)). Solo is millions of tracker users |
+| Willingness to pay | 4 | 3 | Trainers pay for time back; solo users pay little and churn |
+| Competition gap | 2 | 2 | Both crowded; the gap is German, GDPR and the bundle |
+| Distribution | 3 | 1 | Solo has no channel beyond store search yet |
+| Timing | 3 | 2 | January intake for trainers; New Year downloads for solo, but rivals spend most then |
+| Founder fit | ? | ? | Strong builder; marketing reach unknown |
+| **Total (founder fit 3)** | **22/35** | **18/35** | Trainers: promising. Solo: significant concerns |
 
-The weakest dimension is the competition gap. Fix it by owning one segment completely before widening.
+## 4. Validation experiments (under 2 weeks, under 200 EUR)
 
-## 4. Validation experiments (the product exists, so these test demand, not code)
-
-**1. Will German PTs switch for pre-filled check-ins?**
-- How: DM 50 PTs on Instagram with one screenshot of a filled check-in and the line "Want this for your clients? Free for 3, I set it up with you."
-- Success: 10 reply yes and 5 complete a 20-minute onboarding call.
-- Cost: 0 EUR, 2 weeks.
-
-**2. Do trainers activate, or only sign up?**
-- How: for the first 10 trainers, track whether each has 3 Active clients and 1 assigned programme within 14 days.
-- Success: 6 of 10.
-- Cost: 0 EUR, 2 weeks after signup.
-
-**3. Is the iPhone gap a dealbreaker?**
-- How: on each onboarding call, ask "How many of your clients use an iPhone?" and log the share.
-- Success (iOS can wait): a median under 40%.
-- If the median is over 60%, iOS goes before any marketing spend.
-- Cost: 0 EUR.
+1. **Trainers switch for pre-filled check-ins.**
+   - How: 50 personal DMs to German PTs, with one check-in screenshot.
+   - Success: 10 yes replies and 5 onboarding calls.
+   - Cost: 0 EUR.
+2. **Solo users understand "training and nutrition in one app".**
+   - How: run a Google Play store listing experiment with two short descriptions and two first screenshots: "Training and calories in one app" versus "Calorie counter with barcode scanner".
+   - Success: one variant installs 20% better over 2 weeks.
+   - Cost: 0 EUR. The experiment needs the listing to be public.
+3. **Solo users pay.**
+   - How: watch the first 100 organic installs through RevenueCat.
+   - Success: 5 or more start the 2-week trial and 2 or more convert.
+   - Cost: 0 EUR. Without 100 installs in 2 weeks, that is the finding.
 
 ## 5. The honest verdict
 
-**Build it, narrowly.** The product is already ahead of the market's basic needs. What it lacks is proof. The single most important thing this week: send 10 personal messages to German PTs and book 3 onboarding calls. Everything else in this document set waits on what those calls say.
+**Build it, with the trainer console as the business and the solo app as the funnel.** Don't spend money acquiring solo users until two things are true: iOS exists, and the store listing has 20 or more real ratings.
 
-Also answer the founder-fit question: do you coach, or know coaches? A founder with ten trainer friends scores 5 here. A founder with none needs a coach as a partner or advisor before the campaign starts.
+The most important thing this week: get the console hosted and send 10 trainer DMs. Every trainer you activate installs the app for 3 to 30 people, who then rate it in the store. That is how the solo side gets its first ratings for free.

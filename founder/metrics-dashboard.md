@@ -1,97 +1,105 @@
-<!-- /metrics-dashboard · 2026-10-21 · input: run every founder skill for ForgeForm; context from founder/ and the repo docs -->
+<!-- /metrics-dashboard · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
 
-# Metrics dashboard: ForgeForm Trainer Console
+# Metrics dashboard: ForgeForm
 
 ## 1. Stage
 
-**Pre-launch, moving to post-launch (0 to 100 users).** There are no trainers, testers or waitlist yet (`founder/facts.md`). The product is built, so measure engagement from the first trainer onward. Validation questions are answered on calls, not in a dashboard.
+**Pre-launch, moving to post-launch (0 to 100 users) on both sides.** There are no trainers, testers, store ratings or subscribers yet (`founder/facts.md`). Measure engagement from the first user. Answer validation questions on calls.
 
 ## 2. The five metrics
 
-**1. Activated trainers**
-- Definition: trainers who reach 3 Active clients **and** 1 assigned programme within 14 days of registering.
-- Current: 0. Calculate from `TrainerLicence` created dates, `TrainerClient` with Status Active, and plans with `assigned_by_trainer`.
-- Target: 10 at day 30, 25 at day 60, 50 at day 90 (campaign target, 17 Jan 2027).
-- Why: it's the one number that says a trainer moved their roster.
-- If below: watch three trainers do it on a screen share and fix the step where they stop.
+**1. Activated trainers (console)**
+- Definition: trainers with 3 Active clients **and** 1 assigned programme within 14 days of registering.
+- Current: 0.
+- Calculate from `TrainerLicence`, `TrainerClient` (Status Active), and plans with `assigned_by_trainer`.
+- Target: 10 at day 30, 25 at day 60, 50 at day 90.
+- Why: the one number that says a trainer moved their roster.
+- If below: screen-share with 3 trainers and fix the step they stop at.
 
-**2. Invite redemption rate**
+**2. Invite redemption rate (console to app)**
 - Definition: invites redeemed within 7 days ÷ invites created.
-- Current: 0. Pending versus Active relationships.
-- Target: 50% at day 30, 55% at day 60, 60% at day 90.
-- Why: a trainer can't activate if clients don't join. It is also how you measure the iPhone gap.
-- If below: ask trainers which clients didn't join and why. If it's iPhone, move iOS ahead of marketing.
+- Target: 50%, 55%, 60%.
+- Why: the bridge between the two products, and the measure of the iPhone gap.
+- If below: ask trainers who didn't join. If iPhone is the reason, iOS goes before any spend.
 
-**3. Weekly logging clients**
-- Definition: invited clients who logged a session or a meal on 4 or more days in the last 7.
-- Target: 60% of Active clients at every checkpoint.
-- Why: without client logs the check-in is empty, and the trainer leaves.
-- If below: check the client's first five minutes (install, consent, join, first log) and shorten it.
+**3. Week-2 logging rate (solo app)**
+- Definition: solo users (no trainer) who logged a workout or meal on 3 or more days in their second week ÷ solo users who registered that week.
+- Target: 25%, 28%, 30% (estimate; no benchmark checked).
+- Why: if solo users don't come back in week 2, store growth is wasted.
+- If below: read the S4 email replies, and look at where week-1 users stopped (first workout? first scan?).
 
-**4. Check-ins reviewed per active trainer per week**
-- Definition: check-ins a trainer opened ÷ activated trainers.
-- Target: 2 at day 30, 4 at day 60, 6 at day 90.
-- Why: this is the differentiator. If trainers don't read check-ins, the positioning is wrong.
-- If below: ask whether they still check in on WhatsApp, and why.
+**4. Check-ins reviewed per active trainer per week (console)**
+- Target: 2, 4, 6.
+- Why: tests the differentiator.
+- If below: ask whether trainers still check in on WhatsApp, and why.
 
-**5. Paid trainers and trial-to-paid**
-- Definition: Stripe subscriptions active and paid, and trials that converted.
-- Target: 0 at day 30 (paid plans aren't sellable before week 8), 3 at day 60, 12 at day 90; trial-to-paid 40% or more (the trial requires a card).
-- Why: proves willingness to pay.
-- If below: call every trainer who cancelled a trial in the first 48 hours after.
+**5. Paying customers: trainer licences and Pro subscribers**
+- Definition: active paid Stripe subscriptions, plus active RevenueCat Pro subscriptions excluding trainer-granted Pro.
+- Target:
+
+| Day | Trainers | Subscribers |
+|---|---|---|
+| 30 | 0 | 3 |
+| 60 | 3 | 8 |
+| 90 | 12 | 15 |
+
+- Trial-to-paid: 40% or more for trainers (the trial needs a card), 30% or more for solo (estimate).
+- Why: proves both price lists.
+- If below: call trainers who cancelled; for solo, test the paywall's first screen and the 90-day trigger.
 
 ## 3. Metrics to ignore
 
-| Metric | Why it feels important | Why it misleads | Track instead |
-|---|---|---|---|
-| Trainer signups | Goes up fast | A signup with no client is a visitor | Activated trainers |
-| Total app installs | Big number | Clients install because they were told to | Weekly logging clients |
-| Instagram followers | Social proof | Coaches follow anyone | Replies to DMs that become calls |
-| Website visits | Easy to see | No conversion tracking by design (no trackers) | Registrations from each landing URL |
-| Total clients | Grows with signups | Includes inactive and pending | Active relationships with logs |
+| Metric | Why it misleads | Track instead |
+|---|---|---|
+| Total installs | Many installs open once | Week-2 logging rate |
+| Trainer signups | A trainer with no client is a visitor | Activated trainers |
+| Total users (solo plus clients) | Mixes two products | Each side separately |
+| Store page views | ASO noise | Install conversion from the Play Console, and ratings |
+| Followers | Coaches and lifters follow anyone | DMs that become calls; reviews |
 
 ## 4. Tracking setup
 
-Deliberately, the app and console have no analytics SDK. That keeps the web bundle free of third-party requests and the site free of a cookie banner (`docs/legal-compliance-eu-de.md`). Read everything from your own database.
+The apps deliberately carry no analytics SDK. That keeps the web bundle free of third-party requests and needs no cookie banner. Read from your own systems.
 
-| Need | Tool | Cost | Setup time |
+| Need | Tool | Cost | Setup |
 |---|---|---|---|
-| Product analytics | SQL against the production Postgres (read-only user) | 0 | 2 hours |
-| Revenue | Stripe dashboard | 0 | 0 |
-| Feedback | Replies to email 6, plus a call log in a spreadsheet | 0 | 30 min |
-| Dashboard | A Google Sheet filled weekly from the SQL, or Metabase self-hosted (pricing not checked this session) | 0 | 1 to 3 hours |
+| Product analytics | SQL on production Postgres (read-only user) | 0 | 2 h |
+| Store funnel, ratings, crashes | Google Play Console | 0 | 0 |
+| Solo revenue | RevenueCat dashboard (free tier; terms not checked) | 0 | 0 |
+| Trainer revenue | Stripe dashboard | 0 | 0 |
+| Dashboard | A Google Sheet filled weekly from the SQL | 0 | 1 h |
 
-**Events to read from the data you already store:**
+**Events (read from data you already store):**
 
-| Event | When it fires | What it tells you |
+| Event | Source | Tells you |
 |---|---|---|
-| trainer_registered | Licence row created | Top of funnel |
-| invite_created | Pending relationship | Intent to bring a client |
-| invite_redeemed | Relationship becomes Active | Loop works |
-| programme_assigned | Plan with `assigned_by_trainer` | Trainer delivers value |
-| targets_set | Trainer target columns written | Nutrition use |
-| client_first_log | First session or meal from a client | Client activated |
-| checkin_requested | Check-in request created | Uses the differentiator |
-| checkin_submitted | Client submits | Client side works |
-| checkin_reviewed | Trainer opens or marks it reviewed | Value delivered |
-| chat_message_sent (count only; bodies are encrypted) | Message row | Moved off WhatsApp |
-| trial_started | Stripe subscription trialing | Purchase intent |
-| subscription_paid | Stripe invoice paid | Revenue |
-| relationship_ended | Relationship removed | Churn signal |
+| user_registered (account type) | User row | Which audience arrived |
+| first_workout_logged | First session | Solo activation, step 1 |
+| first_meal_logged / first_barcode_food | First meal food | Solo activation, step 2 |
+| progress_week_2 | Logs on 3+ days in days 8 to 14 | Retention |
+| paywall_viewed / trial_started / pro_purchased | RevenueCat | Solo conversion |
+| trainer_registered | Licence row | Trainer funnel |
+| invite_created / invite_redeemed | Relationship rows | Bridge |
+| programme_assigned / targets_set | Plan and settings rows | Trainer value |
+| checkin_submitted / checkin_reviewed | Check-in rows | Differentiator |
+| solo_joined_trainer | Relationship whose client registered more than 7 days earlier | Solo-to-coached bridge |
+| subscription_paid / relationship_ended | Stripe / rows | Revenue and churn |
 
-**Attribution without trackers:**
-- one landing URL per channel, counted in the host's server logs;
-- an optional "How did you hear about us?" field at trainer registration.
+**Attribution:**
+- one landing URL per channel, counted in server logs;
+- Play Console acquisition reports for the store;
+- an optional "How did you hear about us?" field at registration.
 
 ## 5. Weekly review (Mondays, 15 minutes)
 
 ```
 Week of: ___
-Activated trainers: ___ (last week: ___, target: ___)
-Invite redemption: ___% (target: ___%)
-Weekly logging clients: ___% (target: 60%)
-Check-ins reviewed per active trainer: ___ (target: ___)
-Paid trainers / trial-to-paid: ___ / ___% (target: ___)
+Activated trainers: ___ (last week ___, target ___)
+Invite redemption: ___% (target ___)
+Solo week-2 logging: ___% (target ___)
+Check-ins reviewed per active trainer: ___ (target ___)
+Paying: ___ trainers / ___ Pro subscribers (target ___ / ___)
+Store: ___ ratings, average ___
 
 What worked: ___
 What didn't: ___
@@ -100,10 +108,11 @@ One thing to try this week: ___
 
 ## 6. Investor-ready metrics
 
-There is no raise planned that I know of (see `founder/fundraise-prep.md`). If one comes within 6 months, investors at pre-seed will ask for:
+No raise is planned yet (`founder/fundraise-prep.md`). If one comes, investors will ask for:
 - activated trainers and their week-4 retention;
 - clients per trainer;
-- paid conversion;
-- month-on-month growth in activated trainers.
+- solo D30 retention;
+- trial-to-paid;
+- month-on-month growth on each side.
 
-Published benchmarks were not checked this session. Present early numbers as cohorts ("8 of the first 10 trainers still active at week 4"), never as cumulative totals.
+Show cohorts ("8 of the first 10 trainers active at week 4"), never totals. Published benchmarks were not checked this session.

@@ -1,125 +1,130 @@
-<!-- /persona-gen · 2026-10-21 · input: run every founder skill for ForgeForm; context from founder/ and the repo docs -->
+<!-- /persona-gen · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
 
-# Personas: ForgeForm Trainer Console
+# Personas: ForgeForm
 
 These personas are hypotheses until interviews confirm them (`founder/user-interviews.md`). Names and details are invented.
 
-## Persona 1: Jana Keller, the independent hybrid PT (primary)
+There are two buyers:
+- **Jana**, the trainer, buys the console.
+- **Lukas**, the solo user, buys ForgeForm Pro in the app.
 
-**Identity**
-- 31, Cologne, self-employed personal trainer with a B licence.
+**Markus** is the online coach a competitor already serves. A studio owner was a fourth candidate. She is dropped for now, because the console has no multi-trainer account.
+
+## Persona 1: Jana Keller, independent hybrid PT (primary, trainers)
+
+**Identity:**
+- 31, Cologne, self-employed PT with a B licence.
 - 18 clients: 10 in person, 8 online.
 - Income about 40,000 to 55,000 EUR a year (estimate).
 
-**Day in the life**
-- Trains clients from 6:30 to 10:00 in a rented studio slot.
+**Day in the life:**
+- Coaches from 6:30.
 - Writes plans in Google Sheets at lunch and answers WhatsApp voice notes between sessions.
-- In the evening she screenshots MyFitnessPal diaries clients send her.
-- Sunday evening she messages every online client for a check-in and adds up their week by hand.
+- Screenshots of clients' MyFitnessPal diaries arrive in the evening.
+- Sunday night is check-ins, added up by hand.
 
-**Goals**
-- This quarter: be fully booked for the January intake.
-- Secondary: look more professional than a PDF and a WhatsApp chat.
-- Motivation: financial pressure. Every hour of admin is an hour she can't bill.
+**Goals:**
+- Fully booked for the January intake.
+- Look more professional than a PDF and a chat.
+- Motivation: every admin hour is an hour she can't bill.
 
-**Pain points**
+**Pain points:**
 - "Sunday night is check-in night. It eats three hours."
 - "Half my clients forget to send their food diary, so I'm coaching blind."
 - "I rewrite the same 4-day split for every new client."
 
-**Current workarounds**
+**Workarounds:**
+- WhatsApp for chat and check-ins: about 3 hours a week (10 minutes × 18 clients).
+- Google Sheets for plans: about 2 hours a week.
+- Diary screenshots: about 1 hour a week.
 
-| Tool | Used for | What's broken | Weekly loss (estimate) |
-|---|---|---|---|
-| WhatsApp | Chat and check-ins | Data is scattered and not structured | 3 h (10 min × 18 clients) |
-| Google Sheets | Plans | Copied by hand per client | 2 h |
-| MyFitnessPal screenshots | Nutrition | Partial, late | 1 h |
+All three are estimates.
 
-**Decision-making**
-- Discovers tools through other trainers on Instagram, her certification school and German PT Facebook groups.
-- Will try a free plan if a trainer she follows uses it.
-- Pays when a tool visibly saves her Sunday.
+**Decision:**
+- Discovers tools through trainers she follows on Instagram, her certification school and German PT Facebook groups.
+- Tries a free plan after a peer recommends it.
+- Pays once her Sunday visibly shrinks.
 - Decides alone.
 
-**Fit:** urgency 5, willingness to pay 4, reachability 4. **Primary.**
+**Fit:** urgency 5 · willingness to pay 4 · reachability 4. **Primary for the console.**
 
-## Persona 2: Markus Brandt, the online-only nutrition coach (secondary)
+## Persona 2: Lukas Hoffmann, solo lifter who counts calories (primary, solo users)
 
-**Identity**
+**Identity:**
+- 27, Hamburg, junior software tester.
+- Trains 4 times a week at a budget gym chain, without a coach.
+- Income about 45,000 EUR a year (estimate).
+
+**Day in the life:**
+- Logs breakfast by scanning the yoghurt's barcode in a calorie app before work.
+- At the gym after work, logs sets in a separate lifting app.
+- On Sundays he compares his weight trend in one app with his bench press in the other.
+- He paid for one of the two apps and resents paying for both.
+
+**Goals:**
+- Cut from 84 to 78 kg by summer without losing strength.
+- Secondary: understand whether his calories are actually working.
+- Motivation: personal progress, and data he can trust.
+
+**Pain points:**
+- "My calories are in one app and my lifts in another, and neither knows about the other."
+- "The barcode scanner is behind a paywall in the big app."
+- "I don't know my real maintenance calories. The formula's guess was off."
+
+**Workarounds:**
+- A calorie-counting app (free tier with ads, or about 40 to 80 EUR a year).
+- A lifting app (free, or about 25 to 30 USD a year).
+- Comparing the two by hand: about 30 minutes a week (estimate).
+
+**Decision:**
+- Discovers apps through Play Store search ("Kalorienzähler", "Trainingsplan App"), Reddit fitness threads, YouTube lifters and friends at the gym.
+- Tries one if it imports his history and the free tier works without nagging.
+- Pays when his history grows past what the free tier shows (90 days), or when he wants his personal bests per plan.
+- Decides alone. Price-sensitive: compares the yearly price.
+
+**Fit:** urgency 2 · willingness to pay 3 · reachability 2 (store search only). **Primary for the app.** Note: Lukas becomes a coached client the day a trainer invites him, and his history comes with him.
+
+## Persona 3: Markus Brandt, online-only nutrition coach (secondary, trainers)
+
+**Identity:**
 - 36, Munich, online coach.
-- 35 clients across Germany and Austria, mostly fat loss.
+- 35 clients across Germany and Austria.
 - Income about 60,000 to 80,000 EUR a year (estimate).
 
-**Day in the life**
-- No gym floor. He answers messages from 8:00 and records Reels at noon.
-- In the afternoon he adjusts macros for clients who stalled.
-- He already pays for a US coaching tool but his clients complain it's English only.
+**Day in the life:**
+- Answers messages from 8:00 and records Reels at noon.
+- Adjusts macros for clients who stalled in the afternoon.
+- Pays for a US coaching tool, but his clients complain that it's English only.
 
-**Goals**
-- This quarter: grow from 35 to 50 clients without hiring.
-- Secondary: reduce churn after month 3.
-- Motivation: building a brand and a business.
+**Goals:**
+- Grow from 35 to 50 clients without hiring.
+- Reduce churn after month 3.
+- Motivation: building a brand.
 
-**Pain points**
+**Pain points:**
 - "My clients don't understand the English app, so they stop logging."
-- "Setting macros, then separate rest-day macros, is a spreadsheet job."
+- "Separate rest-day macros are a spreadsheet job."
 - "I can't tell who's slipping until they ghost me."
 
-**Current workarounds**
-- A US coaching tool at about $70 to $120 a month (estimate from the competitor matrix tiers). Its English interface hurts logging.
-- A paid add-on for meal plans.
-- He loses about 4 hours a week to translating and to client churn (estimate).
+**Workarounds:**
+- A US coaching tool at about 70 to 120 USD a month, plus a meal-plan add-on.
+- About 4 hours a week lost to translating and to client churn (estimate).
 
-**Decision-making**
-- Compares tools on YouTube and in comparison articles, and reads German "Alternative" pages.
-- Will switch only with a migration path and a side-by-side trial.
-- Pays at Pro (30 seats) or above.
-- Decides alone, but his clients' adoption decides whether he stays.
+**Decision:**
+- Compares tools on YouTube and in "Alternative" articles.
+- Switches only with a migration path and a side-by-side trial.
+- Buys the Pro plan (30 seats).
 
-**Fit:** urgency 3, willingness to pay 5, reachability 3. **Secondary.**
-
-## Persona 3: Sabine Wolf, the small studio owner (tertiary)
-
-**Identity**
-- 44, Leipzig, owns a boutique studio with 4 freelance trainers and about 120 members on personal coaching.
-- Income about 70,000 to 90,000 EUR a year (estimate).
-
-**Day in the life**
-- Runs the business side.
-- Her trainers each use their own tools.
-- She has no view of who is training whom, and member data sits on trainers' private phones, which worries her under GDPR.
-
-**Goals**
-- This quarter: one system for the studio.
-- Secondary: keep members' health data off private WhatsApp accounts.
-- Motivation: risk and control.
-
-**Pain points**
-- "If a trainer leaves, their clients' history leaves with them."
-- "I don't know if we're GDPR compliant, and I'm scared to ask."
-- "Every trainer works differently, so members get different service."
-
-**Current workarounds**
-- A gym management system (booking and payments only).
-- Trainers' own apps and WhatsApp.
-- Loss: hard to measure. The risk is a data complaint or a lost trainer.
-
-**Decision-making**
-- Hears about tools from industry trade media and fairs such as FIBO.
-- Needs a demo and a contract.
-- Pays only if it covers all trainers under one bill.
-- Her trainers must agree to use it.
-
-**Fit:** urgency 2, willingness to pay 4, reachability 2. **Tertiary.**
-
-Note: today a ForgeForm licence belongs to one trainer. The console has no multi-trainer studio account, so Sabine cannot be served yet.
+**Fit:** urgency 3 · willingness to pay 5 · reachability 3. **Secondary.**
 
 ## Persona priority matrix
 
 | Persona | Urgency | Willingness to pay | Reachability | Priority |
 |---|---|---|---|---|
-| Jana, hybrid PT | 5 | 4 | 4 | Primary |
+| Jana, hybrid PT | 5 | 4 | 4 | Primary (console) |
+| Lukas, solo lifter | 2 | 3 | 2 | Primary (app), funded by the trainer loop |
 | Markus, online coach | 3 | 5 | 3 | Secondary |
-| Sabine, studio owner | 2 | 4 | 2 | Tertiary |
 
-**Build for Jana first.** She feels the Sunday check-in pain every week, she is reachable through peers, and she fits the Solo plan. Markus is the better revenue per account, but he must be won from a competitor. Sabine needs a studio account that does not exist.
+**Build for Jana first.** Each Jana brings 10 to 30 people who behave like Lukas but arrive with a reason to log. Build the solo app for Lukas second:
+- make the free tier good enough to keep him;
+- make the 90-day history limit the honest reason to upgrade.

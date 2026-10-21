@@ -1,72 +1,86 @@
-<!-- /product-brief · 2026-10-21 · input: run every founder skill for ForgeForm; context from founder/ and the repo docs -->
+<!-- /product-brief · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
 
-# Product brief: ForgeForm Trainer Console
+# Product brief: ForgeForm
 
-Assumption: the one-sentence idea is "a browser workspace where German-speaking personal trainers coach every client's training and nutrition from what the client logs in the ForgeForm app".
+**The idea in one sentence:** ForgeForm is one fitness app for training and nutrition, used on its own or with a coach, and a browser console where German-speaking trainers coach from what their clients log.
 
 ## 1. Problem statement
 
-Independent PTs run each client's week across three or four tools:
-- WhatsApp for chat;
-- a spreadsheet or PDF for plans;
-- a separate nutrition app the client may or may not use;
-- photos in the camera roll.
+**Trainers (Jana):**
+- Each client's week is spread across WhatsApp, a spreadsheet, a separate nutrition app and the camera roll.
+- Before every weekly check-in the trainer rebuilds it by hand: about 6 hours a week for 18 clients (persona estimate).
 
-Before every weekly check-in the trainer reassembles the week by hand. The persona estimate is about 6 hours a week for 18 clients (`founder/persona-gen.md`). Hybrid PTs with 10 to 30 clients feel it most, because they coach between sessions and do the admin at night.
+**Solo users (Lukas):**
+- People who lift and count calories use two apps that don't know about each other, and often pay for both.
+- The big calorie app puts the barcode scanner behind its paywall ([Recurdash](https://recurdash.com/subscription-pricing/myfitnesspal)).
+- Lifting apps don't track food.
+- So nobody sees, in one place, whether the calories are working and the strength is holding.
 
 ## 2. Target audience
 
-Independent personal trainers in Germany with 5 to 30 clients, coaching in person and online, who do their admin on WhatsApp and spreadsheets and lose their Sunday evening to check-ins (persona: Jana Keller).
+- **Console:** independent personal trainers in Germany with 5 to 30 clients, coaching in person and online, who lose their Sunday evening to check-ins.
+- **App:** German-speaking gym-goers aged 20 to 40 who lift 3 or more times a week without a coach, track calories, and currently split that across two apps.
 
 ## 3. Value proposition
 
-ForgeForm helps independent PTs see every client's training and nutrition in one console by reading it straight from the client's own app. Unlike WhatsApp and spreadsheets, which depend on clients reporting back, and English-only coaching tools, which clients stop using, it shows the trainer what was actually logged.
+- **Console:** ForgeForm helps independent PTs see every client's training and nutrition in one console by reading it straight from the client's app. WhatsApp and spreadsheets depend on clients reporting back; ForgeForm shows what was actually logged.
+- **App:** ForgeForm helps gym-goers who count calories track lifts and food in one app, with a free barcode scanner and 90 days of charts. Other apps split training and nutrition into two apps and two subscriptions.
 
-## 4. Core features (already shipped)
+## 4. Core features (all shipped)
 
-1. **Invite and roster.** A trainer invites a client with a code; the roster shows adherence and KPIs. Without it there is no relationship to coach.
-2. **Programme library and workout builder.** Build once, assign independent copies. Plans are the first thing a trainer delivers.
-3. **Session review.** Every logged set with weight, reps, RPE and notes. This is the proof the client trained, and the reason not to use WhatsApp.
-4. **Nutrition targets and diary view.** Calorie and macro targets, separate rest-day targets, meal templates. Half the job for most PTs is nutrition, and rivals charge it as an add-on.
-5. **Pre-filled weekly check-in and inbox.** Sessions, average calories, days on target and weight trend are filled from logs, plus three answers. This is the differentiator; without it ForgeForm is a weaker Trainerize.
-6. **End-to-end encrypted chat with attachments.** It replaces WhatsApp. A coach won't move tools if chat stays elsewhere.
-7. **German interface and GDPR basics.** Health-data consent is recorded, servers are in Frankfurt, and the web bundle loads no trackers. This is the wedge against English-led rivals.
+**Shared**
+1. **One account, phone and browser.** Offline logging that syncs to the web app; English and German; no ads and no trackers. GDPR posture is part of the product.
+2. **Workout logging.** 873 built-in exercises in both languages, plans of 4 to 12 weeks, a rest timer and FitNotes import. Training is half the product.
+3. **Food diary.** Barcode scanning through Open Food Facts, meal templates and calorie and macro targets. Nutrition is the other half.
 
-Shipped but not in the core: progress photos, body measurements, the trainer's own demo videos, micronutrients.
+**Solo users**
 
-## 5. Success metrics (90 days, aligned with the "Coach ohne Chaos" campaign)
+4. **Progress and Pro.** 90 days of charts free. Pro (4.89 EUR a month or 49.99 EUR a year, 2-week trial) adds:
+   - all-time history;
+   - personal bests;
+   - unlimited and year-long plans;
+   - vitamins and minerals;
+   - body measurements;
+   - the weight and calorie correlation chart;
+   - the adaptive calorie estimate.
 
-| KPI | Type | Target |
-|---|---|---|
-| Activated trainers (3+ Active clients and 1+ assigned programme within 14 days) | Leading | 50 by 17 Jan 2027 |
-| Invite redemption rate | Leading | 60% or more |
-| Clients with 2+ weeks of logs | Leading | 150 |
-| Check-ins reviewed per week | Engagement | 100 by week 12 |
-| Paid trainer licences | Revenue | 12 |
+   Without a reason to pay, the app has no revenue of its own.
 
-## 6. Risks and assumptions
+**Trainers**
 
-1. **PTs will move their roster for pre-filled check-ins.**
-   - Test: 50 personal DMs with a check-in screenshot.
-   - Pass: 10 yes replies and 5 onboarding calls in 2 weeks.
-   - Cost: 0 EUR.
-2. **Clients will log daily without being chased.**
-   - Test: 5 trainers × 3 clients for 14 days.
-   - Pass: 70% log on 5 or more days a week.
-   - Cost: 0 EUR.
-3. **Android-only does not kill the invite loop.**
-   - Test: ask every trainer on the call how many of their clients use an iPhone.
-   - Pass: under 40% iPhone.
-   - Cost: 0 EUR.
+5. **Console: roster, programme library, session review.** Invite by code, build once and assign copies, and see every set with RPE. This is the coaching core.
+6. **Nutrition targets and the pre-filled weekly check-in.** Targets, rest-day targets included, appear in the client's app. Check-ins arrive with sessions, calories, days on target and weight trend already filled in. This is the differentiator.
+7. **End-to-end encrypted chat with attachments.** It replaces WhatsApp for the coaching conversation.
+
+## 5. Success metrics (first 90 days)
+
+| KPI | Side | Type | Target |
+|---|---|---|---|
+| Activated trainers (3+ Active clients and 1+ programme in 14 days) | Console | Leading | 50 by 17 Jan 2027 |
+| Invite redemption rate | Console | Leading | 60% |
+| Organic solo installs from store search | App | Leading | 500 |
+| Solo users logging 3+ days in their second week | App | Leading | 25% of installs |
+| Paid: trainer licences and solo Pro subscribers | Both | Revenue | 12 licences, 15 subscribers |
+
+## 6. Risks and assumptions (each under 500 EUR and 2 weeks)
+
+1. **PTs switch for pre-filled check-ins.**
+   - Test: 50 DMs with a check-in screenshot.
+   - Pass: 5 onboarding calls.
+2. **Solo users value one app for both training and nutrition.**
+   - Test: a Play store listing experiment, "one app for training and calories" against "calorie counter with barcode scanner".
+   - Pass: one wins by 20% or more on installs.
+3. **Android-only doesn't cap both sides.**
+   - Test: count iPhone share on trainer calls.
+   - Pass: under 40%.
+   - The Android share of German phones was not checked this session; look it up before deciding.
 
 ## 7. Go-to-market snapshot
 
-| Channel | Estimated CAC (estimate) | Note |
+| Channel | Side | Estimated CAC (estimate) |
 |---|---|---|
-| Instagram DMs and onboarding calls | 0 EUR, about 1 hour per activated trainer | Core of weeks 1 to 6 |
-| Certification schools (guest lesson on GDPR in coaching) | 0 to sponsorship fee | Reaches new PTs as they start out |
-| Meta ads, from week 6 | 40 to 150 EUR per activated trainer | Only after the activation rate is known |
+| Personal outreach to PTs plus onboarding calls | Console | 0 EUR, about 1 hour per activated trainer |
+| Trainer invites (each trainer installs the app for their clients) | App | 0 EUR |
+| Play Store search optimisation in German | App | 0 EUR; results in 1 to 3 months |
 
-**Product-specific tactic:** the client's first screen after redeeming an invite names the trainer ("Jana coaches you in ForgeForm"). Clients have gym friends who coach, and that screen reaches them at no cost.
-
-Full detail: `founder/go-to-market.md` and the campaign brief.
+**Product-specific tactic:** when a solo user has logged for 4 weeks, show a single line, "Training with a coach? Enter their invite code." Coached clients bring their trainer into the console from the other side. The join screen already exists (`join_trainer_screen.dart`).

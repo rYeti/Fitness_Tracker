@@ -1,122 +1,151 @@
-<!-- /user-interviews · 2026-10-21 · input: run every founder skill for ForgeForm; context from founder/ and the repo docs -->
+<!-- /user-interviews · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
 
-# User interviews: independent personal trainers
+# User interviews: trainers and solo users
 
-Use this script on the founding-trainer onboarding calls (weeks 2 to 6 of the campaign). Run the interview **before** showing the console.
+There are two scripts with the same structure. Run each interview before showing anything.
 
 ## 1. Interview objectives
 
 | # | Hypothesis | Confirmed if | Rejected if |
 |---|---|---|---|
-| 1 | Weekly check-ins cost PTs 2+ hours a week and they hate it | They describe last week's check-ins with a time and a feeling | They don't do structured check-ins, or it takes under 30 min |
-| 2 | PTs don't see what clients really ate and trained, and it hurts results | They name a client they "coached blind" in the last month | They already get reliable logs from another tool |
-| 3 | Their clients would install an Android-only app | Under 40% of their clients use an iPhone | Over 60% use an iPhone |
+| T1 | Check-ins cost PTs 2+ hours a week | They describe last week's check-ins with a time | Under 30 minutes, or no check-ins |
+| T2 | PTs coach blind on nutrition | They name a client they coached blind this month | They already get reliable logs |
+| T3 | Clients will install an Android-only app | Under 40% of clients on iPhone | Over 60% on iPhone |
+| S1 | Solo lifters split training and food across two apps and dislike it | They name both apps and a moment the split annoyed them | They use one app, or don't track food |
+| S2 | Seeing progress past 90 days is worth paying for | They've paid for an app to keep their history or charts | They've never paid for a fitness app |
+| S3 | They'd switch if their history came with them | They ask about importing (FitNotes, Strong, Hevy CSV) | History doesn't matter to them |
 
-## 2. Screening criteria
+## 2. Screening
 
-**Must have:**
-- earns money from personal training in Germany, Austria or Switzerland;
-- coaches 5 to 30 clients now;
-- does part of the coaching remotely (messages, plans, check-ins);
-- runs their own business (self-employed, not a gym employee).
+**Trainers**
+- **Must have:**
+  - self-employed PT in DACH;
+  - 5 to 30 clients;
+  - some remote coaching.
+- **Nice to have:**
+  - coaches nutrition;
+  - has used a coaching app.
+- **Exclude:**
+  - friends;
+  - group-class-only trainers;
+  - competitor staff.
+- **Where to find them:**
+  - Instagram city tags (#personaltrainerköln);
+  - PT Facebook groups;
+  - certification alumni groups.
+- **Incentive:** 12 months of Solo at the founding price, or a 30 EUR voucher.
 
-**Nice to have:**
-- coaches nutrition as well as training;
-- has used a coaching app before;
-- posts on Instagram about their coaching.
+**Solo users**
+- **Must have:**
+  - trains 3+ times a week without a coach;
+  - has tracked calories or workouts in an app in the last 3 months;
+  - lives in DACH.
+- **Nice to have:**
+  - pays for a fitness app now;
+  - uses Android.
+- **Exclude:**
+  - people coached by a PT (that's the trainer study);
+  - friends;
+  - people who work in fitness tech.
+- **Where to find them:**
+  - your own Play Store installs (an in-app "Talk to the founder for 20 minutes" link);
+  - German fitness subreddits (rules checked first);
+  - gym notice boards.
+- **Incentive:** 12 months of Pro free.
 
-**Disqualify:**
-- friends and family (they will be kind);
-- trainers with only group classes (no individual roster);
-- anyone selling a competing tool.
+## 3. Scripts (25 minutes)
 
-**Where to find them:**
-- Instagram: search #personaltrainerköln, #onlinecoachingdeutschland and similar city tags.
-- German PT Facebook groups.
-- Alumni groups of certification schools.
-- LinkedIn search "Personal Trainer" plus a city.
+**Opening (2 min, both)**
+"Thanks for your time. I'm building fitness software and I want to understand how you do things today. For 20 minutes I won't show you anything. Critical answers help me most. May I record this? It stays with me and is deleted once written up."
 
-**Incentive:** 12 months of Solo at the founding price, or a 30 EUR voucher for anyone who doesn't want the product.
+### Trainers
 
-## 3. Interview script (25 minutes, German or English)
+**Warm-up (3 min)**
+- "How did you get into personal training?"
+- "Who are your clients right now? How many, and how do you work with them?"
 
-**Opening (2 minutes)**
-"Thanks for taking the time. I'm building software for personal trainers, and I want to understand how you work today. I won't show you anything for the first 20 minutes. There are no right answers. If something I ask sounds irrelevant, tell me. Critical answers help me more than nice ones. Can I record this so I don't have to take notes? It stays with me and gets deleted after I've written it up."
+**Problem (10 min)**
+1. "Tell me about the last time you did client check-ins. Step by step." Follow up: "How long? Worst part?"
+2. "How do you know a client trained last week?" Follow up: "When did you last find out they hadn't?"
+3. "What do you know about what they ate last week? Where does it come from?"
+4. "Walk me through building the last new client's plan." Follow up: "How much was copied?"
+5. "What do you pay for to run your coaching?" Follow up: "Ever cancelled one? Why?"
+6. "Roughly how many clients use an iPhone?"
 
-**Warm-up (3 minutes)**
-1. "How did you get into personal training?"
-2. "Walk me through who your clients are right now. How many, and how do you work with them?"
-3. "What does a normal Monday look like for you?"
+**Solution (5 min)**
+- "If you could change one thing about your week, what would it be?"
+- "What have you tried?"
+- "What would a tool need for you to move every client to it?"
+- "What would make you refuse it, even free?"
 
-**Problem exploration (10 minutes)**
-1. "Tell me about the last time you did check-ins with your clients. When was it, and what did you do, step by step?"
-   - Follow up: "How long did that take?" "What was the most annoying part?"
-2. "How do you know whether a client actually did their training last week?"
-   - Follow up: "Tell me about a time you found out they hadn't."
-3. "What do you know about what your clients ate last week? Where does that information come from?"
-   - Follow up: "What happens when they don't send it?"
-4. "When you take on a new client, how do you build their plan? Walk me through the last one."
-   - Follow up: "How much of it was copied from an earlier client?"
-5. "What tools do you pay for to run your coaching?"
-   - Follow up: "What do you pay? What made you choose it? Have you ever cancelled one?"
-6. "Where do your clients' photos, weights and messages live right now?"
-   - Follow up: "Has a client or a gym ever asked you about data protection?"
-7. "Of your current clients, roughly how many use an iPhone and how many Android?"
+**Reaction (5 min)**
+Say: "Your clients log training and meals in the ForgeForm app; you see it in a browser console. The weekly check-in arrives already filled in from what they logged."
+- "First reaction?"
+- "Which client would you try it with first?"
+- "What would stop you next week?"
+- "What would you expect it to cost?"
 
-**Solution exploration (5 minutes)**
-1. "If you could change one thing about how you run your week, what would it be?"
-2. "Have you tried anything to fix that? What happened?"
-3. "What would a tool need to do for you to move all your clients onto it?"
-4. "What would make you refuse a tool, even if it was free?"
+### Solo users
 
-**Reaction (5 minutes)**
-Say: "ForgeForm is an app your clients log their training and meals in, and a console in your browser where you see it. The weekly check-in arrives already filled in from what they logged."
+**Warm-up (3 min)**
+- "How long have you been training, and what's your goal right now?"
+- "Walk me through a normal training day, from breakfast to bed."
 
-1. "What's your first reaction?"
-2. "Which client would you try it with first, and why that one?"
-3. "What would stop you using it next week?"
-4. "What would you expect it to cost?"
+**Problem (10 min)**
+1. "Which apps did you open yesterday for training or food? Show me." Follow up: "Why that one?"
+2. "Tell me about the last time you checked whether your diet was working. What did you look at?"
+3. "Have you ever switched fitness apps? What made you leave the old one?"
+4. "What have you paid for in fitness apps? Tell me about the last time you paid." Follow up: "What made it worth it, or not?"
+5. "Tell me about the last time you lost data or history in an app."
+6. "How did you find the app you use now?"
 
-Real interest sounds like:
-- naming a specific client;
-- asking how to import plans;
-- asking when they can start.
+**Solution (5 min)**
+- "If one app replaced what you use now, what would it have to do on day one?"
+- "What would make you delete it in the first week?"
+- "What would you never pay for?"
 
-Polite enthusiasm sounds like "cool" with no next step.
+**Reaction (5 min)**
+Say: "ForgeForm is one app for lifting and food: workouts, a barcode scanner and progress charts together. It's in German and has no ads."
+- "First reaction?"
+- "What would you move into it first, and what would you keep in the old app?"
+- "What would make you pay?"
+- "What would you expect a year to cost?"
 
-**Closing (2 minutes)**
-- "Who else do you know who coaches like you? Would you introduce me?"
-- Commitment test: "Would you invite one client this week if I set it up with you on a call?"
-- "Thank you. I'll send you a summary, and if you said yes, the invite link today."
+**Closing (2 min, both)**
+- "Who else trains or coaches like you? Would you introduce me?"
+- Commitment test:
+  - trainer: "Would you invite one client this week if I set it up with you?"
+  - solo user: "Would you log your next three workouts and meals in it and tell me what broke?"
+- "Thank you. I'll send you a summary today."
 
-## 4. Analysis framework
+## 4. Analysis
 
-After 5 to 8 interviews, fill one row per interview:
+Fill one row per interview:
 
-| # | Clients | Check-in time/week | Coached blind? | Tools paid (EUR/mo) | iPhone share | Unprompted feature asks | Committed to invite? |
+| # | Side | Key number (check-in hours / apps used) | Pain example | Pays today (EUR) | iPhone? | Unprompted asks | Committed? |
 |---|---|---|---|---|---|---|---|
 | 1 | | | | | | | |
 
-**Signal vs. noise:**
-- A pattern is the same answer from 3 or more of 8 interviewees, unprompted.
-- One passionate request is an outlier until a second person names it.
+- **Pattern:** the same answer from 3 of 8, unprompted. One loud request is noise until it's repeated.
 
-**Decision criteria:**
-- **Build on:** 5 of 8 spend 2+ hours on check-ins, and 4 of 8 commit to inviting a client.
-- **Pivot the pitch:** check-ins are fine but nutrition visibility hurts. Then lead with nutrition.
-- **Fix iOS first:** the median iPhone share is over 60%.
-- **Kill the trainer angle:** fewer than 2 of 8 commit, and none pays for a tool today.
+**Decide after 8 per side:**
 
-## 5. Red flags cheat sheet
+| Side | Build | Pivot | Stop |
+|---|---|---|---|
+| Trainers | 5 of 8 spend 2+ h and 4 commit | Lead with nutrition if that hurts more | Fewer than 2 commit |
+| Solo | 5 of 8 use two apps and 3 commit to a week of logging | Lead with the free barcode scan if nutrition alone draws them | Fewer than 2 of 8 would move, or none pays for any fitness app. Then keep the app as the trainers' client app only |
 
-Polite, not honest:
+## 5. Red flags
+
+**Polite:**
 - "Sounds great" with no reason;
-- "I'd definitely use that";
+- "I'd definitely use it";
 - designing features for you;
-- unable to recall the last check-in.
+- can't recall the last time they had the problem.
 
-Real interest:
-- specific, emotional detail ("I hate Sunday nights");
-- money or hours already spent on fixes;
+**Real:**
+- specific, emotional detail;
+- money or hours already spent;
 - "When can I start?";
-- an introduction offered without being asked.
+- an introduction offered unasked;
+- a solo user who asks "can I import my Strong history?"
