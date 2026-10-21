@@ -271,7 +271,7 @@ class _ClientRow extends StatelessWidget {
                 : const SizedBox.shrink(),
           );
 
-    return CheckboxListTile(
+    final tile = CheckboxListTile(
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
       value: selected,
@@ -294,27 +294,9 @@ class _ClientRow extends StatelessWidget {
           ),
         ],
       ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Only while it can still be sent: an assigned copy's schedule is
-          // changed in the Workout Builder.
-          if (selected && !done)
-            TextButton.icon(
-              onPressed: enabled ? onEditSchedule : null,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-              ),
-              icon: const Icon(Icons.event_repeat_rounded, size: 18),
-              label: Text(
-                scheduleSummary(context, schedule),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          if (failure != null)
-            Text(
+      subtitle: failure == null
+          ? null
+          : Text(
               failure.localizedMessage(l10n),
               style: TextStyle(
                 fontFamily: 'Exo 2',
@@ -325,8 +307,34 @@ class _ClientRow extends StatelessWidget {
                 ),
               ),
             ),
-        ],
-      ),
+    );
+
+    // Only while it can still be sent: an assigned copy's schedule is changed
+    // in the Workout Builder. Beside the tile, not in it: a tile merges its
+    // subtree into one checkbox node, which hides a button inside from a
+    // screen reader.
+    if (!selected || done) return tile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        tile,
+        Padding(
+          padding: const EdgeInsets.only(left: 56),
+          child: TextButton.icon(
+            onPressed: enabled ? onEditSchedule : null,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+            ),
+            icon: const Icon(Icons.event_repeat_rounded, size: 18),
+            label: Text(
+              scheduleSummary(context, schedule),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

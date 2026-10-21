@@ -454,6 +454,33 @@ text-wrap check (`docs/text-wrap-check.md`) in a real browser — the widget tes
 in which every glyph is a full em wide, so they flag overflows that a real font would not,
 and cannot flag ones it would.
 
+## 12a. What a browser run found
+
+`e2e/tests/trainer-plan-schedules.spec.ts` drives the console against a seeded API: the assign
+sheet laying a default Cycle, Change schedule to Free choice with its confirmation, a plan two
+days from its end (roster row, Client Detail, builder banner, then Extend by 12 weeks), a
+custom plan with no day yet, and the editor, assign sheet, roster, banner and Extend dialog in
+German at 360 px. Every claim about what the client *gets* is read from the API as the client,
+because the console only shows what it was told.
+
+Two things were wrong that 550 passing widget tests had not said:
+
+- **The assign sheet's schedule button was not a button to a screen reader.** It sat in the
+  `subtitle` of a `CheckboxListTile`, which merges its whole subtree into one checkbox node. The
+  widget tests found it by text and tapped it; the accessibility tree, which is all a browser test
+  (or VoiceOver) sees, contained only "RM Robert Meyer Free choice" as a checkbox. It now sits
+  beside the tile. The shape of mistake: a `Finder` reads the widget tree, a person reads the
+  semantics tree, and a merge only exists in the second.
+- **"Freie Auswahl" wrapped in the mode selector at 360 px.** The dialog leaves 232 px for two
+  segments, the default segment padding leaves the label 92 px, it needs 94. Ahem, the widget
+  tests' font, is so wide that a widget test cannot see a 2 px miss in either direction. The
+  padding is 8 px each side now.
+
+What it does not cover: the phone's own screens (the Gym-tab banner, the Extend sheet, "From your
+trainer" in the editor) are unit and widget tested but have not been driven in a browser, and
+the roster's grid cards are not in the semantics tree, so their badge is witnessed by the wrap
+probe's rendered texts rather than by a locator.
+
 ## 12. The general lesson
 
 Part three added one more of the same shape, in the opposite direction: a *derived* date

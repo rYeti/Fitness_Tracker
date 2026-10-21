@@ -266,6 +266,9 @@ class ScheduleModeSelector extends StatelessWidget {
       ],
       selected: {isFreeChoice},
       showSelectedIcon: false,
+      // The dialog is ~230 px of content on a 360 px phone: "Freie Auswahl"
+      // needs 94 px and the default segment padding leaves it 92.
+      style: SegmentedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
       onSelectionChanged: (selected) => onChanged(selected.first),
     );
   }
