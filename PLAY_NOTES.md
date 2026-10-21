@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Food tab: your tracked nutrients now show straight away instead of after a few seconds.
+
 ## 1.0.2+36
 
 - Registration now requires an age of 16.

@@ -458,3 +458,37 @@ entitlement. A server-side `GET /v1/subscribers/{id}` fallback would remove
 that dependency, but it needs a secret API key and an outbound HTTP client
 that the API doesn't have today. It is left until a lost event is actually
 seen.
+
+
+## Addendum: why the card looked slow (Food tab, October 2026)
+
+The Food tab reads everything from the local database except one thing: the
+pinned nutrients, which come from `GET api/TrainerClient/my-nutrient-pins`.
+That request was sent when the tab was first built (the tabs mount lazily),
+nothing was kept between launches, and until it answered the screen held
+`const []`. An empty list is also what "nothing pinned" looks like, so the
+card showed its **empty state** for the length of a cold start's round trip
+(the initial sync competes for the connection, and Cloud Run may be starting
+an instance), then swapped to the real pins. The server work is two indexed
+reads; it was never the slow part. Neither the compiler nor a test could
+notice: the value was valid at every moment, only wrong for a few seconds.
+
+What changed:
+
+- `NutrientPinsApi` remembers the last answer per account
+  (`nutrient_pins_<userId>` in `SharedPreferences`, the same per-account shape
+  as `ProfileSetupPrefs`, so a second person on the phone never sees the
+  first's pins). `fetchMyPins` and `setMyPins` write it; `cachedPins` reads it.
+- `FoodTrackingScreen._pinnedNutrients` is nullable. Null means "not known
+  yet" and shows a skeleton (premium users only; the locked card needs no
+  pins). The remembered pins fill it at once and the request only corrects
+  them. A failed request keeps what is shown; with nothing known, the card
+  falls back to its empty state as before. Pull-to-refresh re-reads the pins,
+  so a coach's change reaches the phone without a restart.
+
+The remembered value is a display convenience and never an answer: the server
+still decides what is pinned, who may change it and whether the caller is
+premium. The rule that outlives this fix: **an empty collection is not a
+loading state.** When a value arrives later than the screen that draws it,
+give "unknown" its own representation (null, a sealed state), or the screen
+will state something false until the answer lands.
