@@ -208,14 +208,18 @@ public class BodyMeasurementTests : IDisposable
 
     /// <summary>The real relationship service, so what "entitled" means is the production
     /// rule: a paid, current licence of the client's trainer or their own.</summary>
-    private TrainerConsoleService Console(bool appStoreEntitled = false, ITrainerClientService? relationships = null) => new(
+    private TrainerClientProgressService Progress(bool appStoreEntitled = false, ITrainerClientService? relationships = null) => new(
         relationships ?? new TrainerClientService(
             new TrainerClientRepository(_fx.Db),
             new TrainerLicenceRepository(_fx.Db),
             new TrainerNutrientPinRepository(_fx.Db),
             new UserNutrientPinRepository(_fx.Db),
             new RevenueCatSubscriptionRepository(_fx.Db)),
-        null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
+        null!,
+        null!,
+        null!,
+        null!,
+        null!,
         Measurements,
         new AppStoreEntitlement(appStoreEntitled));
 
@@ -225,7 +229,7 @@ public class BodyMeasurementTests : IDisposable
         _fx.AddLicence(_trainer.Id, LicenceTier.Pro, seatLimit: 10);
         await Measurements.LogAsync(Entry(), _client.Id);
 
-        Assert.Null(await Console().GetClientMeasurementsAsync(_someoneElse.Id, _client.Id));
+        Assert.Null(await Progress().GetClientMeasurementsAsync(_someoneElse.Id, _client.Id));
     }
 
     [Fact]
@@ -237,7 +241,7 @@ public class BodyMeasurementTests : IDisposable
         relationship.Status = TrainerClientStatus.Revoked;
         await _fx.Db.SaveChangesAsync();
 
-        Assert.Null(await Console().GetClientMeasurementsAsync(_trainer.Id, _client.Id));
+        Assert.Null(await Progress().GetClientMeasurementsAsync(_trainer.Id, _client.Id));
     }
 
     [Fact]
@@ -247,7 +251,7 @@ public class BodyMeasurementTests : IDisposable
         _fx.AddLicence(_trainer.Id, LicenceTier.Free);
         await Measurements.LogAsync(Entry(waist: 84.5), _client.Id);
 
-        var answer = await Console().GetClientMeasurementsAsync(_trainer.Id, _client.Id);
+        var answer = await Progress().GetClientMeasurementsAsync(_trainer.Id, _client.Id);
 
         Assert.True(answer!.Locked);
         // Absent from the payload, not a hint the console should honour.
@@ -262,7 +266,7 @@ public class BodyMeasurementTests : IDisposable
         _fx.AddLicence(_trainer.Id, LicenceTier.Pro, seatLimit: 10);
         await Measurements.LogAsync(Entry(waist: 84.5), _client.Id);
 
-        var answer = await Console().GetClientMeasurementsAsync(_trainer.Id, _client.Id);
+        var answer = await Progress().GetClientMeasurementsAsync(_trainer.Id, _client.Id);
 
         Assert.False(answer!.Locked);
         Assert.Equal(84.5, Assert.Single(answer.Entries!).WaistCm);
@@ -275,7 +279,7 @@ public class BodyMeasurementTests : IDisposable
             status: LicenceStatus.Canceled, graceEndsAt: DateTime.UtcNow.AddDays(-1));
         await Measurements.LogAsync(Entry(), _client.Id);
 
-        var answer = await Console().GetClientMeasurementsAsync(_trainer.Id, _client.Id);
+        var answer = await Progress().GetClientMeasurementsAsync(_trainer.Id, _client.Id);
 
         Assert.True(answer!.Locked);
         Assert.Null(answer.Entries);
@@ -287,7 +291,7 @@ public class BodyMeasurementTests : IDisposable
         _fx.AddLicence(_trainer.Id, LicenceTier.Free);
         await Measurements.LogAsync(Entry(waist: 84.5), _client.Id);
 
-        var answer = await Console(appStoreEntitled: true).GetClientMeasurementsAsync(_trainer.Id, _client.Id);
+        var answer = await Progress(appStoreEntitled: true).GetClientMeasurementsAsync(_trainer.Id, _client.Id);
 
         Assert.False(answer!.Locked);
         Assert.Single(answer.Entries!);
@@ -302,7 +306,7 @@ public class BodyMeasurementTests : IDisposable
         _fx.AddLicence(_trainer.Id, LicenceTier.Free);
         await Measurements.LogAsync(Entry(), _client.Id);
 
-        Assert.True((await Console().GetClientMeasurementsAsync(_trainer.Id, _client.Id))!.Locked);
+        Assert.True((await Progress().GetClientMeasurementsAsync(_trainer.Id, _client.Id))!.Locked);
     }
 
     [Fact]
@@ -315,7 +319,7 @@ public class BodyMeasurementTests : IDisposable
         await Measurements.LogAsync(Entry(date: today.AddDays(-400), waist: 99), _client.Id);
         await Measurements.LogAsync(Entry(date: today, waist: 60), _someoneElse.Id);
 
-        var answer = await Console().GetClientMeasurementsAsync(_trainer.Id, _client.Id);
+        var answer = await Progress().GetClientMeasurementsAsync(_trainer.Id, _client.Id);
 
         Assert.Equal([86.0, 84.0], answer!.Entries!.Select(e => e.WaistCm!.Value));
     }

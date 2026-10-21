@@ -63,7 +63,7 @@ public record ExtendedNutrients
     /// <summary>Parses a <see cref="Models.FoodItem.ExtendedNutrientsJson"/>-shaped
     /// blob. Returns null for a null, empty, or malformed blob — a client-authored
     /// value must never fail a trainer's read of an otherwise-healthy day. See
-    /// <see cref="TrainerConsoleService"/> where this is called per resolved food.</summary>
+    /// <see cref="Services.TrainerClientNutritionService"/> where this is called per resolved food.</summary>
     public static ExtendedNutrients? TryParse(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;

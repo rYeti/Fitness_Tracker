@@ -8,14 +8,22 @@ using Microsoft.AspNetCore.Mvc;
 namespace FitTracker.Api.Controllers;
 
 /// <summary>Trainer-facing reads/writes on a client's data (Trainer Console).
-/// Every action requires an Active TrainerClient relationship — see
-/// ITrainerConsoleService.</summary>
+/// Every action but the roster's requires an Active TrainerClient relationship — see
+/// the console services' interfaces.</summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class TrainerConsoleController(ITrainerConsoleService service, ICheckInService checkIns) : ControllerBase
+public class TrainerConsoleController(
+    ITrainerRosterService roster,
+    ITrainerClientProgressService progress,
+    ITrainerClientNutritionService nutrition,
+    ITrainerWorkoutBuilderService builder,
+    ICheckInService checkIns) : ControllerBase
 {
-    private readonly ITrainerConsoleService _service = service;
+    private readonly ITrainerRosterService _roster = roster;
+    private readonly ITrainerClientProgressService _progress = progress;
+    private readonly ITrainerClientNutritionService _nutrition = nutrition;
+    private readonly ITrainerWorkoutBuilderService _builder = builder;
     private readonly ICheckInService _checkIns = checkIns;
 
     [HttpGet("dashboard-kpis")]
@@ -23,7 +31,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        return Ok(await _service.GetDashboardKpisAsync(trainerId.Value));
+        return Ok(await _roster.GetDashboardKpisAsync(trainerId.Value));
     }
 
     [HttpGet("roster")]
@@ -31,7 +39,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        return Ok(await _service.GetRosterAsync(trainerId.Value));
+        return Ok(await _roster.GetRosterAsync(trainerId.Value));
     }
 
     [HttpGet("{clientId}/weight-history")]
@@ -39,7 +47,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.GetClientWeightHistoryAsync(trainerId.Value, clientId);
+        var result = await _progress.GetClientWeightHistoryAsync(trainerId.Value, clientId);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -51,15 +59,15 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.GetClientMeasurementsAsync(trainerId.Value, clientId);
+        var result = await _progress.GetClientMeasurementsAsync(trainerId.Value, clientId);
         if (result == null) return NotFound();
         return Ok(result);
     }
 
     /// <summary>The client's progress photos, newest first, with download URLs. A read: no licence
     /// filter, so a lapsed trainer can still see what is open. Takes the photo service itself
-    /// rather than through <c>ITrainerConsoleService</c>, whose constructor thirteen test files build
-    /// by hand; the Active-relationship check is the service's first line either way.</summary>
+    /// rather than through one of the console services; the Active-relationship check is the
+    /// photo service's first line either way.</summary>
     [HttpGet("{clientId}/photos")]
     public async Task<IActionResult> GetClientPhotos(Guid clientId, [FromServices] IProgressPhotoService photos)
     {
@@ -75,7 +83,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.GetClientWorkoutSummaryAsync(trainerId.Value, clientId);
+        var result = await _progress.GetClientWorkoutSummaryAsync(trainerId.Value, clientId);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -85,7 +93,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.GetClientWorkoutHistoryAsync(trainerId.Value, clientId, date);
+        var result = await _progress.GetClientWorkoutHistoryAsync(trainerId.Value, clientId, date);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -96,7 +104,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
         if (count is < 1 or > 50) return BadRequest("count must be between 1 and 50.");
-        var result = await _service.GetClientSessionHistoryAsync(trainerId.Value, clientId, count);
+        var result = await _progress.GetClientSessionHistoryAsync(trainerId.Value, clientId, count);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -106,7 +114,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.GetClientNutritionSummaryAsync(trainerId.Value, clientId, date);
+        var result = await _nutrition.GetClientNutritionSummaryAsync(trainerId.Value, clientId, date);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -120,7 +128,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.SetClientNutrientPinsAsync(trainerId.Value, clientId, nutrientKeys);
+        var result = await _nutrition.SetClientNutrientPinsAsync(trainerId.Value, clientId, nutrientKeys);
         return result.Status switch
         {
             SetNutrientPinsStatus.Ok => Ok(result),
@@ -138,7 +146,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.SetClientNutritionTargetsAsync(trainerId.Value, clientId, targets);
+        var result = await _nutrition.SetClientNutritionTargetsAsync(trainerId.Value, clientId, targets);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -155,7 +163,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var cleared = await _service.ClearClientNutritionTargetsAsync(trainerId.Value, clientId);
+        var cleared = await _nutrition.ClearClientNutritionTargetsAsync(trainerId.Value, clientId);
         return cleared ? NoContent() : NotFound();
     }
 
@@ -168,7 +176,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.SendMealTemplateAsync(trainerId.Value, clientId, request);
+        var result = await _nutrition.SendMealTemplateAsync(trainerId.Value, clientId, request);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -179,7 +187,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.CreateClientWorkoutPlanAsync(trainerId.Value, clientId, dto);
+        var result = await _builder.CreateClientWorkoutPlanAsync(trainerId.Value, clientId, dto);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -190,7 +198,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.UpdateClientWorkoutPlanAsync(trainerId.Value, clientId, planId, dto);
+        var result = await _builder.UpdateClientWorkoutPlanAsync(trainerId.Value, clientId, planId, dto);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -203,7 +211,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var status = await _service.ActivateClientWorkoutPlanAsync(trainerId.Value, clientId, planId);
+        var status = await _builder.ActivateClientWorkoutPlanAsync(trainerId.Value, clientId, planId);
         return status switch
         {
             TrainerWorkoutStatus.Ok => NoContent(),
@@ -219,7 +227,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var status = await _service.DeleteClientWorkoutPlanAsync(trainerId.Value, clientId, planId);
+        var status = await _builder.DeleteClientWorkoutPlanAsync(trainerId.Value, clientId, planId);
         return status switch
         {
             TrainerWorkoutStatus.Ok => NoContent(),
@@ -232,7 +240,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.GetClientWorkoutsAsync(trainerId.Value, clientId);
+        var result = await _builder.GetClientWorkoutsAsync(trainerId.Value, clientId);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -242,7 +250,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.GetClientExerciseLibraryAsync(trainerId.Value, clientId);
+        var result = await _builder.GetClientExerciseLibraryAsync(trainerId.Value, clientId);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -253,7 +261,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.CreateTrainerExerciseAsync(trainerId.Value, clientId, dto);
+        var result = await _builder.CreateTrainerExerciseAsync(trainerId.Value, clientId, dto);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -264,7 +272,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.CreateClientWorkoutAsync(trainerId.Value, clientId, dto);
+        var result = await _builder.CreateClientWorkoutAsync(trainerId.Value, clientId, dto);
         return ToActionResult(result);
     }
 
@@ -274,7 +282,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _service.UpdateClientWorkoutAsync(trainerId.Value, clientId, workoutId, dto);
+        var result = await _builder.UpdateClientWorkoutAsync(trainerId.Value, clientId, workoutId, dto);
         return ToActionResult(result);
     }
 
@@ -284,7 +292,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var status = await _service.DeleteClientWorkoutAsync(trainerId.Value, clientId, workoutId);
+        var status = await _builder.DeleteClientWorkoutAsync(trainerId.Value, clientId, workoutId);
         return status switch
         {
             TrainerWorkoutStatus.Ok => NoContent(),
@@ -299,7 +307,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        return ToActionResult(await _service.SetClientPlanScheduleAsync(trainerId.Value, clientId, planId, dto));
+        return ToActionResult(await _builder.SetClientPlanScheduleAsync(trainerId.Value, clientId, planId, dto));
     }
 
     [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
@@ -308,7 +316,7 @@ public class TrainerConsoleController(ITrainerConsoleService service, ICheckInSe
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        return ToActionResult(await _service.ExtendClientPlanScheduleAsync(trainerId.Value, clientId, planId, dto.ToDurationDays));
+        return ToActionResult(await _builder.ExtendClientPlanScheduleAsync(trainerId.Value, clientId, planId, dto.ToDurationDays));
     }
 
     private IActionResult ToActionResult(TrainerPlanResult result) => result.Status switch

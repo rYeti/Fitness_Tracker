@@ -8,18 +8,18 @@ using FitTracker.Api.Services.Interfaces;
 namespace FitTracker.Api.Services;
 
 /// <summary>See <see cref="ICheckInService"/> and docs/trainer-weekly-check-in.md.</summary>
-/// <remarks>Every figure comes from <see cref="ITrainerConsoleService.ComputeCheckInWeekAsync"/>,
+/// <remarks>Every figure comes from <see cref="ICheckInWeekCalculator.ComputeAsync"/>,
 /// so the client's preview, the frozen copy and the trainer's live view are one computation.
 /// The clock is a constructor argument so the tests can say what day it is.</remarks>
 public class CheckInService(
     ITrainerClientRepository relationships,
     IWeeklyCheckInRepository checkIns,
-    ITrainerConsoleService console,
+    ICheckInWeekCalculator calculator,
     TimeProvider clock) : ICheckInService
 {
     private readonly ITrainerClientRepository _relationships = relationships;
     private readonly IWeeklyCheckInRepository _checkIns = checkIns;
-    private readonly ITrainerConsoleService _console = console;
+    private readonly ICheckInWeekCalculator _calculator = calculator;
     private readonly TimeProvider _clock = clock;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -60,7 +60,7 @@ public class CheckInService(
 
         // Frozen now, so the trainer reviews the week the client answered against: a meal
         // logged afterwards, or a different macro chosen later, doesn't change it.
-        var stats = await _console.ComputeCheckInWeekAsync(clientId, weekEnding, relationship.CheckInMacro);
+        var stats = await _calculator.ComputeAsync(clientId, weekEnding, relationship.CheckInMacro);
         var stored = await _checkIns.AddAsync(new WeeklyCheckIn
         {
             TrainerId = relationship.TrainerId,
@@ -200,7 +200,7 @@ public class CheckInService(
         mine.Submission = SubmissionOf(checkIn);
         mine.Stats = checkIn is not null
             ? StatsOf(checkIn)
-            : await _console.ComputeCheckInWeekAsync(clientId, weekEnding, relationship.CheckInMacro);
+            : await _calculator.ComputeAsync(clientId, weekEnding, relationship.CheckInMacro);
         return mine;
     }
 
@@ -243,7 +243,7 @@ public class CheckInService(
         detail.Submission = SubmissionOf(checkIn);
         detail.Stats = checkIn is not null
             ? StatsOf(checkIn)
-            : await _console.ComputeCheckInWeekAsync(clientId, week, relationship.CheckInMacro);
+            : await _calculator.ComputeAsync(clientId, week, relationship.CheckInMacro);
 
         // Stepping lands on the client's check-in day, also from a week answered on an
         // earlier one.

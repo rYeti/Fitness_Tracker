@@ -117,7 +117,10 @@ class _PortionSheetState extends State<PortionSheet> {
     final error = _error(l10n);
     return Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        // Above the keyboard and the system bar both.
+        bottom:
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom,
         left: 16,
         right: 16,
         top: 20,

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:ForgeForm/core/network/api_error.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_licence_api.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_licence.dart';
 
@@ -75,7 +76,7 @@ class TrainerLicenceRepository {
   ) {
     final data = e.response?.data;
     if (data is Map<String, dynamic>) {
-      final failure = codes[data['error'] as String?];
+      final failure = codes[apiErrorCode(e)];
       if (failure != null) {
         // The message is carried for diagnostics only — the UI renders the
         // localized wording for the code. The seat numbers travel separately

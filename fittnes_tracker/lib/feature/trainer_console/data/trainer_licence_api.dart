@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/network/api_error.dart';
 import 'package:ForgeForm/feature/auth/data/consent_versions.dart';
 import 'package:dio/dio.dart';
 
@@ -33,9 +34,7 @@ class TrainerLicenceApi {
   /// True for the server's "this account isn't a trainer account" refusal, as
   /// opposed to a network failure or a genuine authorization problem.
   bool _isNotATrainer(DioException e) {
-    if (e.response?.statusCode != 403) return false;
-    final data = e.response?.data;
-    return data is Map<String, dynamic> && data['error'] == 'not_a_trainer';
+    return e.response?.statusCode == 403 && apiErrorCode(e) == 'not_a_trainer';
   }
 
   /// Returns the Stripe Checkout URL to send the trainer to.

@@ -1,6 +1,6 @@
 import 'package:ForgeForm/core/network/api_client.dart';
-import 'package:ForgeForm/feature/auth/data/Models/account_type.dart';
-import 'package:ForgeForm/feature/auth/data/Models/auth_response_model.dart';
+import 'package:ForgeForm/feature/auth/data/models/account_type.dart';
+import 'package:ForgeForm/feature/auth/data/models/auth_response_model.dart';
 import 'package:ForgeForm/feature/auth/data/consent_versions.dart';
 import 'package:dio/dio.dart';
 

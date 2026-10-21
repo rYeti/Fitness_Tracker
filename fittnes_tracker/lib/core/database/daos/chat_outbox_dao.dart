@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 import '../../app_database.dart';
 
-part 'chatOutbox_dao.g.dart';
+part 'chat_outbox_dao.g.dart';
 
 @DriftAccessor(tables: [ChatOutBoxTable])
 class ChatoutboxDao extends DatabaseAccessor<AppDatabase>

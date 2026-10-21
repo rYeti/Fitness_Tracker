@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
+import 'package:ForgeForm/core/network/api_error.dart';
 import 'package:ForgeForm/core/widgets/legal_links.dart';
 import 'package:ForgeForm/core/data_export/data_exporter.dart';
 import 'package:ForgeForm/feature/auth/data/repositories/auth_repository.dart';
@@ -244,10 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       } catch (e) {
         // A 503 means the API kept the account because a subscription could not be
         // cancelled; the password was fine, so saying "check your password" would mislead.
-        final subscriptionKept =
-            e is DioException &&
-            e.response?.data is Map &&
-            (e.response!.data as Map)['error'] == 'subscription_not_cancelled';
+        final subscriptionKept = apiErrorCode(e) == 'subscription_not_cancelled';
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

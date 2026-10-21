@@ -22,7 +22,7 @@ namespace FitTracker.Api.Tests;
 public class TrainerRosterTests : IDisposable
 {
     private readonly DbFixture _fx = new();
-    private readonly TrainerConsoleService _console;
+    private readonly TrainerRosterService _roster;
     private readonly User _trainer;
     private readonly User _client;
 
@@ -32,29 +32,21 @@ public class TrainerRosterTests : IDisposable
         _client = _fx.AddUser("Marco", "Fenn");
         _fx.AddRelationship(_trainer.Id, _client.Id, TrainerClientStatus.Active);
 
-        _console = BuildConsole();
+        _roster = BuildRoster();
     }
 
     /// <summary>The real relationship service, not the single-client stub the other console
     /// tests use — the roster is about several clients at once, and one of these tests is
     /// specifically that a trainer's aggregate cannot pick up another trainer's clients.</summary>
-    private TrainerConsoleService BuildConsole() => new(
+    private TrainerRosterService BuildRoster() => new(
         new TrainerClientService(
             new TrainerClientRepository(_fx.Db),
             new TrainerLicenceRepository(_fx.Db),
             new TrainerNutrientPinRepository(_fx.Db),
             new UserNutrientPinRepository(_fx.Db),
             new RevenueCatSubscriptionRepository(_fx.Db)),
-        null!,
         new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-        new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-        null!,
-        null!,
-        null!,
-        null!,
-        null!,
-        new TrainerNutrientPinRepository(_fx.Db),
-        null!, null!, null!);
+        new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)));
 
     public void Dispose() => _fx.Dispose();
 
@@ -67,7 +59,7 @@ public class TrainerRosterTests : IDisposable
     {
         _fx.AddWorkout(_client.Id);
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         // Not 0. A client with nothing on their calendar has not missed anything, and a
         // roster that reports them at 0% adherent is accusing them of something.
@@ -83,7 +75,7 @@ public class TrainerRosterTests : IDisposable
         _fx.AddSession(workout.Id, Today.AddDays(-7));
         _fx.AddSession(workout.Id, Today.AddDays(-9));
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(50d, row.AdherencePercent!.Value, 3);
     }
@@ -96,7 +88,7 @@ public class TrainerRosterTests : IDisposable
         // Outside the window: a session missed two months ago is not this month's adherence.
         _fx.AddSession(workout.Id, Today.AddDays(-60));
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(100d, row.AdherencePercent!.Value, 3);
     }
@@ -109,7 +101,7 @@ public class TrainerRosterTests : IDisposable
         // Tomorrow's session cannot have been missed yet.
         _fx.AddSession(workout.Id, Today.AddDays(1));
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(100d, row.AdherencePercent!.Value, 3);
     }
@@ -123,7 +115,7 @@ public class TrainerRosterTests : IDisposable
         // own marker, as the app writes it for a client in UTC-6, not an arbitrary time.
         _fx.AddSession(workout.Id, Today.AddHours(6), completed: true);
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(100d, row.AdherencePercent!.Value, 3);
     }
@@ -139,7 +131,7 @@ public class TrainerRosterTests : IDisposable
         // 1 Oct for a client in UTC+2 reaches the server as 30 Sept 22:00Z.
         _fx.AddSession(workout.Id, Today.AddHours(-2), completed: true);
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(Today, row.LastSessionDate);
     }
@@ -152,8 +144,8 @@ public class TrainerRosterTests : IDisposable
         // Monday 00:00 in UTC+2 is Sunday 22:00Z — last week, read as an instant.
         _fx.AddSession(workout.Id, weekStart.AddHours(-2), completed: true);
 
-        var summary = await _console.GetRosterAsync(_trainer.Id);
-        var kpis = await _console.GetDashboardKpisAsync(_trainer.Id);
+        var summary = await _roster.GetRosterAsync(_trainer.Id);
+        var kpis = await _roster.GetDashboardKpisAsync(_trainer.Id);
 
         // Counted this week, so planned and completed are both 1. Read as an instant it
         // sat in last week and this week had nothing scheduled at all, reporting 0.
@@ -170,7 +162,7 @@ public class TrainerRosterTests : IDisposable
         // counts a session that has not happened as one that was missed.
         _fx.AddSession(workout.Id, Today.AddDays(1).AddHours(-2));
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(100d, row.AdherencePercent!.Value, 3);
     }
@@ -190,7 +182,7 @@ public class TrainerRosterTests : IDisposable
         // Generated by the abandoned plan and never touched — work never asked of the client.
         _fx.AddSession(workout.Id, Today.AddDays(-4), planId: dead.Id);
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(100d, row.AdherencePercent!.Value, 3);
     }
@@ -206,7 +198,7 @@ public class TrainerRosterTests : IDisposable
         _fx.AddLoggedSet(logged.Id, exercise.Id, weight: 60);
         _fx.AddSession(workout.Id, Today.AddDays(-3), completed: true, planId: dead.Id);
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         // Both are real history: one was completed, the other has sets logged against it.
         Assert.Equal(50d, row.AdherencePercent!.Value, 3);
@@ -219,7 +211,7 @@ public class TrainerRosterTests : IDisposable
         _fx.AddPlan(_client.Id, "Current block", isActive: true);
         _fx.AddSession(workout.Id, Today.AddDays(-2));
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(0d, row.AdherencePercent!.Value, 3);
     }
@@ -236,7 +228,7 @@ public class TrainerRosterTests : IDisposable
         // Newer, but never completed — it is not when they last trained.
         _fx.AddSession(workout.Id, Today.AddDays(-1));
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(completed, row.LastSessionDate);
     }
@@ -247,7 +239,7 @@ public class TrainerRosterTests : IDisposable
         var workout = _fx.AddWorkout(_client.Id);
         _fx.AddSession(workout.Id, Today.AddDays(-2));
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Null(row.LastSessionDate);
     }
@@ -258,7 +250,7 @@ public class TrainerRosterTests : IDisposable
         _fx.AddPlan(_client.Id, "Old block", isActive: false);
         _fx.AddPlan(_client.Id, "Hypertrophy — block 2", isActive: true);
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal("Hypertrophy — block 2", row.ProgramLabel);
     }
@@ -268,7 +260,7 @@ public class TrainerRosterTests : IDisposable
     {
         _fx.AddPlan(_client.Id, "Old block", isActive: false);
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Null(row.ProgramLabel);
     }
@@ -283,7 +275,7 @@ public class TrainerRosterTests : IDisposable
         var theirWorkout = _fx.AddWorkout(otherClient.Id);
         _fx.AddSession(theirWorkout.Id, Today.AddDays(-2), completed: true);
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(_client.Id, row.ClientId);
         // The other trainer's client trained; ours did not. The aggregate is now scoped by a
@@ -297,7 +289,7 @@ public class TrainerRosterTests : IDisposable
     {
         var lonely = _fx.AddUser("Tomas", "Bergh");
 
-        Assert.Empty(await _console.GetRosterAsync(lonely.Id));
+        Assert.Empty(await _roster.GetRosterAsync(lonely.Id));
     }
 
     // ── The shape, not the answer ───────────────────────────────────────────
@@ -324,7 +316,7 @@ public class TrainerRosterTests : IDisposable
         ActivePlanWithSessions(_client.Id, byTrainer: true, freeChoice: false, active: true,
             Today.AddDays(2), Today.AddDays(9), Today.AddDays(5));
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Equal(Today.AddDays(9), row.PlanEndsOn);
     }
@@ -337,7 +329,7 @@ public class TrainerRosterTests : IDisposable
     {
         ActivePlanWithSessions(_client.Id, byTrainer, freeChoice, active, Today.AddDays(3));
 
-        var row = Assert.Single(await _console.GetRosterAsync(_trainer.Id));
+        var row = Assert.Single(await _roster.GetRosterAsync(_trainer.Id));
 
         Assert.Null(row.PlanEndsOn);
     }
@@ -347,7 +339,7 @@ public class TrainerRosterTests : IDisposable
     {
         ActivePlanWithSessions(_client.Id, byTrainer: true, freeChoice: false, active: true);
 
-        Assert.Null(Assert.Single(await _console.GetRosterAsync(_trainer.Id)).PlanEndsOn);
+        Assert.Null(Assert.Single(await _roster.GetRosterAsync(_trainer.Id)).PlanEndsOn);
     }
 
     [Fact]
@@ -355,9 +347,9 @@ public class TrainerRosterTests : IDisposable
     {
         ActivePlanWithSessions(_client.Id, byTrainer: true, freeChoice: false, active: true, Today.AddDays(6));
 
-        // The summary also names the exercises behind its strength chart, which the roster's
-        // console has no service for.
-        var detail = new TrainerConsoleService(
+        // The summary also names the exercises behind its strength chart, which the roster
+        // has no service for.
+        var detail = new TrainerClientProgressService(
             new TrainerClientService(
                 new TrainerClientRepository(_fx.Db),
                 new TrainerLicenceRepository(_fx.Db),
@@ -367,17 +359,14 @@ public class TrainerRosterTests : IDisposable
             null!,
             new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
             new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!,
-            null!,
             new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
             null!,
             null!,
-            new TrainerNutrientPinRepository(_fx.Db),
-            null!, null!, null!);
+            null!);
         var summary = await detail.GetClientWorkoutSummaryAsync(_trainer.Id, _client.Id);
 
         Assert.Equal(Today.AddDays(6), summary!.ActivePlanEndsOn);
-        Assert.Equal(Today.AddDays(6), Assert.Single(await _console.GetRosterAsync(_trainer.Id)).PlanEndsOn);
+        Assert.Equal(Today.AddDays(6), Assert.Single(await _roster.GetRosterAsync(_trainer.Id)).PlanEndsOn);
     }
 
     [Fact]
@@ -387,7 +376,7 @@ public class TrainerRosterTests : IDisposable
         ActivePlanWithSessions(_client.Id, byTrainer: true, freeChoice: false, active: true,
             Today.AddDays(1), Today.AddDays(300));
 
-        Assert.Equal(Today.AddDays(300), Assert.Single(await _console.GetRosterAsync(_trainer.Id)).PlanEndsOn);
+        Assert.Equal(Today.AddDays(300), Assert.Single(await _roster.GetRosterAsync(_trainer.Id)).PlanEndsOn);
     }
 
     [Fact]
@@ -399,7 +388,7 @@ public class TrainerRosterTests : IDisposable
         SeedSomeTraining(oneClient.Id);
 
         _fx.Queries.Reset();
-        await _console.GetRosterAsync(smallTrainer.Id);
+        await _roster.GetRosterAsync(smallTrainer.Id);
         var withOneClient = _fx.Queries.Count;
 
         var bigTrainer = _fx.AddUser("Big", "Trainer");
@@ -411,7 +400,7 @@ public class TrainerRosterTests : IDisposable
         }
 
         _fx.Queries.Reset();
-        await _console.GetRosterAsync(bigTrainer.Id);
+        await _roster.GetRosterAsync(bigTrainer.Id);
         var withTenClients = _fx.Queries.Count;
 
         // This is the test the original defect needed. It cannot be written as a timing

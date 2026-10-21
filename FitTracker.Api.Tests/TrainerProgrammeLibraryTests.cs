@@ -29,7 +29,7 @@ public class TrainerProgrammeLibraryTests : IDisposable
     private readonly DbFixture _fx = new();
     private readonly ExerciseService _exercises;
     private readonly TrainerProgrammeService _programmes;
-    private readonly TrainerConsoleService _console;
+    private readonly TrainerWorkoutBuilderService _builder;
     private readonly User _trainer;
     private readonly User _client;
 
@@ -51,17 +51,12 @@ public class TrainerProgrammeLibraryTests : IDisposable
             plans,
             new SyncTombstoneRepository(_fx.Db));
 
-        _console = new TrainerConsoleService(
+        _builder = new TrainerWorkoutBuilderService(
             relationship,
-            null!,
             plans,
             new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!,
-            null!,
             _exercises,
-            null!,
-            new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-            null!, null!, null!, null!);
+            new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)));
     }
 
     public void Dispose() => _fx.Dispose();
@@ -359,7 +354,7 @@ public class TrainerProgrammeLibraryTests : IDisposable
         Assert.Empty(workouts.Single(w => w.Name == "Rest-day mobility").Exercises);
 
         // What the console's builder then reads is the same plan, same days.
-        var builderView = await _console.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
+        var builderView = await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
         Assert.NotNull(builderView);
         Assert.All(builderView!, w => Assert.Equal([plan.Id], w.PlanIds));
     }
@@ -656,7 +651,7 @@ public class TrainerProgrammeLibraryTests : IDisposable
         await _fx.Db.ScheduledWorkouts.Where(s => s.Id == before[1].Id).ExecuteUpdateAsync(u => u.SetProperty(s => s.IsSkipped, true));
         _fx.AddLoggedSet(before[2].Id, before[2].Exercises.Single().WorkoutExerciseId);
 
-        var result = await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, new SetPlanScheduleRequestDto
+        var result = await _builder.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, new SetPlanScheduleRequestDto
         {
             StartDate = Tomorrow,
             Weeks = 1,
@@ -681,10 +676,10 @@ public class TrainerProgrammeLibraryTests : IDisposable
         var plan = await AssignCycle(weeks: 1);
         var request = new SetPlanScheduleRequestDto { StartDate = Tomorrow, Weeks = 2, Slots = [(await CopiesByName(plan))["Pull"], null] };
 
-        await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, request);
+        await _builder.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, request);
         var first = (await Sessions(plan)).Select(s => s.Id).ToList();
         var tombstones = await _fx.Db.SyncTombstones.CountAsync();
-        await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, request);
+        await _builder.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, request);
 
         Assert.Equal(first, (await Sessions(plan)).Select(s => s.Id));
         Assert.Equal(tombstones, await _fx.Db.SyncTombstones.CountAsync());
@@ -697,7 +692,7 @@ public class TrainerProgrammeLibraryTests : IDisposable
         var longAgo = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         _fx.Backdate(longAgo);
 
-        var result = await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan,
+        var result = await _builder.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan,
             new SetPlanScheduleRequestDto { IsFreeChoice = true, StartDate = Tomorrow });
 
         Assert.True(result.Plan!.IsFreeChoice);
@@ -722,8 +717,8 @@ public class TrainerProgrammeLibraryTests : IDisposable
         await _fx.Db.ScheduledWorkouts.Where(s => s.Id == postponed.Id)
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.ScheduledDate, Tomorrow.AddDays(4)));
 
-        await _console.ExtendClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, 14);
-        await _console.ExtendClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, 14);
+        await _builder.ExtendClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, 14);
+        await _builder.ExtendClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, 14);
 
         // Day 7 is slot 1, a rest day: the extension carries on from the calendar, not from
         // the postponed session, and leaves that session where the client put it.
@@ -747,7 +742,7 @@ public class TrainerProgrammeLibraryTests : IDisposable
         await _fx.Db.ScheduledWorkouts.Where(s => s.WorkoutPlanId == plan).ExecuteDeleteAsync();
         _fx.Db.ChangeTracker.Clear();
 
-        await _console.ExtendClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, 31 + 14);
+        await _builder.ExtendClientPlanScheduleAsync(_trainer.Id, _client.Id, plan, 31 + 14);
 
         var days = (await Sessions(plan)).Select(s => s.ScheduledDate).ToList();
         Assert.NotEmpty(days);
@@ -785,11 +780,11 @@ public class TrainerProgrammeLibraryTests : IDisposable
         var plan = await AssignCycle(weeks: 1);
         var elsewhere = _fx.AddWorkout(_client.Id, "Not in this plan");
 
-        Assert.Equal(TrainerWorkoutStatus.NotTrainerPlan, (await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, own.Id,
+        Assert.Equal(TrainerWorkoutStatus.NotTrainerPlan, (await _builder.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, own.Id,
             new SetPlanScheduleRequestDto { IsFreeChoice = true, StartDate = Tomorrow })).Status);
-        Assert.Equal(TrainerWorkoutStatus.InvalidSchedule, (await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan,
+        Assert.Equal(TrainerWorkoutStatus.InvalidSchedule, (await _builder.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan,
             new SetPlanScheduleRequestDto { StartDate = Tomorrow, Weeks = 1, Slots = [elsewhere.Id] })).Status);
-        Assert.Equal(TrainerWorkoutStatus.InvalidSchedule, (await _console.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan,
+        Assert.Equal(TrainerWorkoutStatus.InvalidSchedule, (await _builder.SetClientPlanScheduleAsync(_trainer.Id, _client.Id, plan,
             new SetPlanScheduleRequestDto { IsFreeChoice = true, StartDate = Tomorrow.AddDays(-5) })).Status);
     }
 

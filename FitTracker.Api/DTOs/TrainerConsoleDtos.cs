@@ -135,7 +135,7 @@ public class ClientNutritionSummaryDto
     public MicronutrientTotalsDto? Micronutrients { get; set; }
 
     /// <summary>True when either the trainer or the client lacks a paid, current
-    /// licence — see <see cref="TrainerConsoleService.GetClientNutritionSummaryAsync"/>.
+    /// licence — see <see cref="Services.TrainerClientNutritionService.GetClientNutritionSummaryAsync"/>.
     /// <see cref="Micronutrients"/> and every <see cref="LoggedFoodDto.Micronutrients"/>
     /// are absent from the payload in that case, not merely hidden client-side.</summary>
     public bool MicronutrientsLocked { get; set; }
@@ -264,7 +264,7 @@ public class DailyCalorieTotalDto
 }
 
 /// <summary>How a scheduled session turned out. Derived server-side from the
-/// scheduled workout's flags — see TrainerConsoleService.DeriveStatus for the rule.</summary>
+/// scheduled workout's flags — see TrainerClientProgressService.DeriveStatus for the rule.</summary>
 public enum SessionStatusDto
 {
     /// <summary>Marked complete by the client.</summary>
@@ -374,7 +374,7 @@ public class ClientSessionSummaryDto
 }
 
 /// <summary>Outcome of a trainer replacing their pinned-nutrients selection
-/// for a client — see <see cref="Services.Interfaces.ITrainerConsoleService.SetClientNutrientPinsAsync"/>.</summary>
+/// for a client — see <see cref="Services.Interfaces.ITrainerClientNutritionService.SetClientNutrientPinsAsync"/>.</summary>
 public enum SetNutrientPinsStatus
 {
     Ok,

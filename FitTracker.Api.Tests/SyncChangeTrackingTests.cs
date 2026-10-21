@@ -534,7 +534,7 @@ public class SyncChangeTrackingTests : IDisposable
     public async Task ATrainersEditBumpsTheClientsWorkout()
     {
         _fx.AddRelationship(_someoneElse.Id, _me.Id, TrainerClientStatus.Active);
-        var console = Console(trainer: _someoneElse);
+        var console = Builder(trainer: _someoneElse);
         var squat = _fx.Db.Exercise.Add(new Exercise { Id = Guid.NewGuid(), Name = "Back Squat" }).Entity;
         _fx.Db.SaveChanges();
         var created = await console.CreateClientWorkoutAsync(_someoneElse.Id, _me.Id, new ClientWorkoutRequestDto
@@ -565,7 +565,7 @@ public class SyncChangeTrackingTests : IDisposable
     public async Task ATrainersDeleteWritesTheClientsTombstone()
     {
         _fx.AddRelationship(_someoneElse.Id, _me.Id, TrainerClientStatus.Active);
-        var console = Console(trainer: _someoneElse);
+        var console = Builder(trainer: _someoneElse);
         var created = await console.CreateClientWorkoutAsync(_someoneElse.Id, _me.Id, new ClientWorkoutRequestDto { Name = "Leg Day" });
 
         await console.DeleteClientWorkoutAsync(_someoneElse.Id, _me.Id, created.Workout!.Id);
@@ -576,18 +576,12 @@ public class SyncChangeTrackingTests : IDisposable
         Assert.Equal(created.Workout.Id, tombstone.EntityId);
     }
 
-    private TrainerConsoleService Console(User trainer) => new(
+    private TrainerWorkoutBuilderService Builder(User trainer) => new(
         new ActiveRelationshipStub(trainer.Id, _me.Id),
-        null!,
         new WorkoutPlanService(new WorkoutPlanRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
         new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-        null!,
-        null!,
         new ExerciseService(new ExerciseRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-        null!,
-        new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
-        null!,
-        null!, null!, null!);
+        new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)));
 
     // ── A delete leaves a record ─────────────────────────────────────────────
 

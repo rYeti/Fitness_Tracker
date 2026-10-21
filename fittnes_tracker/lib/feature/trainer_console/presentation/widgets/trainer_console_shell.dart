@@ -5,7 +5,7 @@ import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/forge_nav_bar.dart';
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_provider.dart';
-import 'package:ForgeForm/feature/chat/presentation/widgets/unread_badge.dart';
+import 'package:ForgeForm/core/widgets/unread_badge.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/check_ins_provider.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
@@ -464,26 +464,32 @@ class _MoreSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final route in _BottomNav._more)
-          ListTile(
-            selected: route == currentRoute,
-            // Same pair as navigationBarTheme: raw orange fails on white.
-            selectedColor: Theme.of(context).brightness == Brightness.dark
-                ? ForgeColors.forgeOrange
-                : ForgeColors.forgeOrangeOnLight,
-            leading: Icon(
-              route == currentRoute ? route.activeIcon : route.icon,
+    // useSafeArea on the sheet keeps it off the status bar and the sides only;
+    // the bottom edge is the content's, or the last row sits under the
+    // system navigation bar.
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final route in _BottomNav._more)
+            ListTile(
+              selected: route == currentRoute,
+              // Same pair as navigationBarTheme: raw orange fails on white.
+              selectedColor: Theme.of(context).brightness == Brightness.dark
+                  ? ForgeColors.forgeOrange
+                  : ForgeColors.forgeOrangeOnLight,
+              leading: Icon(
+                route == currentRoute ? route.activeIcon : route.icon,
+              ),
+              title: Text(route.label(l10n)),
+              trailing: (badges[route] ?? 0) > 0
+                  ? UnreadBadge(count: badges[route]!)
+                  : null,
+              onTap: () => Navigator.of(context).pop(route),
             ),
-            title: Text(route.label(l10n)),
-            trailing: (badges[route] ?? 0) > 0
-                ? UnreadBadge(count: badges[route]!)
-                : null,
-            onTap: () => Navigator.of(context).pop(route),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
