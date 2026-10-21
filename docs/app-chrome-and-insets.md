@@ -267,6 +267,31 @@ so the retry already exists and an inline error strip would only be in the
 way. "Route every error through `ErrorStateView`" would have been the tidier
 rule and the worse one.
 
+## A sheet's bottom edge is its own
+
+The console's "More" sheet on a phone listed Programmes, Nutrition and
+Check-ins, and Check-ins — the last row — was drawn under the system
+navigation bar. The sheet was opened with `showModalBottomSheet(useSafeArea:
+true)`, which reads as though the sheet were handled. It is not, quite: the
+flag wraps the sheet in a `SafeArea(bottom: false)`, so the status bar and the
+sides are kept clear and the bottom edge is left to whatever the sheet holds.
+`_MoreSheet` held a bare `Column`, so its last tile ended flush with the
+screen.
+
+Nothing reported it. A tile behind the navigation bar is a valid layout, the
+compiler has no opinion, and widget tests run with zero view padding, so every
+existing test of the sheet passed. It is the same absence as the rest-timer
+sheet above: no offending code to grep for, only a missing `SafeArea`.
+
+The fix is a `SafeArea(top: false)` inside the sheet's content (`top: false`
+because `useSafeArea` already paid the top). The test gives the view a bottom
+inset and asks where the last row ends, which is the only way the bug shows
+as a number.
+
+**The rule:** a modal bottom sheet's content carries its own bottom
+`SafeArea`, whatever `useSafeArea` says. And a test that is about an inset has
+to set one.
+
 ## What to take from this
 
 1. **Prefer a layout that cannot express the bug** over one that expresses it

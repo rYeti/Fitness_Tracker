@@ -464,26 +464,32 @@ class _MoreSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final route in _BottomNav._more)
-          ListTile(
-            selected: route == currentRoute,
-            // Same pair as navigationBarTheme: raw orange fails on white.
-            selectedColor: Theme.of(context).brightness == Brightness.dark
-                ? ForgeColors.forgeOrange
-                : ForgeColors.forgeOrangeOnLight,
-            leading: Icon(
-              route == currentRoute ? route.activeIcon : route.icon,
+    // useSafeArea on the sheet keeps it off the status bar and the sides only;
+    // the bottom edge is the content's, or the last row sits under the
+    // system navigation bar.
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final route in _BottomNav._more)
+            ListTile(
+              selected: route == currentRoute,
+              // Same pair as navigationBarTheme: raw orange fails on white.
+              selectedColor: Theme.of(context).brightness == Brightness.dark
+                  ? ForgeColors.forgeOrange
+                  : ForgeColors.forgeOrangeOnLight,
+              leading: Icon(
+                route == currentRoute ? route.activeIcon : route.icon,
+              ),
+              title: Text(route.label(l10n)),
+              trailing: (badges[route] ?? 0) > 0
+                  ? UnreadBadge(count: badges[route]!)
+                  : null,
+              onTap: () => Navigator.of(context).pop(route),
             ),
-            title: Text(route.label(l10n)),
-            trailing: (badges[route] ?? 0) > 0
-                ? UnreadBadge(count: badges[route]!)
-                : null,
-            onTap: () => Navigator.of(context).pop(route),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

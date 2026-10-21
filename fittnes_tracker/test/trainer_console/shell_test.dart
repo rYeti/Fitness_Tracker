@@ -21,10 +21,14 @@ Future<void> _pump(
   FakeChatApi? chatApi,
   VoidCallback? onExitConsole,
   double statusBarHeight = 0,
+  double bottomInset = 0,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
-  tester.view.padding = FakeViewPadding(top: statusBarHeight);
+  tester.view.padding = FakeViewPadding(
+    top: statusBarHeight,
+    bottom: bottomInset,
+  );
   addTearDown(tester.view.reset);
 
   // Chat is injected so the shell doesn't reach for the real SignalR socket or
@@ -126,6 +130,39 @@ void main() {
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       4,
+    );
+  });
+
+  // `showModalBottomSheet(useSafeArea: true)` leaves the bottom edge to the
+  // sheet's content, so Check-ins, the last row, sat under the system
+  // navigation bar. Valid layout, nothing reports it; it is visible only as a
+  // number, and only with a bottom inset (tests default to none).
+  testWidgets('the More sheet keeps its last row above the navigation bar', (
+    tester,
+  ) async {
+    const bottomInset = 48.0;
+    const height = 800.0;
+    await _pump(
+      tester,
+      FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        nutrition: fakeNutrition(),
+      ),
+      size: const Size(360, height),
+      bottomInset: bottomInset,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+
+    final lastRow = find.ancestor(
+      of: find.text('Check-ins'),
+      matching: find.byType(ListTile),
+    );
+    expect(
+      tester.getBottomLeft(lastRow).dy,
+      lessThanOrEqualTo(height - bottomInset),
     );
   });
 
