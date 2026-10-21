@@ -2,6 +2,8 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/core/network/api_error.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
@@ -10,6 +12,7 @@ import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/core/nutrition/nutrient_pins_api.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
+import 'package:ForgeForm/core/widgets/app_widgets.dart' show LoadingSkeleton;
 import 'package:ForgeForm/core/widgets/tracked_nutrients_card.dart';
 import 'package:ForgeForm/core/widgets/trainer_targets_note.dart';
 import 'package:ForgeForm/feature/dashboard/view/dashboard_screen.dart';
@@ -52,8 +55,13 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
   bool _isTrainingDay = true;
 
   /// Not day-specific — a coach's pin selection applies to every day, so this
-  /// is fetched once rather than re-fetched on every date change.
-  List<String> _pinnedNutrients = const [];
+  /// is fetched once rather than re-fetched on every date change. Null until
+  /// either the last-seen pins or the server's answer arrive: an empty list
+  /// means "nothing pinned" and must not stand in for "not loaded yet".
+  List<String>? _pinnedNutrients;
+
+  /// The signed-in account, which keys the remembered pins.
+  String? _userId;
 
   /// Every food logged today, summed. Each [FoodItemData] already stores its
   /// nutrients scaled to the amount actually logged (see
@@ -86,12 +94,28 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
   }
 
   Future<void> _loadPinnedNutrients() async {
+    final userId = _userId ??= ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(authProvider).user?.username;
+    // The pins this account last saw show at once; the request below only
+    // corrects them. A cold start waits seconds on the network otherwise.
+    if (userId != null && _pinnedNutrients == null) {
+      final cached = await NutrientPinsApi.cachedPins(userId);
+      if (mounted && cached != null && _pinnedNutrients == null) {
+        setState(() => _pinnedNutrients = cached);
+      }
+    }
     try {
-      final pins = await NutrientPinsApi().fetchMyPins();
+      final pins = await NutrientPinsApi().fetchMyPins(userId: userId);
       if (mounted) setState(() => _pinnedNutrients = pins);
     } catch (_) {
-      // Leave the card unrendered (empty pin list) rather than surfacing a
-      // second error state on a screen whose main job is the food log.
+      // Keep whatever is shown; with nothing known the card falls back to
+      // its empty state rather than a second error state on a screen whose
+      // main job is the food log.
+      if (mounted && _pinnedNutrients == null) {
+        setState(() => _pinnedNutrients = const []);
+      }
     }
   }
 
@@ -236,7 +260,10 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: loadNutritionData,
+        onRefresh: () => Future.wait([
+          loadNutritionData(),
+          _loadPinnedNutrients(),
+        ]),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: ContentPane(
@@ -315,9 +342,13 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     final l10n = AppLocalizations.of(context)!;
     final access = context.read<AccessProvider>();
     final canSelfPick = access.hasPremiumAccess && !access.isTrainerClient;
+    final pins = _pinnedNutrients;
+    if (pins == null && access.hasPremiumAccess) {
+      return const SizedBox(height: 120, child: LoadingSkeleton(rows: 1));
+    }
     return TrackedNutrientsCard(
       locked: !access.hasPremiumAccess,
-      pinnedKeys: _pinnedNutrients,
+      pinnedKeys: pins ?? const [],
       nutrients: _dayMicronutrients,
       dayScope: true,
       subtitle: l10n.trackedNutrientsSubtitleTrainee,
@@ -326,7 +357,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
   }
 
   Future<void> _toggleMyPin(String key) async {
-    final before = _pinnedNutrients;
+    final before = _pinnedNutrients ?? const <String>[];
     final after = before.contains(key)
         ? before.where((k) => k != key).toList()
         : [...before, key];
@@ -334,7 +365,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     setState(() => _pinnedNutrients = after);
 
     try {
-      await NutrientPinsApi().setMyPins(after);
+      await NutrientPinsApi().setMyPins(after, userId: _userId);
     } catch (e) {
       if (!mounted) return;
       setState(() => _pinnedNutrients = before);
