@@ -295,7 +295,7 @@ to set one.
 ### The audit that followed
 
 Every `showModalBottomSheet` in `lib/` was then read for the same question:
-does the sheet's content keep clear of the bottom inset? Seventeen did. Eight
+does the sheet's content keep clear of the bottom inset? Of 23, fourteen did. Eight
 more did not, and between them they show the three ways it goes wrong:
 
 | Sheet | What it did | Why it looked handled |
