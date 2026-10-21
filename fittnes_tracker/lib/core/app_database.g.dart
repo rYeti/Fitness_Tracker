@@ -6092,6 +6092,21 @@ class $WorkoutPlanTableTable extends WorkoutPlanTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _assignedByTrainerMeta = const VerificationMeta(
+    'assignedByTrainer',
+  );
+  @override
+  late final GeneratedColumn<bool> assignedByTrainer = GeneratedColumn<bool>(
+    'assigned_by_trainer',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("assigned_by_trainer" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _serverIdMeta = const VerificationMeta(
     'serverId',
   );
@@ -6139,6 +6154,7 @@ class $WorkoutPlanTableTable extends WorkoutPlanTable
     cyclePatternJson,
     isFreeChoice,
     durationDays,
+    assignedByTrainer,
     serverId,
     syncStatus,
     localRev,
@@ -6224,6 +6240,15 @@ class $WorkoutPlanTableTable extends WorkoutPlanTable
         ),
       );
     }
+    if (data.containsKey('assigned_by_trainer')) {
+      context.handle(
+        _assignedByTrainerMeta,
+        assignedByTrainer.isAcceptableOrUnknown(
+          data['assigned_by_trainer']!,
+          _assignedByTrainerMeta,
+        ),
+      );
+    }
     if (data.containsKey('server_id')) {
       context.handle(
         _serverIdMeta,
@@ -6294,6 +6319,11 @@ class $WorkoutPlanTableTable extends WorkoutPlanTable
         DriftSqlType.int,
         data['${effectivePrefix}duration_days'],
       ),
+      assignedByTrainer:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}assigned_by_trainer'],
+          )!,
       serverId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}server_id'],
@@ -6328,6 +6358,10 @@ class WorkoutPlanTableData extends DataClass
   final String cyclePatternJson;
   final bool isFreeChoice;
   final int? durationDays;
+
+  /// Whether a trainer gave the user this plan — server-owned: pulled, never
+  /// pushed, and written by the pull even over a dirty row.
+  final bool assignedByTrainer;
   final String? serverId;
   final int syncStatus;
 
@@ -6344,6 +6378,7 @@ class WorkoutPlanTableData extends DataClass
     required this.cyclePatternJson,
     required this.isFreeChoice,
     this.durationDays,
+    required this.assignedByTrainer,
     this.serverId,
     required this.syncStatus,
     required this.localRev,
@@ -6364,6 +6399,7 @@ class WorkoutPlanTableData extends DataClass
     if (!nullToAbsent || durationDays != null) {
       map['duration_days'] = Variable<int>(durationDays);
     }
+    map['assigned_by_trainer'] = Variable<bool>(assignedByTrainer);
     if (!nullToAbsent || serverId != null) {
       map['server_id'] = Variable<String>(serverId);
     }
@@ -6389,6 +6425,7 @@ class WorkoutPlanTableData extends DataClass
           durationDays == null && nullToAbsent
               ? const Value.absent()
               : Value(durationDays),
+      assignedByTrainer: Value(assignedByTrainer),
       serverId:
           serverId == null && nullToAbsent
               ? const Value.absent()
@@ -6413,6 +6450,7 @@ class WorkoutPlanTableData extends DataClass
       cyclePatternJson: serializer.fromJson<String>(json['cyclePatternJson']),
       isFreeChoice: serializer.fromJson<bool>(json['isFreeChoice']),
       durationDays: serializer.fromJson<int?>(json['durationDays']),
+      assignedByTrainer: serializer.fromJson<bool>(json['assignedByTrainer']),
       serverId: serializer.fromJson<String?>(json['serverId']),
       syncStatus: serializer.fromJson<int>(json['syncStatus']),
       localRev: serializer.fromJson<int>(json['localRev']),
@@ -6431,6 +6469,7 @@ class WorkoutPlanTableData extends DataClass
       'cyclePatternJson': serializer.toJson<String>(cyclePatternJson),
       'isFreeChoice': serializer.toJson<bool>(isFreeChoice),
       'durationDays': serializer.toJson<int?>(durationDays),
+      'assignedByTrainer': serializer.toJson<bool>(assignedByTrainer),
       'serverId': serializer.toJson<String?>(serverId),
       'syncStatus': serializer.toJson<int>(syncStatus),
       'localRev': serializer.toJson<int>(localRev),
@@ -6447,6 +6486,7 @@ class WorkoutPlanTableData extends DataClass
     String? cyclePatternJson,
     bool? isFreeChoice,
     Value<int?> durationDays = const Value.absent(),
+    bool? assignedByTrainer,
     Value<String?> serverId = const Value.absent(),
     int? syncStatus,
     int? localRev,
@@ -6460,6 +6500,7 @@ class WorkoutPlanTableData extends DataClass
     cyclePatternJson: cyclePatternJson ?? this.cyclePatternJson,
     isFreeChoice: isFreeChoice ?? this.isFreeChoice,
     durationDays: durationDays.present ? durationDays.value : this.durationDays,
+    assignedByTrainer: assignedByTrainer ?? this.assignedByTrainer,
     serverId: serverId.present ? serverId.value : this.serverId,
     syncStatus: syncStatus ?? this.syncStatus,
     localRev: localRev ?? this.localRev,
@@ -6485,6 +6526,10 @@ class WorkoutPlanTableData extends DataClass
           data.durationDays.present
               ? data.durationDays.value
               : this.durationDays,
+      assignedByTrainer:
+          data.assignedByTrainer.present
+              ? data.assignedByTrainer.value
+              : this.assignedByTrainer,
       serverId: data.serverId.present ? data.serverId.value : this.serverId,
       syncStatus:
           data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
@@ -6504,6 +6549,7 @@ class WorkoutPlanTableData extends DataClass
           ..write('cyclePatternJson: $cyclePatternJson, ')
           ..write('isFreeChoice: $isFreeChoice, ')
           ..write('durationDays: $durationDays, ')
+          ..write('assignedByTrainer: $assignedByTrainer, ')
           ..write('serverId: $serverId, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('localRev: $localRev')
@@ -6522,6 +6568,7 @@ class WorkoutPlanTableData extends DataClass
     cyclePatternJson,
     isFreeChoice,
     durationDays,
+    assignedByTrainer,
     serverId,
     syncStatus,
     localRev,
@@ -6539,6 +6586,7 @@ class WorkoutPlanTableData extends DataClass
           other.cyclePatternJson == this.cyclePatternJson &&
           other.isFreeChoice == this.isFreeChoice &&
           other.durationDays == this.durationDays &&
+          other.assignedByTrainer == this.assignedByTrainer &&
           other.serverId == this.serverId &&
           other.syncStatus == this.syncStatus &&
           other.localRev == this.localRev);
@@ -6554,6 +6602,7 @@ class WorkoutPlanTableCompanion extends UpdateCompanion<WorkoutPlanTableData> {
   final Value<String> cyclePatternJson;
   final Value<bool> isFreeChoice;
   final Value<int?> durationDays;
+  final Value<bool> assignedByTrainer;
   final Value<String?> serverId;
   final Value<int> syncStatus;
   final Value<int> localRev;
@@ -6567,6 +6616,7 @@ class WorkoutPlanTableCompanion extends UpdateCompanion<WorkoutPlanTableData> {
     this.cyclePatternJson = const Value.absent(),
     this.isFreeChoice = const Value.absent(),
     this.durationDays = const Value.absent(),
+    this.assignedByTrainer = const Value.absent(),
     this.serverId = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.localRev = const Value.absent(),
@@ -6581,6 +6631,7 @@ class WorkoutPlanTableCompanion extends UpdateCompanion<WorkoutPlanTableData> {
     required String cyclePatternJson,
     this.isFreeChoice = const Value.absent(),
     this.durationDays = const Value.absent(),
+    this.assignedByTrainer = const Value.absent(),
     this.serverId = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.localRev = const Value.absent(),
@@ -6597,6 +6648,7 @@ class WorkoutPlanTableCompanion extends UpdateCompanion<WorkoutPlanTableData> {
     Expression<String>? cyclePatternJson,
     Expression<bool>? isFreeChoice,
     Expression<int>? durationDays,
+    Expression<bool>? assignedByTrainer,
     Expression<String>? serverId,
     Expression<int>? syncStatus,
     Expression<int>? localRev,
@@ -6611,6 +6663,7 @@ class WorkoutPlanTableCompanion extends UpdateCompanion<WorkoutPlanTableData> {
       if (cyclePatternJson != null) 'cycle_pattern_json': cyclePatternJson,
       if (isFreeChoice != null) 'is_free_choice': isFreeChoice,
       if (durationDays != null) 'duration_days': durationDays,
+      if (assignedByTrainer != null) 'assigned_by_trainer': assignedByTrainer,
       if (serverId != null) 'server_id': serverId,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (localRev != null) 'local_rev': localRev,
@@ -6627,6 +6680,7 @@ class WorkoutPlanTableCompanion extends UpdateCompanion<WorkoutPlanTableData> {
     Value<String>? cyclePatternJson,
     Value<bool>? isFreeChoice,
     Value<int?>? durationDays,
+    Value<bool>? assignedByTrainer,
     Value<String?>? serverId,
     Value<int>? syncStatus,
     Value<int>? localRev,
@@ -6641,6 +6695,7 @@ class WorkoutPlanTableCompanion extends UpdateCompanion<WorkoutPlanTableData> {
       cyclePatternJson: cyclePatternJson ?? this.cyclePatternJson,
       isFreeChoice: isFreeChoice ?? this.isFreeChoice,
       durationDays: durationDays ?? this.durationDays,
+      assignedByTrainer: assignedByTrainer ?? this.assignedByTrainer,
       serverId: serverId ?? this.serverId,
       syncStatus: syncStatus ?? this.syncStatus,
       localRev: localRev ?? this.localRev,
@@ -6677,6 +6732,9 @@ class WorkoutPlanTableCompanion extends UpdateCompanion<WorkoutPlanTableData> {
     if (durationDays.present) {
       map['duration_days'] = Variable<int>(durationDays.value);
     }
+    if (assignedByTrainer.present) {
+      map['assigned_by_trainer'] = Variable<bool>(assignedByTrainer.value);
+    }
     if (serverId.present) {
       map['server_id'] = Variable<String>(serverId.value);
     }
@@ -6701,6 +6759,7 @@ class WorkoutPlanTableCompanion extends UpdateCompanion<WorkoutPlanTableData> {
           ..write('cyclePatternJson: $cyclePatternJson, ')
           ..write('isFreeChoice: $isFreeChoice, ')
           ..write('durationDays: $durationDays, ')
+          ..write('assignedByTrainer: $assignedByTrainer, ')
           ..write('serverId: $serverId, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('localRev: $localRev')

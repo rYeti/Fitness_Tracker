@@ -30,6 +30,7 @@ import 'package:ForgeForm/feature/food_tracking/presentation/view/food_tracking_
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/exercises/exercise_management_screen.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/providers/weight_provider.dart';
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
+import 'package:ForgeForm/core/services/notification_service.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -228,6 +229,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
         await access.reset();
         await checkIn.reset();
+        try {
+          await sl<NotificationService>().cancelPlanEndReminder();
+        } catch (_) {
+          // Nothing armed, or the plugin isn't available.
+        }
         await ref.read(authProvider.notifier).logout();
         if (context.mounted) {
           Navigator.of(context).pushAndRemoveUntil(

@@ -198,6 +198,38 @@ public class ScheduledWorkoutRepository : IScheduledWorkoutRepository
             .FirstOrDefaultAsync();
     }
 
+    /// <summary>A new, unsaved session of <paramref name="workoutId"/> on <paramref name="day"/>,
+    /// with an entry for each of <paramref name="liveWorkoutExerciseIds"/> — the workout's
+    /// exercises that aren't retired, in order. What a trainer's Cycle lays down.</summary>
+    public static ScheduledWorkout NewSession(
+        Guid workoutId, Guid planId, DateTime day, IEnumerable<Guid> liveWorkoutExerciseIds)
+    {
+        var session = new ScheduledWorkout
+        {
+            Id = Guid.NewGuid(),
+            WorkoutId = workoutId,
+            WorkoutPlanId = planId,
+            ScheduledDate = day,
+            CreatedAt = DateTime.UtcNow,
+        };
+        AddEntries(session, liveWorkoutExerciseIds);
+        return session;
+    }
+
+    private static void AddEntries(ScheduledWorkout session, IEnumerable<Guid> workoutExerciseIds)
+    {
+        foreach (var workoutExerciseId in workoutExerciseIds)
+        {
+            session.Exercises.Add(new ScheduledWorkoutExercise
+            {
+                Id = Guid.NewGuid(),
+                ScheduledWorkoutId = session.Id,
+                WorkoutExerciseId = workoutExerciseId,
+                IsCompleted = false,
+            });
+        }
+    }
+
     /// <inheritdoc/>
     public async Task<ScheduledWorkout?> CreateScheduledWorkoutAsync(ScheduledWorkout sw, Guid userId)
     {
@@ -256,16 +288,7 @@ public class ScheduledWorkoutRepository : IScheduledWorkoutRepository
             .OrderBy(we => we.OrderPosition)
             .ToListAsync();
 
-        foreach (var we in workoutExercises)
-        {
-            sw.Exercises.Add(new ScheduledWorkoutExercise
-            {
-                Id = Guid.NewGuid(),
-                ScheduledWorkoutId = sw.Id,
-                WorkoutExerciseId = we.Id,
-                IsCompleted = false,
-            });
-        }
+        AddEntries(sw, workoutExercises.Select(we => we.Id));
 
         _context.ScheduledWorkouts.Add(sw);
         await _context.SaveNewAsync();

@@ -39,6 +39,7 @@ import 'core/widgets/forge_nav_bar.dart';
 import 'core/widgets/lazy_indexed_stack.dart';
 import 'package:ForgeForm/feature/chat/data/chat_push_decoder.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/plan_end_reminder.dart';
 import 'core/services/push_messages.dart';
 import 'core/services/push_service.dart';
 import 'core/sync/foreground_pull.dart';
@@ -966,7 +967,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     final theme = provider.Provider.of<ThemeProvider>(context, listen: false);
     final weight = provider.Provider.of<WeightProvider>(context, listen: false);
+    // The reminder's words and where to read the plan from, taken before the pull's
+    // awaits for the same reason as the providers above.
+    final db = provider.Provider.of<AppDatabase>(context, listen: false);
+    final reminderText = PlanEndReminderText.of(AppLocalizations.of(context)!);
     if (!await _foregroundPull.run(requested: requested)) return;
+    // A pull can bring a plan the user extended on another phone, or a session they moved:
+    // the day to remind them on is the plan's last session, as it is now.
+    unawaited(
+      armPlanEndReminder(
+        db: db,
+        notifications: sl<NotificationService>(),
+        text: reminderText,
+      ).catchError((Object _) {}),
+    );
     final goalsReloaded = goals.reload();
     unawaited(theme.reload());
     unawaited(weight.reload());

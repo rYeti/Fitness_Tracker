@@ -174,6 +174,19 @@ extension PlanSync on SyncService {
     );
     if (existingPlan != null) {
       if (SyncStatus.fromDb(existingPlan.syncStatus).isDirty) {
+        // Whose plan it is isn't the user's to have changed, so it is taken
+        // even though the rest waits for the push: a coach's plan the user has
+        // just renamed is still the coach's. Only when the answer names it, as
+        // for the trainer's nutrition targets; already under `untracked`, so
+        // the row stays as dirty as it was.
+        if (p.containsKey('assignedByTrainer')) {
+          await (_db.update(_db.workoutPlanTable)
+            ..where((t) => t.id.equals(existingPlan.id))).write(
+            WorkoutPlanTableCompanion(
+              assignedByTrainer: Value(p['assignedByTrainer'] as bool),
+            ),
+          );
+        }
         _holdBack('plans', planServerId);
         return;
       }
@@ -191,6 +204,11 @@ extension PlanSync on SyncService {
           cyclePatternJson: Value(p['cyclePatternJson'] as String),
           isFreeChoice: Value(p['isFreeChoice'] as bool),
           isActive: Value(p['isActive'] as bool),
+          // Only when the answer names it: an older server's says nothing, and
+          // that is not "no".
+          assignedByTrainer: p.containsKey('assignedByTrainer')
+              ? Value(p['assignedByTrainer'] as bool)
+              : const Value.absent(),
         ),
       );
       await _db.customStatement(
@@ -214,6 +232,7 @@ extension PlanSync on SyncService {
             isActive: Value(p['isActive'] as bool),
             cyclePatternJson: Value(p['cyclePatternJson'] as String),
             isFreeChoice: Value(p['isFreeChoice'] as bool),
+            assignedByTrainer: Value(p['assignedByTrainer'] as bool? ?? false),
             serverId: Value(planServerId),
             syncStatus: const Value(1),
           ),

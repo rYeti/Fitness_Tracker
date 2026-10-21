@@ -21,6 +21,7 @@ import 'package:ForgeForm/core/widgets/stat_tile.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_failed_notice.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/check_in_card.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/plan_run_out_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// Deep dive on one client: adherence, weight trend, attendance, strength
@@ -225,7 +226,8 @@ class _Body extends StatelessWidget {
     final cards = <Widget>[
       CheckInCard(provider: provider, clientName: clientName, onMessage: onMessage),
       _StatsRow(provider: provider),
-      if (summary?.currentPlan != null) _PlanCard(plan: summary!.currentPlan!),
+      if (summary?.currentPlan != null)
+        _PlanCard(plan: summary!.currentPlan!, endsOn: summary.activePlanEndsOn),
       _WeightCard(history: provider.weightHistory, delta: provider.weightDelta),
       _MeasurementsCard(
         measurements: provider.measurements,
@@ -356,8 +358,9 @@ class _StatsRow extends StatelessWidget {
 
 class _PlanCard extends StatelessWidget {
   final WorkoutPlanSummary plan;
+  final DateTime? endsOn;
 
-  const _PlanCard({required this.plan});
+  const _PlanCard({required this.plan, required this.endsOn});
 
   @override
   Widget build(BuildContext context) {
@@ -406,6 +409,15 @@ class _PlanCard extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+                // A trainer's Cycle that is running out; nothing for any other plan.
+                if (plan.assignedByTrainer && !plan.isFreeChoice)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: PlanRunOutBadge(endsOn: endsOn),
+                    ),
+                  ),
               ],
             ),
           ),

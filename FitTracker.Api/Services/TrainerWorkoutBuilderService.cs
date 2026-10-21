@@ -32,7 +32,7 @@ public class TrainerWorkoutBuilderService(
     {
         var isTrainer = await _trainerClientService.IsActiveTrainerOfAsync(trainerId, clientId);
         if (!isTrainer) return null;
-        return await _workoutPlanService.UpdatePlanAsync(planId, clientId, dto);
+        return await _workoutPlanService.UpdatePlanAsync(planId, clientId, dto, actingAsTrainer: true);
     }
 
     /// <inheritdoc/>
@@ -228,63 +228,53 @@ public class TrainerWorkoutBuilderService(
     }
 
     /// <inheritdoc/>
-    public async Task<int?> ScheduleClientPlanAsync(Guid trainerId, Guid clientId, Guid planId, IReadOnlyList<string> cyclePattern, int durationWeeks)
+    public async Task<TrainerPlanResult> SetClientPlanScheduleAsync(Guid trainerId, Guid clientId, Guid planId, SetPlanScheduleRequestDto dto)
     {
-        var isTrainer = await _trainerClientService.IsActiveTrainerOfAsync(trainerId, clientId);
-        if (!isTrainer) return null;
-        if (cyclePattern.Count == 0 || durationWeeks <= 0) return 0;
+        var (status, plan) = await TrainerPlanAsync(trainerId, clientId, planId);
+        if (status != TrainerWorkoutStatus.Ok) return new TrainerPlanResult(status);
 
-        var plan = await _workoutPlanService.GetPlanByIdAsync(planId, clientId);
-        if (plan == null) return null;
+        // A day, whatever instant the console sent for it; not before yesterday, which is as
+        // far as a trainer west of UTC can be behind the server's date.
+        var startDay = ClientDayWindow.DayFor(dto.StartDate);
+        if (startDay < DateTime.UtcNow.Date.AddDays(-1)) return new TrainerPlanResult(TrainerWorkoutStatus.InvalidSchedule);
 
-        // Cycle entries that don't name one of the client's workouts are rest days: there is
-        // nothing to schedule for them, so they're skipped rather than requiring a synthetic
-        // "Rest Day" workout the way the trainee's own client-side create flow does.
-        //
-        // Names are not unique: assigning one programme to a client twice leaves two
-        // workouts called "Push". A name resolves to the plan's own workout of that name, and
-        // only then to another of the client's, so scheduling one plan never throws on a
-        // twin and never reaches into a different plan's day when its own has the name.
-        var planWorkoutIds = plan.WorkoutIds.ToHashSet();
-        var workoutIdByName = (await _workoutService.GetUserWorkoutsAsync(clientId))
-            .GroupBy(w => w.Name)
-            .ToDictionary(g => g.Key, g => (g.FirstOrDefault(w => planWorkoutIds.Contains(w.Id)) ?? g.First()).Id);
-
-        // A plan's start is a day marker like any other, so take its day rather than its
-        // instant's UTC date, which for a device-written local midnight is the day before.
-        var startDate = ClientDayWindow.DayOf(plan.StartDate);
-        var totalDays = durationWeeks * 7;
-        var rangeEnd = startDate.AddDays(totalDays);
-
-        // Additive only: a date already scheduled for this plan is left untouched. The
-        // client's sync pull has no path for deleting a scheduled session the server stops
-        // reporting, so regenerating over an existing one would either leave a duplicate or
-        // silently orphan whichever copy the device already pulled.
-        var (rangeFrom, rangeTo) = ClientDayWindow.ForRange(startDate, rangeEnd.AddDays(-1));
-        var alreadyScheduled = (await _scheduledWorkoutService.GetUserScheduledWorkoutsInRangeAsync(clientId, rangeFrom, rangeTo))
-            .Where(s => s.WorkoutPlanId == planId)
-            .Select(s => ClientDayWindow.DayOf(s.ScheduledDate))
-            .ToHashSet();
-
-        var created = 0;
-        for (var day = 0; day < totalDays; day++)
+        var slots = dto.Slots ?? [];
+        if (!dto.IsFreeChoice)
         {
-            var date = startDate.AddDays(day);
-            if (alreadyScheduled.Contains(date)) continue;
-
-            var workoutName = cyclePattern[day % cyclePattern.Count];
-            if (!workoutIdByName.TryGetValue(workoutName, out var workoutId)) continue;
-
-            var result = await _scheduledWorkoutService.CreateScheduledWorkoutAsync(new ScheduledWorkoutRequestDto
-            {
-                WorkoutId = workoutId,
-                WorkoutPlanId = planId,
-                ScheduledDate = date,
-            }, clientId);
-            if (result != null) created++;
+            var planWorkouts = plan!.WorkoutIds.ToHashSet();
+            var valid = dto.Weeks != null
+                && slots.Any(s => s != null)
+                && slots.All(s => s == null || planWorkouts.Contains(s.Value));
+            if (!valid) return new TrainerPlanResult(TrainerWorkoutStatus.InvalidSchedule);
         }
 
-        return created;
+        var updated = await _workoutPlanService.SetScheduleAsync(
+            planId, clientId, dto.IsFreeChoice, startDay, slots, dto.IsFreeChoice ? null : dto.Weeks * 7);
+        return updated == null ? new TrainerPlanResult(TrainerWorkoutStatus.NotFound) : new TrainerPlanResult(TrainerWorkoutStatus.Ok, updated);
+    }
+
+    /// <inheritdoc/>
+    public async Task<TrainerPlanResult> ExtendClientPlanScheduleAsync(Guid trainerId, Guid clientId, Guid planId, int toDurationDays)
+    {
+        var (status, plan) = await TrainerPlanAsync(trainerId, clientId, planId);
+        if (status != TrainerWorkoutStatus.Ok) return new TrainerPlanResult(status);
+        if (plan!.IsFreeChoice || plan.DurationDays == null || CycleCalendar.Parse(plan.CyclePatternJson).Count == 0)
+        {
+            return new TrainerPlanResult(TrainerWorkoutStatus.InvalidSchedule);
+        }
+
+        var updated = await _workoutPlanService.ExtendScheduleAsync(planId, clientId, toDurationDays);
+        return updated == null ? new TrainerPlanResult(TrainerWorkoutStatus.NotFound) : new TrainerPlanResult(TrainerWorkoutStatus.Ok, updated);
+    }
+
+    /// <summary>The client's plan, if the caller is their Active trainer and it is a plan a
+    /// trainer gave them — a plan the client built has a schedule that is theirs.</summary>
+    private async Task<(TrainerWorkoutStatus, WorkoutPlanResponseDto?)> TrainerPlanAsync(Guid trainerId, Guid clientId, Guid planId)
+    {
+        if (!await _trainerClientService.IsActiveTrainerOfAsync(trainerId, clientId)) return (TrainerWorkoutStatus.NotPermitted, null);
+        var plan = await _workoutPlanService.GetPlanByIdAsync(planId, clientId);
+        if (plan == null) return (TrainerWorkoutStatus.NotFound, null);
+        return plan.AssignedByTrainer ? (TrainerWorkoutStatus.Ok, plan) : (TrainerWorkoutStatus.NotTrainerPlan, null);
     }
 
     /// <summary>Applies one prescription diff onto a workout's live exercises: an incoming

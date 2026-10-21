@@ -163,18 +163,28 @@ class TrainerConsoleApi {
     );
   }
 
-  /// Returns the number of sessions the schedule call actually created.
-  Future<int> scheduleClientPlan(
+  Future<Map<String, dynamic>> extendClientPlanSchedule(
+    String clientId,
+    String planId,
+    int toDurationDays,
+  ) async {
+    final response = await _client.post(
+      'api/TrainerConsole/$clientId/workout-plans/$planId/schedule/extend',
+      data: {'toDurationDays': toDurationDays},
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> setClientPlanSchedule(
     String clientId,
     String planId,
     Map<String, dynamic> schedule,
   ) async {
-    final response = await _client.post(
+    final response = await _client.put(
       'api/TrainerConsole/$clientId/workout-plans/$planId/schedule',
       data: schedule,
     );
-    final data = response.data as Map<String, dynamic>;
-    return data['sessionsCreated'] as int? ?? 0;
+    return response.data as Map<String, dynamic>;
   }
 
   /// Replaces the whole pinned-nutrients set for this client. The server
@@ -301,10 +311,16 @@ class TrainerConsoleApi {
     required String clientId,
     required String planId,
     required bool makeActive,
+    Map<String, dynamic>? schedule,
   }) async {
     final response = await _client.post(
       'api/TrainerConsole/programmes/$programmeId/assign',
-      data: {'clientId': clientId, 'planId': planId, 'makeActive': makeActive},
+      data: {
+        'clientId': clientId,
+        'planId': planId,
+        'makeActive': makeActive,
+        if (schedule != null) 'schedule': schedule,
+      },
     );
     return response.data as Map<String, dynamic>;
   }

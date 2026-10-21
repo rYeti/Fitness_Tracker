@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
+import 'package:ForgeForm/feature/trainer_console/domain/models/plan_schedule.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/day_draft_editor.dart';
@@ -59,7 +60,12 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   String? _loadedClientId;
   bool _isDeletingPlan = false;
   bool _isActivatingPlan = false;
+  bool _isSchedulingPlan = false;
+  bool _isExtendingPlan = false;
   ConsoleError? _planError;
+
+  /// The day the client's active plan runs out, as the summary last said.
+  DateTime? _activePlanEndsOn;
 
   /// Whether the plan and the templates have come back for the loaded
   /// client — by a load, or by a refresh after a load that failed.
@@ -120,6 +126,9 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
   String? get loadedClientId => _loadedClientId;
   bool get isDeletingPlan => _isDeletingPlan;
   bool get isActivatingPlan => _isActivatingPlan;
+  bool get isSchedulingPlan => _isSchedulingPlan;
+  bool get isExtendingPlan => _isExtendingPlan;
+  DateTime? get activePlanEndsOn => _activePlanEndsOn;
   ConsoleError? get planError => _planError;
 
   /// Whether the last refresh failed, so the plan and days shown are older
@@ -217,6 +226,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     _daysError = null;
     _planError = null;
     _plans = [];
+    _activePlanEndsOn = null;
     _selectedPlanId = null;
     _planLoaded = false;
     _loadedClientId = clientId;
@@ -228,6 +238,8 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     _reads.forgetWrites();
     _isSaving = false;
     _isDeletingPlan = false;
+    _isSchedulingPlan = false;
+    _isExtendingPlan = false;
     _isSavingDay = false;
     _isDeletingDay = false;
     _isCreatingExercise = false;
@@ -245,6 +257,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
       _takeProgrammes(results[0] as List<ProgrammeSummary>?);
       final summary = results[1] as ClientWorkoutSummary;
       _plans = summary.effectivePlans;
+      _activePlanEndsOn = summary.activePlanEndsOn;
       _selectedPlanId =
           summary.currentPlan?.id ?? (_plans.isEmpty ? null : _plans.first.id);
       _planLoaded = true;
@@ -401,6 +414,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     if (!read.settle() || _overlappedOwnWrite(read)) return;
 
     final summary = results[0] as ClientWorkoutSummary;
+    _activePlanEndsOn = summary.activePlanEndsOn;
     _takeRefresh(
       plans: summary.effectivePlans,
       currentPlan: summary.currentPlan,
@@ -818,6 +832,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     required String clientId,
     required String name,
     String? description,
+    PlanSchedule? schedule,
   }) async {
     if (name.trim().isEmpty) {
       _error = ConsoleError.planNameRequired;
@@ -833,6 +848,7 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
         clientId: clientId,
         name: name.trim(),
         description: description?.trim(),
+        schedule: schedule ?? PlanSchedule.freeChoice(DateTime.now()),
       ),
       applied: (plan) {
         // Mirrors the server: a new plan is active by default, and the
@@ -879,6 +895,16 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     }
   }
 
+  /// One of the trainer's programmes with its days, for the schedule step of
+  /// starting a plan from it. Null when it can't be read.
+  Future<Programme?> readProgramme(String programmeId) async {
+    try {
+      return await _repository.getProgramme(programmeId);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// A failed read keeps the list that was there and says it failed.
   void _takeProgrammes(List<ProgrammeSummary>? read) {
     _programmesFailed = read == null;
@@ -920,6 +946,65 @@ class WorkoutBuilderProvider extends ChangeNotifier implements DayDraftEditor {
     }
     notifyListeners();
     await loadDays(clientId);
+  }
+
+  /// Gives the open plan [schedule] (its slots the plan's workout ids). The
+  /// answer replaces the plan; the sessions it laid or removed are the
+  /// client's calendar, which the builder doesn't show.
+  Future<bool> setPlanSchedule(String clientId, PlanSchedule schedule) async {
+    final plan = currentPlan;
+    if (plan == null) return false;
+
+    _planError = null;
+    return _write(
+      clientId,
+      busy: (busy) => _isSchedulingPlan = busy,
+      send: () => _repository.setClientPlanSchedule(clientId, plan.id, schedule),
+      applied: (updated) {
+        _plans = [for (final p in _plans) p.id == updated.id ? updated : p];
+        return true;
+      },
+      failed: (_) {
+        _planError = ConsoleError.scheduleWorkoutPlan;
+        return false;
+      },
+      dropped: false,
+    );
+  }
+
+  /// Lengthens the open plan's Cycle by [weeks]. The target is counted from the
+  /// plan's start and is never earlier than today, so a plan that ran out some
+  /// time ago is extended from now — the server lays nothing in the past
+  /// either. The days read again afterwards: the plan's end has moved.
+  Future<bool> extendPlan(String clientId, int weeks) async {
+    final plan = currentPlan;
+    if (plan == null) return false;
+    final today = DateTime.now();
+    final sinceStart = DateTime.utc(today.year, today.month, today.day)
+        .difference(DateTime.utc(plan.startDate.year, plan.startDate.month, plan.startDate.day))
+        .inDays;
+    final current = plan.durationDays ?? 0;
+    final target = (current > sinceStart ? current : sinceStart) + weeks * 7;
+
+    _planError = null;
+    final extended = await _write(
+      clientId,
+      busy: (busy) => _isExtendingPlan = busy,
+      send: () => _repository.extendClientPlanSchedule(clientId, plan.id, target),
+      applied: (updated) {
+        _plans = [for (final p in _plans) p.id == updated.id ? updated : p];
+        return true;
+      },
+      failed: (_) {
+        _planError = ConsoleError.scheduleWorkoutPlan;
+        return false;
+      },
+      dropped: false,
+    );
+    // After the write settles, as createPlan does: the end the banner shows is the
+    // summary's, and it has just moved.
+    if (extended) unawaited(refresh(clientId));
+    return extended;
   }
 
   /// Makes the builder's currently open plan the client's active one,

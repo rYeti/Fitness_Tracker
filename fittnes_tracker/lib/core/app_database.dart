@@ -312,8 +312,16 @@ class AppDatabase extends _$AppDatabase {
   /// `onCreate`) has it from the start. The pushed columns' triggers come from
   /// `sync_triggers.dart` on every open. See
   /// `docs/trainer-body-measurements.md`.
+  ///
+  /// 50 adds `workout_plan_table.assigned_by_trainer`, whether a trainer gave
+  /// the user the plan. A server-owned column like 48's: pulled, never pushed.
+  /// An install upgrading from an older build has pulled its plans without it
+  /// and moved its cursor on, so `if (from < 50)` remembers every plan the
+  /// server has in `sync_refetch` and the next pull reads each once — never by
+  /// clearing the cursor (`docs/mobile-data-usage.md`). A plan not on the
+  /// server yet has nothing to learn. See `docs/trainer-plan-schedules.md`.
   @override
-  int get schemaVersion => 49;
+  int get schemaVersion => 50;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -729,6 +737,20 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           "INSERT OR IGNORE INTO sync_refetch (entity_type, server_id) "
           "VALUES ('settings', '')",
+        );
+      }
+      if (from < 50) {
+        // Not a pushed column either; the try/catch is 48's, for the same reason.
+        try {
+          await customStatement(
+            'ALTER TABLE workout_plan_table ADD COLUMN assigned_by_trainer '
+            'INTEGER NOT NULL DEFAULT 0 CHECK ("assigned_by_trainer" IN (0, 1))',
+          );
+        } catch (_) {}
+        await customStatement(
+          "INSERT OR IGNORE INTO sync_refetch (entity_type, server_id) "
+          "SELECT 'workoutPlan', server_id FROM workout_plan_table "
+          "WHERE server_id IS NOT NULL AND sync_status IN (1, 2)",
         );
       }
     },

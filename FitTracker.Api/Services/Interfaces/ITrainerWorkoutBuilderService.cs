@@ -69,11 +69,11 @@ public interface ITrainerWorkoutBuilderService
     /// logged sets against it.</summary>
     Task<TrainerWorkoutStatus> DeleteClientWorkoutAsync(Guid trainerId, Guid clientId, Guid workoutId);
 
-    /// <summary>Generates dated sessions for a plan from a weekly cycle pattern, the way the
-    /// trainee's own free-choice-vs-cycle create flow does client-side. Additive only: a date
-    /// that already has a session for this plan is left alone, because the client's own sync
-    /// pull has no path for deleting a scheduled session the server no longer reports.</summary>
-    /// <returns><c>null</c> if the caller isn't an active trainer of the client, or the plan
-    /// isn't the client's.</returns>
-    Task<int?> ScheduleClientPlanAsync(Guid trainerId, Guid clientId, Guid planId, IReadOnlyList<string> cyclePattern, int durationWeeks);
+    /// <summary>Gives one of the client's trainer plans a schedule: Free choice, or a Cycle
+    /// laid from <see cref="SetPlanScheduleRequestDto.StartDate"/>. Sessions from that day on
+    /// that nobody trained are made to match; see <c>docs/trainer-plan-schedules.md</c>.</summary>
+    Task<TrainerPlanResult> SetClientPlanScheduleAsync(Guid trainerId, Guid clientId, Guid planId, SetPlanScheduleRequestDto dto);
+
+    /// <summary>Lengthens a trainer plan's Cycle, adding sessions and removing none.</summary>
+    Task<TrainerPlanResult> ExtendClientPlanScheduleAsync(Guid trainerId, Guid clientId, Guid planId, int toDurationDays);
 }

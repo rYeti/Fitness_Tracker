@@ -189,6 +189,68 @@ void main() {
     expect(find.text('42%'), findsOneWidget);
   });
 
+  group('a plan running out', () {
+    /// A day [days] from today, as the server sends one: a UTC midnight.
+    DateTime inDays(int days) {
+      final now = DateTime.now();
+      return DateTime.utc(now.year, now.month, now.day + days);
+    }
+
+    testWidgets('says so on the roster card, amber within a week and red once over', (tester) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [
+            fakeRosterEntry(name: 'Soon', id: 'c1', planEndsOn: inDays(3)),
+            fakeRosterEntry(name: 'Over', id: 'c2', planEndsOn: inDays(-2)),
+            fakeRosterEntry(name: 'Later', id: 'c3', planEndsOn: inDays(30)),
+            fakeRosterEntry(name: 'Free', id: 'c4'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Plan ends in 3 days'), findsOneWidget);
+      expect(find.text('Plan ended'), findsOneWidget);
+      // A plan a month from its end, and one with no end, say nothing.
+      expect(find.textContaining('Plan end'), findsNWidgets(2));
+    });
+
+    testWidgets('reads "today" and "tomorrow", not "in 0 days"', (tester) async {
+      await _pump(
+        tester,
+        FakeTrainerConsoleRepository(
+          rosterWithStats: [
+            fakeRosterEntry(id: 'c1', planEndsOn: inDays(0)),
+            fakeRosterEntry(name: 'Ana Silva', id: 'c2', planEndsOn: inDays(1)),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Plan ends today'), findsOneWidget);
+      expect(find.text('Plan ends tomorrow'), findsOneWidget);
+    });
+
+    for (final (label, size, text) in const [
+      ('wide', Size(1400, 900), 'Plan ends in 5 days'),
+      ('phone', Size(420, 900), 'Plan ends in 5 days'),
+    ]) {
+      testWidgets('is on the $label table rows too', (tester) async {
+        await _pump(
+          tester,
+          FakeTrainerConsoleRepository(rosterWithStats: [fakeRosterEntry(planEndsOn: inDays(5))]),
+          size: size,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.table_rows_rounded));
+        await tester.pumpAndSettle();
+
+        expect(find.text(text), findsOneWidget);
+      });
+    }
+  });
+
   testWidgets('a client with nothing scheduled reads as No data, not 0%', (
     tester,
   ) async {

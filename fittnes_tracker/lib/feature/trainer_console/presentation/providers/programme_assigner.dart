@@ -3,6 +3,7 @@ import 'package:logger/logger.dart';
 import 'package:uuid/uuid.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
+import 'package:ForgeForm/feature/trainer_console/domain/models/plan_schedule.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/request_failure.dart';
 
@@ -61,10 +62,15 @@ class ProgrammeAssigner extends ChangeNotifier {
   /// Assigns [programmeId] to [clientId]. Guarded before its first await, so a
   /// double tap sends once and answers [ProgrammeAssignAlreadyRunning], which is
   /// not a success.
+  ///
+  /// [schedule] is the copy's Cycle, its slots programme day ids; null is Free
+  /// choice. A retry under a kept id gets the first copy as it is, so if the
+  /// trainer changed the schedule in between, the plan answered is the truth.
   Future<ProgrammeAssignment> assign(
     String programmeId,
     String clientId, {
     required bool makeActive,
+    PlanSchedule? schedule,
   }) async {
     final key = _key(programmeId, clientId);
     if (!_running.add(key)) return const ProgrammeAssignAlreadyRunning();
@@ -78,6 +84,7 @@ class ProgrammeAssigner extends ChangeNotifier {
         clientId: clientId,
         planId: planId,
         makeActive: makeActive,
+        schedule: schedule,
       );
       _copyIds.remove(key);
       outcome = ProgrammeAssigned(plan);

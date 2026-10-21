@@ -30,23 +30,33 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
     }
 
     /// <inheritdoc/>
-    public async Task<Dictionary<Guid, string>> GetActivePlanNamesAsync(IReadOnlyCollection<Guid> userIds)
+    public async Task<Dictionary<Guid, ActivePlanInfo>> GetActivePlansAsync(IReadOnlyCollection<Guid> userIds)
     {
         if (userIds.Count == 0) return [];
 
         var ids = userIds.ToList();
+        // One query for the names and the ends together: the roster is read for every client at
+        // once, and its cost must not grow with them (docs/trainer-console-loading.md).
         var rows = await _context.WorkoutPlans
             .AsNoTracking()
             .Where(p => ids.Contains(p.UserId) && p.IsActive)
             .OrderByDescending(p => p.CreatedAt)
-            .Select(p => new { p.UserId, p.Name })
+            .Select(p => new
+            {
+                p.UserId,
+                p.Name,
+                // Only a Cycle a trainer laid runs out on the trainer's roster.
+                LastSession = p.AssignedByTrainerId != null && !p.IsFreeChoice
+                    ? p.ScheduledWorkouts.Max(sw => (DateTime?)sw.ScheduledDate)
+                    : null,
+            })
             .ToListAsync();
 
         // Folded here rather than in SQL: First() inside a GroupBy projection doesn't
         // translate, and there are only ever a handful of active plans per user.
         return rows
             .GroupBy(r => r.UserId)
-            .ToDictionary(g => g.Key, g => g.First().Name);
+            .ToDictionary(g => g.Key, g => new ActivePlanInfo(g.First().Name, g.First().LastSession));
     }
 
     /// <inheritdoc/>
@@ -69,10 +79,14 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
 
     /// <inheritdoc/>
     public async Task<WorkoutPlan> CreatePlanWithWorkoutsAsync(
-        WorkoutPlan plan, IReadOnlyList<Workout> workouts, IReadOnlyList<Exercise> exerciseCopies)
+        WorkoutPlan plan, IReadOnlyList<Workout> workouts, IReadOnlyList<Exercise> exerciseCopies,
+        IReadOnlyList<ScheduledWorkout>? sessions = null)
     {
         _context.Exercise.AddRange(exerciseCopies);
         _context.WorkoutPlans.Add(plan);
+        // A Cycle's sessions are part of the copy, so they are in its one save too: a retry
+        // that finds the plan finds its schedule, and never lays it a second time.
+        if (sessions != null) _context.ScheduledWorkouts.AddRange(sessions);
 
         foreach (var workout in workouts)
         {
@@ -93,6 +107,148 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
         // which is what lets a retried assign treat "the plan exists" as "the copy is whole".
         await _context.SaveNewAsync();
         return plan;
+    }
+
+    /// <inheritdoc/>
+    public async Task<WorkoutPlan?> SetScheduleAsync(
+        Guid planId, Guid userId, bool isFreeChoice, DateTime startDay, IReadOnlyList<Guid?> slots, int? durationDays)
+    {
+        // One transaction, begun before anything is read: the reads decide what the bulk
+        // delete removes, and that delete commits on its own otherwise, so a failure after it
+        // would leave sessions gone with no tombstone to tell a device.
+        await using var transaction = _context.Database.CurrentTransaction == null
+            ? await _context.Database.BeginTransactionAsync()
+            : null;
+
+        var plan = await _context.WorkoutPlans.FirstOrDefaultAsync(p => p.Id == planId && p.UserId == userId);
+        if (plan == null) return null;
+
+        // The state the plan should be in from startDay on. Free choice wants no sessions the
+        // trainer laid; the client schedules their own.
+        var wanted = isFreeChoice
+            ? []
+            : CycleCalendar.Days(startDay, slots, startDay, startDay.AddDays(durationDays!.Value))
+                .ToDictionary(d => d.Day, d => d.WorkoutId);
+
+        var since = ClientDayWindow.StartOf(startDay);
+        var sessions = (await _context.ScheduledWorkouts
+                .Where(sw => sw.WorkoutPlanId == planId && sw.ScheduledDate >= since)
+                .Select(sw => new
+                {
+                    sw.Id,
+                    sw.ScheduledDate,
+                    sw.WorkoutId,
+                    Untouched = !sw.IsCompleted && !sw.IsSkipped && !sw.Exercises.Any(e => e.Sets.Any()),
+                })
+                .ToListAsync())
+            .Select(s => (s.Id, Day: ClientDayWindow.DayOf(s.ScheduledDate), s.WorkoutId, s.Untouched))
+            .Where(s => s.Day >= startDay)
+            .ToList();
+
+        // Only what is wrong goes: a session already where the schedule wants it stays under
+        // its id, so sending the same schedule twice changes nothing. Anything trained,
+        // skipped or logged against stays whatever the schedule now says.
+        var stale = sessions
+            .Where(s => s.Untouched && !(wanted.TryGetValue(s.Day, out var workoutId) && workoutId == s.WorkoutId))
+            .Select(s => s.Id)
+            .ToList();
+        var removed = stale.Count == 0 ? [] : await DeleteUntouchedSessionsAsync(userId, stale);
+
+        // A day that still holds one of the plan's sessions gets no second one.
+        var held = sessions.Where(s => !removed.Contains(s.Id)).Select(s => s.Day).ToHashSet();
+        await AddSessionsAsync(planId, wanted.Where(d => !held.Contains(d.Key)).Select(d => (d.Key, d.Value)));
+
+        plan.IsFreeChoice = isFreeChoice;
+        plan.CyclePatternJson = isFreeChoice ? "" : CycleCalendar.Serialize(slots);
+        plan.DurationDays = isFreeChoice ? null : durationDays;
+        // The Cycle is counted from its start; a Free-choice plan keeps the start it had.
+        if (!isFreeChoice) plan.StartDate = startDay;
+
+        await _context.SaveChangesAsync();
+        if (transaction != null) await transaction.CommitAsync();
+        return plan;
+    }
+
+    /// <inheritdoc/>
+    public async Task<WorkoutPlan?> ExtendScheduleAsync(Guid planId, Guid userId, int toDurationDays)
+    {
+        var plan = await _context.WorkoutPlans.FirstOrDefaultAsync(p => p.Id == planId && p.UserId == userId);
+        if (plan == null) return null;
+
+        // An absolute target, not "add N weeks": a retry after a lost answer finds the plan
+        // already that long and adds nothing.
+        var current = plan.DurationDays ?? 0;
+        if (toDurationDays <= current) return plan;
+
+        // shortcut: two extends of one plan at the same instant can both add a day's
+        // session (no transaction); the console sends one at a time, so upgrade only if
+        // another caller appears.
+        var start = ClientDayWindow.DayOf(plan.StartDate);
+        // A plan that ran out some time ago is extended from now, not from where it
+        // stopped: sessions laid in the past would show up as sessions the client missed.
+        // Yesterday's date is as far back as a trainer west of UTC can still be "today".
+        var from = start.AddDays(current);
+        var earliest = DateTime.UtcNow.Date.AddDays(-1);
+        if (from < earliest) from = earliest;
+        var since = ClientDayWindow.StartOf(from);
+        var held = (await _context.ScheduledWorkouts
+                .Where(sw => sw.WorkoutPlanId == planId && sw.ScheduledDate >= since)
+                .Select(sw => sw.ScheduledDate)
+                .ToListAsync())
+            .Select(ClientDayWindow.DayOf)
+            .ToHashSet();
+
+        var slots = CycleCalendar.Parse(plan.CyclePatternJson);
+        await AddSessionsAsync(planId, CycleCalendar.Days(start, slots, from, start.AddDays(toDurationDays))
+            .Where(d => !held.Contains(d.Day)));
+
+        plan.DurationDays = toDurationDays;
+        await _context.SaveChangesAsync();
+        return plan;
+    }
+
+    /// <summary>Adds a session for each day, with an entry for each of its workout's live
+    /// exercises, to the pending save.</summary>
+    private async Task AddSessionsAsync(Guid planId, IEnumerable<(DateTime Day, Guid WorkoutId)> days)
+    {
+        var toAdd = days.ToList();
+        if (toAdd.Count == 0) return;
+
+        var workoutIds = toAdd.Select(d => d.WorkoutId).Distinct().ToList();
+        var entries = (await _context.WorkoutExercises
+                .Where(we => workoutIds.Contains(we.WorkoutId) && we.RemovedAt == null)
+                .OrderBy(we => we.OrderPosition)
+                .Select(we => new { we.WorkoutId, we.Id })
+                .ToListAsync())
+            .ToLookup(we => we.WorkoutId, we => we.Id);
+
+        foreach (var (day, workoutId) in toAdd)
+        {
+            _context.ScheduledWorkouts.Add(ScheduledWorkoutRepository.NewSession(workoutId, planId, day, entries[workoutId]));
+        }
+    }
+
+    /// <summary>Deletes the sessions among <paramref name="ids"/> that nobody has trained,
+    /// skipped or logged a set against, and records each one actually deleted as gone.</summary>
+    private async Task<List<Guid>> DeleteUntouchedSessionsAsync(Guid userId, List<Guid> ids)
+    {
+        // The read that chose these is not the delete: the phone can log a set in between,
+        // and the cascade would take it with the session. So the delete asks again as it runs.
+        var deleted = await _context.ScheduledWorkouts
+            .Where(sw => ids.Contains(sw.Id) && !sw.IsCompleted && !sw.IsSkipped && !sw.Exercises.Any(e => e.Sets.Any()))
+            .ExecuteDeleteAsync();
+
+        var removed = ids;
+        if (deleted < ids.Count)
+        {
+            var kept = await _context.ScheduledWorkouts.Where(sw => ids.Contains(sw.Id)).Select(sw => sw.Id).ToListAsync();
+            removed = [.. ids.Except(kept)];
+        }
+
+        // ExecuteDelete bypasses the change tracking the sync feed reads, so the sessions'
+        // tombstones are written by hand — only for the ones that went.
+        _context.Bury(userId, SyncEntityTypes.ScheduledWorkout, removed);
+        return removed;
     }
 
     /// <summary>Clears <c>IsActive</c> on every other plan of <paramref name="userId"/>, tracked
@@ -154,17 +310,23 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
     }
 
     /// <inheritdoc/>
-    public async Task<WorkoutPlan?> UpdatePlanAsync(Guid id, Guid userId, WorkoutPlanRequestDto dto)
+    public async Task<WorkoutPlan?> UpdatePlanAsync(Guid id, Guid userId, WorkoutPlanRequestDto dto, bool actingAsTrainer = false)
     {
         var plan = await _context.WorkoutPlans.FirstOrDefaultAsync(p => p.Id == id && p.UserId == userId);
         if (plan == null) return null;
 
         plan.Name = dto.Name;
         plan.Description = dto.Description;
-        plan.StartDate = dto.StartDate;
-        plan.CyclePatternJson = dto.CyclePatternJson;
-        plan.IsFreeChoice = dto.IsFreeChoice;
-        plan.DurationDays = dto.DurationDays;
+        // A trainer plan's schedule is the trainer's (SetScheduleAsync). The phone sends all
+        // four of these on every push of the plan — an activation, a rename — from whatever
+        // copy it last pulled, so taking them would undo a schedule set since that pull.
+        if (actingAsTrainer || plan.AssignedByTrainerId == null)
+        {
+            plan.StartDate = dto.StartDate;
+            plan.CyclePatternJson = dto.CyclePatternJson;
+            plan.IsFreeChoice = dto.IsFreeChoice;
+            plan.DurationDays = dto.DurationDays;
+        }
         // Null means "leave it" — an app built before this field existed sends none, and
         // a request that doesn't mention activation shouldn't silently deactivate a plan.
         if (dto.IsActive is bool active)

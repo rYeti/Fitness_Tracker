@@ -108,6 +108,7 @@ public class TrainerProgrammeController(ITrainerProgrammeService service) : Cont
     {
         TrainerWorkoutStatus.Ok => Ok(result.Value),
         TrainerWorkoutStatus.UnknownExercise => BadRequest(new { unknownExerciseIds = result.UnknownExerciseIds }),
+        TrainerWorkoutStatus.InvalidSchedule => BadRequest(new { error = "invalid_schedule" }),
         _ => NotFound(),
     };
 

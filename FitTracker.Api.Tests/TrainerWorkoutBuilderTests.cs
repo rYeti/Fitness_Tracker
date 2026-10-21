@@ -476,29 +476,6 @@ public class TrainerWorkoutBuilderTests : IDisposable
             .Where(t => t.WorkoutExerciseId == entry.Id).ToListAsync());
     }
 
-    // ── Scheduling ───────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task SchedulingTwiceDoesNotDoubleUpAlreadyScheduledDates()
-    {
-        var squat = AddExercise(null, "Back Squat");
-        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
-        {
-            Name = "Full Body",
-            Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5"] }],
-        });
-        var plan = _fx.AddPlan(_client.Id, "Block 1", isActive: true);
-
-        var first = await _builder.ScheduleClientPlanAsync(
-            _trainer.Id, _client.Id, plan.Id, ["Full Body"], durationWeeks: 1);
-        var second = await _builder.ScheduleClientPlanAsync(
-            _trainer.Id, _client.Id, plan.Id, ["Full Body"], durationWeeks: 1);
-
-        Assert.Equal(7, first);
-        Assert.Equal(0, second); // every date already had a session for this plan
-        Assert.Equal(7, await _fx.Db.ScheduledWorkouts.CountAsync(s => s.WorkoutPlanId == plan.Id));
-    }
-
     // ── Reading a client's workouts back ─────────────────────────────────────
     //
     // Everything below is about residue this table already holds. Duplicate

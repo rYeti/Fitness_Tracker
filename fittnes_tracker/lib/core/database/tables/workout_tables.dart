@@ -200,6 +200,14 @@ class WorkoutPlanTable extends Table {
   TextColumn get cyclePatternJson => text()();
   BoolColumn get isFreeChoice => boolean().withDefault(const Constant(false))();
   IntColumn get durationDays => integer().nullable()();
+
+  /// Whether a trainer gave the user this plan, so its schedule is the
+  /// trainer's. Owned by the server: the pull writes it, even over a row with
+  /// an unsent change, and the push never sends it — which is also why it is
+  /// not in `sync_triggers.dart`, where a column the device pushes is listed.
+  /// See `docs/trainer-plan-schedules.md`.
+  BoolColumn get assignedByTrainer =>
+      boolean().withDefault(const Constant(false))();
   TextColumn get serverId => text().nullable().clientDefault(newSyncId)();
   IntColumn get syncStatus => integer().withDefault(const Constant(0))();
 

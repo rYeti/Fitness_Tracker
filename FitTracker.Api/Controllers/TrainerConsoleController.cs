@@ -302,17 +302,30 @@ public class TrainerConsoleController(
     }
 
     [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
-    [HttpPost("{clientId}/workout-plans/{planId}/schedule")]
-    public async Task<IActionResult> ScheduleClientPlan(Guid clientId, Guid planId, [FromBody] SchedulePlanRequestDto dto)
+    [HttpPut("{clientId}/workout-plans/{planId}/schedule")]
+    public async Task<IActionResult> SetClientPlanSchedule(Guid clientId, Guid planId, [FromBody] SetPlanScheduleRequestDto dto)
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        if (dto.CyclePattern.Count == 0) return BadRequest("cyclePattern must not be empty.");
-        if (dto.DurationWeeks is < 1 or > 52) return BadRequest("durationWeeks must be between 1 and 52.");
-        var created = await _builder.ScheduleClientPlanAsync(trainerId.Value, clientId, planId, dto.CyclePattern, dto.DurationWeeks);
-        if (created == null) return NotFound();
-        return Ok(new { sessionsCreated = created.Value });
+        return ToActionResult(await _builder.SetClientPlanScheduleAsync(trainerId.Value, clientId, planId, dto));
     }
+
+    [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
+    [HttpPost("{clientId}/workout-plans/{planId}/schedule/extend")]
+    public async Task<IActionResult> ExtendClientPlanSchedule(Guid clientId, Guid planId, [FromBody] ExtendPlanScheduleRequestDto dto)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        return ToActionResult(await _builder.ExtendClientPlanScheduleAsync(trainerId.Value, clientId, planId, dto.ToDurationDays));
+    }
+
+    private IActionResult ToActionResult(TrainerPlanResult result) => result.Status switch
+    {
+        TrainerWorkoutStatus.Ok => Ok(result.Plan),
+        TrainerWorkoutStatus.NotTrainerPlan => Conflict(new { error = "not_trainer_plan" }),
+        TrainerWorkoutStatus.InvalidSchedule => BadRequest(new { error = "invalid_schedule" }),
+        _ => NotFound(),
+    };
 
     /// <summary>Maps a <see cref="TrainerWorkoutResult"/> to the response shape shared by
     /// create and update. <see cref="TrainerWorkoutStatus.NotPermitted"/> and

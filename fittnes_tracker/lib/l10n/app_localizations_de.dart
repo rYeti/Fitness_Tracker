@@ -2418,7 +2418,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get paywallFeatureLongPlans =>
-      'Erweiterte Trainingsplandauer — bis zu 1 Jahr';
+      'Pläne bis zu einem Jahr, ohne neu zu verlängern';
 
   @override
   String get paywallFeatureFreeChoice =>
@@ -5268,4 +5268,169 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get deleteAccountSubscriptionError =>
       'Dein Abo konnte nicht gekündigt werden, deshalb wurde nichts gelöscht. Bitte versuche es später erneut.';
+
+  @override
+  String get scheduleTitle => 'Zeitplan';
+
+  @override
+  String get scheduleFreeChoice => 'Freie Auswahl';
+
+  @override
+  String get scheduleCycle => 'Zyklus';
+
+  @override
+  String get scheduleFreeChoiceHint =>
+      'Der Klient wählt für jeden Trainingstag ein Workout.';
+
+  @override
+  String get scheduleCycleHint =>
+      'Du legst fest, wann welcher Tag kommt. Er wiederholt sich bis zum Planende.';
+
+  @override
+  String scheduleCycleSummary(int days, int weeks, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days Tage',
+      one: '1 Tag',
+    );
+    return 'Zyklus · $_temp0 · $weeks Wo. ab $date';
+  }
+
+  @override
+  String get scheduleCycleNotLaidOut =>
+      'Zyklus · Tage anlegen, dann Zyklus festlegen';
+
+  @override
+  String scheduleDayNumber(int number) {
+    return 'Tag $number';
+  }
+
+  @override
+  String get scheduleAddDay => 'Tag hinzufügen';
+
+  @override
+  String scheduleRemoveDay(int number) {
+    return 'Tag $number entfernen';
+  }
+
+  @override
+  String scheduleStartsOn(String date) {
+    return 'Beginnt $date';
+  }
+
+  @override
+  String get scheduleWeeksLabel => 'Wochen';
+
+  @override
+  String scheduleWeeksOption(int weeks) {
+    return '$weeks Wo.';
+  }
+
+  @override
+  String get scheduleApply => 'Übernehmen';
+
+  @override
+  String get scheduleUseForAll => 'Für alle übernehmen';
+
+  @override
+  String get scheduleChange => 'Zeitplan ändern';
+
+  @override
+  String get scheduleSetCycle => 'Zyklus festlegen';
+
+  @override
+  String get scheduleNeedsAWorkout =>
+      'Wähle für mindestens einen Tag ein Workout.';
+
+  @override
+  String get scheduleConfirmTitle => 'Zeitplan ändern?';
+
+  @override
+  String scheduleConfirmBody(String date) {
+    return 'Einheiten ab $date, die noch nicht trainiert, übersprungen oder protokolliert wurden, werden ersetzt. Alles Erledigte bleibt.';
+  }
+
+  @override
+  String get scheduleSaved => 'Zeitplan aktualisiert';
+
+  @override
+  String get builderCustomPlanTitle => 'Eigener Plan';
+
+  @override
+  String builderCustomPlanBody(String name) {
+    return 'Nur für $name. Landet nicht in deiner Programmbibliothek.';
+  }
+
+  @override
+  String get builderCustomCycleLater =>
+      'Den Zyklus legst du fest, sobald der Plan Tage hat.';
+
+  @override
+  String get fromYourCoach => 'Von deinem Trainer';
+
+  @override
+  String get fromYourCoachScheduleHint =>
+      'Dein Trainer legt den Zeitplan dieses Plans fest. Einzelne Einheiten kannst du weiterhin verschieben.';
+
+  @override
+  String planEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Plan endet in $days Tagen',
+      one: 'Plan endet morgen',
+      zero: 'Plan endet heute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get planEnded => 'Plan beendet';
+
+  @override
+  String get scheduleExtend => 'Verlängern';
+
+  @override
+  String extendPlanTitle(String name) {
+    return '$name verlängern';
+  }
+
+  @override
+  String get extendPlanBody =>
+      'Hängt Wochen an das Ende des Zyklus an. Bereits geplante Tage bleiben, wie sie sind.';
+
+  @override
+  String get planEndReminderTitle => 'Dein Trainingsplan endet bald';
+
+  @override
+  String planEndReminderBody(String planName, int days) {
+    return '\"$planName\" hat in $days Tagen die letzte Einheit. Öffne die App, um ihn zu verlängern.';
+  }
+
+  @override
+  String yourPlanEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Dein Plan endet in $days Tagen',
+      one: 'Dein Plan endet morgen',
+      zero: 'Dein Plan endet heute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yourPlanEnded => 'Dein Plan ist beendet';
+
+  @override
+  String planExtendedBy(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Plan um $weeks Wochen verlängert',
+      one: 'Plan um 1 Woche verlängert',
+    );
+    return '$_temp0';
+  }
 }

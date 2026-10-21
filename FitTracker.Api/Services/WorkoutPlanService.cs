@@ -28,8 +28,8 @@ public class WorkoutPlanService : IWorkoutPlanService
     }
 
     /// <inheritdoc/>
-    public Task<Dictionary<Guid, string>> GetActivePlanNamesAsync(IReadOnlyCollection<Guid> userIds) =>
-        _planRepository.GetActivePlanNamesAsync(userIds);
+    public Task<Dictionary<Guid, ActivePlanInfo>> GetActivePlansAsync(IReadOnlyCollection<Guid> userIds) =>
+        _planRepository.GetActivePlansAsync(userIds);
 
     /// <inheritdoc/>
     public async Task<WorkoutPlanResponseDto?> GetPlanByIdAsync(Guid id, Guid userId)
@@ -46,7 +46,7 @@ public class WorkoutPlanService : IWorkoutPlanService
             userId,
             _planRepository.GetOwnerAsync,
             id => _tombstones.WasDeletedAsync(userId, id),
-            id => UpdatePlanAsync(id, userId, dto),
+            id => UpdatePlanAsync(id, userId, dto, actingAsTrainer: assignedByTrainerId != null),
             async id => ToDto(await _planRepository.CreatePlanAsync(new WorkoutPlan
             {
                 Id = id,
@@ -65,10 +65,25 @@ public class WorkoutPlanService : IWorkoutPlanService
     }
 
     /// <inheritdoc/>
-    public async Task<WorkoutPlanResponseDto?> UpdatePlanAsync(Guid id, Guid userId, WorkoutPlanRequestDto dto)
+    public async Task<WorkoutPlanResponseDto?> UpdatePlanAsync(Guid id, Guid userId, WorkoutPlanRequestDto dto, bool actingAsTrainer = false)
     {
-        var updated = await _planRepository.UpdatePlanAsync(id, userId, dto);
+        var updated = await _planRepository.UpdatePlanAsync(id, userId, dto, actingAsTrainer);
         return updated == null ? null : ToDto(updated);
+    }
+
+    /// <inheritdoc/>
+    public async Task<WorkoutPlanResponseDto?> SetScheduleAsync(
+        Guid id, Guid userId, bool isFreeChoice, DateTime startDay, IReadOnlyList<Guid?> slots, int? durationDays)
+    {
+        var updated = await _planRepository.SetScheduleAsync(id, userId, isFreeChoice, startDay, slots, durationDays);
+        return updated == null ? null : await GetPlanByIdAsync(id, userId);
+    }
+
+    /// <inheritdoc/>
+    public async Task<WorkoutPlanResponseDto?> ExtendScheduleAsync(Guid id, Guid userId, int toDurationDays)
+    {
+        var updated = await _planRepository.ExtendScheduleAsync(id, userId, toDurationDays);
+        return updated == null ? null : await GetPlanByIdAsync(id, userId);
     }
 
     /// <inheritdoc/>

@@ -12,9 +12,9 @@ public interface IWorkoutPlanService
     /// changes feed (docs/sync-architecture.md, part three); all of them when null.</param>
     Task<List<WorkoutPlanResponseDto>> GetUserPlansAsync(Guid userId, DateTime? changedSince = null);
 
-    /// <summary>The name of each client's active plan, keyed by client id. Clients with no
-    /// active plan are absent.</summary>
-    Task<Dictionary<Guid, string>> GetActivePlanNamesAsync(IReadOnlyCollection<Guid> userIds);
+    /// <summary>Each client's active plan, keyed by client id. Clients with no active plan are
+    /// absent. See <see cref="Repositories.Interfaces.ActivePlanInfo"/>.</summary>
+    Task<Dictionary<Guid, Repositories.Interfaces.ActivePlanInfo>> GetActivePlansAsync(IReadOnlyCollection<Guid> userIds);
 
     /// <summary>Returns a single workout plan belonging to the specified user, including its member workout IDs.</summary>
     /// <param name="id">The ID of the plan to retrieve.</param>
@@ -35,8 +35,17 @@ public interface IWorkoutPlanService
     /// <param name="id">The ID of the plan to update.</param>
     /// <param name="userId">The ID of the user who owns the plan.</param>
     /// <param name="dto">The updated plan data.</param>
+    /// <param name="actingAsTrainer">Whether the caller is the client's trainer; see
+    /// <see cref="Repositories.Interfaces.IWorkoutPlanRepository.UpdatePlanAsync"/>.</param>
     /// <returns>The updated plan DTO, or <c>null</c> if not found.</returns>
-    Task<WorkoutPlanResponseDto?> UpdatePlanAsync(Guid id, Guid userId, WorkoutPlanRequestDto dto);
+    Task<WorkoutPlanResponseDto?> UpdatePlanAsync(Guid id, Guid userId, WorkoutPlanRequestDto dto, bool actingAsTrainer = false);
+
+    /// <summary>See <see cref="Repositories.Interfaces.IWorkoutPlanRepository.SetScheduleAsync"/>.</summary>
+    Task<WorkoutPlanResponseDto?> SetScheduleAsync(
+        Guid id, Guid userId, bool isFreeChoice, DateTime startDay, IReadOnlyList<Guid?> slots, int? durationDays);
+
+    /// <summary>See <see cref="Repositories.Interfaces.IWorkoutPlanRepository.ExtendScheduleAsync"/>.</summary>
+    Task<WorkoutPlanResponseDto?> ExtendScheduleAsync(Guid id, Guid userId, int toDurationDays);
 
     /// <summary>Makes the given plan the user's one active plan, clearing every other one of
     /// theirs. See <see cref="Repositories.Interfaces.IWorkoutPlanRepository.SetActivePlanAsync"/>.</summary>

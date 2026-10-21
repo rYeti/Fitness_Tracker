@@ -11,6 +11,10 @@ class WorkoutPlan {
   final bool isActive; // Whether this plan is currently active
   final bool isFreeChoice; // Whether the user picks workouts manually each day
 
+  /// Whether a trainer gave the user this plan, so its schedule is the
+  /// trainer's to set. Read from the server; never written back.
+  final bool assignedByTrainer;
+
   WorkoutPlan({
     this.id,
     required this.name,
@@ -20,6 +24,7 @@ class WorkoutPlan {
     this.workouts = const [],
     this.isActive = true,
     this.isFreeChoice = false,
+    this.assignedByTrainer = false,
   });
 
   // Helper to check if a date is within the plan period
@@ -102,6 +107,7 @@ class WorkoutPlan {
     List<Workout>? workouts,
     bool? isActive,
     bool? isFreeChoice,
+    bool? assignedByTrainer,
   }) {
     return WorkoutPlan(
       id: id ?? this.id,
@@ -112,6 +118,7 @@ class WorkoutPlan {
       workouts: workouts ?? this.workouts,
       isActive: isActive ?? this.isActive,
       isFreeChoice: isFreeChoice ?? this.isFreeChoice,
+      assignedByTrainer: assignedByTrainer ?? this.assignedByTrainer,
     );
   }
 }

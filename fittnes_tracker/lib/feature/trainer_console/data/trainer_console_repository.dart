@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_api.dart';
+import 'package:ForgeForm/feature/trainer_console/domain/models/plan_schedule.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 
 class TrainerConsoleRepository {
@@ -146,22 +147,48 @@ class TrainerConsoleRepository {
   /// Only plan-level metadata crosses the wire — `WorkoutPlanRequestDto` has no
   /// exercises/sets, and there's no trainer-scoped endpoint for a client's
   /// workouts, so the per-exercise editor in the design can't be saved yet.
+  ///
+  /// A Cycle is created with its length and start but no days: the plan has
+  /// none yet. [setClientPlanSchedule] lays it out once it has.
   Future<WorkoutPlanSummary> createClientWorkoutPlan({
     required String clientId,
     required String name,
     String? description,
-    DateTime? startDate,
+    required PlanSchedule schedule,
   }) async {
+    final start = schedule.startDate;
     final response = await _api.createClientWorkoutPlan(clientId, {
       'name': name,
       'description': description,
-      'startDate': (startDate ?? DateTime.now()).toUtc().toIso8601String(),
-      'cyclePatternJson': '',
-      'isFreeChoice': true,
-      'durationDays': null,
+      'startDate': DateTime.utc(start.year, start.month, start.day).toIso8601String(),
+      'cyclePatternJson': schedule.isFreeChoice ? '' : '[]',
+      'isFreeChoice': schedule.isFreeChoice,
+      'durationDays': schedule.isFreeChoice ? null : schedule.weeks * 7,
     });
     return WorkoutPlanSummary.fromJson(response);
   }
+
+  /// Gives one of [clientId]'s trainer plans [schedule], whose slots are the
+  /// plan's workout ids. Sessions from its start that nobody trained are
+  /// replaced to match; the answer is the plan as it now is.
+  Future<WorkoutPlanSummary> setClientPlanSchedule(
+    String clientId,
+    String planId,
+    PlanSchedule schedule,
+  ) async => WorkoutPlanSummary.fromJson(
+    await _api.setClientPlanSchedule(clientId, planId, schedule.toJson()),
+  );
+
+  /// Lengthens one of [clientId]'s trainer Cycles to [toDurationDays] in total,
+  /// adding the sessions its days put on the new dates and removing none. A
+  /// target, not an amount: a retry after a lost answer adds nothing.
+  Future<WorkoutPlanSummary> extendClientPlanSchedule(
+    String clientId,
+    String planId,
+    int toDurationDays,
+  ) async => WorkoutPlanSummary.fromJson(
+    await _api.extendClientPlanSchedule(clientId, planId, toDurationDays),
+  );
 
   /// The client's recent sessions, newest first, each already carrying its
   /// full exercise/set detail — status/volume/avgRpe/PR are derived
@@ -321,23 +348,6 @@ class TrainerConsoleRepository {
     };
   }
 
-  /// Generates dated sessions for [planId] from a weekly cycle of workout
-  /// names, mirroring the trainee's own cycle-plan create flow. Additive —
-  /// see `docs/trainer-workout-builder.md`. Returns how many sessions were
-  /// actually created (0 is a valid, non-error result: every date may
-  /// already have been scheduled).
-  Future<int> scheduleClientPlan(
-    String clientId,
-    String planId, {
-    required List<String> cyclePattern,
-    required int durationWeeks,
-  }) {
-    return _api.scheduleClientPlan(clientId, planId, {
-      'cyclePattern': cyclePattern,
-      'durationWeeks': durationWeeks,
-    });
-  }
-
   // ── Programme library ────────────────────────────────────────────────────
 
   /// The trainer's own programmes, by name.
@@ -426,6 +436,7 @@ class TrainerConsoleRepository {
     required String clientId,
     required String planId,
     required bool makeActive,
+    PlanSchedule? schedule,
   }) async {
     try {
       return WorkoutPlanSummary.fromJson(
@@ -434,6 +445,7 @@ class TrainerConsoleRepository {
           clientId: clientId,
           planId: planId,
           makeActive: makeActive,
+          schedule: schedule?.toAssignJson(),
         ),
       );
     } on DioException catch (e) {

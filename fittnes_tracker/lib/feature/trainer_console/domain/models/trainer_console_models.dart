@@ -3,6 +3,8 @@
 // fromJson bodies are left as stubs since the backend endpoints themselves
 // are still NotImplementedException stubs.
 
+import 'dart:convert';
+
 import 'package:ForgeForm/core/measurements/body_measure.dart';
 import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
@@ -53,12 +55,18 @@ class TrainerRosterEntry {
   /// they are, never `toLocal()`. See [ClientSessionSummary.date].
   final DateTime? lastSessionDate;
 
+  /// The day the client's active plan runs out — a UTC-midnight day like
+  /// [lastSessionDate], read by its fields — when the trainer laid it as a
+  /// Cycle; null for any other plan. See `planRunOut`.
+  final DateTime? planEndsOn;
+
   const TrainerRosterEntry({
     required this.clientId,
     required this.clientName,
     this.programLabel,
     this.adherencePercent,
     this.lastSessionDate,
+    this.planEndsOn,
   });
 
   factory TrainerRosterEntry.fromJson(Map<String, dynamic> json) {
@@ -69,6 +77,7 @@ class TrainerRosterEntry {
       programLabel: json['programLabel'] as String?,
       adherencePercent: (json['adherencePercent'] as num?)?.toDouble(),
       lastSessionDate: last == null ? null : DateTime.parse(last),
+      planEndsOn: _day(json['planEndsOn']),
     );
   }
 
@@ -148,7 +157,24 @@ class WorkoutPlanSummary {
   final String name;
   final String? description;
   final bool isActive;
+
+  /// As the server sent it — for a Cycle, its first day as a UTC midnight,
+  /// which is never converted to local time (`docs/trainer-console-session-dates.md`).
   final DateTime startDate;
+
+  /// Free choice (the client picks each day's workout) or a Cycle.
+  final bool isFreeChoice;
+
+  /// How long a Cycle runs, in days. Null for Free choice.
+  final int? durationDays;
+
+  /// Whether a trainer gave the client this plan. Only then is its schedule
+  /// the trainer's to set; a plan the client built is theirs.
+  final bool assignedByTrainer;
+
+  /// A Cycle's days in order: one of the plan's workout ids, or null for a
+  /// rest day. Empty for Free choice, and for a Cycle not laid out yet.
+  final List<String?> slots;
 
   const WorkoutPlanSummary({
     required this.id,
@@ -156,6 +182,10 @@ class WorkoutPlanSummary {
     this.description,
     required this.isActive,
     required this.startDate,
+    this.isFreeChoice = true,
+    this.durationDays,
+    this.assignedByTrainer = false,
+    this.slots = const [],
   });
 
   factory WorkoutPlanSummary.fromJson(Map<String, dynamic> json) {
@@ -165,7 +195,27 @@ class WorkoutPlanSummary {
       description: json['description'] as String?,
       isActive: json['isActive'] as bool? ?? false,
       startDate: DateTime.parse(json['startDate'] as String),
+      isFreeChoice: json['isFreeChoice'] as bool? ?? true,
+      durationDays: json['durationDays'] as int?,
+      assignedByTrainer: json['assignedByTrainer'] as bool? ?? false,
+      slots: _slotsOf(json['cyclePatternJson'] as String?),
     );
+  }
+
+  /// A trainer plan stores its Cycle as a JSON list of workout ids and nulls.
+  /// A plan the client built stores names in its own format, which is no
+  /// list of slots the console can lay out, so it reads as none.
+  static List<String?> _slotsOf(String? json) {
+    if (json == null || json.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(json);
+      if (decoded is List && decoded.every((s) => s == null || s is String)) {
+        return decoded.cast<String?>();
+      }
+    } on FormatException {
+      // Not JSON at all: as above, none.
+    }
+    return const [];
   }
 
   WorkoutPlanSummary copyWith({bool? isActive}) => WorkoutPlanSummary(
@@ -174,11 +224,21 @@ class WorkoutPlanSummary {
     description: description,
     isActive: isActive ?? this.isActive,
     startDate: startDate,
+    isFreeChoice: isFreeChoice,
+    durationDays: durationDays,
+    assignedByTrainer: assignedByTrainer,
+    slots: slots,
   );
 }
 
+/// A day the server sent as a string, or null.
+DateTime? _day(Object? raw) => raw is String ? DateTime.parse(raw) : null;
+
 class ClientWorkoutSummary {
   final WorkoutPlanSummary? currentPlan;
+
+  /// The day [currentPlan] runs out, as [TrainerRosterEntry.planEndsOn] has it.
+  final DateTime? activePlanEndsOn;
 
   /// Every plan the client has, newest first, as the summary carried it. May
   /// be empty even when [currentPlan] isn't — an older API response before
@@ -191,6 +251,7 @@ class ClientWorkoutSummary {
 
   const ClientWorkoutSummary({
     this.currentPlan,
+    this.activePlanEndsOn,
     this.plans = const [],
     required this.attendance,
     required this.strengthProgression,
@@ -207,6 +268,7 @@ class ClientWorkoutSummary {
     final rawPlans = json['plans'] as List?;
     return ClientWorkoutSummary(
       currentPlan: plan == null ? null : WorkoutPlanSummary.fromJson(plan),
+      activePlanEndsOn: _day(json['activePlanEndsOn']),
       plans: (rawPlans ?? const [])
           .map((p) => WorkoutPlanSummary.fromJson(p as Map<String, dynamic>))
           .toList(),

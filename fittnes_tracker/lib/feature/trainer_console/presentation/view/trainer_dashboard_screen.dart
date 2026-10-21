@@ -20,6 +20,7 @@ import 'package:ForgeForm/core/widgets/client_avatar.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/core/widgets/stat_tile.dart';
 import 'package:ForgeForm/core/widgets/status_badge.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/plan_run_out_badge.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// Trainer's home base: KPI row + client roster (grid/table toggle).
@@ -649,17 +650,31 @@ class _RosterCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            entry.lastSessionDate == null
-                ? l10n.noSessionsYet
-                : l10n.lastSessionOn(
-                    DisplayFormat.of(context).dayMonth(entry.lastSessionDate!),
+          // The card is a fixed height, and the header above is as tall as the
+          // avatar; this row has room for the badge, and the text gives way first.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  entry.lastSessionDate == null
+                      ? l10n.noSessionsYet
+                      : l10n.lastSessionOn(
+                          DisplayFormat.of(context).dayMonth(entry.lastSessionDate!),
+                        ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Exo 2',
+                    fontSize: 11,
+                    color: colors.onSurfaceVariant,
                   ),
-            style: TextStyle(
-              fontFamily: 'Exo 2',
-              fontSize: 11,
-              color: colors.onSurfaceVariant,
-            ),
+                ),
+              ),
+              if (entry.planEndsOn != null) ...[
+                const SizedBox(width: 8),
+                PlanRunOutBadge(endsOn: entry.planEndsOn),
+              ],
+            ],
           ),
         ],
       ),
@@ -784,7 +799,10 @@ class _RosterTable extends StatelessWidget {
                       horizontal: 16,
                       vertical: 10,
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                       children: [
                         Expanded(
                           flex: 3,
@@ -831,14 +849,24 @@ class _RosterTable extends StatelessWidget {
                         if (!compact)
                           Expanded(
                             flex: 3,
-                            child: Text(
-                              entry.programLabel ?? '—',
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'Exo 2',
-                                fontSize: 12,
-                                color: colors.onSurface.withValues(alpha: 0.75),
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  entry.programLabel ?? '—',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Exo 2',
+                                    fontSize: 12,
+                                    color: colors.onSurface.withValues(alpha: 0.75),
+                                  ),
+                                ),
+                                if (entry.planEndsOn != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: PlanRunOutBadge(endsOn: entry.planEndsOn),
+                                  ),
+                              ],
                             ),
                           ),
                         Expanded(
@@ -867,6 +895,16 @@ class _RosterTable extends StatelessWidget {
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                        // On a phone the cells are too narrow for a badge, so it takes
+                        // the row's width instead, under the name (the wide table has
+                        // it in the programme column).
+                        if (compact && entry.planEndsOn != null)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 40, top: 6),
+                            child: PlanRunOutBadge(endsOn: entry.planEndsOn),
+                          ),
                       ],
                     ),
                   ),

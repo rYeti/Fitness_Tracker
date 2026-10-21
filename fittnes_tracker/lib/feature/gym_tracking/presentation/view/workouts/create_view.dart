@@ -14,6 +14,8 @@ import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/expandable_d
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/plan_duration_chips.dart';
+import 'package:ForgeForm/core/services/plan_end_reminder.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/feature/gym_tracking/data/models/set_template.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
@@ -34,7 +36,13 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
   bool _isSaving = false;
 
   List<String?> _cyclePattern = [];
-  DateTime? _startDate = DateTime.now();
+  // A day, as a local midnight: sessions are laid on it and counted from it, and a
+  // time of day here would ride along on every one of them.
+  DateTime? _startDate = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+    DateTime.now().day,
+  );
   bool _isFreeChoice = false;
   int _durationWeeks = 12;
 
@@ -367,7 +375,7 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
     // Step 5️⃣: Schedule workouts for the chosen duration (cycle mode only)
     if (!_isFreeChoice) {
       for (int day = 0; day < _durationWeeks * 7; day++) {
-        final date = _startDate!.add(Duration(days: day));
+        final date = DateTime(_startDate!.year, _startDate!.month, _startDate!.day + day);
         final cycleIndex = day % _cyclePattern.length;
         final workoutName = _cyclePattern[cycleIndex];
         final templateId = workoutMap[workoutName]!;
@@ -384,14 +392,14 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
     }
 
     if (!_isFreeChoice) {
-      final planEndDate = _startDate!.add(Duration(days: _durationWeeks * 7));
       try {
-        await sl<NotificationService>().schedulePlanExpiryWarning(
-          planName: _workoutNameController.text.trim(),
-          planEndDate: planEndDate,
+        await armPlanEndReminder(
+          db: db,
+          notifications: sl<NotificationService>(),
+          text: PlanEndReminderText.of(l10n),
         );
       } catch (_) {
-        // Exact alarm permission not granted — notification skipped, save continues.
+        // A reminder that can't be armed doesn't undo a saved plan.
       }
     }
 
@@ -697,11 +705,6 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
   }
 
   Widget _buildDurationPicker(ThemeData theme, AppLocalizations l10n) {
-    final hasPremium = context.read<AccessProvider>().hasPremiumAccess;
-    const freeOptions = [4, 8, 12];
-    const premiumOptions = [26, 52];
-    final allOptions = [...freeOptions, ...premiumOptions];
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Column(
@@ -714,33 +717,9 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
             ),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: allOptions.map((weeks) {
-              final isPremiumOption = premiumOptions.contains(weeks);
-              final isLocked = isPremiumOption && !hasPremium;
-              final isSelected = _durationWeeks == weeks;
-              return ChoiceChip(
-                label: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(l10n.nWeeks(weeks)),
-                    if (isLocked) ...[
-                      const SizedBox(width: 4),
-                      const Icon(Icons.lock, size: 14),
-                    ],
-                  ],
-                ),
-                selected: isSelected,
-                onSelected: (_) {
-                  if (isLocked) {
-                    openPaywall(context);
-                    return;
-                  }
-                  setState(() => _durationWeeks = weeks);
-                },
-              );
-            }).toList(),
+          PlanDurationChips(
+            weeks: _durationWeeks,
+            onChanged: (weeks) => setState(() => _durationWeeks = weeks),
           ),
         ],
       ),

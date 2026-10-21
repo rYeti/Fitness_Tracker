@@ -177,9 +177,16 @@ public class TrainerClientProgressService(
             });
         }
 
+        // The same rule as the roster's, from the same read, so a client's row and their
+        // detail never disagree about when the plan runs out.
+        var activePlanEnd = activePlan == null
+            ? null
+            : (await _workoutPlanService.GetActivePlansAsync([clientId])).GetValueOrDefault(clientId)?.LastSessionDate;
+
         return new ClientWorkoutSummaryDto
         {
             CurrentPlan = activePlan,
+            ActivePlanEndsOn = activePlanEnd is { } endsOn ? ClientDayWindow.DayOf(endsOn) : null,
             Plans = orderedPlans,
             Attendance = attendanceWeek,
             StrengthProgression = strengthProgression,

@@ -159,7 +159,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('New plan'), findsOneWidget);
+    expect(find.text('Custom plan'), findsOneWidget);
+    expect(find.textContaining('Built for'), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'Plan name'), findsOneWidget);
   });
 
@@ -222,8 +223,12 @@ void main() {
 
     await tester.tap(find.text('Full Body 3x'));
     await tester.pumpAndSettle();
+    // The schedule comes first, already on Free choice: one more tap.
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
 
     final assigned = repository.assigned.single;
+    expect(assigned.schedule!.isFreeChoice, isTrue);
     expect(assigned.programmeId, 'prog-1');
     expect(assigned.clientId, 'client-1');
     expect(assigned.makeActive, isTrue, reason: 'the new plan is the current one');
@@ -247,14 +252,275 @@ void main() {
 
     await tester.tap(find.text('Full Body 3x'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not assign the programme'), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'Plan name'), findsOneWidget);
 
     await tester.tap(find.text('Full Body 3x'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
     expect(repository.assigned, hasLength(2));
     expect(find.textContaining('Could not assign the programme'), findsNothing);
+  });
+
+  testWidgets('a programme assigned as a Cycle sends its days in order, then rest', (
+    tester,
+  ) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      programmes: const [
+        Programme(
+          id: 'prog-1',
+          name: 'Upper / Lower',
+          description: '',
+          days: [
+            ClientWorkout(id: 'upper', name: 'Upper', difficulty: 1, estimatedDurationMinutes: 60, planIds: [], exercises: []),
+            ClientWorkout(id: 'lower', name: 'Lower', difficulty: 1, estimatedDurationMinutes: 60, planIds: [], exercises: []),
+          ],
+        ),
+      ],
+    );
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Upper / Lower'));
+    await tester.pumpAndSettle();
+    // The create form behind the dialog has a selector of its own.
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Cycle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+
+    final schedule = repository.assigned.single.schedule!;
+    expect(schedule.isFreeChoice, isFalse);
+    expect(schedule.slots, ['upper', 'lower', null, null, null, null, null]);
+    expect(schedule.weeks, 12);
+  });
+
+  testWidgets('cancelling the schedule step assigns nothing', (tester) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      programmes: const [
+        Programme(id: 'prog-1', name: 'Full Body 3x', description: '', days: []),
+      ],
+    );
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Full Body 3x'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(repository.assigned, isEmpty);
+    expect(find.widgetWithText(TextFormField, 'Plan name'), findsOneWidget);
+  });
+
+  testWidgets('a custom plan made a Cycle is created with its length and no days', (
+    tester,
+  ) async {
+    final repository = FakeTrainerConsoleRepository(rosterWithStats: [fakeRosterEntry()]);
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Plan name'), 'Marco – block 2');
+    await tester.tap(find.text('Cycle'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('once the plan has days'), findsOneWidget);
+    await tester.tap(find.text('8 wk'));
+    await tester.tap(find.textContaining('Assign to'));
+    await tester.pumpAndSettle();
+
+    final schedule = repository.createdPlans.single.schedule;
+    expect(schedule.isFreeChoice, isFalse);
+    expect(schedule.weeks, 8);
+    // The new plan says how to finish it.
+    expect(find.text('Set cycle'), findsOneWidget);
+  });
+
+  testWidgets('changing a trainer plan\'s schedule asks first, then sends it', (
+    tester,
+  ) async {
+    final repository = FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      workoutSummary: ClientWorkoutSummary(
+        currentPlan: WorkoutPlanSummary(
+          id: 'plan-1',
+          name: 'Block 1',
+          isActive: true,
+          startDate: DateTime.utc(2026, 9, 1),
+          assignedByTrainer: true,
+        ),
+        attendance: const [],
+        strengthProgression: const [],
+      ),
+      clientWorkouts: const [
+        ClientWorkout(id: 'push', name: 'Push', difficulty: 1, estimatedDurationMinutes: 60, planIds: ['plan-1'], exercises: []),
+      ],
+    );
+    await _pump(tester, repository);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Free choice'), findsOneWidget);
+    await tester.tap(find.text('Change schedule'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cycle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+
+    // Nothing is sent until the trainer has read what it replaces.
+    expect(find.text('Change the schedule?'), findsOneWidget);
+    expect(repository.schedules, isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, 'Change schedule'));
+    await tester.pumpAndSettle();
+
+    expect(repository.schedules.single.planId, 'plan-1');
+    expect(repository.schedules.single.schedule.isFreeChoice, isFalse);
+    expect(repository.schedules.single.schedule.slots, ['push', null, null, null, null, null, null]);
+    expect(find.text('Schedule updated'), findsOneWidget);
+  });
+
+  group('a Cycle running out', () {
+    DateTime inDays(int days) {
+      final now = DateTime.now();
+      return DateTime.utc(now.year, now.month, now.day + days);
+    }
+
+    FakeTrainerConsoleRepository repo({
+      required int endsInDays,
+      int startedDaysAgo = 10,
+      int durationDays = 84,
+      bool trainerPlan = true,
+      bool freeChoice = false,
+    }) => FakeTrainerConsoleRepository(
+      rosterWithStats: [fakeRosterEntry()],
+      workoutSummary: ClientWorkoutSummary(
+        currentPlan: WorkoutPlanSummary(
+          id: 'plan-1',
+          name: 'Block 1',
+          isActive: true,
+          startDate: inDays(-startedDaysAgo),
+          isFreeChoice: freeChoice,
+          durationDays: freeChoice ? null : durationDays,
+          assignedByTrainer: trainerPlan,
+          slots: freeChoice ? const [] : const ['push', null, null, null, null, null, null],
+        ),
+        activePlanEndsOn: inDays(endsInDays),
+        attendance: const [],
+        strengthProgression: const [],
+      ),
+      clientWorkouts: const [
+        ClientWorkout(id: 'push', name: 'Push', difficulty: 1, estimatedDurationMinutes: 60, planIds: ['plan-1'], exercises: []),
+      ],
+    );
+
+    testWidgets('says how long is left, with the one action that helps', (tester) async {
+      await _pump(tester, repo(endsInDays: 3));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Plan ends in 3 days'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Extend'), findsOneWidget);
+    });
+
+    testWidgets('and says nothing for a Cycle with a month left, Free choice, or the client\'s own plan', (tester) async {
+      for (final r in [
+        repo(endsInDays: 30),
+        repo(endsInDays: 2, freeChoice: true),
+        repo(endsInDays: 2, trainerPlan: false),
+      ]) {
+        await _pump(tester, r);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Plan end'), findsNothing);
+        expect(find.text('Extend'), findsNothing);
+      }
+    });
+
+    testWidgets('Extend adds the weeks to the plan\'s length, counted from its start', (tester) async {
+      final repository = repo(endsInDays: 3);
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(TextButton, 'Extend'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('8 wk'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Extend'));
+      await tester.pumpAndSettle();
+
+      // 84 days long and 10 days in: 84 + 8 weeks, as a target a retry can send again.
+      expect(repository.extensions.single, (planId: 'plan-1', toDurationDays: 84 + 56));
+      expect(find.text('Schedule updated'), findsOneWidget);
+    });
+
+    testWidgets('a plan that ended long ago is extended from today, not from where it stopped', (tester) async {
+      final repository = repo(endsInDays: -20, startedDaysAgo: 104, durationDays: 84);
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+      expect(find.text('Plan ended'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Extend'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Extend'));
+      await tester.pumpAndSettle();
+
+      // 104 days since its start + the default 4 weeks: 28 days from now, none in the past.
+      expect(repository.extensions.single.toDurationDays, 104 + 28);
+    });
+
+    testWidgets('cancelling asks for nothing', (tester) async {
+      final repository = repo(endsInDays: 3);
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(TextButton, 'Extend'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(repository.extensions, isEmpty);
+    });
+
+    testWidgets('a failed extend leaves the banner and says so', (tester) async {
+      final repository = repo(endsInDays: 3)..scheduleFailure = Exception('boom');
+      await _pump(tester, repository);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(TextButton, 'Extend'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Extend'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Could not schedule'), findsOneWidget);
+      expect(find.text('Plan ends in 3 days'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a plan the client built shows when it started, and no schedule action', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      FakeTrainerConsoleRepository(
+        rosterWithStats: [fakeRosterEntry()],
+        workoutSummary: ClientWorkoutSummary(
+          currentPlan: WorkoutPlanSummary(
+            id: 'plan-1',
+            name: 'My own',
+            isActive: true,
+            startDate: DateTime.utc(2026, 9, 1),
+          ),
+          attendance: const [],
+          strengthProgression: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Started'), findsOneWidget);
+    expect(find.text('Change schedule'), findsNothing);
   });
 
   testWidgets('with no programmes yet, the create form says where to build one', (
