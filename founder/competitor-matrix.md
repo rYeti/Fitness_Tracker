@@ -38,7 +38,7 @@ Yes / No / Partial / Unknown. "Unknown" means I found no source this session. Th
 | Branded or white-label client app | No | Partial (one-time $169 add-on) | Unknown | Unknown | No | Partial (add-on) |
 | Automation or habit sequences | No | Unknown | Unknown | Partial (Autoflow add-on) | Unknown | Unknown |
 | Wearable sync (Apple Health, Garmin, etc.) | No (none found in the docs) | Unknown | Unknown | Unknown | Unknown | Unknown |
-| Native iPhone app | Unknown (the release workflow is Android only, `docs/android-release.md`) | Unknown | Unknown | Unknown | Unknown | Unknown |
+| Native iPhone app | No (Android only; confirmed in the "Coach ohne Chaos" campaign brief) | Unknown | Unknown | Unknown | Unknown | Unknown |
 | German UI and German legal posture | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
 
 Honest reading: most "Unknown" cells are cells where I should have opened the vendor pages. Fill them from a 30-minute trial of the three closest rivals before you put any comparison on the website.
@@ -48,11 +48,20 @@ Honest reading: most "Unknown" cells are cells where I should have opened the ve
 Ranked by how often a coach would hit it in the first month:
 
 1. **Client billing.** The licence is the only Stripe flow. A coach who cannot charge clients in the tool still needs a second app. Trainerize and TrueCoach both sell payments. Build effort: medium (Stripe Connect plus German VAT and invoice rules, `docs/legal-compliance-eu-de.md` already flags VAT as open).
-2. **An iPhone app, confirmed.** The docs only describe an Android pipeline. Clients on iPhone are the majority in many coaching niches. Effort: medium, needs a Mac runner and the App Store listing.
+2. **An iPhone app.** There is none; the app is Android only. In a trainer-led product this is worse than a missing feature: every client with an iPhone is lost at the moment they redeem the invite. Effort: medium, needs a Mac runner and the App Store listing.
 3. **Wearable and Health data import.** Nothing in the docs. Coaches ask for steps, sleep and heart rate. Effort: medium.
 4. **Branded app or at least a branded invite and client page.** Competitors sell it as an add-on. Effort: high for a real white-label app, low for a branded invite page.
 5. **Automation and habits** (recurring reminders, habit streaks). Everfit sells it. Effort: medium.
-6. **Trust assets, not features:** no testers, no testimonials, no Impressum operator identity, no AGB or withdrawal page, no confirmed web host and domain (`PRODUCT.md`, `docs/legal-compliance-eu-de.md`). These block a public launch more than any feature.
+6. **Trust and launch basics, not features:**
+   - no testers or testimonials;
+   - no Impressum operator identity;
+   - the Impressum, terms and withdrawal pages the app now links to return 404 until you publish them;
+   - the Trainer Console is not hosted anywhere;
+   - Stripe is not live in production;
+   - transactional email goes through a personal Gmail account;
+   - there is no server-side data export.
+
+   Sources: `PRODUCT.md`, `docs/legal-compliance-eu-de.md`, the "Legal review corrections" session ([rYeti/Fitness_Tracker#144](https://github.com/rYeti/Fitness_Tracker/pull/144)). These block a public launch more than any feature.
 7. **Console on a phone.** It exists, but Library, Nutrition and Check-ins sit under a "More" tab (`CHANGELOG.md`, 1.0.2+35). Fine for now.
 
 ## 4. Positioning gaps no competitor fully covers (from what I could source)
@@ -70,5 +79,5 @@ Ranked by how often a coach would hit it in the first month:
 ## 6. Recommendations
 
 - **Position to own:** the German-speaking online coach who also coaches nutrition and wants check-ins that do themselves. Own "Sunday night check-in in five minutes" before widening to gyms.
-- **Feature to ship first:** client billing is the biggest missing feature, but it is also the heaviest. The cheapest high-impact move is a finished iPhone app plus the legal pages, because without them you cannot onboard the first ten trainers. After that, billing.
+- **Feature to ship first:** the iPhone app. Client billing is the bigger feature gap against Trainerize and TrueCoach. But without iOS, the invite loop that every trainer depends on breaks for part of each roster, and no amount of marketing fixes that. Billing comes after.
 - **Competitor to watch:** Hevy Coach. It has the trainee installs, it is cheap, and nutrition is the one gap standing between it and your niche.

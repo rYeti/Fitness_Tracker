@@ -1,103 +1,96 @@
-<!-- /go-to-market · 2026-10-21 · input: go-to-market plan with competitor intel on what the app is still missing; read all .md files for context -->
+<!-- /go-to-market · 2026-10-21 · input: go-to-market plan with competitor intel on what the app is still missing; context from the repo's .md files and the sessions "Brand review", "Campaign plan" (Coach ohne Chaos) and "Legal review corrections and open items" -->
 
 # ForgeForm Trainer Console: go-to-market plan
 
-Assumption: stage is pre-launch. No trainers, testers or waitlist yet (`founder/facts.md`).
-Assumption: the audience is German-speaking online coaches and PTs with 3 to 50 clients. The app and site ship in English and German.
-Assumption: prices are euros per month, as in `founder/competitor-matrix.md`.
-Not verified: I could not check subreddit or community activity or any platform's current self-promotion rules in this session. Each community below needs a rules read and a look at recent posts before you post.
+This plan sits on top of the 12-week campaign brief **"Coach ohne Chaos"** (private page: https://claude.ai/artifact/7sSTUgm7VWExcaYpJ3Aix8), which already sets the calendar, messages and KPIs. It does not repeat the brief. It adds what the competitor research changes, and it reconciles the brief with what has shipped since. Where the two differ, this file says so.
+
+Assumption: stage is pre-launch, no trainers, testers or waitlist (`founder/facts.md`).
+Assumption: audience is independent PTs in Germany and DACH with 5 to 30 clients, as in the campaign brief.
+Not verified: subreddit activity and each platform's current self-promotion rules. Read each community's rules and last week of posts before posting.
+Not read: a fourth session link you sent could not be matched to a session I can open.
 
 ## 1. Launch readiness
 
-**Is the product enough?** Yes on features. The console covers chat, programmes, session review, nutrition targets, check-ins, photos and measurements. The gaps that matter are in `founder/competitor-matrix.md` (client billing, wearables, branded app). None of them stops a first coach with 3 to 10 clients who already take payment elsewhere.
+**Features:** enough for a first trainer with 3 to 10 Android clients who takes payment elsewhere. The feature gaps against competitors (client billing, wearables, branded app) are in `founder/competitor-matrix.md`; none stops that trainer.
 
-**Is it ready to launch publicly?** No. These block a public launch and are all in your own docs:
-- Impressum operator name and address are missing (`PRODUCT.md`). Required by §5 DDG for a German site.
-- AGB, withdrawal notice and VAT handling for the Stripe trainer plans are unwritten (`docs/legal-compliance-eu-de.md`, P1).
-- Web host and domain are undecided. The site points at `app.forgeform.com`, but `CLAUDE.md` says no deploy step exists.
-- An iPhone app is not confirmed. The release workflow is Android only (`docs/android-release.md`). A coach whose clients are on iPhone cannot start.
-- The Studio plan grants 100 seats in code and you said 200 (`PRODUCT.md`).
+**Status of the blockers in the campaign brief, as of 2026-10-21:**
 
-**Enough people to reach?** Yes. Online coaching is a crowded, English-led market (Trainerize, Everfit, TrueCoach, Hevy Coach, My PT Hub). The German-speaking niche is the part you can reach by hand: aim for 10 beta trainers, not thousands.
+| Blocker | Status | Source |
+|---|---|---|
+| Console not hosted (no deploy step in `web.yml`) | Open | `CLAUDE.md`, campaign brief |
+| Impressum and privacy policy text | Open. The app now links to `/impressum`, `/terms`, `/terms#withdrawal`, which 404 until published | Legal session, #144 |
+| Paid plans sellable (Stripe live, AGB, withdrawal, VAT, price before checkout) | Partly fixed. Checkout now collects address and VAT ID; tax switches on with `STRIPE_COLLECT_TAX`. AGB, withdrawal text and the operator decision are open | [rYeti/Fitness_Tracker#144](https://github.com/rYeti/Fitness_Tracker/pull/144) |
+| No iOS app | Open | Campaign brief |
+| Email from a personal Gmail account, no double opt-in | Open | `docs/legal-compliance-eu-de.md` |
+| Studio seats: 100 in code, 200 in your price list | Open | `PRODUCT.md` |
 
-**Biggest risk:** launching with zero proof. Coaches switch tools only when someone they know already did. A public launch without 5 to 10 real trainers and two real quotes gets a click and no trial.
+**Biggest risk:** iOS. Competitor research makes it sharper. Trainerize, TrueCoach, Everfit and Hevy Coach all serve iPhone clients, so a trainer comparing tools will drop ForgeForm the first time a client says "I have an iPhone". The campaign's mitigation (recruit trainers whose clients are mostly on Android, say it plainly on the page) is right for the 12 weeks. Decide on iOS by week 8, as the brief says, and treat it as the first build item after launch.
 
-## 2. Pre-launch (3 to 4 weeks)
+## 2. What the competitor research changes in the campaign
 
-**Week 0 to 1: fix the blockers above.** Nothing else in this plan works until the Impressum and a reachable `app` domain exist.
+1. **Free tier.** Everfit is reported free up to 5 clients and Trainerize free for 1 ([QuickCoach](https://www.quickcoach.fit/everfit-pricing-2026.html), [FitBudd](https://www.fitbudd.com/insights/trainerize-pricing-explained-what-it-actually-costs-trainers-in-2026-vs-better-alternatives)). ForgeForm's free 3 is fine. Don't lead ads with "free"; lead with the pre-filled check-in.
+2. **Small-roster price.** Solo at 59 for 10 clients is about twice Hevy Coach ($25 for 10, [Coachway](https://coachway.io/articles/hevy-coach-review)). The campaign's note to keep the effective price near 4.89 per seat holds only if "Pro included for every client" is said next to the price every time. Run `/pricing-strategy` before week 8, when paid plans go live.
+3. **Add-on pricing is a message.** Competitors charge extra for nutrition, meal plans, automation and branding ([QuickCoach](https://www.quickcoach.fit/everfit-pricing-2026.html), [FitBudd](https://www.fitbudd.com/insights/trainerize-pricing-explained-what-it-actually-costs-trainers-in-2026-vs-better-alternatives)). ForgeForm includes nutrition targets, meal templates and check-ins in every plan. Add to the brief's messages: "Nutrition included, no add-ons." Verify each competitor claim on their own page before putting it in an ad; comparative advertising in Germany must be accurate (§6 UWG).
+4. **German and GDPR is the one position the English-led tools don't advertise** (Unknown for all of them in the matrix). Keep it the brief's core message, with only verifiable claims: servers in Frankfurt, end-to-end encrypted chat, no ad trackers in the console.
+5. **Comparison content.** Add one German page per competitor ("Trainerize Alternative auf Deutsch", "Everfit Alternative") from week 7, written only after a hands-on trial of each.
 
-**Audience: where coaches already gather.** Verify each before posting.
-- Reddit: [r/PersonalTrainer](https://www.reddit.com/r/personaltrainer/), [r/OnlineFitnessCoaching](https://www.reddit.com/r/OnlineFitnessCoaching/). Read rules first; many ban promotion. Use them to ask and answer, not to pitch.
-- Reddit, German: [r/Fitness_DE](https://www.reddit.com/r/Fitness_DE/) (exists in my knowledge; check it is active).
-- LinkedIn: German "Personal Trainer" and "Online Coach" groups and hashtags. Search and join the active ones.
-- Instagram and Facebook groups for German online coaches. Names are Not found; search "Online Coaching Community" and "Personal Trainer Deutschland" in Facebook and join the two with posts in the last week.
+## 3. Founding trainers
 
-**Beta, not waitlist.** A waitlist has no reason to exist when the product already works. Offer 10 coaches a free Solo plan for 3 months, in return for a weekly 15-minute call and permission to quote them. That one offer produces testimonials, bugs and the missing proof.
+The brief's founding programme (20 to 30 trainers, onboarding call each) replaces the 10-trainer beta in my earlier draft. One correction carried from the brief and `CLAUDE.md`: if founding trainers get a paid plan free, do it as a Stripe coupon or credit. Premium must come only from a paid, current licence, so it is never a code change.
 
-**Five posts before launch**
-1. LinkedIn: "How I stopped adding up check-ins by hand on Sunday night" (build-in-public, with the real check-in screenshot from `website/assets/shots`).
-2. r/OnlineFitnessCoaching: a question post, "How do you collect weekly check-ins today?" Real question, no link. Use the answers as copy.
-3. LinkedIn (German): same story in German.
-4. A blog post on the site, "Weekly check-in template for online coaches (with the numbers pre-filled)". Targets search intent below.
-5. Instagram Reel or LinkedIn video: 45-second screen recording of one check-in arriving filled in.
+What to ask each founding trainer in week 2 and week 6, so the matrix's "Unknown" cells fill themselves:
+- Which tool did you use before, and what did it cost?
+- What made you stay with it or leave it?
+- What would make you pay for ForgeForm today? (Listen for billing, iOS and wearables.)
 
-**Assets**
-- Landing page: already built (`website/`, copy in `founder/landing-page.md`). Add a "Compare" page only after you have trialled the three closest rivals.
-- Demo: a 60-second screen recording of the real console: a client logs a session and a meal, the check-in arrives, the coach replies. No voiceover needed, captions in EN and DE.
-- Social proof: from the beta. Ask each coach one question after two weeks: "What did you stop doing by hand?" Use their words only with written permission. Until then, keep the placeholders from `founder/landing-page.md`.
+Use `/user-interviews` for the script.
 
-## 3. Launch day: the three platforms that fit
+## 4. Launch platforms
 
-**LinkedIn (primary).** Coaches are small business owners and the German market is on LinkedIn. Post Tuesday to Thursday around 8 to 9 am CET. Format: one story, one image (the pre-filled check-in), one link in the first comment. Tag the beta coaches who agreed.
+The brief's channels stand: Instagram DMs, PT Facebook groups, education partners (BSA-Akademie/DHfPG, IST, safs & beta), German SEO, Reels, Meta ads from week 6. Added from this research:
 
-**Reddit (secondary).** Post only where the rules allow it. Safer format: a "show your workflow" discussion or an AMA-style answer with a disclosed affiliation ("I built a tool for this"). Never post the same text in several subreddits on the same day.
+- **LinkedIn**, weekly from launch week (23 Nov). German PT business owners use it, and it costs nothing. One story and one image per post (the filled check-in), link in the first comment, Tuesday to Thursday morning CET.
+- **Reddit, English**: [r/PersonalTrainer](https://www.reddit.com/r/personaltrainer/), [r/OnlineFitnessCoaching](https://www.reddit.com/r/OnlineFitnessCoaching/). Ask questions and answer them; disclose that you built the tool; don't post links unless the rules allow. Use the answers for copy and for the matrix.
+- **Product Hunt: skip during the campaign.** Coaches don't browse it. Consider it in 2027 when the English site and iOS exist.
+- **Skip** Hacker News and X for this audience.
 
-**Product Hunt (optional).** It fits a product with a free tier and a clear demo, but coaches rarely browse it. Launch it for backlinks and a few early users, not as the main event. Tuesday to Thursday, 00:01 Pacific. Prepare the 60-second demo, three screenshots and a short first comment. A hunter is optional.
-
-**Skipped:** Hacker News (wrong audience for a coaching tool, and Show HN wants something people can try without signing up) and X (little German coaching presence, estimate).
-
-## 4. First 90 days
-
-**Channel ranking (CAC figures are estimates)**
+## 5. Channel ranking for the first 90 days (CAC is an estimate)
 
 | # | Channel | Estimated CAC | Time to results | First action this week |
 |---|---|---|---|---|
-| 1 | Direct outreach to coaches (DM and email) | 0 cash, about 1 hour per trial | 1 to 2 weeks | List 50 German online coaches from Instagram; send 10 personal messages offering the beta |
-| 2 | LinkedIn posts | 0 to 20 EUR | 3 to 6 weeks | Publish post 1 above |
-| 3 | SEO content in German and English | 0 cash | 3 to 6 months | Write the check-in template post |
-| 4 | Partnerships with coach educators and communities | 0 to 50 EUR | 4 to 8 weeks | Email 5 coach-education creators with a free Studio account |
-| 5 | Small paid test (Meta or LinkedIn ads) | 40 to 150 EUR per trial, estimate | 4 weeks | Do not start until 10 trials and 2 quotes exist |
+| 1 | Direct DMs to German PTs | 0 cash, about 1 hour per activated trainer | 1 to 2 weeks | Write the 50-name list and send 10 DMs (brief, week 1) |
+| 2 | Trainer to client invite loop | 0 | Immediate per trainer | Write the invite message template and say "Android" in it |
+| 3 | Education partners | 0 to sponsorship | 2 to 6 months | Email one school about a guest lesson on GDPR-compliant online coaching |
+| 4 | German SEO and comparison pages | 0 cash | 3 to 6 months | Draft "Check-ins im Online-Coaching" |
+| 5 | Meta ads | 40 to 150 EUR per activated trainer, estimate | 4 weeks | Nothing until week 6 and an activation-rate read |
 
-**Five content ideas, matched to search intent**
-1. "Weekly check-in template for online coaches" (share on LinkedIn, turn into a downloadable PDF).
-2. "Wöchentliches Check-in für Online Coaches" (German version, reuse as a LinkedIn post).
-3. "Trainerize alternative for German coaches" (comparison page, only after you have tried it).
-4. "How to track macros for a client without asking for screenshots" (reuse as a Reel).
-5. "GDPR for personal trainers: what health data you may store" (build on `docs/legal-compliance-eu-de.md`, get a lawyer to review it first).
+**Growth tactic specific to ForgeForm:** the client's first screen after redeeming an invite should name the trainer, for example "Nina coaches you in ForgeForm". Each client has gym friends who train other people, and that screen reaches them at no cost.
 
-**Communities (3):** r/OnlineFitnessCoaching, r/PersonalTrainer, one German Facebook coaching group you verify as active.
+## 6. Metrics
 
-**Partnerships (2):** a German personal-trainer education provider (B-lizenz and A-lizenz course schools are named in no source I have; search and pick one), and a nutrition coach community that sells to coaches.
-
-**Product-specific growth tactic:** the invite code. Every coach invites clients. Make the client's first screen say "Your coach X uses ForgeForm" and let a happy client's trainer-friend sign up from the same screen. It costs nothing and uses the one loop you already have.
-
-## 5. Metrics for the first 90 days (targets are estimates)
+Use the brief's KPI table (50 activated trainers, 150 signups, 250 clients by invite, 60% invite redemption, 12 paid licences, 70% day-30 retention), measured from the API database. Two additions from this research:
 
 | Metric | Day 30 | Day 60 | Day 90 | Tool | If below target |
 |---|---|---|---|---|---|
-| Beta trainers actively using weekly | 5 | 8 | 10 | Your own database | Message each silent coach and ask why; fix the top blocker |
-| Trainers who invited at least 1 client | 4 | 7 | 10 | Database | Look at the invite step in a screen share with the coach |
-| Clients with 2+ weeks of logs | 15 | 40 | 80 | Database | The client side is the problem: shorten onboarding |
-| Check-ins reviewed per week | 10 | 30 | 60 | Database | Coaches are not using the headline feature: ask why |
-| Paid conversion after trial | n/a | 1 trainer | 3 trainers | Stripe | Ask the coaches who left what they use instead |
+| Invites lost to iPhone (trainer reports) | Track | Track | Under 20% of invites | Founding-trainer calls | Bring the iOS decision forward |
+| Trainers who name a competitor they left | 5 | 15 | 30 | Registration "how did you hear" field plus calls | Fill `founder/competitor-matrix.md` from what they say |
 
-For a full metrics setup, run `/metrics-dashboard`.
+Run `/metrics-dashboard` for the weekly review page.
 
-## 6. Budget (0 to 500 EUR per month)
+## 7. Budget (0 to 500 EUR a month)
 
-- Free: outreach, LinkedIn, Reddit, the blog, the beta.
-- Pay for: a lawyer review of Impressum, AGB and privacy text (one-off, priced by the lawyer, Not found); a month of a screen recorder if you need one.
-- Split of a 200 EUR month once the blockers are cleared: 100 for a lawyer or template service, 50 for a small LinkedIn ad test, 50 reserve.
-- Best single spend under 200 EUR: the legal pages. It is the only spend that removes a launch blocker and doubles as a trust signal in a market that cares about GDPR.
+The brief's €0 path stands. Fixed costs before any marketing spend:
+- the legal texts (lawyer or generator service);
+- an email provider on your own domain, replacing Gmail;
+- hosting for the console.
 
-Next skills that would use this: `/pricing-strategy` (the 59 per 10 clients plan versus the 25 competitors in the matrix), `/user-interviews` (script for the weekly beta call).
+Best single spend under 200 EUR: the legal texts. They clear the Impressum and terms 404s the app already links to, they make paid plans sellable in week 8, and "GDPR from Germany" is the one position competitors don't hold.
+
+## 8. Things for you to decide this week
+
+1. **The operator.** Sole trader or company. The Impressum, AGB and Stripe Tax all wait on it.
+2. **The web host.** Add the deploy step to `web.yml`; the host must rewrite unknown paths to `/index.html`.
+3. **Studio seats.** 100 or 200, then make the code and the price list agree.
+4. **iOS.** Build it in 2027 Q1, or say "Android only" on every page until then.
+
+Next skills that would use this: `/pricing-strategy` (Solo at 59 for 10 clients against reported $25 to 70 rivals), `/user-interviews` (founding-trainer call script).
