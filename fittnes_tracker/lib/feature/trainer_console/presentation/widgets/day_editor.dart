@@ -1157,7 +1157,10 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
       builder: (context, scrollController) {
         return Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
+            // Above the keyboard and the system bar both.
+            bottom:
+                MediaQuery.viewInsetsOf(context).bottom +
+                MediaQuery.paddingOf(context).bottom,
           ),
           child: Column(
             children: [

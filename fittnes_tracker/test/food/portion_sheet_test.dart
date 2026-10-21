@@ -126,4 +126,23 @@ void main() {
     expect(closed, isTrue);
     expect(returned, isNull);
   });
+
+  // A modal sheet's bottom edge is the content's to keep clear: the buttons
+  // used to sit under the system navigation bar. Visible only with a bottom
+  // inset, which tests otherwise don't have (docs/app-chrome-and-insets.md).
+  testWidgets('keeps its buttons above the navigation bar', (tester) async {
+    const bottomInset = 48.0;
+    const height = 800.0;
+    tester.view.physicalSize = const Size(400, height);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.padding = const FakeViewPadding(bottom: bottomInset);
+    addTearDown(tester.view.reset);
+
+    await open(tester);
+
+    expect(
+      tester.getBottomLeft(find.widgetWithText(FilledButton, 'Update')).dy,
+      lessThanOrEqualTo(height - bottomInset),
+    );
+  });
 }
