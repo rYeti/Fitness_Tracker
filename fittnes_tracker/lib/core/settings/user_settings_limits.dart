@@ -50,8 +50,9 @@ abstract final class UserSettingsLimits {
     'goalWeight': _weight(s.goalWeight),
   };
 
-  static double _weight(double kg) =>
-      kg.isFinite ? kg.clamp(minWeightKg, maxWeightKg).toDouble() : 70.0;
+  static double? _weight(double? kg) => kg == null || !kg.isFinite
+      ? null
+      : kg.clamp(minWeightKg, maxWeightKg).toDouble();
 
   /// A whole number typed into a settings field, or null.
   static int? parseWhole(String? text) => int.tryParse((text ?? '').trim());

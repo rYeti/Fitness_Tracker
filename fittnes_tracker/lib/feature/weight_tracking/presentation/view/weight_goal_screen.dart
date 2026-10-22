@@ -23,11 +23,16 @@ class _WeightGoalScreenState extends State<WeightGoalScreen> {
   void initState() {
     super.initState();
     _goalsProvider = Provider.of<UserGoalsProvider>(context, listen: false);
+    // An unset start is offered as the latest weigh-in; an unset goal is
+    // left empty.
     _startingWeightController = TextEditingController(
-      text: _goalsProvider.startingWeight.toString(),
+      text:
+          (_goalsProvider.startingWeight ?? _goalsProvider.currentWeight)
+              ?.toString() ??
+          '',
     );
     _goalWeightController = TextEditingController(
-      text: _goalsProvider.goalWeight.toString(),
+      text: _goalsProvider.goalWeight?.toString() ?? '',
     );
     _loadCompletionEstimate();
   }
