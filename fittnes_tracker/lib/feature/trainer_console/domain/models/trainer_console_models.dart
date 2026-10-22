@@ -173,7 +173,8 @@ class WorkoutPlanSummary {
   final bool assignedByTrainer;
 
   /// A Cycle's days in order: one of the plan's workout ids, or null for a
-  /// rest day. Empty for Free choice, and for a Cycle not laid out yet.
+  /// rest day. Empty for a Cycle not laid out yet; a trainer plan switched to
+  /// Free choice keeps the days its Cycle had.
   final List<String?> slots;
 
   const WorkoutPlanSummary({

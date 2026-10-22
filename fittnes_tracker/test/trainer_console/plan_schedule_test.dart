@@ -61,7 +61,37 @@ void main() {
 
     final later = PlanSchedule.of(plan, DateTime(2026, 10, 20));
     expect(later.startDate, DateTime(2026, 10, 26));
+    expect(later.slots, ['w-1', null]);
     expect(later.weeks, 8);
     expect(PlanSchedule.of(plan, DateTime(2026, 11, 2)).startDate, DateTime(2026, 11, 2));
+  });
+
+  test('a Cycle moved to a later start keeps every workout on its day', () {
+    // Mon 26 Oct: A, rest, B, rest, C, rest, rest.
+    final plan = _plan({
+      'isFreeChoice': false,
+      'durationDays': 84,
+      'assignedByTrainer': true,
+      'cyclePatternJson': '["A",null,"B",null,"C",null,null]',
+    });
+
+    // Edited on Tue 27th, so it may change from Wed 28th — which is B's day.
+    final moved = PlanSchedule.of(plan, DateTime(2026, 10, 28));
+    expect(moved.startDate, DateTime(2026, 10, 28));
+    expect(moved.slots, ['B', null, 'C', null, null, 'A', null]);
+  });
+
+  test('a Cycle switched to Free choice offers its days in its rhythm again', () {
+    final plan = _plan({
+      'isFreeChoice': true,
+      'assignedByTrainer': true,
+      'cyclePatternJson': '["A",null,"B"]',
+    });
+
+    final schedule = PlanSchedule.of(plan, DateTime(2026, 10, 30));
+    expect(schedule.isFreeChoice, isTrue);
+    // Four days after the 26th: slot 4 % 3 = 1 comes first.
+    expect(schedule.slots, [null, 'B', 'A']);
+    expect(schedule.copyWith(isFreeChoice: false).toJson()['slots'], [null, 'B', 'A']);
   });
 }
