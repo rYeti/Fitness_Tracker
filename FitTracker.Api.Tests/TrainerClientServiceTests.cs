@@ -71,7 +71,7 @@ public class TrainerClientServiceTests : IDisposable
         public Task<List<TrainerClient>> GetPendingInvitesAsync(Guid trainerId) => throw new NotSupportedException();
         public Task<List<TrainerClient>> GetClientsAsync(Guid trainerId) => throw new NotSupportedException();
         public Task<TrainerClient?> GetActiveRelationshipForClientAsync(Guid clientId) => throw new NotSupportedException();
-        public Task<bool> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) => throw new NotSupportedException();
+        public Task<TrainerClient?> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) => throw new NotSupportedException();
         public Task<bool> IsActiveTrainerOfAsync(Guid trainerId, Guid clientId) => throw new NotSupportedException();
         public Task<TrainerClient?> GetActiveRelationshipAsync(Guid treinerId, Guid clientId) => throw new NotSupportedException();
         public Task<TrainerClient?> SetCheckInSettingsAsync(Guid trainerId, Guid clientId, int? day, string macro) => throw new NotSupportedException();

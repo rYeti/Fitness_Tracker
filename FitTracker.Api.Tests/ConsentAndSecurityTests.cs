@@ -113,7 +113,8 @@ public class ConsentAndSecurityTests : IDisposable
             new TrainerClientRepository(_fx.Db), new TrainerLicenceRepository(_fx.Db),
             new TrainerNutrientPinRepository(_fx.Db), new UserNutrientPinRepository(_fx.Db),
             new RevenueCatSubscriptionRepository(_fx.Db)),
-        new UserRepository(_fx.Db))
+        new UserRepository(_fx.Db),
+        liveUpdates: null!) // status sends no live update
     {
         ControllerContext = new ControllerContext
         {

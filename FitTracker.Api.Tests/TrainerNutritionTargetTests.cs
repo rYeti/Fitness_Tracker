@@ -249,7 +249,7 @@ public class TrainerNutritionTargetTests : IDisposable
         var relationship = await _fx.Db.TrainerClients.SingleAsync(t => t.TrainerId == _trainerId);
         await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
 
-        Assert.True(await new TrainerClientRepository(_fx.Db).RemoveRelationshipAsync(relationship.Id, _clientId));
+        Assert.NotNull(await new TrainerClientRepository(_fx.Db).RemoveRelationshipAsync(relationship.Id, _clientId));
 
         // Left set, they would lock the client's goal to someone who can no longer see them.
         Assert.Null((await ClientSettingsAsync()).TrainerTargets);

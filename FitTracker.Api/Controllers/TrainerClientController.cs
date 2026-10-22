@@ -14,10 +14,14 @@ namespace FitTracker.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class TrainerClientController(ITrainerClientService service, IUserRepository users) : ControllerBase
+public class TrainerClientController(
+    ITrainerClientService service,
+    IUserRepository users,
+    LiveUpdateNotifier liveUpdates) : ControllerBase
 {
     private readonly ITrainerClientService _service = service;
     private readonly IUserRepository _users = users;
+    private readonly LiveUpdateNotifier _liveUpdates = liveUpdates;
 
     /// <summary>Returns whether the current user is a client of a trainer, and/or a
     /// trainer themselves, along with where their premium access comes from.</summary>
@@ -104,6 +108,10 @@ public class TrainerClientController(ITrainerClientService service, IUserReposit
         if (userId == null) return Unauthorized();
 
         var result = await _service.AcceptInviteAsync(inviteCode, userId.Value, consent?.Version);
+        if (result.Relationship is { } joined)
+        {
+            await _liveUpdates.RosterChangedAsync(joined.TrainerId, joined.ClientId);
+        }
         return result.Status switch
         {
             AcceptInviteStatus.Ok => Ok(result.Relationship),
@@ -200,8 +208,13 @@ public class TrainerClientController(ITrainerClientService service, IUserReposit
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
-        var success = await _service.RemoveRelationshipAsync(relationshipId, userId.Value);
-        return success ? NoContent() : NotFound();
+        var removed = await _service.RemoveRelationshipAsync(relationshipId, userId.Value);
+        if (removed == null) return NotFound();
+        if (removed.ClientId is { } clientId)
+        {
+            await _liveUpdates.RosterChangedAsync(removed.TrainerId, clientId);
+        }
+        return NoContent();
     }
 
     private Guid? GetUserId() => User.TryGetUserId(out var id) ? id : null;

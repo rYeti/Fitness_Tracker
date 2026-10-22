@@ -36,7 +36,7 @@ internal sealed class ActiveRelationshipStub(Guid expectedTrainer, Guid expected
     public Task<bool> RevokeInviteAsync(Guid inviteId, Guid trainerId) => throw new NotSupportedException();
     public Task<List<PendingInviteDto>> GetPendingInvitesAsync(Guid trainerId) => throw new NotSupportedException();
     public Task<TrainerClientStatusDto> GetStatusAsync(Guid userId) => throw new NotSupportedException();
-    public Task<bool> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) => throw new NotSupportedException();
+    public Task<TrainerClient?> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) => throw new NotSupportedException();
     public Task<TrainerClient?> GetActiveRelationshipAsync(Guid trainerId, Guid clientId) => throw new NotSupportedException();
     public Task<IReadOnlyDictionary<Guid, (Guid trainerId, Guid clientId)>> ResolvePairsAsync(
         Guid callerId, IReadOnlyCollection<Guid> otherPartyIds) => throw new NotSupportedException();

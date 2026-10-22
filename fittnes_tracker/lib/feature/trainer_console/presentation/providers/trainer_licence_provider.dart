@@ -14,6 +14,7 @@ class TrainerLicenceProvider extends ChangeNotifier {
 
   TrainerLicence? _licence;
   List<PendingInvite> _pendingInvites = [];
+  Map<LicenceTier, PlanPrice> _prices = const {};
   bool _isLoading = false;
   ConsoleError? _error;
 
@@ -32,6 +33,10 @@ class TrainerLicenceProvider extends ChangeNotifier {
   /// failed, which [error] is what distinguishes.
   TrainerLicence? get licence => _licence;
   List<PendingInvite> get pendingInvites => _pendingInvites;
+
+  /// What each paid tier costs; empty until [loadPrices] answers, or if it
+  /// failed.
+  Map<LicenceTier, PlanPrice> get prices => _prices;
   bool get isLoading => _isLoading;
   ConsoleError? get error => _error;
   String? get newInviteCode => _newInviteCode;
@@ -72,6 +77,15 @@ class TrainerLicenceProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Reads the paid tiers' prices. A failure leaves the tiers unpriced rather
+  /// than failing the screen: Stripe's checkout page still shows the price.
+  Future<void> loadPrices() async {
+    try {
+      _prices = await _repository.getPrices();
+      notifyListeners();
+    } catch (_) {}
   }
 
   /// Mints an invite code. On refusal [inviteFailure] carries the typed reason

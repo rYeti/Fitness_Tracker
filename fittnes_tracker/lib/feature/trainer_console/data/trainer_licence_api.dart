@@ -37,6 +37,12 @@ class TrainerLicenceApi {
     return e.response?.statusCode == 403 && apiErrorCode(e) == 'not_a_trainer';
   }
 
+  /// What each paid tier costs, read from Stripe by the API.
+  Future<List<Map<String, dynamic>>> fetchPrices() async {
+    final response = await _client.get('api/TrainerLicence/prices');
+    return (response.data as List).cast<Map<String, dynamic>>();
+  }
+
   /// Returns the Stripe Checkout URL to send the trainer to.
   Future<String> createCheckoutSession(String tier) async {
     final response = await _client.post(

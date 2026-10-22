@@ -997,7 +997,7 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      l10n.scheduledForNextDays,
+                      l10n.planScheduledForWeeks(_durationWeeks),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSecondaryContainer,
                       ),

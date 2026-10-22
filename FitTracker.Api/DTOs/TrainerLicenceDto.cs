@@ -69,3 +69,12 @@ public class PendingInviteDto
     public DateTime CreatedAt { get; set; }
     public DateTime ExpiresAt { get; set; }
 }
+
+/// <summary>What a paid tier costs, read from its Stripe price, so the plan screen can show it
+/// before sending the trainer to Checkout.</summary>
+/// <param name="Tier">The tier's name, as <see cref="TrainerLicenceDto.Tier"/> spells it.</param>
+/// <param name="UnitAmount">In the currency's minor unit (cents), as Stripe keeps it.</param>
+/// <param name="Currency">ISO 4217, lower case, as Stripe keeps it.</param>
+/// <param name="Interval">Stripe's billing interval: <c>day</c>, <c>week</c>, <c>month</c> or
+/// <c>year</c>.</param>
+public record PlanPriceDto(string Tier, long UnitAmount, string Currency, string Interval, long IntervalCount);

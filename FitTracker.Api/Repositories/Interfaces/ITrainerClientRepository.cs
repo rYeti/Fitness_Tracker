@@ -29,8 +29,9 @@ public interface ITrainerClientRepository
     /// <summary>Returns the client's current Active relationship, if any.</summary>
     Task<TrainerClient?> GetActiveRelationshipForClientAsync(Guid clientId);
 
-    /// <summary>Ends a relationship. Requires the requesting user to be a party to it.</summary>
-    Task<bool> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId);
+    /// <summary>Ends a relationship. Requires the requesting user to be a party to it.
+    /// Returns the ended relationship, or null when there was none the user is a party to.</summary>
+    Task<TrainerClient?> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId);
 
     /// <summary>Checks whether an Active relationship exists between this trainer and client.</summary>
     Task<bool> IsActiveTrainerOfAsync(Guid trainerId, Guid clientId);

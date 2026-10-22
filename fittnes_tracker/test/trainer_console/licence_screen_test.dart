@@ -76,6 +76,36 @@ void main() {
     });
   });
 
+  group('prices', () {
+    testWidgets('each paid tier shows its Stripe price with its period',
+        (tester) async {
+      await pump(
+        tester,
+        FakeTrainerLicenceRepository(
+          prices: {
+            LicenceTier.solo: const PlanPrice(
+              tier: LicenceTier.solo,
+              unitAmount: 1900,
+              currency: 'eur',
+              interval: 'month',
+            ),
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('€19.00 / month'), findsOneWidget);
+    });
+
+    testWidgets('a tier with no price still shows', (tester) async {
+      await pump(tester, FakeTrainerLicenceRepository());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Up to 100 clients, Pro included'), findsOneWidget);
+      expect(find.textContaining('/ month'), findsNothing);
+    });
+  });
+
   group('what the plan includes', () {
     testWidgets('a paid plan says Pro is covered', (tester) async {
       await pump(

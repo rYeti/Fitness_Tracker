@@ -35,6 +35,43 @@ extension LicenceStatusLabel on LicenceStatus {
   };
 }
 
+/// What a paid tier costs, as its Stripe price says. Prices live only in
+/// Stripe (`GET api/TrainerLicence/prices`), so a retune needs no release.
+class PlanPrice {
+  final LicenceTier tier;
+
+  /// In the currency's minor unit (cents), as Stripe keeps it.
+  final int unitAmount;
+  final String currency;
+
+  /// Stripe's billing interval: `day`, `week`, `month` or `year`.
+  final String interval;
+  final int intervalCount;
+
+  const PlanPrice({
+    required this.tier,
+    required this.unitAmount,
+    required this.currency,
+    required this.interval,
+    this.intervalCount = 1,
+  });
+
+  /// Null for a tier this build doesn't know.
+  static PlanPrice? tryParse(Map<String, dynamic> json) {
+    final tier = LicenceTier.values
+        .where((t) => t.name == (json['tier'] as String?)?.toLowerCase())
+        .firstOrNull;
+    if (tier == null) return null;
+    return PlanPrice(
+      tier: tier,
+      unitAmount: (json['unitAmount'] as num).toInt(),
+      currency: json['currency'] as String,
+      interval: json['interval'] as String,
+      intervalCount: (json['intervalCount'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
 /// A trainer's plan: how many clients it covers, and whether it grants Pro.
 class TrainerLicence {
   final LicenceTier tier;
