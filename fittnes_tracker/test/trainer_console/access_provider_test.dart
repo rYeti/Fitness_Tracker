@@ -40,6 +40,16 @@ void main() {
     expect(access.hasPremiumAccess, isTrue);
   });
 
+  test('a store purchase the server reports grants premium access', () {
+    // The web build can't ask RevenueCat, so the server's word is all a browser
+    // has for Pro bought on a phone.
+    final access = AccessProvider.withState()
+      ..applyStatusPayload({'proFromStore': true});
+    expect(access.proFromStore, isTrue);
+    expect(access.proFromLicence, isFalse);
+    expect(access.hasPremiumAccess, isTrue);
+  });
+
   test('an own purchase survives the licence lapsing', () {
     final access = AccessProvider.withState(
       isPremium: true,

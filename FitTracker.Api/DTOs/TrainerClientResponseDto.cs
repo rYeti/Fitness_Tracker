@@ -44,6 +44,16 @@ public class TrainerClientStatusDto
     /// any invite code a free Pro dispenser.</summary>
     public bool ProFromLicence { get; set; }
 
+    /// <summary>Whether this user holds the app-store Pro entitlement, as RevenueCat's
+    /// webhook last reported it.
+    ///
+    /// The device asks RevenueCat itself, but the web build can't (its SDK script is
+    /// blocked, see docs/legal-compliance-eu-de.md §17.1), so without this a user who
+    /// bought Pro on their phone had none in the browser. Kept apart from
+    /// <see cref="ProFromLicence"/>: the two are sibling sources, never merged
+    /// (docs/revenuecat-self-managed-pins.md).</summary>
+    public bool ProFromStore { get; set; }
+
     /// <summary>For a trainee whose trainer's licence has lapsed: when their
     /// derived Pro stops. Null when nothing is expiring.</summary>
     public DateTime? ProEndsAt { get; set; }

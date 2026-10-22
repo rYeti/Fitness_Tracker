@@ -2297,6 +2297,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallNoPlans => 'No plans available.';
 
   @override
+  String get paywallBuyInAppTitle => 'Get Pro in the app';
+
+  @override
+  String get paywallBuyInAppBody =>
+      'Pro is sold in the ForgeForm app for Android. Buy it there, signed in to this account, and it unlocks here too.';
+
+  @override
   String get paywallRestorePurchases => 'Restore purchases';
 
   @override

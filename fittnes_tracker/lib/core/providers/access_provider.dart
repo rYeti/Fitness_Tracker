@@ -24,6 +24,7 @@ const _prefTrainerId = 'access_trainer_id';
 const _prefTrainerName = 'access_trainer_name';
 const _prefRelationshipId = 'access_relationship_id';
 const _prefProFromLicence = 'access_pro_from_licence';
+const _prefProFromStore = 'access_pro_from_store';
 // Who the cached flags above describe. They are account state, not device
 // state: without this key a trainee's cached "not a trainer" was restored for
 // the next account to sign in on the same device — see [AccessProvider.initialize].
@@ -48,6 +49,7 @@ class AccessProvider extends ChangeNotifier {
     bool isTrainerClient = false,
     bool isTrainer = false,
     bool proFromLicence = false,
+    bool proFromStore = false,
     DateTime? proEndsAt,
     bool initialized = true,
     bool roleResolved = true,
@@ -60,6 +62,7 @@ class AccessProvider extends ChangeNotifier {
        _isTrainerClient = isTrainerClient,
        _isTrainer = isTrainer,
        _proFromLicence = proFromLicence,
+       _proFromStore = proFromStore,
        _proEndsAt = proEndsAt,
        _initialized = initialized,
        _roleResolved = roleResolved,
@@ -73,6 +76,7 @@ class AccessProvider extends ChangeNotifier {
   bool _isTrainerClient = false;
   bool _isTrainer = false;
   bool _proFromLicence = false;
+  bool _proFromStore = false;
   DateTime? _proEndsAt;
   bool _initialized = false;
   bool _roleResolved = false;
@@ -120,6 +124,19 @@ class AccessProvider extends ChangeNotifier {
   /// Computed server-side and never inferred here. See [hasPremiumAccess].
   bool get proFromLicence => _proFromLicence;
 
+  /// Whether the server says this user holds the store's Pro entitlement, as
+  /// RevenueCat's webhook last reported it.
+  ///
+  /// [isPremium] asks RevenueCat from the device, which the web build can't
+  /// (the SDK's script is blocked there). Without this a user who bought Pro on
+  /// their phone had none in the browser.
+  bool get proFromStore => _proFromStore;
+
+  /// Whether Pro can be bought on this platform. The store SDK only runs in
+  /// the Android and iOS apps; everywhere else the paywall has nothing to sell.
+  static bool get canPurchaseHere =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
   /// When licence-derived Pro runs out, set only while the licence granting it
   /// is inside its post-lapse grace window. The trainee gets warned before a
   /// feature locks rather than discovering it the hard way.
@@ -155,14 +172,14 @@ class AccessProvider extends ChangeNotifier {
   bool get roleKnown => _roleResolved || _roleFromCache;
 
   /// True if the user has access to premium features from ANY source: their own
-  /// purchase, or a licence that grants it.
+  /// purchase (seen by this device or by the server), or a licence that grants it.
   ///
   /// Deliberately *not* `|| _isTrainerClient`. Being someone's client used to
   /// grant Pro outright, which made premium free to anyone willing to register a
   /// second account and invite themselves — invite codes cost nothing to mint.
   /// Pro now derives only from [proFromLicence], which the server computes from
   /// a paid, current licence. Do not reintroduce a relationship-based grant.
-  bool get hasPremiumAccess => _isPremium || _proFromLicence;
+  bool get hasPremiumAccess => _isPremium || _proFromStore || _proFromLicence;
 
   bool get initialized => _initialized;
 
@@ -198,6 +215,8 @@ class AccessProvider extends ChangeNotifier {
     _healthConsentRequired = false;
     _proFromLicence =
         (cacheIsOurs ? prefs.getBool(_prefProFromLicence) : null) ?? false;
+    _proFromStore =
+        (cacheIsOurs ? prefs.getBool(_prefProFromStore) : null) ?? false;
     _initialized = true;
     notifyListeners();
 
@@ -216,6 +235,7 @@ class AccessProvider extends ChangeNotifier {
     await prefs.setBool(_prefIsTrainer, _isTrainer);
     await _persistTrainer(prefs);
     await prefs.setBool(_prefProFromLicence, _proFromLicence);
+    await prefs.setBool(_prefProFromStore, _proFromStore);
     notifyListeners();
   }
 
@@ -234,6 +254,7 @@ class AccessProvider extends ChangeNotifier {
     await prefs.setBool(_prefIsTrainer, _isTrainer);
     await _persistTrainer(prefs);
     await prefs.setBool(_prefProFromLicence, _proFromLicence);
+    await prefs.setBool(_prefProFromStore, _proFromStore);
     notifyListeners();
   }
 
@@ -243,6 +264,7 @@ class AccessProvider extends ChangeNotifier {
     _isTrainerClient = false;
     _isTrainer = false;
     _proFromLicence = false;
+    _proFromStore = false;
     _proEndsAt = null;
     _initialized = false;
     _roleResolved = false;
@@ -260,6 +282,7 @@ class AccessProvider extends ChangeNotifier {
     await prefs.remove(_prefTrainerName);
     await prefs.remove(_prefRelationshipId);
     await prefs.remove(_prefProFromLicence);
+    await prefs.remove(_prefProFromStore);
     // Not on the web: the plugin's script is blocked there (web/index.html), so its
     // calls never complete and sign-out would wait on them forever.
     if (!kIsWeb) {
@@ -296,7 +319,7 @@ class AccessProvider extends ChangeNotifier {
   }
 
   Future<void> _checkRevenueCat(String? userId) async {
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
+    if (!canPurchaseHere) return;
     final apiKey = Platform.isIOS ? revenueCatApiKeyIOS : revenueCatApiKey;
     if (apiKey.isEmpty) return;
     try {
@@ -319,7 +342,7 @@ class AccessProvider extends ChangeNotifier {
   /// configured for this platform. Used to validate before presenting a
   /// paywall so callers can show a friendly message instead of a broken UI.
   Future<Offering?> getCurrentOffering() async {
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return null;
+    if (!canPurchaseHere) return null;
     try {
       final offerings = await Purchases.getOfferings();
       return offerings.current;
@@ -358,6 +381,7 @@ class AccessProvider extends ChangeNotifier {
     // Server-computed. The client must never derive premium from
     // `isTrainerClient` — see hasPremiumAccess.
     _proFromLicence = payload['proFromLicence'] as bool? ?? false;
+    _proFromStore = payload['proFromStore'] as bool? ?? false;
     final proEnds = payload['proEndsAt'];
     _proEndsAt = proEnds is String ? DateTime.tryParse(proEnds)?.toLocal() : null;
     notifyListeners();

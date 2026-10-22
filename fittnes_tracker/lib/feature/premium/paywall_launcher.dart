@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
+import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/premium/paywall_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
@@ -9,6 +11,7 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 /// dashboard misconfiguration surfaces as a friendly message instead of a
 /// blank/broken screen.
 Future<void> openPaywall(BuildContext context) async {
+  if (!AccessProvider.canPurchaseHere) return _showBuyInTheApp(context);
   final access = context.read<AccessProvider>();
   final offering = await access.getCurrentOffering();
   if (!context.mounted) return;
@@ -24,14 +27,52 @@ Future<void> openPaywall(BuildContext context) async {
   ).push(MaterialPageRoute(builder: (_) => const PaywallScreen()));
 }
 
+/// Where Pro is sold, for a platform that can't sell it (the web, desktop).
+/// "No plans available" read as though Pro didn't exist.
+Future<void> _showBuyInTheApp(BuildContext context) {
+  final l10n = AppLocalizations.of(context)!;
+  return showDialog<void>(
+    context: context,
+    builder:
+        (dialogContext) => AlertDialog(
+          title: Text(l10n.paywallBuyInAppTitle),
+          content: Text(l10n.paywallBuyInAppBody),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                restorePurchases(context);
+              },
+              child: Text(l10n.paywallRestorePurchases),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(MaterialLocalizations.of(context).okButtonLabel),
+            ),
+          ],
+        ),
+  );
+}
+
 /// Manually restores previously purchased entitlements onto this account
 /// (e.g. reinstalled app, new device, or the store purchase didn't sync).
-/// Shows a snackbar with the outcome.
+/// Shows a snackbar with the outcome. Where the store can't be asked, asks the
+/// server instead, which hears of a purchase made on another device.
 Future<void> restorePurchases(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
   final access = context.read<AccessProvider>();
   try {
-    final isPremium = await access.restorePurchases();
+    final bool isPremium;
+    if (AccessProvider.canPurchaseHere) {
+      isPremium = await access.restorePurchases();
+    } else {
+      final container = ProviderScope.containerOf(context);
+      await access.refresh(
+        serverBaseUrl: container.read(serverUrlProvider),
+        bearerToken: container.read(authProvider).user?.token ?? '',
+      );
+      isPremium = access.hasPremiumAccess;
+    }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

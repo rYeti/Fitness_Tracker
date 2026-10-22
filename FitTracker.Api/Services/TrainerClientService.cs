@@ -99,6 +99,7 @@ public class TrainerClientService(
             RelationshipId = asClient?.Id,
 
             ProFromLicence = proFromTrainer || proFromOwn,
+            ProFromStore = await _revenueCat.IsEntitledAsync(userId),
             ProEndsAt = ProExpiryFor(trainersLicence, ownLicence),
 
             Licence = ownLicence == null
