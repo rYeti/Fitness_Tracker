@@ -1,4 +1,4 @@
-<!-- /metrics-dashboard · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /metrics-dashboard · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Metrics dashboard: ForgeForm
 
@@ -84,6 +84,8 @@ The apps deliberately carry no analytics SDK. That keeps the web bundle free of 
 | checkin_submitted / checkin_reviewed | Check-in rows | Differentiator |
 | solo_joined_trainer | Relationship whose client registered more than 7 days earlier | Solo-to-coached bridge |
 | subscription_paid / relationship_ended | Stripe / rows | Revenue and churn |
+
+**Health check (not one of the five, but read it every Monday):** API validation refusals per day, from the API log (`ValidationFailureLogging`). In the browser check one refused workout was retried 15 times in an hour while the user saw nothing (D1 in `founder/feature-check.md`). A refused row never leaves the phone, so this number is the only sign of silent data loss. Target: 0 recurring refusals.
 
 **Attribution:**
 - one landing URL per channel, counted in server logs;

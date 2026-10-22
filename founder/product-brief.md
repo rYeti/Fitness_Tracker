@@ -1,4 +1,4 @@
-<!-- /product-brief · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /product-brief · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Product brief: ForgeForm
 
@@ -26,12 +26,12 @@
 - **Console:** ForgeForm helps independent PTs see every client's training and nutrition in one console by reading it straight from the client's app. WhatsApp and spreadsheets depend on clients reporting back; ForgeForm shows what was actually logged.
 - **App:** ForgeForm helps gym-goers who count calories track lifts and food in one app, with a free barcode scanner and 90 days of charts. Other apps split training and nutrition into two apps and two subscriptions.
 
-## 4. Core features (all shipped)
+## 4. Core features (all shipped; checked in a browser on 2026-10-22, see `founder/feature-check.md`)
 
 **Shared**
 1. **One account, phone and browser.** Offline logging that syncs to the web app; English and German; no ads and no trackers. GDPR posture is part of the product.
 2. **Workout logging.** 873 built-in exercises in both languages, plans of 4 to 12 weeks, a rest timer and FitNotes import. Training is half the product.
-3. **Food diary.** Barcode scanning through Open Food Facts, meal templates and calorie and macro targets. Nutrition is the other half.
+3. **Food diary.** 7,140 verified foods from BLS 4.0, the German federal food database, in German and English. Barcode scanning on phones (Open Food Facts), meal templates and calorie and macro targets. Nutrition is the other half.
 
 **Solo users**
 
@@ -70,7 +70,12 @@
 2. **Solo users value one app for both training and nutrition.**
    - Test: a Play store listing experiment, "one app for training and calories" against "calorie counter with barcode scanner".
    - Pass: one wins by 20% or more on installs.
-3. **Android-only doesn't cap both sides.**
+3. **Sync is trustworthy for solo users.**
+   - The browser check found that a Cycle plan with a rest day never syncs its exercises or sets (D1).
+   - Test: after the fix, build that plan on one browser, log a workout, open a second browser.
+   - Pass: the second browser shows the exercise chart, and the console shows the sets.
+   - Cost: 0 EUR.
+4. **Android-only doesn't cap both sides.**
    - Test: count iPhone share on trainer calls.
    - Pass: under 40%.
    - The Android share of German phones was not checked this session; look it up before deciding.

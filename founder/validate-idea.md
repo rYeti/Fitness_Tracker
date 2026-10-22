@@ -1,4 +1,4 @@
-<!-- /validate-idea · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /validate-idea · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Validate the idea: ForgeForm, two products in one
 
@@ -9,11 +9,11 @@ ForgeForm sells to two audiences from one codebase:
 
 Assumption: there is one founder, a developer, who built both (the repo's history). Coaching network and marketing experience are unknown.
 
-What the solo user gets today (from `fittnes_tracker/lib`):
+What the solo user gets today, verified in a browser on 2026-10-22 (`founder/feature-check.md`):
 
 | | Included |
 |---|---|
-| **Free** | Food diary with barcode scanning (Open Food Facts) · 873 built-in exercises in English and German · workout logging with a rest timer · 1 own workout plan of 4 to 12 weeks · 3 meal templates · weight log · progress photos · 90 days of progress charts · FitNotes CSV import · offline use with sync to the web app · no ads |
+| **Free** | Food diary with 7,140 verified German foods (BLS 4.0) and barcode scanning on phones (Open Food Facts) · 873 built-in exercises in English and German · workout logging with a rest timer · 1 own workout plan of 4 to 12 weeks · 3 meal templates · weight log · progress photos · 90 days of progress charts · FitNotes CSV import · offline use with sync to the web app · no ads |
 | **Pro** | All-time and custom history · personal bests all-time and per plan · unlimited plans of up to a year · Free-choice workout mode · unlimited meal templates · weight and calorie correlation chart · adaptive calorie estimate · vitamins and minerals with your own tracked nutrients · body measurements |
 
 ## 1. The 30-second assessment
@@ -65,7 +65,13 @@ What is different for ForgeForm:
 Estimate for solo: at a 2% to 5% conversion from active free users, 20,000 subscribers needs 400,000 to 1,000,000 active users. That is YAZIO-scale distribution. Solo alone is unlikely to reach it without paid acquisition.
 
 **Q5: Can the founder build it?**
-Yes. Both apps exist, with sync, encryption, payments and legal work done. The gaps are:
+Yes. Both apps exist, with sync, encryption, payments and legal work done. The browser check confirmed 18 flows end to end, including the move from solo to coached client with history intact. It also found two defects that would hurt solo users first:
+- **D1:** a Cycle plan with a rest day never syncs its exercises or logged sets, because the rest day is saved with a 0-minute duration the API refuses.
+- **D2:** a new user sees invented weight progress, "-21.6 kg, 100%" after their first weigh-in.
+
+Both are small fixes. Neither would be caught by store reviews before the damage is done.
+
+The remaining gaps are:
 - iOS (Android only today);
 - a public store listing (releases go to the Play internal track; whether production is live is Unknown from the repo);
 - marketing.
@@ -102,4 +108,7 @@ Yes. Both apps exist, with sync, encryption, payments and legal work done. The g
 
 **Build it, with the trainer console as the business and the solo app as the funnel.** Don't spend money acquiring solo users until two things are true: iOS exists, and the store listing has 20 or more real ratings.
 
-The most important thing this week: get the console hosted and send 10 trainer DMs. Every trainer you activate installs the app for 3 to 30 people, who then rate it in the store. That is how the solo side gets its first ratings for free.
+The most important thing this week:
+1. Fix D1 and D2 (about a day each).
+2. Get the console hosted.
+3. Send 10 trainer DMs. Every trainer you activate installs the app for 3 to 30 people, who then rate it in the store. That is how the solo side gets its first ratings for free.

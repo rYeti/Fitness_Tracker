@@ -1,4 +1,4 @@
-<!-- /fundraise-prep · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /fundraise-prep · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Fundraise prep: ForgeForm
 
@@ -13,7 +13,7 @@ Assumption: one founder.
 | Traction | 1 | Pre-seed: early users and engagement | 0 trainers, 0 store ratings, 0 revenue |
 | Team | 2 | Full-time, technical plus commercial | Strong solo builder; marketing reach unknown |
 | Market | 3 | Venture-sized | Solo fitness apps are a large market, but dominated by incumbents (YAZIO about 2M weekly users in Germany, [Sensor Tower](https://sensortower.com/blog/2025-q2-unified-top-5-health%20and%20fitness-revenue-de-600af518241bc16eb8dce802)). DACH trainer software is solid but small. The PT count is unknown ([Statista](https://de.statista.com/statistik/daten/studie/664704/umfrage/personal-trainer-in-deutschland-nach-ort-der-dienstleistung)) |
-| Product | 4 | Working MVP | Two products shipped. Missing iOS, a public listing and a hosted console |
+| Product | 4 | Working MVP | Two products shipped, and 18 flows verified in a browser (`founder/feature-check.md`). Missing iOS, a public listing and a hosted console; two sync and first-run defects (D1, D2) to fix |
 | Unit economics | 2 | Rough CAC and LTV | Margins about 97% (estimate); CAC and retention unknown |
 | Story | 3 | 30 seconds that make someone care | "One app for training and nutrition; your coach can join in the same app" is clear, but unproven |
 

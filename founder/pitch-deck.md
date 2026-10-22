@@ -1,4 +1,4 @@
-<!-- /pitch-deck · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /pitch-deck · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Pitch deck outline: ForgeForm
 
@@ -42,7 +42,8 @@ Assumption: no raise is set. This is a draft for about March 2027 (`founder/fund
 3. The PT's first check-in already shows the past weeks.
 4. The PT's licence gives the client Pro.
 
-- **Visual:** the loop diagram.
+- Verified end to end in a browser on 2026-10-22: invite code, consent, history carried over, encrypted chat, targets, pre-filled check-in (`founder/feature-check.md`).
+- **Visual:** the loop diagram, with screenshots from `founder/feature-check/` (06, 09, 10).
 
 ## Slide 5: Market
 **Headline:** [N] million DACH adults use fitness apps; [N] personal trainers coach them
@@ -65,7 +66,7 @@ Assumption: no raise is set. This is a draft for about March 2027 (`founder/fund
 ## Slide 6: Traction
 **Headline:** [N] activated trainers, [N] solo users, [N] paying after 12 weeks
 - [Activated trainers], [invite redemption %], [solo week-2 logging %], [store rating and count], [paying trainers], [Pro subscribers].
-- Today (Oct 2026): 0 users; Android and web shipped; 36 builds of 1.0.2.
+- Today (Oct 2026): 0 users; Android and web shipped; 36 builds of 1.0.2; 18 flows verified end to end in a browser.
 - **Visual:** weekly activated trainers, and solo week-2 retention by cohort.
 
 ## Slide 7: Business model

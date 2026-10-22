@@ -1,4 +1,4 @@
-<!-- /pricing-strategy · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /pricing-strategy · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Pricing strategy: ForgeForm
 
@@ -8,6 +8,10 @@ There are two price lists, and they constrain each other.
 |---|---|
 | Solo users | Free, or Pro at 4.89 EUR a month or 49.99 EUR a year, with a 2-week trial on the annual plan (`docs/paywall-free-trial.md`, `docs/trainer-licensing.md`). Confirm both prices in the Play Console. |
 | Trainers (your idea, may change) | Free 3 clients · Solo 10 at 59 · Pro 30 at 119 · Studio 200 at 239. Every paid plan includes Pro for the trainer and every client. |
+
+**What the browser check found** (`founder/feature-check.md`):
+- **Web:** solo Pro can't be bought in the web app ("No plans available"), and Pro bought on Android isn't recognised there (D5). Every solo euro goes through the Play Store until iOS or web billing exists.
+- **Revenue leak:** Free-choice mode, sold on the paywall, can be switched on without Pro from the plan editor (D3). Close it before launch, or take it off the paywall list.
 
 **The constraint between them** (`docs/trainer-licensing.md`): a trainer seat must not be a cheaper way to buy Pro than the store. Otherwise a group of friends buys a trainer plan instead ("bulk-discount pooling").
 

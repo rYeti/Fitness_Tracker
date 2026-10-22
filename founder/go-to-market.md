@@ -1,4 +1,4 @@
-<!-- /go-to-market · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /go-to-market · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Go-to-market: ForgeForm, trainers and solo users
 
@@ -17,12 +17,16 @@ Not verified this session: subreddit activity and each platform's self-promotion
 | Impressum, terms, withdrawal pages (the app links to them; they 404) | Needed | Needed | **Open** |
 | Stripe live, VAT | Needed | n/a (store billing) | Partly done in #144 |
 | Email provider (not personal Gmail) | Needed | Needed | **Open** |
+| D1: Cycle plans with a rest day don't sync (`founder/feature-check.md`) | Trainers don't see the client's sets | History and second devices break | **Open, found 2026-10-22** |
+| D2: invented weight progress on new accounts | n/a | The first screen is wrong | **Open, found 2026-10-22** |
+| D5: Pro can't be bought or seen in the web app | n/a | Solo revenue is Android only | **Open, by design today** |
 
 **Biggest risk:**
 - **Trainers:** iOS.
 - **Solo users:** going public with zero ratings in a category led by YAZIO, with about 2M weekly users in Germany ([Sensor Tower](https://sensortower.com/blog/2025-q2-unified-top-5-health%20and%20fitness-revenue-de-600af518241bc16eb8dce802)). An app with no ratings ranks nowhere.
 
 The fix for both is the same order:
+0. fix D1 and D2, which the browser check found and which hit exactly the users this plan brings in;
 1. trainers first;
 2. each trainer installs the app for 3 to 30 clients;
 3. those clients produce the first ratings;
@@ -79,7 +83,7 @@ The fix for both is the same order:
 
 | # | Channel | Side | CAC | Time to results | First action this week |
 |---|---|---|---|---|---|
-| 1 | Personal outreach to PTs | Trainers | 0 cash, about 1 h per activated trainer | 1 to 2 weeks | 10 DMs |
+| 1 | Personal outreach to PTs | Trainers | 0 cash, about 1 h per activated trainer | 1 to 2 weeks | 10 DMs, after D1 and D2 are fixed |
 | 2 | Trainer invites | Solo app | 0 | Immediate | Invite template that says "Android" |
 | 3 | Play Store search (ASO) in German | Solo | 0 | 1 to 3 months | Write the listing, run the screenshot experiment |
 | 4 | German SEO and comparison pages | Both | 0 | 3 to 6 months | Draft the two blog posts above |
@@ -99,6 +103,8 @@ Reuse each post as a LinkedIn post (trainers) or a Reel (solo).
 **Partnerships:**
 1. Certification schools, for trainers (in the brief).
 2. Open Food Facts: contribute missing German products and say so publicly. It improves the scanner and builds credibility with the open-data community.
+
+**Proof you can show now:** the browser check verified the whole bridge (invite code, consent, history carried over, encrypted chat, targets, a pre-filled check-in), so the demo video can be recorded from real screens today.
 
 **Growth tactics specific to ForgeForm:**
 - **Bridge from solo to coached:** after 4 weeks of logging, a single line in Settings: "Training with a coach? Enter their invite code." A coached client pulls their trainer into the console.

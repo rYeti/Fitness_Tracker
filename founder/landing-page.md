@@ -1,4 +1,4 @@
-<!-- /landing-page · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /landing-page · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Landing page copy: ForgeForm
 
@@ -38,8 +38,8 @@ Weight, calories and every lift share one progress screen. Free for the last 90 
 **Log a set in seconds**
 873 exercises in English and German, plans of 4 to 12 weeks, a rest timer. Switching from FitNotes? Import your history.
 
-**Scan your lunch, free**
-Barcode scanning, meal templates and calorie and macro targets are in the free app. No ads.
+**Find German food, not just barcodes**
+7,140 verified foods from the German federal food database (BLS), plus barcode scanning on your phone. Meal templates and calorie and macro targets are in the free app. No ads.
 
 ### 4. How it works
 
@@ -93,7 +93,7 @@ It is stored on servers in Frankfurt and used only to run the app. Nothing is so
 Yes, from a FitNotes export. Other imports are `[planned / not planned]`.
 
 **What if I get a coach later?**
-Enter your coach's invite code. Your history stays, and your coach sees only what you share while you work together.
+Enter your coach's invite code. Your history stays (checked in the browser: plan, sessions, food and weigh-ins all carried over), and your coach sees only what you share while you work together.
 
 ### 8. Final call to action
 
@@ -108,6 +108,8 @@ Enter your coach's invite code. Your history stays, and your coach sees only wha
 - **Title tag:** ForgeForm: workout log and calorie counter in one app
 - **Meta description:** Log workouts and scan food in one app. Weight, calories and lifts on one screen. Free barcode scanner, no ads, in English and German.
 - **Keywords:** Trainingsplan App mit Kalorienzähler · workout and calorie tracker app · Kalorienzähler ohne Werbung
+
+**Before this page goes live:** the hero promises "see if the diet is working". On a new account the weight card currently shows invented progress (D2 in `founder/feature-check.md`), and a plan with a rest day doesn't sync (D1). Fix both first, or the first screen contradicts the page.
 
 ## Part B: trainer page corrections (`website/`)
 

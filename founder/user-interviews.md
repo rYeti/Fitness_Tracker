@@ -1,4 +1,4 @@
-<!-- /user-interviews · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /user-interviews · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # User interviews: trainers and solo users
 
@@ -117,6 +117,18 @@ Say: "ForgeForm is one app for lifting and food: workouts, a barcode scanner and
   - trainer: "Would you invite one client this week if I set it up with you?"
   - solo user: "Would you log your next three workouts and meals in it and tell me what broke?"
 - "Thank you. I'll send you a summary today."
+
+## 3b. Usability tasks (5 minutes, after the interview, solo users)
+
+The browser check found the path to adding exercises hard to see. Watch, don't help:
+1. "Create a plan with three training days and a rest day."
+2. "Add squats with three sets to the first day."
+3. "Log today's workout."
+
+Note:
+- where they hesitate;
+- whether they find **More Options → Edit Details**;
+- how long task 2 takes. Over 2 minutes is a fail.
 
 ## 4. Analysis
 

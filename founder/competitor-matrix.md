@@ -1,4 +1,4 @@
-<!-- /competitor-matrix · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /competitor-matrix · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Competitor matrix: ForgeForm (trainers and solo users)
 
@@ -60,6 +60,7 @@ ForgeForm Pro: 4.89 EUR a month, 49.99 EUR a year, 2-week trial.
 | Vitamins and minerals | Pro | Unknown | Unknown | Unknown | No | No | Unknown |
 | Personal bests | Pro | No | No | No | Yes | Yes | Unknown |
 | German interface | Yes | Yes | Yes | Unknown | Unknown | Unknown | Unknown |
+| Verified German food database | **Yes: BLS 4.0, 7,140 foods (checked in browser)** | Unknown | Yes (its core pitch) | Unknown | n/a | n/a | Unknown |
 | No ads | Yes | Unknown | Unknown | No (free tier) | Unknown | Unknown | Unknown |
 | iPhone app | **No** | Yes | Unknown | Yes | Yes | Yes | Yes |
 | Coach can join later in the same app | Yes | No | No | No | Yes (Hevy Coach) | No | No |
@@ -72,9 +73,10 @@ ForgeForm Pro: 4.89 EUR a month, 49.99 EUR a year, 2-week trial.
 | 2 | **Public store presence** | App | Releases go to the Play internal track; whether production is live is Unknown from the repo. No ratings or reviews yet |
 | 3 | **Health Connect, Apple Health and wearables** | Both | Nothing in the code. Solo users expect steps and calories burned |
 | 4 | **Client billing** | Console | Rivals sell it as an add-on |
-| 5 | **A bigger German food database or verified foods** | App | Open Food Facts covers packaged food. FDDB's whole pitch is the German database. ForgeForm's quality on fresh and restaurant food is unknown |
+| 5 | **Pro in the web app** | App | A Pro subscription bought in the Android store isn't recognised in the browser, and "Upgrade" there says "No plans available" (D5 in `founder/feature-check.md`). Only trainer-granted Pro works on the web |
 | 6 | **Lifetime purchase option** | App | Hevy and Strong offer one; some lifters prefer it |
-| 7 | **Launch basics** | Both | The Impressum and terms pages the app links to return 404; the console is not hosted; email goes through a personal Gmail account |
+| 7 | **Two defects that break solo trust** | App | A Cycle plan with a rest day never syncs its exercises or sets (D1); a new user sees invented weight progress (D2). Both found in the browser check |
+| 8 | **Launch basics** | Both | The Impressum and terms pages the app links to return 404; the console is not hosted; email goes through a personal Gmail account |
 
 ## Positioning gaps
 
@@ -101,6 +103,6 @@ ForgeForm Pro: 4.89 EUR a month, 49.99 EUR a year, 2-week trial.
 
 ## Recommendations
 
-- **Position to own:** "One app for training and nutrition, in German, with your coach in the same app when you want one." Lead the console pitch with check-ins, and the app pitch with the bundle.
-- **Ship first:** iOS. It is the only gap that blocks both audiences at once. Health Connect comes next for solo users, and client billing for trainers.
+- **Position to own:** "One app for training and nutrition, in German, with the German government's food database built in, and your coach in the same app when you want one." Lead the console pitch with check-ins, and the app pitch with the bundle.
+- **Ship first:** the D1 and D2 fixes from `founder/feature-check.md` (days, not weeks), then iOS. iOS is the only gap that blocks both audiences at once. Health Connect comes next for solo users, and client billing for trainers.
 - **Watch:** Hevy. It has iOS, a cheap Pro and a coaching product. Nutrition is all it lacks to meet ForgeForm head-on.

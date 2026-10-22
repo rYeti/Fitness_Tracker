@@ -1,4 +1,4 @@
-<!-- /persona-gen · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /persona-gen · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Personas: ForgeForm
 
@@ -70,6 +70,8 @@ All three are estimates.
 - "My calories are in one app and my lifts in another, and neither knows about the other."
 - "The barcode scanner is behind a paywall in the big app."
 - "I don't know my real maintenance calories. The formula's guess was off."
+
+(ForgeForm answers the German-food part of this with 7,140 BLS foods in German, verified in the browser. The first-run weight card currently works against him; see D2 in `founder/feature-check.md`.)
 
 **Workarounds:**
 - A calorie-counting app (free tier with ads, or about 40 to 80 EUR a year).

@@ -1,4 +1,4 @@
-<!-- /mvp-scope · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /mvp-scope · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # MVP scope: ForgeForm
 
@@ -38,12 +38,14 @@ So this scope answers three questions: what must work for the first trainers and
 - **Solo:** a gym-goer can install ForgeForm, log today's workout and scan today's lunch in under 5 minutes, and see both on one progress screen by the end of the week.
 - **Console:** a trainer can invite a client, assign a programme and set targets in under 15 minutes, and read that client's first pre-filled check-in a week later.
 
-Gaps that stand between that and today:
-1. a public store listing;
-2. iOS;
-3. a hosted console;
-4. a working email sender;
-5. the Impressum and terms pages.
+Gaps that stand between that and today. The browser check (`founder/feature-check.md`) added the first two:
+1. **D1:** a rest day saved with a 0-minute duration blocks the plan's sync;
+2. **D2:** invented weight defaults on a new account;
+3. a public store listing;
+4. iOS;
+5. a hosted console;
+6. a working email sender;
+7. the Impressum and terms pages.
 
 ## 3. User flows
 
@@ -80,13 +82,16 @@ Step 5: Invites client 4: starts the paid trial (conversion)
 
 | Item | Time |
 |---|---|
+| Fix D1: give the rest-day workout a valid duration and heal stuck rows with a migration (`docs/mobile-data-usage.md`) | 1 day |
+| Fix D2: no invented weights; show an empty state until the first weigh-in | 0.5 day |
+| Fix D3 (Free-choice switch ungated in the plan editor) and D4 (plan start date one day early in the console) | 0.5 day |
 | Console hosting plus the deploy step in `web.yml` | 1 day |
 | Play production listing: store text and 8 screenshots in DE and EN, data-safety form, content rating | 2 to 3 days |
 | iOS: signing, privacy strings (already added), App Store listing, review | 1 to 2 weeks (needs a Mac and an Apple Developer account) |
 | Email provider | 1 day |
 | Studio seats (100 in code, 200 in your price list) | 1 hour |
 | Legal pages | Text, after the operator decision |
-| **Total** | **About 3 to 4 weeks** |
+| **Total** | **About 3.5 to 4.5 weeks** |
 
 - **Hosting:** the console is a static bundle. The website is already on Netlify, which can host the console too, if unknown paths rewrite to `/index.html`. Free-tier limits were not checked this session.
 
@@ -105,7 +110,9 @@ Step 5: Invites client 4: starts the paid trial (conversion)
 **Must work:**
 - [ ] The app is public on Play in DE and EN with real screenshots.
 - [ ] iOS is either in TestFlight, or every page says "Android only".
-- [ ] A solo user can register, log a workout and a meal, and see both on the progress screen.
+- [ ] A solo user can register, log a workout and a meal, and see both on the progress screen. *Verified in the browser on 2026-10-22.*
+- [ ] A Cycle plan with a rest day syncs: a second device and the trainer see its exercises and sets (D1).
+- [ ] A new account shows no weight progress until the first weigh-in (D2).
 - [ ] The paywall shows the price with its period, the trial and the legal links, and those pages exist.
 - [ ] The console is reachable; invite, assign, set targets and check-in all work.
 - [ ] A trainer's trial starts with a card, and the price shown includes VAT.

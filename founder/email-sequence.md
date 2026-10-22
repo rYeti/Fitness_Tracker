@@ -1,8 +1,10 @@
-<!-- /email-sequence · 2026-10-21 · input: rerun every founder skill over the whole repository; add solo users who find the app in an app store and train without a trainer -->
+<!-- /email-sequence · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
 
 # Onboarding email sequences: trainers and solo users
 
 There are two sequences. Write them in English here, and send them in the account's language (German for German accounts), properly translated.
+
+**Blocker:** S1 to S3 send users into the plan, food and progress flows checked in `founder/feature-check.md`. Hold the solo sequence until D1 (plans with a rest day don't sync) and D2 (invented weight progress) are fixed.
 
 **Blocker:** transactional email goes through a personal Gmail account today. Move to a provider on your own domain before sending either sequence.
 
@@ -74,7 +76,7 @@ The flows follow `founder/mvp-scope.md`:
 - Subject: Log your first workout today · A/B: Your first set takes 10 seconds
 - Preview: Pick a plan or start empty.
 
-> Hi [First name], I'm [Your first name], I built ForgeForm. It does one thing the big apps split in two: your training and your food in one place. Start with today's workout: open Gym, pick a plan or start empty, log your first set.
+> Hi [First name], I'm [Your first name], I built ForgeForm. It does one thing the big apps split in two: your training and your food in one place. Start with today's workout: open Gym, create a plan, then add exercises under More Options → Edit Details, and log your first set.
 >
 > **[Open Gym]**
 >
