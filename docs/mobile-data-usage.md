@@ -553,3 +553,86 @@ leave out every handshake that came with them.
   disposes it, and showing it again builds it from scratch, with everything it
   does on mount. Keep it on screen while a decision is pending, and replace it
   only when the decision says to.
+
+## 11. A rest day the API refused: the same rule, for workouts
+
+### What happened
+
+A trainee built a Cycle plan with rest days in the browser. Every push from
+then on sent `POST api/Workout` for a workout called "Rest Day" and got a 400
+back; the push scheduler logged "Push incomplete" fifteen times and kept
+going. Her trainer's console showed "No strength data", and a second browser
+showed no rest days and no progress.
+
+The plan wizard (`create_view.dart`) and Extend (`WorkoutPlanDao._workoutIdFor`)
+both made the shared Rest Day with `estimatedDurationMinutes: 0`. Zero minutes
+is a natural way to say "nothing to do today", and the device stores it
+happily. `WorkoutRequestDto` says `[Range(1, 1440)]`, so the server never
+accepted it. This is §3 again with a different field: a value the screen
+meant as "none" meets a range only at the server, and the server's answer is
+the same every time.
+
+### What the 400 held back
+
+It is worth being exact, because the sync code limits the damage on purpose.
+Every push loop catches errors per row, so one refused workout does not stop
+the others. What it did stop:
+
+| Row | Why it waited |
+|---|---|
+| The Rest Day workout | `pending` for ever; the 400 lands in the per-row `catch` and nothing is written |
+| Every rest-day session of the plan (12 weeks' worth by default) | `_scheduledWorkoutBody` returns null while its workout isn't on the server: a reference is never sent as null |
+| A plan's workout list, if the Rest Day was added to it in the plan editor | `_putPlanWorkouts` sends nothing while any workout in the list is unpushed |
+| The sign-out "unsynced" warning and the scheduler's retries | `countUnsyncedChanges` never reaches 0, so neither ever stops |
+
+A trace of the code did not find a path from the Rest Day to the non-rest
+workouts, their exercises or their logged sets: those push on their own
+statuses. If strength data is still missing once this fix is installed, the
+cause is elsewhere. The likeliest candidates are a workout exercise whose
+exercise is never linked to the server's catalogue, or a refused set batch.
+In either case `_syncSessionExercises` skips that exercise's log for good.
+Finding it means reading the rows with `sync_status = 0` in that account's
+`workout_exercise_table` and `scheduled_workout_exercise_table`.
+
+### The fix, and where it lives
+
+`WorkoutLimits` (`lib/core/workouts/workout_limits.dart`) mirrors
+`WorkoutRequestDto` and builds the workout's POST and PUT body
+(`WorkoutLimits.requestBody`, called from `WorkoutSync`), in the way
+`FoodItemLimits` builds a food's (§4). The body is the one place every workout
+passes through, however it came to be on the device, so a row an older build
+already stored with 0 goes up with 1 on the next push. No migration was
+needed. The Rest Day is still `pending`, so the next push sends it, and its
+rest-day sessions follow in the same run, because sessions push after
+workouts. The database keeps the 0 it holds, as it keeps what the server sends.
+
+The two creators now write `WorkoutLimits.minDurationMinutes`, so a new rest
+day is valid from the start. The workout editor's duration field also refuses
+more than 1,440 minutes out loud. It already refused 0.
+
+### What the fix would have broken
+
+`WorkoutDao.getWorkoutByNameOrNull` used `getSingleOrNull()`. That was safe
+only while each device's Rest Day stayed on its own device. Once they reach
+the server, a device that made its own Rest Day pulls the other device's too.
+The wizard and Extend would then have thrown on the second row. The lookup
+now takes the oldest row by id. A fix that makes rows start moving is also a
+change to what every pull can bring back, so check every lookup that assumed
+those rows stayed local.
+
+### Why nothing caught it
+
+`estimatedDurationMinutes` is an `int`, and 0 is an `int`. Every test that
+pushed a workout made one with a positive duration, and the fake API client
+accepts any body. The only check of the range was the server's model
+validation, which no client test runs. `test/sync/rest_day_push_test.dart`
+gives the fake the API's 400 for an out-of-range duration and pushes a Rest
+Day stored with 0. The test fails on the old body and passes on the new one.
+
+### The rule
+
+A workout follows the food-item rule: the API's ranges are kept where the
+request body is built (`WorkoutLimits.requestBody`), refused out loud on the
+screens, and never applied in the DAO. A placeholder value such as 0 minutes,
+an empty name or 0 grams is still a value the API checks, so the code that
+creates the placeholder has to choose one inside the range.
