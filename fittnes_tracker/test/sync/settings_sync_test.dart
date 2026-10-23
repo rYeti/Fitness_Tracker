@@ -87,6 +87,22 @@ void main() {
     expect(s.dailyCalorieGoal, 2500);
   });
 
+  test('a goal cleared on the server is cleared here too', () async {
+    api.changes['settings'] = serverSettings();
+    await sync.pullAll();
+
+    api.changes['settings'] = {
+      ...serverSettings(),
+      'startingWeight': null,
+      'goalWeight': null,
+    };
+    await sync.pullAll();
+
+    final s = (await db.userSettingsDao.getSettings())!;
+    expect(s.startingWeight, isNull);
+    expect(s.goalWeight, isNull);
+  });
+
   test('an edit not yet sent survives the pull and is then pushed', () async {
     api.changes['settings'] = serverSettings();
     await sync.pullAll();
@@ -366,6 +382,84 @@ void main() {
         api.gets.where((p) => p == 'api/UserSettings'),
         hasLength(1),
       );
+    });
+  });
+
+  group('upgrade to 51', () {
+    late Directory tempDir;
+    late File file;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('forgeform_weights');
+      file = File('${tempDir.path}/app.sqlite');
+    });
+
+    tearDown(() async {
+      if (await tempDir.exists()) await tempDir.delete(recursive: true);
+    });
+
+    /// A version-50 install: the weights NOT NULL with the old defaults.
+    Future<void> version50({required String rowValues, double? weighIn}) async {
+      final old = AppDatabase.test(NativeDatabase(file));
+      final ddl = (await old
+              .customSelect(
+                "SELECT sql FROM sqlite_master WHERE name = 'user_settings'",
+              )
+              .getSingle())
+          .read<String>('sql');
+      expect(ddl, contains('"starting_weight" REAL NULL'));
+      expect(ddl, contains('"goal_weight" REAL NULL'));
+      await old.customStatement('DROP TABLE user_settings');
+      await old.customStatement(
+        ddl
+            .replaceFirst(
+              '"starting_weight" REAL NULL',
+              '"starting_weight" REAL NOT NULL DEFAULT 80.0',
+            )
+            .replaceFirst(
+              '"goal_weight" REAL NULL',
+              '"goal_weight" REAL NOT NULL DEFAULT 70.0',
+            ),
+      );
+      await old.customStatement(
+        'INSERT INTO user_settings (daily_calorie_goal, theme_mode, '
+        'sync_status$rowValues',
+      );
+      if (weighIn != null) {
+        await old.customStatement(
+          'INSERT INTO weight_record (date, weight, server_id, sync_status) '
+          "VALUES (0, $weighIn, 'w1', 1)",
+        );
+      }
+      await old.customStatement('PRAGMA user_version = 50');
+      await old.close();
+    }
+
+    test('the untouched defaults become "not set", and stay clean', () async {
+      await version50(rowValues: ") VALUES (2700, 'dark', 1)", weighIn: 68.4);
+
+      final upgraded = AppDatabase.test(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final s = (await upgraded.userSettingsDao.getSettings())!;
+      expect(s.startingWeight, isNull);
+      expect(s.goalWeight, isNull);
+      expect(s.themeMode, 'dark');
+      // The API clears the same rows itself.
+      expect(SyncStatus.fromDb(s.syncStatus), SyncStatus.synced);
+    });
+
+    test('a real 80 → 70, logged as a weigh-in of 80, is kept', () async {
+      await version50(
+        rowValues: ", starting_weight, goal_weight) "
+            "VALUES (2700, 'dark', 1, 80.0, 70.0)",
+        weighIn: 80.0,
+      );
+
+      final upgraded = AppDatabase.test(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final s = (await upgraded.userSettingsDao.getSettings())!;
+      expect(s.startingWeight, 80.0);
+      expect(s.goalWeight, 70.0);
     });
   });
 }

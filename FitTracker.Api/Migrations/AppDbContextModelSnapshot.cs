@@ -993,7 +993,7 @@ namespace FitTracker.Api.Migrations
                     b.Property<int>("GoalType")
                         .HasColumnType("integer");
 
-                    b.Property<double>("GoalWeight")
+                    b.Property<double?>("GoalWeight")
                         .HasColumnType("double precision");
 
                     b.Property<int>("HeightCm")
@@ -1007,7 +1007,7 @@ namespace FitTracker.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<double>("StartingWeight")
+                    b.Property<double?>("StartingWeight")
                         .HasColumnType("double precision");
 
                     b.Property<string>("ThemeMode")

@@ -446,6 +446,8 @@
   "deleteWeightRecord": "Gewichtseintrag löschen",
   "deleteWeightRecordConfirm": "Diesen Gewichtseintrag löschen?",
   "noWeightRecordsYet": "Noch keine Gewichtseinträge",
+  "weightNoGoalSet": "Noch kein Ziel gesetzt. Tippe auf Bearbeiten.",
+  "logWeightFirst": "Trag zuerst dein Gewicht ein, dann berechne ein Ziel.",
   "invalidWeight": "Ungültiges Gewicht",
   "weightCalorieCorrelation": "Gewicht & Kalorien Korrelation",
   "maxWeight": "Maximalgewicht",

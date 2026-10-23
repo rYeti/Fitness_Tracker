@@ -97,6 +97,10 @@ public class TrainerNutritionTargetTests : IDisposable
         Assert.Equal(2600, settings.TrainerTargets!.TrainingDay.Calories);
         // The defaults every reader already assumes for a missing row.
         Assert.Equal(UserSettings.DefaultDailyCalorieGoal, settings.DailyCalorieGoal);
+        // But no weights: a default there was shown to the client as their own progress
+        // (docs/weight-goal-defaults.md).
+        Assert.Null(settings.StartingWeight);
+        Assert.Null(settings.GoalWeight);
     }
 
     [Fact]

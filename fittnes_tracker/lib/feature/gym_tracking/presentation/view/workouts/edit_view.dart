@@ -1,6 +1,8 @@
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
+import 'package:ForgeForm/core/providers/access_provider.dart';
+import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/edit_single_view.dart';
@@ -13,6 +15,7 @@ import 'package:ForgeForm/core/models/workout_set.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 
 class EditWorkoutView extends StatefulWidget {
@@ -342,7 +345,19 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
                 subtitle: Text(l10n.fromYourCoachScheduleHint),
               )
             : SwitchListTile(
-                title: Text(l10n.freeChoiceMode),
+                title: Row(
+                  children: [
+                    Flexible(child: Text(l10n.freeChoiceMode)),
+                    if (!context.watch<AccessProvider>().hasPremiumAccess) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.lock,
+                        size: 12,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ],
+                  ],
+                ),
                 subtitle: Text(
                   plan.isFreeChoice
                       ? l10n.freeChoiceModeSubtitle
@@ -380,6 +395,11 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
   Future<void> _toggleFreeChoice(bool value) async {
     final plan = _plans!.first;
     if (plan.assignedByTrainer) return;
+    // Free choice is Premium (paywall); switching back to a cycle never is.
+    if (value && !context.read<AccessProvider>().hasPremiumAccess) {
+      await openPaywall(context);
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) {

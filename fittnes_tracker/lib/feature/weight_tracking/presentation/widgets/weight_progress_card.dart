@@ -4,10 +4,12 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 class WeightProgressCard extends StatelessWidget {
-  final double currentWeight;
-  final double startingWeight;
-  final double goalWeight;
-  final double progress; // Value between 0.0 and 1.0
+  // Each null until the user gives it; the card shows what it has and says
+  // what is missing rather than filling it in.
+  final double? currentWeight;
+  final double? startingWeight;
+  final double? goalWeight;
+  final double? progress; // Value between 0.0 and 1.0
   final String? completionEstimate;
 
   const WeightProgressCard({
@@ -23,6 +25,73 @@ class WeightProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final title = Padding(
+      // Extra right padding only here — two icon buttons (≈96 px) sit above this row
+      padding: const EdgeInsets.only(right: 96),
+      child: Text(
+        l10n.weightProgress,
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.bold,
+          fontSize: 16,
+        ),
+      ),
+    );
+    final hintStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final currentWeight = this.currentWeight;
+    final startingWeight = this.startingWeight;
+    final goalWeight = this.goalWeight;
+    final progress = this.progress;
+    if (currentWeight == null) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            title,
+            const SizedBox(height: 8),
+            Text(l10n.noWeightRecordsYet, style: hintStyle),
+          ],
+        ),
+      );
+    }
+    final currentText = Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: DisplayFormat.of(context).decimal(currentWeight),
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          TextSpan(
+            text: ' kg',
+            style: TextStyle(
+              fontSize: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (startingWeight == null || goalWeight == null || progress == null) {
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            title,
+            const SizedBox(height: 8),
+            currentText,
+            const SizedBox(height: 8),
+            Text(l10n.weightNoGoalSet, style: hintStyle),
+          ],
+        ),
+      );
+    }
     final isWeightLoss = startingWeight > goalWeight;
     final weightChange = currentWeight - startingWeight;
     final isPositiveProgress =
@@ -43,17 +112,7 @@ class WeightProgressCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Extra right padding only here — two icon buttons (≈96 px) sit above this row
-          Padding(
-            padding: const EdgeInsets.only(right: 96),
-            child: Text(
-              l10n.weightProgress,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-            ),
-          ),
+          title,
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -62,28 +121,7 @@ class WeightProgressCard extends StatelessWidget {
               // Text.rich, not RichText: RichText ignores the text scale and
               // the default text style, so this number stayed 32 px whatever
               // size the reader had asked their phone for.
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: DisplayFormat.of(context).decimal(currentWeight),
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                    TextSpan(
-                      text: ' kg',
-                      style: TextStyle(
-                        fontSize: 18,
-                        color:
-                            theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              currentText,
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(

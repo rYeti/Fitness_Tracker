@@ -71,9 +71,13 @@ class _DashboardWeightCardState extends State<DashboardWeightCard> {
       // DisplayFormat.field, not toString(): a German reader saw "80.0" in a
       // field whose keyboard types a comma. And not a rounding format: this
       // text is what gets saved, so it must be the stored value exactly.
+      // An unset start is offered as the latest weigh-in; an unset goal is
+      // left empty, never a made-up number.
       final format = DisplayFormat.of(context);
-      _startingWeightController.text = format.field(startingWeight);
-      _goalWeightController.text = format.field(goalWeight);
+      final start = startingWeight ?? widget.goalsProvider.currentWeight;
+      _startingWeightController.text = start == null ? '' : format.field(start);
+      _goalWeightController.text =
+          goalWeight == null ? '' : format.field(goalWeight);
     }
 
     return Container(
