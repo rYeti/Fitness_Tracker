@@ -44,11 +44,13 @@ public class UserSettings : ISyncRoot
     /// <summary>Goal type index (maps to Flutter's GoalType enum).</summary>
     public int GoalType { get; set; } = 1;
 
-    /// <summary>The user's starting weight in kg.</summary>
-    public double StartingWeight { get; set; } = 80.0;
+    /// <summary>The user's starting weight in kg; null until they set one. Never a
+    /// default: 80 kg here was shown to users as their own starting weight
+    /// (docs/weight-goal-defaults.md).</summary>
+    public double? StartingWeight { get; set; }
 
-    /// <summary>The user's target weight in kg.</summary>
-    public double GoalWeight { get; set; } = 70.0;
+    /// <summary>The user's target weight in kg; null until they set one.</summary>
+    public double? GoalWeight { get; set; }
 
     // ── Targets set by the user's trainer ────────────────────────────────────
     //

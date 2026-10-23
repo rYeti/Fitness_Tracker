@@ -30,11 +30,11 @@ public class UserSettingsResponseDto
     /// <summary>Goal type index.</summary>
     public int GoalType { get; set; }
 
-    /// <summary>The user's starting weight in kg.</summary>
-    public double StartingWeight { get; set; }
+    /// <summary>The user's starting weight in kg; null when not set.</summary>
+    public double? StartingWeight { get; set; }
 
-    /// <summary>The user's target weight in kg.</summary>
-    public double GoalWeight { get; set; }
+    /// <summary>The user's target weight in kg; null when not set.</summary>
+    public double? GoalWeight { get; set; }
 
     /// <summary>The nutrition targets the user's trainer set, or null when none are.
     /// While set they replace <see cref="DailyCalorieGoal"/>, which is kept as the user's

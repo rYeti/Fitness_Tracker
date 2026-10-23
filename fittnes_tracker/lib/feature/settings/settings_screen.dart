@@ -882,14 +882,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ).showSnackBar(SnackBar(content: Text(problem)));
                         return;
                       }
-                      final age = int.parse(_ageController.text.trim());
-                      final height = int.parse(_heightController.text.trim());
-                      setState(() => _isCalculating = true);
                       final provider = Provider.of<UserGoalsProvider>(
                         context,
                         listen: false,
                       );
+                      // The formula needs a real weight, never a stand-in.
                       final weightKg = provider.currentWeight;
+                      if (weightKg == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.logWeightFirst)),
+                        );
+                        return;
+                      }
+                      final age = int.parse(_ageController.text.trim());
+                      final height = int.parse(_heightController.text.trim());
+                      setState(() => _isCalculating = true);
                       final kcal = provider.calculateCalorieTarget(
                         sex: _sex,
                         age: age,
