@@ -24,8 +24,9 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-- Rest days in a plan now sync to your other devices.
-- Food tab: your tracked nutrients now show straight away instead of after a few seconds.
+- Weight progress no longer shows made-up numbers before you set a goal.
+- Rest days now sync.
+- Food tab: your tracked nutrients now show straight away.
 - If your coach sets a fixed schedule for your plan, its sessions now show up on the right day.
 - A plan your trainer gave you now says so. Its schedule is theirs to set, and the free plan limit no longer counts it.
 - When your own plan is about to run out, the Gym tab says so and lets you extend it, and you get one reminder a week before.

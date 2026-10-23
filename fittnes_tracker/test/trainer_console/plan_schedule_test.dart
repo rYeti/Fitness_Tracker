@@ -64,4 +64,10 @@ void main() {
     expect(later.weeks, 8);
     expect(PlanSchedule.of(plan, DateTime(2026, 11, 2)).startDate, DateTime(2026, 11, 2));
   });
+
+  test('a plan starts on the day the server names, not the UTC date of its stored instant', () {
+    // Started on 27 Oct by a client in Berlin: stored as their midnight, 26 Oct 23:00Z.
+    final plan = _plan({'startDate': '2026-10-26T23:00:00Z', 'startDay': '2026-10-27T00:00:00Z'});
+    expect([plan.startDate.year, plan.startDate.month, plan.startDate.day], [2026, 10, 27]);
+  });
 }

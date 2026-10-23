@@ -18,6 +18,12 @@ public class WorkoutPlanResponseDto
     /// <summary>The date on which this plan begins.</summary>
     public DateTime StartDate { get; set; }
 
+    /// <summary>The calendar day <see cref="StartDate"/> stands for, as a UTC midnight
+    /// (<see cref="Repositories.ClientDayWindow.StartDayOf"/>). The Trainer Console shows this;
+    /// <see cref="StartDate"/> is often the client's local midnight, a day early in UTC for
+    /// anyone east of it. The phone keeps reading <see cref="StartDate"/>.</summary>
+    public DateTime StartDay { get; set; }
+
     /// <summary>The date and time when this plan was created.</summary>
     public DateTime CreatedAt { get; set; }
 
