@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/utils/cycle_calendar.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 
 /// How long a Cycle can be laid for, in weeks — the trainee's own plan
@@ -38,16 +39,26 @@ class PlanSchedule {
   ];
 
   /// [plan]'s schedule as it stands, for editing from no earlier than
-  /// [firstDay]. A Cycle restarts from the day the change takes effect: the
-  /// server counts it from its start (`CycleCalendar`).
+  /// [firstDay]. A Free-choice plan keeps the days its Cycle had, so switching
+  /// back offers them again.
+  ///
+  /// A Cycle that started before [firstDay] is moved to start there, and the
+  /// server counts it from that start (`CycleCalendar`), so its days are
+  /// turned round to the one [firstDay] already falls on: saving it unchanged
+  /// leaves every workout on the weekday it was on, rather than restarting
+  /// the rhythm on [firstDay] and shifting each one.
   factory PlanSchedule.of(WorkoutPlanSummary plan, DateTime firstDay) {
-    if (plan.isFreeChoice) return PlanSchedule.freeChoice(firstDay);
     // The server's day is a UTC midnight; its fields are the day. Never toLocal().
     final start = DateTime(plan.startDate.year, plan.startDate.month, plan.startDate.day);
     final weeks = (plan.durationDays ?? 84) ~/ 7;
+    var slots = plan.slots;
+    if (start.isBefore(firstDay) && slots.isNotEmpty) {
+      final offset = calendarDaysBetween(start, firstDay) % slots.length;
+      slots = [...slots.sublist(offset), ...slots.sublist(0, offset)];
+    }
     return PlanSchedule(
-      isFreeChoice: false,
-      slots: plan.slots,
+      isFreeChoice: plan.isFreeChoice,
+      slots: slots,
       startDate: start.isBefore(firstDay) ? firstDay : start,
       weeks: kScheduleWeekOptions.contains(weeks) ? weeks : 12,
     );

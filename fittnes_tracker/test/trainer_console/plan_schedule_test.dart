@@ -61,6 +61,7 @@ void main() {
 
     final later = PlanSchedule.of(plan, DateTime(2026, 10, 20));
     expect(later.startDate, DateTime(2026, 10, 26));
+    expect(later.slots, ['w-1', null]);
     expect(later.weeks, 8);
     expect(PlanSchedule.of(plan, DateTime(2026, 11, 2)).startDate, DateTime(2026, 11, 2));
   });
