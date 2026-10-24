@@ -20,6 +20,7 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/feature/gym_tracking/data/models/set_template.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
+import 'package:ForgeForm/core/workouts/workout_limits.dart';
 
 class CreateWorkoutView extends StatefulWidget {
   final List<DateTime>? selectedDates;
@@ -253,7 +254,8 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
           isTemplate: true,
           exercises: [],
           difficulty: WorkoutDifficulty.beginner,
-          estimatedDurationMinutes: 0,
+          // The API refuses 0 (docs/mobile-data-usage.md §11).
+          estimatedDurationMinutes: WorkoutLimits.minDurationMinutes,
         );
         restDayId = await db.workoutDao.saveCompleteWorkout(restWorkout);
         workoutMap["Rest Day"] = restDayId;
@@ -997,7 +999,7 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      l10n.scheduledForNextDays,
+                      l10n.planScheduledForWeeks(_durationWeeks),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSecondaryContainer,
                       ),

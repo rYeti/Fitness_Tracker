@@ -127,7 +127,7 @@ public class TrainerClientService(
         await _repo.IsActiveTrainerOfAsync(trainerId, clientId);
 
     /// <inheritdoc/>
-    public async Task<bool> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) =>
+    public async Task<TrainerClient?> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) =>
         await _repo.RemoveRelationshipAsync(relationshipId, requestingUserId);
 
     public async Task<TrainerClient?> GetActiveRelationshipAsync(Guid trainerId, Guid clientId)

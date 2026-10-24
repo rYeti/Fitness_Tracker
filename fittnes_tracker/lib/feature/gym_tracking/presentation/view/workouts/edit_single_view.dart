@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/providers/scheduled_workout_provider.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_selection_modal.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
+import 'package:ForgeForm/core/workouts/workout_limits.dart';
 
 class EditSingleWorkoutView extends StatefulWidget {
   final int workoutId;
@@ -536,6 +537,9 @@ class _EditSingleWorkoutViewState extends State<EditSingleWorkoutView> {
                     final duration = int.tryParse(value!);
                     if (duration == null || duration <= 0) {
                       return l10n.pleaseEnterValidDuration;
+                    }
+                    if (duration > WorkoutLimits.maxDurationMinutes) {
+                      return l10n.valueAtMost(WorkoutLimits.maxDurationMinutes);
                     }
                     return null;
                   },

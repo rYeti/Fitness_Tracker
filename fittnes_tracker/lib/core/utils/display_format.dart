@@ -36,6 +36,16 @@ class DisplayFormat {
         decimalDigits: digits,
       ).format(value);
 
+  /// An amount of money held in [currency]'s minor unit, as Stripe keeps it:
+  /// 1900 EUR → "€19.00", "19,00 €" in German.
+  String money(int minorUnits, String currency) {
+    final format = NumberFormat.simpleCurrency(
+      locale: locale,
+      name: currency.toUpperCase(),
+    );
+    return format.format(minorUnits / math.pow(10, format.decimalDigits ?? 2));
+  }
+
   /// A body weight or a load: "96,1 kg".
   String kg(num value, {int digits = 1}) => '${decimal(value, digits: digits)} kg';
 

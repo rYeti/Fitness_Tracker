@@ -199,13 +199,13 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
     }
 
     /// <summary>Revokes a relationship. Only the trainer or client in that relationship
-    /// may do this; returns false if the relationship doesn't exist or the requester
+    /// may do this; returns null if the relationship doesn't exist or the requester
     /// isn't a party to it.</summary>
-    public async Task<bool> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId)
+    public async Task<TrainerClient?> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId)
     {
         var rel = await _context.TrainerClients.FindAsync(relationshipId);
-        if (rel == null) return false;
-        if (rel.TrainerId != requestingUserId && rel.ClientId != requestingUserId) return false;
+        if (rel == null) return null;
+        if (rel.TrainerId != requestingUserId && rel.ClientId != requestingUserId) return null;
 
         if (rel.Status == TrainerClientStatus.Active && rel.ClientId is { } clientId)
         {
@@ -217,7 +217,7 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         }
         rel.Status = TrainerClientStatus.Revoked;
         await _context.SaveChangesAsync();
-        return true;
+        return rel;
     }
 
     // 12 hex chars from a CSPRNG (48 bits of entropy) — long enough that

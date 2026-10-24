@@ -686,9 +686,10 @@ public class TrainerProgrammeLibraryTests : IDisposable
     }
 
     [Fact]
-    public async Task SwitchingToFreeChoiceClearsTheCycleAndReachesTheFeed()
+    public async Task SwitchingToFreeChoiceClearsTheSessionsKeepsTheDaysAndReachesTheFeed()
     {
         var plan = await AssignCycle(weeks: 1);
+        var pattern = (await _fx.Db.WorkoutPlans.AsNoTracking().SingleAsync(p => p.Id == plan)).CyclePatternJson;
         var longAgo = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         _fx.Backdate(longAgo);
 
@@ -696,7 +697,8 @@ public class TrainerProgrammeLibraryTests : IDisposable
             new SetPlanScheduleRequestDto { IsFreeChoice = true, StartDate = Tomorrow });
 
         Assert.True(result.Plan!.IsFreeChoice);
-        Assert.Equal("", result.Plan.CyclePatternJson);
+        // Kept so switching back to a Cycle offers the same days (the console reads them).
+        Assert.Equal(pattern, result.Plan.CyclePatternJson);
         Assert.Null(result.Plan.DurationDays);
         Assert.Empty(await Sessions(plan));
         Assert.True(_fx.UpdatedAtOf<WorkoutPlan>(plan) > longAgo);

@@ -103,4 +103,24 @@ public class LiveUpdateNotifier(
             }
         }
     }
+
+    /// <summary>Tells <paramref name="trainerId"/>'s console that <paramref name="clientId"/>
+    /// joined or left their roster.</summary>
+    /// <remarks>A relationship isn't a synced row, so no save records it and
+    /// <see cref="NotifyAsync"/> never hears of it; without this the roster waited for the
+    /// console's next focus refetch. The event names no area, which every console already reads
+    /// as "refetch the roster", and carries nothing the trainer can't already read. Never
+    /// throws: the relationship has been saved by now.</remarks>
+    public async Task RosterChangedAsync(Guid trainerId, Guid clientId)
+    {
+        try
+        {
+            await _hub.Clients.Group(ChatHub.TrainerGroup(trainerId))
+                .SendAsync(ClientDataChanged, new ClientDataChangedDto(clientId, []));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not tell trainer {TrainerId} their roster changed.", trainerId);
+        }
+    }
 }

@@ -159,10 +159,14 @@ public class WorkoutPlanRepository : IWorkoutPlanRepository
         await AddSessionsAsync(planId, wanted.Where(d => !held.Contains(d.Key)).Select(d => (d.Key, d.Value)));
 
         plan.IsFreeChoice = isFreeChoice;
-        plan.CyclePatternJson = isFreeChoice ? "" : CycleCalendar.Serialize(slots);
         plan.DurationDays = isFreeChoice ? null : durationDays;
-        // The Cycle is counted from its start; a Free-choice plan keeps the start it had.
-        if (!isFreeChoice) plan.StartDate = startDay;
+        // The Cycle is counted from its start. A Free-choice plan keeps the start and the days
+        // it had, so switching back to a Cycle offers the same days in the same rhythm.
+        if (!isFreeChoice)
+        {
+            plan.CyclePatternJson = CycleCalendar.Serialize(slots);
+            plan.StartDate = startDay;
+        }
 
         await _context.SaveChangesAsync();
         if (transaction != null) await transaction.CommitAsync();

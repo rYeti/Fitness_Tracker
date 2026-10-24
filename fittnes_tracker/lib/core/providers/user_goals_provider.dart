@@ -17,11 +17,13 @@ class UserGoalsProvider with ChangeNotifier {
   /// when there is no row (a fresh install, or after sign-out empties it).
   static const _defaultCalorieGoal = 2000;
 
-  // Backing fields (defaults used until DB loads)
+  // Backing fields (defaults used until DB loads). The weights stay null
+  // until the user gives one: a default here was shown as their progress
+  // (docs/weight-goal-defaults.md).
   int _calorieGoal = _defaultCalorieGoal;
-  double _goalWeight = 80.0;
-  double _startingWeight = 90.0;
-  double _currentWeight = 85.0;
+  double? _goalWeight;
+  double? _startingWeight;
+  double? _currentWeight;
   String _name = '';
 
   NutritionTargets? _trainerTargets;
@@ -56,9 +58,11 @@ class UserGoalsProvider with ChangeNotifier {
   }
 
   double get dailyCalorieGoal => _calorieGoal.toDouble();
-  double get goalWeight => _goalWeight;
-  double get startingWeight => _startingWeight;
-  double get currentWeight => _currentWeight;
+  double? get goalWeight => _goalWeight;
+  double? get startingWeight => _startingWeight;
+
+  /// The latest weigh-in, or null when there is none.
+  double? get currentWeight => _currentWeight;
   String get name => _name;
 
   final AppDatabase db;
@@ -83,9 +87,7 @@ class UserGoalsProvider with ChangeNotifier {
       _goalWeight = initialSettings.goalWeight;
       _loadedFromDb = true;
     }
-    if (initialCurrentWeight != null) {
-      _currentWeight = initialCurrentWeight;
-    }
+    _currentWeight = initialCurrentWeight;
     if (initialSettings == null) _init();
   }
 
@@ -99,10 +101,9 @@ class UserGoalsProvider with ChangeNotifier {
   Future<void> loadLatestWeight() async {
     try {
       final latestWeight = await weightRepo.getLatestWeightRecord();
-      if (latestWeight != null) {
-        _currentWeight = latestWeight.weight;
-        notifyListeners();
-      }
+      // Null too: after sign-out the next account has no weigh-ins.
+      _currentWeight = latestWeight?.weight;
+      notifyListeners();
     } catch (e) {
       // If there's an error, keep the default weight
       AppLogger.i('Error loading latest weight: $e');
@@ -113,12 +114,9 @@ class UserGoalsProvider with ChangeNotifier {
   Future<void> loadWeightGoals() async {
     try {
       final settings = await db.userSettingsDao.getSettings();
-      if (settings != null) {
-        // These fields will exist after we regenerate the database code
-        _startingWeight = settings.startingWeight;
-        _goalWeight = settings.goalWeight;
-        notifyListeners();
-      }
+      _startingWeight = settings?.startingWeight;
+      _goalWeight = settings?.goalWeight;
+      notifyListeners();
     } catch (e) {
       AppLogger.i('Error loading weight goals: $e');
     }
@@ -159,18 +157,6 @@ class UserGoalsProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setGoalWeight(double weight) async {
-    _goalWeight = weight;
-    notifyListeners();
-    await setWeightGoals(_startingWeight, weight);
-  }
-
-  Future<void> setStartingWeight(double weight) async {
-    _startingWeight = weight;
-    notifyListeners();
-    await setWeightGoals(weight, _goalWeight);
-  }
-
   Future<void> setWeightGoals(double startingWeight, double goalWeight) async {
     _startingWeight = startingWeight;
     _goalWeight = goalWeight;
@@ -199,8 +185,15 @@ class UserGoalsProvider with ChangeNotifier {
 
   bool get isLoaded => _loadedFromDb;
 
-  // Progress calculations
-  double getWeightProgress() {
+  /// How far from the starting weight to the goal the latest weigh-in is,
+  /// 0 to 1, or null while any of the three is unknown.
+  double? getWeightProgress() {
+    final startingWeight = _startingWeight;
+    final goalWeight = _goalWeight;
+    final currentWeight = _currentWeight;
+    if (startingWeight == null || goalWeight == null || currentWeight == null) {
+      return null;
+    }
     if (startingWeight == goalWeight) return 1.0;
 
     // Determine if goal is weight loss or gain
@@ -343,6 +336,12 @@ class UserGoalsProvider with ChangeNotifier {
 
   // Get projected completion date
   Future<DateTime?> getProjectedCompletionDate() async {
+    final startingWeight = _startingWeight;
+    final goalWeight = _goalWeight;
+    final currentWeight = _currentWeight;
+    if (startingWeight == null || goalWeight == null || currentWeight == null) {
+      return null;
+    }
     final weeklyChange = await getAverageWeeklyWeightChange();
     if (weeklyChange.abs() < 0.01) return null; // No significant change
 

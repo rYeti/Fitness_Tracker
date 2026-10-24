@@ -398,10 +398,7 @@ class _PlanCard extends StatelessWidget {
                 ),
                 Text(
                   AppLocalizations.of(context)!.planStartedOn(
-                    DateFormat(
-                      'd MMM yyyy',
-                      Localizations.localeOf(context).toString(),
-                    ).format(plan.startDate),
+                    DisplayFormat.of(context).dayMonthYear(plan.startDate),
                   ),
                   style: TextStyle(
                     fontFamily: 'Exo 2',
