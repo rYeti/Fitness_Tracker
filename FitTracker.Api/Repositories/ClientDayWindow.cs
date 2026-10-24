@@ -85,6 +85,18 @@ public static class ClientDayWindow
     public static DateTime DayOf(DateTime storedDate) =>
         MidnightUtc(storedDate.AddHours(OffsetToleranceHours));
 
+    /// <summary>
+    /// The calendar day a plan's <see cref="Models.WorkoutPlan.StartDate"/> stands for, as a
+    /// UTC midnight. Unlike a meal's date, that column holds two kinds of value: a day marker
+    /// (a start the client picked, sent as their local midnight, or a trainer's Cycle, laid on
+    /// a UTC midnight), which <see cref="DayOf"/> recovers; and a moment (a plan made
+    /// "now" on the phone, a programme assigned without a Cycle), which <see cref="DayOf"/>
+    /// would round forward a day whenever it fell after noon UTC. A zone's midnight is a whole
+    /// second; a clock reading almost never is, so that is what tells them apart.
+    /// </summary>
+    public static DateTime StartDayOf(DateTime startDate) =>
+        startDate.Ticks % TimeSpan.TicksPerSecond == 0 ? DayOf(startDate) : MidnightUtc(startDate);
+
     // Takes the calendar fields rather than DateTime.Date so the result doesn't depend
     // on the caller's Kind: .Date on a Local value truncates in local time, which would
     // shift the window by the server's own offset.

@@ -1568,6 +1568,18 @@ abstract class AppLocalizations {
   /// **'No weight records yet'**
   String get noWeightRecordsYet;
 
+  /// No description provided for @weightNoGoalSet.
+  ///
+  /// In en, this message translates to:
+  /// **'No goal set yet. Tap edit to add one.'**
+  String get weightNoGoalSet;
+
+  /// No description provided for @logWeightFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Log your weight first, then calculate a target.'**
+  String get logWeightFirst;
+
   /// No description provided for @invalidWeight.
   ///
   /// In en, this message translates to:

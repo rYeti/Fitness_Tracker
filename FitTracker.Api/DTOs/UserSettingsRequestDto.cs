@@ -37,11 +37,11 @@ public class UserSettingsRequestDto
     [Range(0, 2)]
     public int GoalType { get; set; } = 1;
 
-    /// <summary>The user's starting weight in kg.</summary>
+    /// <summary>The user's starting weight in kg; null when not set.</summary>
     [Range(1, 1000)]
-    public double StartingWeight { get; set; } = 80.0;
+    public double? StartingWeight { get; set; }
 
-    /// <summary>The user's target weight in kg.</summary>
+    /// <summary>The user's target weight in kg; null when not set.</summary>
     [Range(1, 1000)]
-    public double GoalWeight { get; set; } = 70.0;
+    public double? GoalWeight { get; set; }
 }

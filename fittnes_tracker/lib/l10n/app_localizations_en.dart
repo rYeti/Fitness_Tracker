@@ -822,6 +822,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noWeightRecordsYet => 'No weight records yet';
 
   @override
+  String get weightNoGoalSet => 'No goal set yet. Tap edit to add one.';
+
+  @override
+  String get logWeightFirst =>
+      'Log your weight first, then calculate a target.';
+
+  @override
   String get invalidWeight => 'Invalid weight';
 
   @override

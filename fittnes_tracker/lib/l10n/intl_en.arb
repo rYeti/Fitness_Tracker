@@ -481,6 +481,8 @@
   "deleteWeightRecord": "Delete Weight Record",
   "deleteWeightRecordConfirm": "Delete this weight record?",
   "noWeightRecordsYet": "No weight records yet",
+  "weightNoGoalSet": "No goal set yet. Tap edit to add one.",
+  "logWeightFirst": "Log your weight first, then calculate a target.",
   "invalidWeight": "Invalid weight",
   "weightCalorieCorrelation": "Weight & Calorie Correlation",
   "maxWeight": "Max Weight",

@@ -14,8 +14,8 @@ void main() {
     int age = 30,
     int heightCm = 170,
     int calories = 2000,
-    double start = 80,
-    double goal = 70,
+    double? start = 80,
+    double? goal = 70,
     String theme = 'dark',
     String sex = 'female',
     int activity = 1,
@@ -50,6 +50,12 @@ void main() {
       'startingWeight': 80.0,
       'goalWeight': 70.0,
     });
+  });
+
+  test('weights nobody set are sent as null, never a stand-in', () {
+    final body = UserSettingsLimits.requestBody(row(start: null, goal: null));
+    expect(body['startingWeight'], isNull);
+    expect(body['goalWeight'], isNull);
   });
 
   test('every field outside the API range is moved to its nearest end', () {
