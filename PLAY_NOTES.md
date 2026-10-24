@@ -26,6 +26,7 @@ See `docs/android-release.md`.
 
 - Tap a plan to edit its exercises.
 - Weight progress no longer shows made-up numbers before you set a goal.
+- Rest days now sync.
 - Food tab: your tracked nutrients now show straight away.
 - If your coach sets your plan's schedule, its sessions now show on the right day.
 - A plan your trainer gave you now says so. Its schedule is theirs to set, and the free plan limit no longer counts it.
