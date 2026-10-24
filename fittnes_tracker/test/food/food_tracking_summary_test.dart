@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -31,7 +32,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MultiProvider(
+      // The screen reads the signed-in account from Riverpod for its pins.
+      ProviderScope(child: MultiProvider(
         providers: [
           Provider<AppDatabase>.value(value: db),
           ChangeNotifierProvider<AccessProvider>.value(
@@ -47,7 +49,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: const FoodTrackingScreen(),
         ),
-      ),
+      )),
     );
     await tester.pumpAndSettle();
   }
