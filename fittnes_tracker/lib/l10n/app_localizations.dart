@@ -4105,6 +4105,18 @@ abstract class AppLocalizations {
   /// **'No plans available.'**
   String get paywallNoPlans;
 
+  /// No description provided for @paywallBuyInAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Pro in the app'**
+  String get paywallBuyInAppTitle;
+
+  /// No description provided for @paywallBuyInAppBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro is sold in the ForgeForm app for Android. Buy it there, signed in to this account, and it unlocks here too.'**
+  String get paywallBuyInAppBody;
+
   /// No description provided for @paywallRestorePurchases.
   ///
   /// In en, this message translates to:

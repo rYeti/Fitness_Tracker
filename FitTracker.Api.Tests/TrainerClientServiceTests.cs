@@ -247,4 +247,39 @@ public class TrainerClientServiceTests : IDisposable
         Assert.True(status.ProFromLicence);
         Assert.Null(status.ProEndsAt);
     }
+
+    // ── Pro bought in a store ───────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(-1, false)]
+    public async Task ReportsAStorePurchaseUntilItExpires(int expiresInDays, bool expected)
+    {
+        // The web build can't ask RevenueCat itself, so this flag is the only way a
+        // browser learns that the user bought Pro on their phone. It stays apart from
+        // ProFromLicence: a store purchase is not a licence.
+        var user = _fx.AddUser();
+        _fx.Db.RevenueCatSubscriptions.Add(new RevenueCatSubscription
+        {
+            UserId = user.Id,
+            ExpiresAt = DateTime.UtcNow.AddDays(expiresInDays),
+            LastEventAt = DateTime.UtcNow.AddDays(-30),
+        });
+        _fx.Db.SaveChanges();
+
+        var status = await _service.GetStatusAsync(user.Id);
+
+        Assert.Equal(expected, status.ProFromStore);
+        Assert.False(status.ProFromLicence);
+    }
+
+    [Fact]
+    public async Task AUserWithNoStorePurchaseHasNoStorePro()
+    {
+        var user = _fx.AddUser();
+
+        var status = await _service.GetStatusAsync(user.Id);
+
+        Assert.False(status.ProFromStore);
+    }
 }

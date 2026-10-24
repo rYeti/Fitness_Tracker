@@ -1339,6 +1339,8 @@
   "goPremiumBannerButton": "Upgrade",
   "paywallUnlockPotential": "Unlock your full potential",
   "paywallNoPlans": "No plans available.",
+  "paywallBuyInAppTitle": "Get Pro in the app",
+  "paywallBuyInAppBody": "Pro is sold in the ForgeForm app for Android. Buy it there, signed in to this account, and it unlocks here too.",
   "paywallRestorePurchases": "Restore purchases",
   "paywallError": "Something went wrong loading the paywall. Please try again.",
   "noActivePurchasesFound": "No active purchases found for this account.",

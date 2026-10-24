@@ -492,3 +492,65 @@ premium. The rule that outlives this fix: **an empty collection is not a
 loading state.** When a value arrives later than the screen that draws it,
 give "unknown" its own representation (null, a sealed state), or the screen
 will state something false until the answer lands.
+
+## Addendum: Pro bought on a phone, and a browser that couldn't see it (October 2026)
+
+A user who bought Pro in the Android app signed in to the web build and had
+none of it. Pressing "Upgrade" answered "No plans available." Both had the same
+root: the web build cannot talk to RevenueCat at all. `purchases_flutter`
+registers itself on the web and imports a script from `cdn.jsdelivr.net`, and
+the Content-Security-Policy in `web/index.html` refuses that script on purpose
+(`docs/legal-compliance-eu-de.md` §17.1). So `AccessProvider._checkRevenueCat`
+and `getCurrentOffering` return early on the web, `isPremium` stays false, and
+the offering is null. `openPaywall` treated a null offering as "the dashboard
+has no products" and said so.
+
+The odd part is that the server already knew. Since the first half of this
+document, RevenueCat's webhook keeps a `RevenueCatSubscription` row per user,
+and `IRevenueCatService.IsEntitledAsync` answers from it. The status endpoint
+the app asks on every start (`GET api/TrainerClient/status`) simply never
+passed that answer on. On a phone nobody noticed, because the phone asks
+RevenueCat itself and the two answers agree.
+
+Neither the compiler nor the tests had anything to say. Every value involved
+was valid: `false` is a perfectly good `isPremium`, and `null` is a perfectly
+good offering. The bug lived in what each value was *taken to mean* on a
+platform where the question was never asked. A `false` that means "nobody
+checked" looks exactly like a `false` that means "checked, and no".
+
+### What changed
+
+| Where | Change |
+|---|---|
+| `TrainerClientStatusDto.ProFromStore` | New. `TrainerClientService.GetStatusAsync` fills it from the subscription repository it already held. |
+| `AccessProvider` | Reads `proFromStore`, caches it per account like the other flags, clears it on sign-out. `hasPremiumAccess` is now `_isPremium \|\| _proFromStore \|\| _proFromLicence`. |
+| `AccessProvider.canPurchaseHere` | One place that says where the store SDK runs (Android and iOS apps). `_checkRevenueCat` and `getCurrentOffering` use it instead of repeating the platform test. |
+| `openPaywall` | Where Pro can't be bought, it opens a dialog saying it is sold in the Android app and unlocks everywhere on the same account, instead of "No plans available". |
+| `restorePurchases` | Where the store can't be asked, it re-reads the status from the server, so someone who has just bought on their phone can unlock the browser without reloading. |
+
+`ProFromStore` sits beside `ProFromLicence` in the payload and is not folded
+into it. That is the rule from "Two premium sources that stay siblings": a
+licence is a deliberately narrow yes, and every server-side gate that reads
+`DerivesProAsync` would silently widen if a store purchase were mixed into it.
+The client already ORs the sources together for its own gates; the payload
+just hands it one more of them.
+
+### What it does not do
+
+- **It does not sell Pro on the web.** Selling from the browser makes ForgeForm
+  the seller to a consumer with no store in between, which brings the whole of
+  §8b of the legal doc (terms shown before ordering, the withdrawal notice, the
+  "zahlungspflichtig bestellen" button, the cancellation button) for a consumer
+  product rather than a B2B one. None of those texts exist yet. The likely
+  route, when it is wanted, is RevenueCat's own web billing, so the purchase
+  lands on the same entitlement and this field reports it with no further
+  change.
+- **It is only as current as the webhook.** If `RevenueCat:WebhookAuthHeader`
+  is not configured, or RevenueCat cannot reach the API, the row never
+  changes and the browser still sees nothing. The API logs a warning at boot
+  when the header is missing.
+
+The rule that outlives this: **when a platform cannot ask a question, its
+answer is "unknown", not "no".** Either ask somewhere that can answer (here,
+the server), or tell the user plainly that the answer lives elsewhere. Showing
+the default as though it were the answer is what both halves of this bug were.

@@ -2331,6 +2331,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get paywallNoPlans => 'Keine Tarife verfügbar.';
 
   @override
+  String get paywallBuyInAppTitle => 'Pro gibt es in der App';
+
+  @override
+  String get paywallBuyInAppBody =>
+      'Pro kaufst du in der ForgeForm-App für Android. Kauf es dort mit diesem Konto, dann ist es auch hier freigeschaltet.';
+
+  @override
   String get paywallRestorePurchases => 'Käufe wiederherstellen';
 
   @override

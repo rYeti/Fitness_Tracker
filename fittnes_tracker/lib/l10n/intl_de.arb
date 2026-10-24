@@ -1297,6 +1297,8 @@
   "goPremiumBannerButton": "Upgraden",
   "paywallUnlockPotential": "Entfalte dein volles Potenzial",
   "paywallNoPlans": "Keine Tarife verfügbar.",
+  "paywallBuyInAppTitle": "Pro gibt es in der App",
+  "paywallBuyInAppBody": "Pro kaufst du in der ForgeForm-App für Android. Kauf es dort mit diesem Konto, dann ist es auch hier freigeschaltet.",
   "paywallRestorePurchases": "Käufe wiederherstellen",
   "paywallError": "Der Kauf-Bildschirm konnte nicht geladen werden. Bitte versuche es erneut.",
   "noActivePurchasesFound": "Für dieses Konto wurden keine aktiven Käufe gefunden.",
