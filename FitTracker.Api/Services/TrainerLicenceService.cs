@@ -2,6 +2,7 @@ using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
 using FitTracker.Api.Repositories.Interfaces;
 using FitTracker.Api.Services.Interfaces;
+using Microsoft.Extensions.Caching.Memory;
 using Stripe;
 using Stripe.Checkout;
 
@@ -13,6 +14,7 @@ public class TrainerLicenceService(
     LicencePlanCatalog catalog,
     LicenceStateMachine stateMachine,
     IConfiguration configuration,
+    IMemoryCache cache,
     ILogger<TrainerLicenceService> logger) : ITrainerLicenceService
 {
     private readonly ITrainerLicenceRepository _licences = licences;
@@ -20,6 +22,7 @@ public class TrainerLicenceService(
     private readonly LicencePlanCatalog _catalog = catalog;
     private readonly LicenceStateMachine _stateMachine = stateMachine;
     private readonly IConfiguration _configuration = configuration;
+    private readonly IMemoryCache _cache = cache;
     private readonly ILogger<TrainerLicenceService> _logger = logger;
 
     public async Task<TrainerLicenceDto?> GetMineAsync(Guid trainerId)
@@ -88,6 +91,41 @@ public class TrainerLicenceService(
         var session = await new SessionService().CreateAsync(options);
         return session.Url;
     }
+
+    public async Task<IReadOnlyList<PlanPriceDto>> GetPricesAsync()
+    {
+        // Prices live in Stripe so they can be retuned without a deploy; an hour's cache keeps
+        // the plan screen off Stripe's API without making a retune wait for a restart.
+        if (_cache.TryGetValue(PricesCacheKey, out IReadOnlyList<PlanPriceDto>? cached)) return cached!;
+
+        var prices = new List<PlanPriceDto>();
+        var complete = true;
+        foreach (var tier in LicencePlanCatalog.PurchasableTiers)
+        {
+            var priceId = _catalog.PriceFor(tier);
+            if (string.IsNullOrWhiteSpace(priceId)) continue;
+            try
+            {
+                var price = await new PriceService().GetAsync(priceId);
+                if (price.UnitAmount is { } amount && price.Recurring is { } recurring)
+                {
+                    prices.Add(new PlanPriceDto(
+                        tier.ToString(), amount, price.Currency, recurring.Interval, recurring.IntervalCount));
+                }
+            }
+            catch (StripeException ex)
+            {
+                complete = false;
+                _logger.LogWarning(ex, "Could not read the Stripe price for {Tier}.", tier);
+            }
+        }
+
+        // A failed read is asked again on the next load rather than hidden for the hour.
+        if (complete) _cache.Set(PricesCacheKey, (IReadOnlyList<PlanPriceDto>)prices, TimeSpan.FromHours(1));
+        return prices;
+    }
+
+    private const string PricesCacheKey = "stripe-plan-prices";
 
     public async Task<string?> CreatePortalSessionAsync(Guid trainerId)
     {

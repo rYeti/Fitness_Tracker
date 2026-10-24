@@ -27,7 +27,7 @@ extension WorkoutSync on SyncService {
   Future<void> _syncNewWorkout(WorkoutTableData w) async {
     final response = await _create(
       'api/Workout',
-      {'id': w.serverId, ..._workoutBody(w)},
+      {'id': w.serverId, ...WorkoutLimits.requestBody(w)},
       _db.workoutTable,
       [w.id],
     );
@@ -47,16 +47,6 @@ extension WorkoutSync on SyncService {
     _logger.i('Synced new workout ${w.id} → server $serverId');
   }
 
-  Map<String, dynamic> _workoutBody(WorkoutTableData w) => {
-    'name': w.name,
-    'description': w.description,
-    'difficulty': w.difficulty,
-    'estimatedDurationMinutes': w.estimatedDurationMinutes,
-    'isTemplate': w.isTemplate,
-    'scheduledDate': w.scheduledDate?.toUtc().toIso8601String(),
-    'color': w.color?.toSigned(32),
-  };
-
   /// Sends the workout row itself. Its exercises are pushed by
   /// [_syncWorkoutExercises] on their own status, not from here: gating them
   /// on the workout's status is how a removed exercise's DELETE came to sit
@@ -67,7 +57,7 @@ extension WorkoutSync on SyncService {
       await _syncNewWorkout(w);
       return;
     }
-    await _apiClient.put('api/Workout/${w.serverId}', data: _workoutBody(w));
+    await _apiClient.put('api/Workout/${w.serverId}', data: WorkoutLimits.requestBody(w));
     await _markSent(_db.workoutTable, w.id, w.serverId!, w.localRev);
     _logger.i('Updated workout ${w.id} on server ${w.serverId}');
   }

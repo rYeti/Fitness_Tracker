@@ -174,12 +174,13 @@ extension BodySync on SyncService {
         sex: Value.absentIfNull(data['sex'] as String?),
         activityLevel: Value.absentIfNull(data['activityLevel'] as int?),
         goalType: Value.absentIfNull(data['goalType'] as int?),
-        startingWeight: Value.absentIfNull(
-          (data['startingWeight'] as num?)?.toDouble(),
-        ),
-        goalWeight: Value.absentIfNull(
-          (data['goalWeight'] as num?)?.toDouble(),
-        ),
+        // Null is an answer here, "no goal set", not a missing field.
+        startingWeight: data.containsKey('startingWeight')
+            ? Value((data['startingWeight'] as num?)?.toDouble())
+            : const Value.absent(),
+        goalWeight: data.containsKey('goalWeight')
+            ? Value((data['goalWeight'] as num?)?.toDouble())
+            : const Value.absent(),
         trainerTargetsJson: targets,
         syncStatus: Value(SyncStatus.synced.index),
       );

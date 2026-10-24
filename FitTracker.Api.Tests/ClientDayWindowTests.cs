@@ -154,4 +154,20 @@ public class ClientDayWindowTests
         Assert.Equal(DateTime.MinValue, start);
         Assert.Equal(DateTimeKind.Utc, start.Kind);
     }
+
+    // ── A plan's start ──────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("2026-10-26T23:00:00Z", "2026-10-27")] // a start picked in Berlin (CET)
+    [InlineData("2026-10-27T04:00:00Z", "2026-10-27")] // … and in New York (EDT)
+    [InlineData("2026-10-27T00:00:00Z", "2026-10-27")] // a trainer's Cycle, laid on UTC midnight
+    [InlineData("2026-10-27T15:42:07.1234567Z", "2026-10-27")] // a moment: assigned "now", after noon UTC
+    [InlineData("2026-10-27T09:12:44.5Z", "2026-10-27")]
+    public void APlanStartsOnTheDayItsStartDateStandsFor(string stored, string day)
+    {
+        var start = ClientDayWindow.StartDayOf(DateTime.Parse(stored, null, System.Globalization.DateTimeStyles.AdjustToUniversal));
+
+        Assert.Equal(DateTime.Parse(day), start);
+        Assert.Equal(DateTimeKind.Utc, start.Kind);
+    }
 }

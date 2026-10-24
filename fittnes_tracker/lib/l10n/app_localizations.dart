@@ -878,6 +878,12 @@ abstract class AppLocalizations {
   /// **'Edit Workout'**
   String get editWorkout;
 
+  /// No description provided for @editWorkoutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts, exercises and sets'**
+  String get editWorkoutSubtitle;
+
   /// No description provided for @workoutUpdatedSuccessfully.
   ///
   /// In en, this message translates to:
@@ -1562,6 +1568,18 @@ abstract class AppLocalizations {
   /// **'No weight records yet'**
   String get noWeightRecordsYet;
 
+  /// No description provided for @weightNoGoalSet.
+  ///
+  /// In en, this message translates to:
+  /// **'No goal set yet. Tap edit to add one.'**
+  String get weightNoGoalSet;
+
+  /// No description provided for @logWeightFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Log your weight first, then calculate a target.'**
+  String get logWeightFirst;
+
   /// No description provided for @invalidWeight.
   ///
   /// In en, this message translates to:
@@ -1898,11 +1916,11 @@ abstract class AppLocalizations {
   /// **'Scheduled Workout'**
   String get scheduledWorkoutLabel;
 
-  /// No description provided for @scheduledForNextDays.
+  /// No description provided for @planScheduledForWeeks.
   ///
   /// In en, this message translates to:
-  /// **'Scheduled for next days'**
-  String get scheduledForNextDays;
+  /// **'Sessions are scheduled for {weeks, plural, =1{1 week} other{{weeks} weeks}} from this date.'**
+  String planScheduledForWeeks(int weeks);
 
   /// No description provided for @upcoming.
   ///
@@ -2180,12 +2198,6 @@ abstract class AppLocalizations {
   /// **'More Options'**
   String get moreOptions;
 
-  /// No description provided for @editDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit Details'**
-  String get editDetails;
-
   /// No description provided for @editName.
   ///
   /// In en, this message translates to:
@@ -2234,11 +2246,11 @@ abstract class AppLocalizations {
   /// **'Category'**
   String get category;
 
-  /// No description provided for @days.
+  /// No description provided for @streakDayCount.
   ///
   /// In en, this message translates to:
-  /// **'Days'**
-  String get days;
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String streakDayCount(int count);
 
   /// No description provided for @noteOptional.
   ///
@@ -2251,12 +2263,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Description (optional)'**
   String get descriptionOptional;
-
-  /// No description provided for @descriptionAndDuration.
-  ///
-  /// In en, this message translates to:
-  /// **'Description & Duration'**
-  String get descriptionAndDuration;
 
   /// No description provided for @overallWorkoutHint.
   ///

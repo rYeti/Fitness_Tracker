@@ -1,5 +1,6 @@
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
+using FitTracker.Api.Repositories;
 using FitTracker.Api.Repositories.Interfaces;
 using FitTracker.Api.Services.Interfaces;
 
@@ -139,6 +140,7 @@ public class WorkoutPlanService : IWorkoutPlanService
         Name = p.Name,
         Description = p.Description,
         StartDate = p.StartDate,
+        StartDay = ClientDayWindow.StartDayOf(p.StartDate),
         CreatedAt = p.CreatedAt,
         IsActive = p.IsActive,
         CyclePatternJson = p.CyclePatternJson,

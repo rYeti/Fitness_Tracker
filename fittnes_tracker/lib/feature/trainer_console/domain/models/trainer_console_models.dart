@@ -158,8 +158,11 @@ class WorkoutPlanSummary {
   final String? description;
   final bool isActive;
 
-  /// As the server sent it — for a Cycle, its first day as a UTC midnight,
-  /// which is never converted to local time (`docs/trainer-console-session-dates.md`).
+  /// The plan's first day as a UTC midnight (the server's `startDay`), read
+  /// by its fields and never converted to local time
+  /// (`docs/trainer-console-session-dates.md`). Not the raw `startDate`, which
+  /// for a plan the client started is their local midnight: a day early in
+  /// UTC for anyone east of it.
   final DateTime startDate;
 
   /// Free choice (the client picks each day's workout) or a Cycle.
@@ -195,7 +198,8 @@ class WorkoutPlanSummary {
       name: json['name'] as String? ?? '',
       description: json['description'] as String?,
       isActive: json['isActive'] as bool? ?? false,
-      startDate: DateTime.parse(json['startDate'] as String),
+      // `startDay` is newer than this build's API may be.
+      startDate: DateTime.parse((json['startDay'] ?? json['startDate']) as String),
       isFreeChoice: json['isFreeChoice'] as bool? ?? true,
       durationDays: json['durationDays'] as int?,
       assignedByTrainer: json['assignedByTrainer'] as bool? ?? false,

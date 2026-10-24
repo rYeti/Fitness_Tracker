@@ -92,6 +92,29 @@ void main() {
       expect(find.text('From your trainer'), findsNothing);
     });
 
+    testWidgets('a free user cannot switch their plan to Free choice', (tester) async {
+      final id = await addPlan('Mine', coach: false);
+
+      await pump(tester, EditWorkoutView(planId: id));
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+
+      expect(find.text('Switch to Free Choice?'), findsNothing);
+      final plan = await (db.select(db.workoutPlanTable)..where((t) => t.id.equals(id))).getSingle();
+      expect(plan.isFreeChoice, isFalse);
+    });
+
+    testWidgets('a Premium user can switch their plan to Free choice', (tester) async {
+      final id = await addPlan('Mine', coach: false);
+
+      await pump(tester, EditWorkoutView(planId: id), premium: true);
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pump();
+
+      expect(find.text('Switch to Free Choice?'), findsOneWidget);
+    });
+
     testWidgets('only a plan the user made can be deleted from the list of plans', (tester) async {
       await addPlan('Coach block', coach: true);
       await addPlan('Mine', coach: false);

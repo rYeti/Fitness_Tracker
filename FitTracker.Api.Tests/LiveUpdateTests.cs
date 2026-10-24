@@ -152,6 +152,23 @@ public class LiveUpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task AJoinOrALeaveTellsThatTrainerToRefetchTheRoster()
+    {
+        var hub = new RecordingHub();
+        var notifier = new LiveUpdateNotifier(_fx.Db, hub, new RecordingPush(), NullLogger<LiveUpdateNotifier>.Instance);
+
+        await notifier.RosterChangedAsync(_formerTrainer.Id, _client.Id);
+
+        // Sent whatever the relationship's status now is (a leave has just ended it), and with
+        // no area, which every console reads as "the roster only".
+        var sent = new Sent(hub.Sent, []);
+        var (groups, _, _) = Assert.Single(sent.Events);
+        Assert.Equal([ChatHub.TrainerGroup(_formerTrainer.Id)], groups);
+        Assert.Equal(_client.Id, sent.Only().ClientId);
+        Assert.Empty(sent.Only().Areas);
+    }
+
+    [Fact]
     public async Task AClientWithNoActiveTrainerIsNobodysEvent()
     {
         var loner = _fx.AddUser("Mara", "Vogel");

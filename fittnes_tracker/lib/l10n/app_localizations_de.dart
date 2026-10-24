@@ -446,6 +446,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editWorkout => 'Training bearbeiten';
 
   @override
+  String get editWorkoutSubtitle => 'Trainings, Übungen und Sätze';
+
+  @override
   String get workoutUpdatedSuccessfully => 'Training erfolgreich aktualisiert';
 
   @override
@@ -822,6 +825,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noWeightRecordsYet => 'Noch keine Gewichtseinträge';
 
   @override
+  String get weightNoGoalSet => 'Noch kein Ziel gesetzt. Tippe auf Bearbeiten.';
+
+  @override
+  String get logWeightFirst =>
+      'Trag zuerst dein Gewicht ein, dann berechne ein Ziel.';
+
+  @override
   String get invalidWeight => 'Ungültiges Gewicht';
 
   @override
@@ -1003,7 +1013,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get scheduledWorkoutLabel => 'Geplantes Training';
 
   @override
-  String get scheduledForNextDays => 'Geplant für die nächsten Tage';
+  String planScheduledForWeeks(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks Wochen',
+      one: '1 Woche',
+    );
+    return 'Einheiten werden für $_temp0 ab diesem Datum geplant.';
+  }
 
   @override
   String get upcoming => 'Kommend';
@@ -1147,9 +1165,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get moreOptions => 'Weitere Optionen';
 
   @override
-  String get editDetails => 'Details bearbeiten';
-
-  @override
   String get editName => 'Name bearbeiten';
 
   @override
@@ -1174,16 +1189,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get category => 'Kategorie';
 
   @override
-  String get days => 'Tage';
+  String streakDayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage',
+      one: '1 Tag',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get noteOptional => 'Notiz (optional)';
 
   @override
   String get descriptionOptional => 'Beschreibung (optional)';
-
-  @override
-  String get descriptionAndDuration => 'Beschreibung & Dauer';
 
   @override
   String get overallWorkoutHint => 'Gesamteindruck des Trainings?';

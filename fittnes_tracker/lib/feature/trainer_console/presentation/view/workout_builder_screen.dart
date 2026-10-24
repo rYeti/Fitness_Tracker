@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
@@ -1031,10 +1030,7 @@ class _PlanNameButton extends StatelessWidget {
                           ),
                           Text(
                             l10n.planStartedOn(
-                              DateFormat(
-                                'd MMM yyyy',
-                                Localizations.localeOf(context).toString(),
-                              ).format(p.startDate),
+                              DisplayFormat.of(context).dayMonthYear(p.startDate),
                             ),
                             style: TextStyle(
                               fontFamily: 'Exo 2',

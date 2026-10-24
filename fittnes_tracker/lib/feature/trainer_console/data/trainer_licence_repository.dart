@@ -16,6 +16,11 @@ class TrainerLicenceRepository {
     return json == null ? null : TrainerLicence.fromJson(json);
   }
 
+  Future<Map<LicenceTier, PlanPrice>> getPrices() async => {
+    for (final json in await _api.fetchPrices())
+      if (PlanPrice.tryParse(json) case final price?) price.tier: price,
+  };
+
   Future<String> createCheckoutSession(LicenceTier tier) =>
       _api.createCheckoutSession(tier.wireName);
 

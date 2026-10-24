@@ -5,6 +5,7 @@ import '../../../core/utils/cycle_calendar.dart';
 import '../../../core/models/workout.dart';
 import '../../../core/models/workout_plan.dart';
 import '../../app_database.dart';
+import '../../workouts/workout_limits.dart';
 
 part 'workout_plan_dao.g.dart';
 
@@ -155,7 +156,8 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
           isTemplate: true,
           exercises: [],
           difficulty: WorkoutDifficulty.beginner,
-          estimatedDurationMinutes: 0,
+          // The API refuses 0 (docs/mobile-data-usage.md §11).
+          estimatedDurationMinutes: WorkoutLimits.minDurationMinutes,
         ),
       );
       await (attachedDatabase.update(attachedDatabase.workoutTable)

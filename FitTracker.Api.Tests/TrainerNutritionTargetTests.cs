@@ -97,6 +97,10 @@ public class TrainerNutritionTargetTests : IDisposable
         Assert.Equal(2600, settings.TrainerTargets!.TrainingDay.Calories);
         // The defaults every reader already assumes for a missing row.
         Assert.Equal(UserSettings.DefaultDailyCalorieGoal, settings.DailyCalorieGoal);
+        // But no weights: a default there was shown to the client as their own progress
+        // (docs/weight-goal-defaults.md).
+        Assert.Null(settings.StartingWeight);
+        Assert.Null(settings.GoalWeight);
     }
 
     [Fact]
@@ -249,7 +253,7 @@ public class TrainerNutritionTargetTests : IDisposable
         var relationship = await _fx.Db.TrainerClients.SingleAsync(t => t.TrainerId == _trainerId);
         await _nutrition.SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
 
-        Assert.True(await new TrainerClientRepository(_fx.Db).RemoveRelationshipAsync(relationship.Id, _clientId));
+        Assert.NotNull(await new TrainerClientRepository(_fx.Db).RemoveRelationshipAsync(relationship.Id, _clientId));
 
         // Left set, they would lock the client's goal to someone who can no longer see them.
         Assert.Null((await ClientSettingsAsync()).TrainerTargets);

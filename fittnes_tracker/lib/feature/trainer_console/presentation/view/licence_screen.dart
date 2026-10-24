@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_licence.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/invite_client_sheet.dart';
@@ -33,6 +34,7 @@ class _LicenceScreenState extends State<LicenceScreen> {
     _ownsProvider = widget.provider == null;
     _provider = widget.provider ?? TrainerLicenceProvider();
     _provider.load();
+    _provider.loadPrices();
   }
 
   @override
@@ -148,6 +150,7 @@ class _LicenceBody extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _TierRow(
                     tier: tier,
+                    price: provider.prices[tier],
                     current: licence.tier,
                     onSelect: () => _startCheckout(context, tier),
                   ),
@@ -340,18 +343,20 @@ class _StatusPill extends StatelessWidget {
 
 class _TierRow extends StatelessWidget {
   final LicenceTier tier;
+  final PlanPrice? price;
   final LicenceTier current;
   final VoidCallback onSelect;
 
   const _TierRow({
     required this.tier,
+    required this.price,
     required this.current,
     required this.onSelect,
   });
 
   /// Seat counts mirror LicencePlanCatalog on the server. Prices deliberately
   /// aren't here — they live in Stripe, so the ladder can be retuned without a
-  /// release.
+  /// release, and arrive as [price].
   static const _seats = {
     LicenceTier.solo: 10,
     LicenceTier.pro: 30,
@@ -363,6 +368,7 @@ class _TierRow extends StatelessWidget {
     final isCurrent = tier == current;
     final colors = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
+    final priceLabel = _priceLabel(price, l10n, DisplayFormat.of(context));
 
     return AppCard(
       onTap: isCurrent ? null : onSelect,
@@ -390,6 +396,18 @@ class _TierRow extends StatelessWidget {
                     color: colors.onSurface.withValues(alpha: 0.7),
                   ),
                 ),
+                if (priceLabel != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    priceLabel,
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -409,4 +427,18 @@ class _TierRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "€19.00 / month", or null when there is no price or its period is one the
+/// paywall's strings can't say — a price is never shown without its period.
+String? _priceLabel(PlanPrice? price, AppLocalizations l10n, DisplayFormat format) {
+  if (price == null) return null;
+  final amount = format.money(price.unitAmount, price.currency);
+  return switch ((price.interval, price.intervalCount)) {
+    ('month', 1) => l10n.paywallPricePerMonth(amount),
+    ('month', final count) => l10n.paywallPricePerMonths(amount, count),
+    ('year', 1) => l10n.paywallPricePerYear(amount),
+    ('week', 1) => l10n.paywallPricePerWeek(amount),
+    _ => null,
+  };
 }

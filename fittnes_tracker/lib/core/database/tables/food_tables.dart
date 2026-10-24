@@ -45,9 +45,10 @@ class UserSettings extends Table {
   TextColumn get sex => text().withDefault(const Constant('male'))();
   IntColumn get activityLevel => integer().withDefault(const Constant(1))();
   IntColumn get goalType => integer().withDefault(const Constant(1))();
-  // Weight tracking fields
-  RealColumn get startingWeight => real().withDefault(const Constant(80.0))();
-  RealColumn get goalWeight => real().withDefault(const Constant(70.0))();
+  // Weight tracking fields. Null until the user says: a default here was
+  // shown as their weight (docs/weight-goal-defaults.md).
+  RealColumn get startingWeight => real().nullable()();
+  RealColumn get goalWeight => real().nullable()();
 
   /// The nutrition targets the user's trainer set, exactly as the server's
   /// `trainerTargets` sent them (`NutritionTargets.encode`), or null for none.
