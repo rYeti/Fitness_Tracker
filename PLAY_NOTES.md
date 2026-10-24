@@ -24,7 +24,6 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-- Tap a plan to edit its exercises.
 - Weight progress no longer shows made-up numbers before you set a goal.
 - Rest days now sync.
 - Food tab: your tracked nutrients now show straight away.
