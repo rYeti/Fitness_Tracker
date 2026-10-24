@@ -208,81 +208,13 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
     }
   }
 
-  /// Show dialog to edit workout description and duration
-  Future<void> _showEditDetailsDialog(WorkoutPlanTableData workout) async {
-    final l10n = AppLocalizations.of(context)!;
-    final descriptionController = TextEditingController(
-      text: workout.description ?? '',
+  /// Opens the plan's editor, where its workouts and exercises are changed.
+  Future<void> _openEditor(WorkoutPlan workout) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => EditWorkoutView(planId: workout.id)),
     );
-
-    final result = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: Text(l10n.editDetails),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: descriptionController,
-                    decoration: InputDecoration(
-                      labelText: l10n.descriptionOptional,
-                      border: const OutlineInputBorder(),
-                    ),
-                    maxLines: 3,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(l10n.cancel),
-              ),
-            ],
-          ),
-    );
-
-    if (result != null) {
-      await _updateWorkoutDetails(workout.id, result);
-    }
-  }
-
-  /// Update workout details in database
-  Future<void> _updateWorkoutDetails(
-    int workoutId,
-    Map<String, dynamic> details,
-  ) async {
-    try {
-      final db = context.read<AppDatabase>();
-      await (db.update(db.workoutTable)
-        ..where((t) => t.id.equals(workoutId))).write(
-        WorkoutTableCompanion(
-          description: drift.Value(
-            details['description'].isEmpty ? null : details['description'],
-          ),
-          estimatedDurationMinutes: drift.Value(details['duration']),
-        ),
-      );
-
-      // Refresh the list
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        context.read<WorkoutProvider>().loadCompletePlans();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.workoutDetailsUpdated)),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.errorUpdatingDetails(e))),
-        );
-      }
-    }
+    if (mounted) context.read<WorkoutProvider>().loadCompletePlans();
   }
 
   /// Show bottom sheet with edit options
@@ -304,19 +236,12 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.description),
-                  title: Text(l10n.editDetails),
-                  subtitle: Text(l10n.descriptionAndDuration),
-                  onTap: () async {
-                    final result = await Navigator.push(
-                      ctx,
-                      MaterialPageRoute(
-                        builder: (_) => EditWorkoutView(planId: workout.id),
-                      ),
-                    );
-                    if (result == true && ctx.mounted) {
-                      Navigator.pop(ctx, true);
-                    }
+                  leading: const Icon(Icons.fitness_center),
+                  title: Text(l10n.editWorkout),
+                  subtitle: Text(l10n.editWorkoutSubtitle),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openEditor(workout);
                   },
                 ),
                 // The server refuses a trainer plan's deletion by its user.
@@ -491,10 +416,7 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
                       ),
                     ],
                   ),
-                  onTap: () {
-                    // Show workout details or navigate to edit view
-                    _showEditOptions(plan);
-                  },
+                  onTap: () => _openEditor(plan),
                 ),
               );
             },

@@ -447,7 +447,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   child: _buildStatCard(
                     theme,
                     AppLocalizations.of(context)!.currentStreak,
-                    '${_frequencyData!.currentStreak} ${AppLocalizations.of(context)!.days}',
+                    AppLocalizations.of(context)!.streakDayCount(_frequencyData!.currentStreak),
                     Icons.local_fire_department,
                     _frequencyData!.currentStreak > 0
                         ? ForgeColors.statusWarnFor(Theme.of(context).brightness)
@@ -459,7 +459,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   child: _buildStatCard(
                     theme,
                     AppLocalizations.of(context)!.longestStreak,
-                    '${_frequencyData!.longestStreak} ${AppLocalizations.of(context)!.days}',
+                    AppLocalizations.of(context)!.streakDayCount(_frequencyData!.longestStreak),
                     Icons.emoji_events,
                     ForgeColors.statusWarnFor(Theme.of(context).brightness),
                   ),

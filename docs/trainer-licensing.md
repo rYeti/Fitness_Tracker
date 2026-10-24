@@ -17,7 +17,9 @@ it exists to close, and the configuration it needs.
 Seat counts live in `LicencePlanCatalog.SeatsByTier` — the only place they are
 defined. **Prices do not live in the codebase.** The code maps a Stripe *price
 id* to a tier, so the price ladder can be retuned in the Stripe dashboard
-without a deploy or a migration.
+without a deploy or a migration. The console still shows each tier's price
+before Checkout: `GET api/TrainerLicence/prices` reads it from Stripe and caches
+it for an hour (`docs/plan-copy-roster-and-prices.md` §4).
 
 > Pricing is not finalised. Two constraints to preserve whenever it is set:
 > effective per-seat price should stay near the €4.89 consumer Pro price (see

@@ -19,6 +19,10 @@ public interface ITrainerLicenceService
     /// isn't purchasable or has no configured price.</summary>
     Task<string?> CreateCheckoutSessionAsync(Guid trainerId, LicenceTier tier);
 
+    /// <summary>What each purchasable tier costs, from Stripe. A tier whose price isn't
+    /// configured or can't be read is left out; an empty list means none could be.</summary>
+    Task<IReadOnlyList<PlanPriceDto>> GetPricesAsync();
+
     /// <summary>Returns a Stripe billing-portal URL, or null if the trainer has no
     /// Stripe customer yet (they've never bought anything).</summary>
     Task<string?> CreatePortalSessionAsync(Guid trainerId);

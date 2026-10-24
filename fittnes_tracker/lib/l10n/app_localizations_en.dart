@@ -444,6 +444,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editWorkout => 'Edit Workout';
 
   @override
+  String get editWorkoutSubtitle => 'Workouts, exercises and sets';
+
+  @override
   String get workoutUpdatedSuccessfully => 'Workout updated successfully';
 
   @override
@@ -1006,7 +1009,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scheduledWorkoutLabel => 'Scheduled Workout';
 
   @override
-  String get scheduledForNextDays => 'Scheduled for next days';
+  String planScheduledForWeeks(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks',
+      one: '1 week',
+    );
+    return 'Sessions are scheduled for $_temp0 from this date.';
+  }
 
   @override
   String get upcoming => 'Upcoming';
@@ -1150,9 +1161,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreOptions => 'More Options';
 
   @override
-  String get editDetails => 'Edit Details';
-
-  @override
   String get editName => 'Edit Name';
 
   @override
@@ -1177,16 +1185,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get category => 'Category';
 
   @override
-  String get days => 'Days';
+  String streakDayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get noteOptional => 'Note (optional)';
 
   @override
   String get descriptionOptional => 'Description (optional)';
-
-  @override
-  String get descriptionAndDuration => 'Description & Duration';
 
   @override
   String get overallWorkoutHint => 'Overall workout feel?';

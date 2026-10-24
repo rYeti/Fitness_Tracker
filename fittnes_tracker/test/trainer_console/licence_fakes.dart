@@ -59,6 +59,9 @@ class FakeTrainerLicenceRepository implements TrainerLicenceRepository {
   /// "give me a default licence").
   final bool notATrainer;
 
+  /// What [getPrices] answers.
+  Map<LicenceTier, PlanPrice> prices;
+
   final List<String> revokedInviteIds = [];
   final List<LicenceTier> checkoutTiers = [];
   final List<String> joinedCodes = [];
@@ -74,7 +77,11 @@ class FakeTrainerLicenceRepository implements TrainerLicenceRepository {
     this.joinFailure,
     this.gate,
     this.notATrainer = false,
+    this.prices = const {},
   });
+
+  @override
+  Future<Map<LicenceTier, PlanPrice>> getPrices() async => prices;
 
   @override
   Future<TrainerLicence?> getMine() async {

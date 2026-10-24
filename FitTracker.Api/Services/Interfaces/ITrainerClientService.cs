@@ -28,8 +28,9 @@ public interface ITrainerClientService
     /// including where their premium access comes from.</summary>
     Task<TrainerClientStatusDto> GetStatusAsync(Guid userId);
 
-    /// <summary>Ends a trainer/client relationship. Requires the requesting user to be a party to it.</summary>
-    Task<bool> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId);
+    /// <summary>Ends a trainer/client relationship. Requires the requesting user to be a party to it.
+    /// Returns the ended relationship, or null when there was none to end.</summary>
+    Task<TrainerClient?> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId);
 
     /// <summary>Gates every Trainer Console read/write — a trainer may only
     /// access a client's data while that relationship is Active.</summary>
