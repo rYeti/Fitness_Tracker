@@ -21,6 +21,7 @@ import 'package:ForgeForm/core/seed_verified_foods.dart';
 import 'package:ForgeForm/feature/auth/data/models/auth_response_model.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
+import 'package:ForgeForm/feature/auth/presentation/sign_out.dart' show rememberAccount;
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/health_consent_gate.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
@@ -268,9 +269,7 @@ void main() async {
   if (restoredAuth.user != null) {
     // Ensure last_logged_in_user is always set so the login-time user-switch
     // detection never incorrectly wipes data for an existing session.
-    unawaited(
-      prefs.setString('last_logged_in_user', restoredAuth.user!.username),
-    );
+    unawaited(rememberAccount(prefs, restoredAuth.user!));
     unawaited(
       accessProvider.initialize(
         userId: restoredAuth.user!.id,

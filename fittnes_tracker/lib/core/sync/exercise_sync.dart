@@ -158,7 +158,7 @@ extension ExerciseSync on SyncService {
             description: Value(e['description'] as String?),
             nameDe: Value(_textOrNull(e['nameDe'])),
             descriptionDe: Value(_textOrNull(e['descriptionDe'])),
-            type: Value(e['type'] as int? ?? 0),
+            type: Value(exerciseTypeOf(e['type']).index),
             targetMuscleGroups: Value(e['targetMuscleGroups'] as String? ?? ''),
             imageUrl: Value(e['imageUrl'] as String?),
             isCustom: const Value(false),
@@ -181,7 +181,7 @@ extension ExerciseSync on SyncService {
           description: Value(e['description'] as String?),
           nameDe: Value(_textOrNull(e['nameDe'])),
           descriptionDe: Value(_textOrNull(e['descriptionDe'])),
-          type: Value(e['type'] as int),
+          type: Value(exerciseTypeOf(e['type']).index),
           targetMuscleGroups: Value(e['targetMuscleGroups'] as String? ?? ''),
           imageUrl: Value(e['imageUrl'] as String?),
         );

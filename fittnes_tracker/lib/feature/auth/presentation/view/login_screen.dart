@@ -62,7 +62,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
       if (next.isAuthenticated) {
         final serverUrl = ref.read(serverUrlProvider);
-        final newUserId = next.user!.username;
         final db = context.read<AppDatabase>();
 
         // Backstop only. Signing out clears the database on the way out
@@ -71,14 +70,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         // here for the paths that never reach it — a refresh token expiring
         // mid-session, or the app dying part-way through a sign-out.
         final prefs = await SharedPreferences.getInstance();
-        final lastUserId = prefs.getString('last_logged_in_user');
-        if (lastUserId != null && lastUserId != newUserId) {
-          await db.clearAllUserData();
-          await clearPerAccountPrefs();
+        if (isDifferentAccount(prefs, next.user!)) {
           if (!context.mounted) return;
-          await context.read<UserGoalsProvider>().reload();
+          // The whole wipe, chat media and demo videos included: whatever
+          // skipped the sign-out wipe left those behind as well.
+          await clearAccountFromDevice(
+            db,
+            goals: context.read<UserGoalsProvider>(),
+            demos: context.read<ClientDemoProvider?>(),
+          );
         }
-        await prefs.setString('last_logged_in_user', newUserId);
+        await rememberAccount(prefs, next.user!);
 
         // This device now belongs to this user. Not awaited: a slow or failed
         // registration must not hold up landing on the app.

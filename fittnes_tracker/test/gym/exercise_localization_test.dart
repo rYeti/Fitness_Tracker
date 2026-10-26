@@ -87,5 +87,22 @@ void main() {
 
       expect(() => db.exerciseDao.entityToModel(row), returnsNormally);
     });
+
+    // A type the app has no name for (a trainer's console write before the API
+    // checked the range, or a newer server) reads as strength rather than
+    // throwing a RangeError on every screen that lists the exercise. See
+    // docs/security-client-data-hygiene.md.
+    test('a type this build has no name for reads as strength', () async {
+      final row = await insert('0');
+      await (db.update(db.exerciseTable)..where((e) => e.id.equals(row.id)))
+          .write(const ExerciseTableCompanion(type: Value(99)));
+      final stored = await (db.select(db.exerciseTable)
+            ..where((e) => e.id.equals(row.id)))
+          .getSingle();
+
+      expect(db.exerciseDao.entityToModel(stored).type, ExerciseType.strength);
+      expect(Exercise.fromMap({'name': 'x', 'type': -1}).type,
+          ExerciseType.strength);
+    });
   });
 }

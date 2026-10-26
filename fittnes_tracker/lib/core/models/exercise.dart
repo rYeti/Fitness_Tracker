@@ -56,6 +56,20 @@ List<MuscleGroup> parseMuscleGroups(String raw) => [
       MuscleGroup.values[index],
 ];
 
+/// Reads an [ExerciseType] ordinal, as stored in `exercise_table.type` or sent
+/// by the API, reading one this build has no name for as strength.
+///
+/// `ExerciseType.values[i]` throws a RangeError for any other value, and a
+/// trainer's exercise lands on the client's phone: before the API checked the
+/// range, one written through the console with an unknown type took down every
+/// screen that listed it. The pull clamps where the value enters the database
+/// (as it does a set's type and side); this read covers a row stored before
+/// that. See docs/security-client-data-hygiene.md.
+ExerciseType exerciseTypeOf(Object? ordinal) =>
+    ordinal is int && ordinal >= 0 && ordinal < ExerciseType.values.length
+        ? ExerciseType.values[ordinal]
+        : ExerciseType.strength;
+
 /// Represents a single exercise that can be included in workouts
 class Exercise {
   final int? id;
@@ -117,7 +131,7 @@ class Exercise {
       id: map['id'],
       name: map['name'],
       description: map['description'],
-      type: ExerciseType.values[map['type'] ?? 0],
+      type: exerciseTypeOf(map['type']),
       targetMuscleGroups: muscleGroups,
       imageUrl: map['imageUrl'],
       isCustom: map['isCustom'] == 1,

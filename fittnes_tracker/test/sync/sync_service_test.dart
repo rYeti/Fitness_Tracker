@@ -57,6 +57,30 @@ void main() {
         ),
       );
 
+  // The pull clamps an exercise type ordinal where it enters the database, as
+  // it does a set's type and side (docs/logged-set-sync.md): the device reads
+  // it back as `ExerciseType.values[i]`. See
+  // docs/security-client-data-hygiene.md.
+  test('a pulled exercise with an unknown type is stored as strength', () async {
+    api.stubEmptyPull();
+    api.changes['exercises'] = [
+      {
+        'id': 'server-ex99',
+        'name': 'Landmine Press',
+        'description': '',
+        'type': 99,
+        'targetMuscleGroups': '',
+        'imageUrl': '',
+        'isCustom': true,
+      },
+    ];
+
+    await sync.pullAll();
+
+    final row = await db.exerciseDao.getExerciseByServerId('server-ex99');
+    expect(row?.type, 0);
+  });
+
   group('editing a synced workout', () {
     test('re-enters the push queue', () async {
       final id = await db.workoutDao.saveCompleteWorkout(

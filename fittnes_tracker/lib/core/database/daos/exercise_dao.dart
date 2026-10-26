@@ -95,7 +95,7 @@ class ExerciseDao extends DatabaseAccessor<AppDatabase>
       description: data.description,
       nameDe: data.nameDe,
       descriptionDe: data.descriptionDe,
-      type: ExerciseType.values[data.type],
+      type: exerciseTypeOf(data.type),
       targetMuscleGroups: muscleGroups,
       imageUrl: data.imageUrl,
       isCustom: data.isCustom,
