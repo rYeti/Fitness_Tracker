@@ -53,6 +53,16 @@ public class UserSettingsRepository(AppDbContext context) : IUserSettingsReposit
         var retried = false;
         while (true)
         {
+            // The Active check is asked here, in the write's own transaction, by the statement
+            // that takes the relationship row, and not only by the caller's earlier read: the
+            // relationship can end between the two, and its end clears only the targets it can
+            // see. A transaction per attempt, because on Postgres a failed insert aborts the
+            // transaction it ran in. See docs/security-nutrition-target-race.md.
+            await using var transaction = await context.Database.BeginTransactionAsync();
+            var active = await NutritionTargets.LockRelationshipsAsync(context, t =>
+                t.TrainerId == trainerId && t.ClientId == userId && t.Status == TrainerClientStatus.Active);
+            if (active == 0) return null;
+
             var settings = await context.UserSettings.FirstOrDefaultAsync(s => s.UserId == userId);
             if (settings == null)
             {
@@ -68,6 +78,7 @@ public class UserSettingsRepository(AppDbContext context) : IUserSettingsReposit
             try
             {
                 await context.SaveNewAsync();
+                await transaction.CommitAsync();
                 return settings;
             }
             catch (DbUpdateException) when (!retried)

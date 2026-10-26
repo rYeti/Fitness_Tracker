@@ -88,6 +88,23 @@ public static class NutritionTargets
         foreach (var row in rows) Clear(row);
     }
 
+    /// <summary>Takes the relationship rows <paramref name="which"/> selects for the rest of the
+    /// caller's transaction, and answers how many there were.</summary>
+    /// <remarks>
+    /// The trainer's write and the end of a relationship each read what the other writes (the
+    /// write reads the relationship, the end reads the targets it must clear), so on Postgres
+    /// either can commit between the other's read and its write and leave targets on a client
+    /// whose trainer is gone. Both take the relationship row first, with this no-op update:
+    /// whichever comes second waits for the first to commit, then reads what it committed.
+    /// Postgres re-evaluates an update's predicate on the row the first one left, so a
+    /// condition in <paramref name="which"/> (<c>Status == Active</c>) is asked again after the
+    /// wait, never answered from a read made before it. See
+    /// docs/security-nutrition-target-race.md. <c>TrainerClient</c> is not a synced row, so
+    /// this update needs no stamp.
+    /// </remarks>
+    public static Task<int> LockRelationshipsAsync(AppDbContext context, System.Linq.Expressions.Expression<Func<TrainerClient, bool>> which) =>
+        context.TrainerClients.Where(which).ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, t => t.Status));
+
     /// <summary>The targets a user is held to on a training day or a rest day: the
     /// trainer's when set, otherwise the user's own calorie goal with no macro targets.</summary>
     /// <param name="settings">The user's settings; null for a user who has never saved any,

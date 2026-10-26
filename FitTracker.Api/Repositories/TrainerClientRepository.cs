@@ -116,6 +116,13 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
             return new AcceptInviteResult(AcceptInviteStatus.TrainerAtSeatLimit, null);
         }
 
+        // The relationship rows first, then the targets to clear: a trainer's targets write in
+        // flight commits before this reads, or sees the relationship Revoked
+        // (docs/security-nutrition-target-race.md).
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await NutritionTargets.LockRelationshipsAsync(_context, t =>
+            t.ClientId == clientId && t.Status == TrainerClientStatus.Active);
+
         // One active trainer per client — revoke any existing relationship.
         var existing = await _context.TrainerClients
             .Where(t => t.ClientId == clientId && t.Status == TrainerClientStatus.Active)
@@ -131,6 +138,7 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         invite.AcceptedAt = DateTime.UtcNow;
         invite.SharingConsentVersion = sharingConsentVersion;
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
         return new AcceptInviteResult(AcceptInviteStatus.Ok, invite);
     }
 
@@ -203,6 +211,12 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
     /// isn't a party to it.</summary>
     public async Task<TrainerClient?> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId)
     {
+        // The row first, then the targets to clear: a trainer's targets write in flight
+        // commits before this reads, or sees the relationship Revoked
+        // (docs/security-nutrition-target-race.md).
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await NutritionTargets.LockRelationshipsAsync(_context, t => t.Id == relationshipId);
+
         var rel = await _context.TrainerClients.FindAsync(relationshipId);
         if (rel == null) return null;
         if (rel.TrainerId != requestingUserId && rel.ClientId != requestingUserId) return null;
@@ -217,6 +231,7 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         }
         rel.Status = TrainerClientStatus.Revoked;
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
         return rel;
     }
 

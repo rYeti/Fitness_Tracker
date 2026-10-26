@@ -1,5 +1,6 @@
 using System.Reflection;
 using FitTracker.Api.Controllers;
+using FitTracker.Api.Data;
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -281,6 +282,74 @@ public class TrainerNutritionTargetTests : IDisposable
 
         await new UserRepository(_fx.Db).DeleteUserAsync(_trainerId);
 
+        Assert.Null((await ClientSettingsAsync()).TrainerTargets);
+    }
+
+    // ── A write and the end of the relationship, interleaved ─────────────────
+    //
+    // Each of these plays the other request committing between the call's reads and its
+    // first write (InterleavedCommit). See docs/security-nutrition-target-race.md: the
+    // trainer's write and the end of the relationship each read what the other writes, so
+    // each must take the relationship row before it reads, and the write must ask whether
+    // the relationship is Active in the statement that takes it.
+
+    private static string RevokeSql(Guid relationshipId) =>
+        $"UPDATE \"TrainerClients\" SET \"Status\" = {(int)TrainerClientStatus.Revoked} WHERE \"Id\" = {InterleavedCommit.Sql(relationshipId)}";
+
+    private string TrainersTargetsSql(Guid trainerId) =>
+        $"UPDATE \"UserSettings\" SET \"TrainerTargetsSetById\" = {InterleavedCommit.Sql(trainerId)}, \"TrainerCalorieTarget\" = 1800 WHERE \"UserId\" = {InterleavedCommit.Sql(_clientId)}";
+
+    private TrainerClientNutritionService NutritionWritingThrough(AppDbContext db) => new(
+        new ActiveRelationshipStub(_trainerId, _clientId),
+        new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+        new MealService(new MealRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+        new FoodItemService(new FoodItemRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db)),
+        new UserSettingsService(new UserSettingsRepository(db)),
+        new TrainerNutrientPinRepository(_fx.Db),
+        Templates);
+
+    [Fact]
+    public async Task ATargetsWriteTheRelationshipEndedUnderneathWritesNothing()
+    {
+        // The console's PUT passes its Active check; the client removes the trainer before
+        // the PUT writes. The removal found no targets to clear, so whatever the PUT wrote
+        // next stayed on the client, set by someone who is no longer their trainer.
+        await Settings.UpsertSettingsAsync(_clientId, new UserSettingsRequestDto { DailyCalorieGoal = 2100 });
+        var relationship = await _fx.Db.TrainerClients.SingleAsync(t => t.TrainerId == _trainerId);
+        await using var db = _fx.NewContext(new InterleavedCommit(RevokeSql(relationship.Id)));
+
+        var result = await NutritionWritingThrough(db).SetClientNutritionTargetsAsync(_trainerId, _clientId, EveryDay);
+
+        Assert.Null(result);
+        Assert.Null((await ClientSettingsAsync()).TrainerTargets);
+    }
+
+    [Fact]
+    public async Task RemovingTheRelationshipClearsTargetsCommittedAfterItsCheck()
+    {
+        // The other order: the trainer's write commits after the removal looked for targets
+        // to clear and before it marked the relationship Revoked.
+        await Settings.UpsertSettingsAsync(_clientId, new UserSettingsRequestDto { DailyCalorieGoal = 2100 });
+        var relationship = await _fx.Db.TrainerClients.SingleAsync(t => t.TrainerId == _trainerId);
+        await using var db = _fx.NewContext(new InterleavedCommit(TrainersTargetsSql(_trainerId)));
+
+        Assert.True(await new TrainerClientRepository(db).RemoveRelationshipAsync(relationship.Id, _clientId));
+
+        Assert.Null((await ClientSettingsAsync()).TrainerTargets);
+    }
+
+    [Fact]
+    public async Task AcceptingANewTrainerClearsTargetsCommittedAfterItsCheck()
+    {
+        await Settings.UpsertSettingsAsync(_clientId, new UserSettingsRequestDto { DailyCalorieGoal = 2100 });
+        var next = _fx.AddUser("Aiko", "Mori").Id;
+        _fx.AddLicence(next);
+        var invite = _fx.AddRelationship(next, null, TrainerClientStatus.Pending);
+        await using var db = _fx.NewContext(new InterleavedCommit(TrainersTargetsSql(_trainerId)));
+
+        var accepted = await new TrainerClientRepository(db).AcceptInviteAsync(invite.InviteCode, _clientId, ConsentVersions.TrainerSharing);
+
+        Assert.Equal(AcceptInviteStatus.Ok, accepted.Status);
         Assert.Null((await ClientSettingsAsync()).TrainerTargets);
     }
 
