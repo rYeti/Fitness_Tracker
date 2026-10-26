@@ -391,6 +391,9 @@ class FakeChatCrypto implements ChatCrypto {
   /// Every peer passed to [forget], in call order.
   final List<String> forgotten = [];
 
+  /// The `senderId` of every [decrypt] call, in call order.
+  final List<String?> decryptedSenders = [];
+
   /// Bumped per call so two encryptions of the same text differ, the way a fresh
   /// IV makes them differ for real.
   int _ivCounter = 0;
@@ -416,7 +419,9 @@ class FakeChatCrypto implements ChatCrypto {
     required String? ciphertext,
     required String? iv,
     required int version,
+    String? senderId,
   }) async {
+    decryptedSenders.add(senderId);
     if (ciphertext == null) return null;
     if (version == ChatEncryption.none) return ciphertext;
     if (undecryptablePeers.contains(otherPartyId)) return null;

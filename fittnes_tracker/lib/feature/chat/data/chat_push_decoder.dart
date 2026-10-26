@@ -69,6 +69,8 @@ Future<ChatPushContent> decodeChatPush(
     // The push arrives at the recipient, so the other party is whoever sent it
     // — which is exactly what threadId is, from this side of the conversation.
     otherPartyId: threadId,
+    // A push only ever goes to the recipient, so the sender is the peer.
+    senderId: threadId,
     ciphertext: ciphertext,
     iv: iv,
     version: version,

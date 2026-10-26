@@ -89,11 +89,19 @@ abstract class ChatCrypto {
   ///
   /// A [version] of [ChatEncryption.none] returns `ciphertext` unchanged; those
   /// bodies were always plaintext.
+  ///
+  /// [senderId] is who the server says sent the message: [otherPartyId] for
+  /// the peer, anything else for this account. When given, a wrapped (v2)
+  /// envelope only decrypts if the device that sealed it belongs to that
+  /// party, so a peer cannot resend this account's own message as theirs.
+  /// Null — only the conversation-list preview, which carries no sender —
+  /// accepts either party. See docs/security-chat-crypto.md.
   Future<String?> decrypt({
     required String otherPartyId,
     required String? ciphertext,
     required String? iv,
     required int version,
+    String? senderId,
   });
 
   /// Drops all cached key material for [otherPartyId] — the derived secret and

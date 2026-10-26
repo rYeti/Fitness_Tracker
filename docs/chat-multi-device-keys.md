@@ -507,6 +507,12 @@ still signing in.
 > about its type signature — it's a `String`, like every other device id —
 > said so.
 
+**Superseded.** The legacy exclusion described above is gone: real device
+ids turned out not to keep that promise either, because a device id is
+whatever the publishing account says it is, and a peer could publish this
+account's own id. `_shared` is now keyed by the other device's public key.
+See docs/security-chat-crypto.md §1.
+
 ---
 
 ## What all of this has in common

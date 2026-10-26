@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:webcrypto/webcrypto.dart';
 
 import 'package:ForgeForm/feature/chat/data/chat_key_store.dart';
 import 'package:ForgeForm/feature/chat/data/webcrypto_chat_crypto.dart';
@@ -347,6 +348,7 @@ void main() {
             ciphertext: sealed.ciphertext,
             iv: sealed.iv,
             version: sealed.version,
+            senderId: alice,
           ),
           'sent from my phone',
         );
@@ -356,6 +358,7 @@ void main() {
             ciphertext: sealed.ciphertext,
             iv: sealed.iv,
             version: sealed.version,
+            senderId: alice,
           ),
           'sent from my phone',
         );
@@ -365,6 +368,7 @@ void main() {
             ciphertext: sealed.ciphertext,
             iv: sealed.iv,
             version: sealed.version,
+            senderId: alice,
           ),
           'sent from my phone',
         );
@@ -756,5 +760,178 @@ void main() {
         );
       },
     );
+  });
+
+  /// Which party the server says sent a message, and which device the
+  /// envelope says sealed it, have to agree — and nothing a *peer* publishes
+  /// may change what this account derives for its own devices. See
+  /// docs/security-chat-crypto.md.
+  group('sender and device identity', () {
+    const carol = '33333333-3333-3333-3333-333333333333';
+
+    Future<(ChatKeyStore, InMemoryChatKeyVault)> registered(
+      String userId,
+    ) async {
+      final vault = InMemoryChatKeyVault();
+      final store = ChatKeyStore(
+        vault: vault,
+        api: FakeChatKeyApi(userId: userId),
+      );
+      await store.ensureRegistered();
+      return (store, vault);
+    }
+
+    String deviceOf(InMemoryChatKeyVault vault) =>
+        vault.entries[ChatKeyStore.identityDeviceEntry]!;
+    String publicOf(InMemoryChatKeyVault vault) =>
+        vault.entries[ChatKeyStore.identityPublicEntry]!;
+
+    test(
+      "a peer publishing this device's id does not change what this account "
+      'wraps its own copy under',
+      () async {
+        // alice is the trainer; bob and carol are two of her clients. Device
+        // ids are chosen by the client that publishes them, and alice's own
+        // id is in every envelope she sends, so bob can publish a "device"
+        // under alice's id carrying bob's own public key.
+        final (aliceKeys, aliceVault) = await registered(alice);
+        final (_, bobVault) = await registered(bob);
+        final (_, carolVault) = await registered(carol);
+        final aliceDevice = deviceOf(aliceVault);
+
+        seedPeerDevice(aliceVault, carol, deviceOf(carolVault), publicOf(carolVault));
+        seedPeerDevice(aliceVault, bob, aliceDevice, publicOf(bobVault));
+
+        final console = WebCryptoChatCrypto(keys: aliceKeys);
+        // Any message from bob makes alice derive against bob's key for that
+        // device id. The bytes needn't be a real message.
+        expect(
+          await console.decrypt(
+            otherPartyId: bob,
+            ciphertext: base64Encode(List.filled(32, 7)),
+            iv: base64Encode(List.filled(12, 1)),
+            version: ChatEncryption.ecdhP256AesGcm,
+            senderId: bob,
+          ),
+          isNull,
+        );
+
+        final toCarol = await console.encrypt(
+          otherPartyId: carol,
+          plaintext: 'for carol only',
+        );
+
+        // bob derives what he can against alice's public key and tries the
+        // wrap filed under alice's own device id.
+        final envelope = jsonDecode(toCarol.ciphertext) as Map<String, dynamic>;
+        final selfWrap =
+            (envelope['w'] as Map<String, dynamic>)[aliceDevice]
+                as Map<String, dynamic>;
+        final bobPrivate = await EcdhPrivateKey.importJsonWebKey(
+          jsonDecode(bobVault.entries[ChatKeyStore.identityKeyEntry]!)
+              as Map<String, dynamic>,
+          EllipticCurve.p256,
+        );
+        final alicePublic = await EcdhPublicKey.importJsonWebKey(
+          jsonDecode(publicOf(aliceVault)) as Map<String, dynamic>,
+          EllipticCurve.p256,
+        );
+        final bobWrapKey = await AesGcmSecretKey.importRawKey(
+          await bobPrivate.deriveBits(256, alicePublic),
+        );
+        String? stolen;
+        try {
+          final contentKey = await AesGcmSecretKey.importRawKey(
+            await bobWrapKey.decryptBytes(
+              base64Decode(selfWrap['k'] as String),
+              base64Decode(selfWrap['i'] as String),
+            ),
+          );
+          stolen = utf8.decode(
+            await contentKey.decryptBytes(
+              base64Decode(envelope['ct'] as String),
+              base64Decode(toCarol.iv),
+            ),
+          );
+        } catch (_) {
+          stolen = null;
+        }
+        expect(
+          stolen,
+          isNull,
+          reason:
+              "alice's own wrap was sealed under the secret she had cached "
+              "for bob's look-alike device",
+        );
+
+        // And alice, on a fresh start, can still read what she sent.
+        expect(
+          await WebCryptoChatCrypto(keys: aliceKeys).decrypt(
+            otherPartyId: carol,
+            ciphertext: toCarol.ciphertext,
+            iv: toCarol.iv,
+            version: toCarol.version,
+            senderId: alice,
+          ),
+          'for carol only',
+        );
+      },
+    );
+
+    test("a peer cannot hand this account's own message back as theirs", () async {
+      final (aliceCrypto, bobCrypto) = await pair();
+
+      final sealed = await aliceCrypto.encrypt(
+        otherPartyId: bob,
+        plaintext: 'my words',
+      );
+
+      // As alice's own message it reads, on both sides.
+      expect(
+        await aliceCrypto.decrypt(
+          otherPartyId: bob,
+          ciphertext: sealed.ciphertext,
+          iv: sealed.iv,
+          version: sealed.version,
+          senderId: alice,
+        ),
+        'my words',
+      );
+      expect(
+        await bobCrypto.decrypt(
+          otherPartyId: alice,
+          ciphertext: sealed.ciphertext,
+          iv: sealed.iv,
+          version: sealed.version,
+          senderId: alice,
+        ),
+        'my words',
+      );
+
+      // bob resends the same envelope through the hub, which attributes it
+      // to him.
+      expect(
+        await aliceCrypto.decrypt(
+          otherPartyId: bob,
+          ciphertext: sealed.ciphertext,
+          iv: sealed.iv,
+          version: sealed.version,
+          senderId: bob,
+        ),
+        isNull,
+        reason: "the envelope was sealed by alice's own device, not bob's",
+      );
+      // The mirror image: alice's message attributed to bob on bob's side.
+      expect(
+        await bobCrypto.decrypt(
+          otherPartyId: alice,
+          ciphertext: sealed.ciphertext,
+          iv: sealed.iv,
+          version: sealed.version,
+          senderId: bob,
+        ),
+        isNull,
+      );
+    });
   });
 }
