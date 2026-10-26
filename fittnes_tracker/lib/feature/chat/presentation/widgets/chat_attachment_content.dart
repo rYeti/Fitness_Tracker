@@ -191,10 +191,7 @@ class _PhotoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final aspect =
-        (ref.width != null && ref.height != null && ref.height! > 0)
-            ? ref.width! / ref.height!
-            : 4 / 3;
+    final aspect = ref.aspectRatio ?? 4 / 3;
 
     // Pointer platforms (web, desktop) reserve a single click for whatever
     // this tile already does there — nothing, once stored, since a photo has
@@ -378,12 +375,7 @@ class _VideoTileState extends State<_VideoTile> {
 
   @override
   Widget build(BuildContext context) {
-    final aspect =
-        (widget.ref.width != null &&
-                widget.ref.height != null &&
-                widget.ref.height! > 0)
-            ? widget.ref.width! / widget.ref.height!
-            : 16 / 9;
+    final aspect = widget.ref.aspectRatio ?? 16 / 9;
 
     final controller = _controller;
     if (controller != null) {

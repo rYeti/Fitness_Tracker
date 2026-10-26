@@ -185,7 +185,7 @@ void main() {
   group('a disguised executable', () {
     test('a right-to-left override cannot reverse the extension on screen', () {
       final name = safeAttachmentFileName(
-        'Lab‮fdp.exe',
+        'Lab\u202Efdp.exe',
         fallbackId: 'a',
         mime: 'application/pdf',
       );

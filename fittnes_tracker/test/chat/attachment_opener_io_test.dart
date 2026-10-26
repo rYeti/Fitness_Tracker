@@ -9,7 +9,7 @@ import 'package:ForgeForm/feature/chat/domain/attachment_open_outcome.dart';
 /// a refused file returns before a temp file is written or the shell is asked.
 void main() {
   for (final (name, mime) in [
-    ('Lab‮fdp.exe', 'application/pdf'),
+    ('Lab\u202Efdp.exe', 'application/pdf'),
     ('plan.pdf${' ' * 60}.bat', 'application/pdf'),
     ('', 'application/x-bat'),
     ('setup', 'application/octet-stream'),

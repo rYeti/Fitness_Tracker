@@ -95,6 +95,16 @@ class ChatAttachmentRef {
   final int? width;
   final int? height;
 
+  /// [width] / [height] for the tile's box, or null when either is missing or
+  /// not positive. Clamped to 1:5 .. 5:1: both numbers are the sender's word,
+  /// and `AspectRatio` asserts on zero or a negative and gives a list item an
+  /// unbounded height near it.
+  double? get aspectRatio {
+    final w = width, h = height;
+    if (w == null || h == null || w <= 0 || h <= 0) return null;
+    return (w / h).clamp(0.2, 5.0);
+  }
+
   /// A single average colour ("#8a7f6e") — the inline placeholder. See this
   /// class's own doc comment for why it's a colour and not a thumbnail.
   final String? avgColor;

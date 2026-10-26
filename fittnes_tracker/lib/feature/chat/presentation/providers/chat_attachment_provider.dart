@@ -16,6 +16,7 @@ import 'package:ForgeForm/feature/chat/data/upload_progress.dart';
 import 'package:ForgeForm/feature/chat/data/webcrypto_attachment_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_capabilities.dart';
+import 'package:ForgeForm/feature/chat/domain/picture_bounds.dart';
 import 'package:ForgeForm/feature/chat/domain/models/thread_message.dart';
 
 /// The four read-side states an attachment bubble can be in, plus the two
@@ -184,6 +185,10 @@ class ChatAttachmentProvider extends ChangeNotifier {
   void ensureAutoFetched(ThreadMessage message, {required String threadId}) {
     final ref = message.attachment;
     if (ref == null || ref.kind != MediaType.picture) return;
+    // Only the first paint fetches. A bubble calls this on every build, and a
+    // failed picture (a refused one included) refetching on each rebuild its
+    // own failure caused never stops; a retry is the user's tap.
+    if (stateFor(message).phase != AttachmentPhase.notDownloaded) return;
     unawaited(fetch(message, threadId: threadId));
   }
 
@@ -304,8 +309,18 @@ class ChatAttachmentProvider extends ChangeNotifier {
         }();
     _cache.inFlight[ref.id] = pending;
 
-    final bytes = await pending;
+    final fetched = await pending;
     _cache.inFlight.remove(ref.id);
+
+    // A picture is decoded the moment its bubble paints, so its header is read
+    // first, wherever the bytes came from — this device's store included, or a
+    // picture stored before this check would be decoded on every thread open.
+    final bytes =
+        fetched != null &&
+                ref.kind == MediaType.picture &&
+                !pictureFitsDecode(fetched)
+            ? null
+            : fetched;
 
     // Checked here, after the shared future resolves, rather than via a local
     // the closure above captured — a second caller arriving while the first
