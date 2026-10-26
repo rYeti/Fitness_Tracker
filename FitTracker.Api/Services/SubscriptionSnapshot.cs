@@ -42,6 +42,19 @@ public class LicenceStateMachine(LicencePlanCatalog catalog)
             return false;
         }
 
+        // Stripe stamps events to the second, so a cancellation and an older
+        // "active" update can tie. Canceled is terminal in Stripe — that
+        // subscription never becomes active again — so at a tie the
+        // cancellation stands. A different subscription (a resubscribe) is not
+        // held back by this.
+        if (licence.LastStripeEventAt == snapshot.EventTime
+            && licence.Status == LicenceStatus.Canceled
+            && licence.StripeSubscriptionId == snapshot.SubscriptionId
+            && MapStatus(snapshot.StripeStatus) != LicenceStatus.Canceled)
+        {
+            return false;
+        }
+
         licence.StripeSubscriptionId = snapshot.SubscriptionId;
         licence.StripeCustomerId = snapshot.CustomerId;
         licence.CurrentPeriodEnd = snapshot.CurrentPeriodEnd;
