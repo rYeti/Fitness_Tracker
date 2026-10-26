@@ -4885,6 +4885,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t open this file'**
   String get chatAttachmentOpenFailed;
 
+  /// No description provided for @chatAttachmentOpenRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This file type can\'t be opened from chat on a computer'**
+  String get chatAttachmentOpenRefused;
+
   /// No description provided for @chatVoiceNoteLabel.
   ///
   /// In en, this message translates to:

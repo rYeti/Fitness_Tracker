@@ -2763,6 +2763,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatAttachmentOpenFailed => 'Couldn\'t open this file';
 
   @override
+  String get chatAttachmentOpenRefused =>
+      'This file type can\'t be opened from chat on a computer';
+
+  @override
   String get chatVoiceNoteLabel => 'Voice message';
 
   @override

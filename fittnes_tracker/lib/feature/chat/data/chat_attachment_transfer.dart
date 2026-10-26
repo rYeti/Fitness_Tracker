@@ -83,14 +83,31 @@ class ChatAttachmentTransfer {
     );
   }
 
+  /// GETs [url], refusing anything longer than [maxBytes].
+  ///
+  /// The server checks an object's length once, when it mints the URL; the
+  /// object can change after that, and what arrives is not otherwise bounded.
+  /// A declared length over the bound cancels before the body is read, and a
+  /// body that runs past it cancels at that chunk, so a hostile object costs
+  /// about [maxBytes] rather than whatever it holds. Both throw a cancellation
+  /// [DioException], which every caller already treats as a failed download.
   Future<Uint8List> download(
     Uri url, {
+    required int maxBytes,
     void Function(int received, int total)? onProgress,
   }) async {
+    final cancel = CancelToken();
     final response = await _dio.getUri<List<int>>(
       url,
+      cancelToken: cancel,
       options: Options(responseType: ResponseType.bytes),
-      onReceiveProgress: onProgress,
+      onReceiveProgress: (received, total) {
+        if (received > maxBytes || total > maxBytes) {
+          cancel.cancel('larger than $maxBytes bytes');
+          return;
+        }
+        onProgress?.call(received, total);
+      },
     );
     return Uint8List.fromList(response.data!);
   }

@@ -181,6 +181,61 @@ void main() {
     );
   });
 
+  // An executable a peer disguises as a document (docs/security-chat-media-hygiene.md §1).
+  group('a disguised executable', () {
+    test('a right-to-left override cannot reverse the extension on screen', () {
+      final name = safeAttachmentFileName(
+        'Lab\u202Efdp.exe',
+        fallbackId: 'a',
+        mime: 'application/pdf',
+      );
+      expect(name, 'Labfdp.exe');
+    });
+
+    test('padding cannot push the real extension out of sight', () {
+      final name = safeAttachmentFileName(
+        'plan.pdf${' ' * 60}.bat',
+        fallbackId: 'a',
+        mime: 'application/pdf',
+      );
+      expect(name, 'plan.pdf .bat');
+    });
+
+    test('only a document, picture or media extension may be opened', () {
+      for (final name in [
+        'plan.pdf',
+        'Macros.XLSX',
+        'notes.txt',
+        'form.jpg',
+        'clip.mov',
+      ]) {
+        expect(isOpenableAttachmentName(name), isTrue, reason: name);
+      }
+      for (final name in [
+        'Labfdp.exe',
+        'plan.pdf .bat',
+        'chat_doc_a.bat',
+        'run.ps1',
+        'x.lnk',
+        'page.html',
+        'no-extension',
+        'installer.msi',
+      ]) {
+        expect(isOpenableAttachmentName(name), isFalse, reason: name);
+      }
+    });
+
+    test('a peer-chosen mime still names the fallback, but it cannot be opened', () {
+      final name = safeAttachmentFileName(
+        '',
+        fallbackId: 'a',
+        mime: 'application/x-bat',
+      );
+      expect(name, 'chat_doc_a.bat');
+      expect(isOpenableAttachmentName(name), isFalse);
+    });
+  });
+
   group('safeAttachmentIdSegment', () {
     test('an ordinary id passes through unchanged', () {
       expect(safeAttachmentIdSegment('att-1234-abcd'), 'att-1234-abcd');

@@ -1606,6 +1606,8 @@
   "@chatAttachmentNoAppToOpen": {},
   "chatAttachmentOpenFailed": "Couldn't open this file",
   "@chatAttachmentOpenFailed": {},
+  "chatAttachmentOpenRefused": "This file type can't be opened from chat on a computer",
+  "@chatAttachmentOpenRefused": {},
   "chatVoiceNoteLabel": "Voice message",
   "@chatVoiceNoteLabel": {},
   "chatAudioLabel": "Audio",

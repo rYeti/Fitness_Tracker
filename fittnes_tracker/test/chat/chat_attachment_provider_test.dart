@@ -19,13 +19,18 @@ import 'package:ForgeForm/feature/chat/presentation/providers/chat_attachment_pr
 /// anything.
 class _FixedBytesTransfer extends ChatAttachmentTransfer {
   final Uint8List bytes;
+  int? maxBytes;
   _FixedBytesTransfer(this.bytes);
 
   @override
   Future<Uint8List> download(
     Uri url, {
+    required int maxBytes,
     void Function(int received, int total)? onProgress,
-  }) async => bytes;
+  }) async {
+    this.maxBytes = maxBytes;
+    return bytes;
+  }
 }
 
 /// Passes ciphertext through unchanged — never actually reached by the test
@@ -154,6 +159,50 @@ void main() {
       progress.finish('a');
       expect(progress.of('a'), isNull);
       expect(notified, 3);
+    });
+  });
+
+  group('download bound', () {
+    ThreadMessage incoming(ChatAttachmentRef ref) => _message(
+      timestamp: DateTime.now().toUtc(),
+      attachment: ref,
+    );
+
+    ChatAttachmentRef ref({required MediaType kind, required int size}) =>
+        ChatAttachmentRef(
+          id: 'att-1',
+          kind: kind,
+          mime: 'application/octet-stream',
+          name: 'x',
+          size: size,
+          key: 'a2V5',
+          iv: 'aXY=',
+          sha256: 'deadbeef',
+        );
+
+    Future<int?> boundFor(ChatAttachmentRef r) async {
+      final transfer = _FixedBytesTransfer(Uint8List(0));
+      final provider = ChatAttachmentProvider(
+        api: _CountingChatAttachmentApi(),
+        transfer: transfer,
+      );
+      await provider.fetch(incoming(r), threadId: 't');
+      return transfer.maxBytes;
+    }
+
+    test('reads no more than the ciphertext the manifest describes', () async {
+      expect(await boundFor(ref(kind: MediaType.picture, size: 1000)), 1016);
+    });
+
+    test('a manifest claiming 300 MB is still held to the server cap', () async {
+      expect(
+        await boundFor(ref(kind: MediaType.picture, size: 300 * 1024 * 1024)),
+        8 * 1024 * 1024,
+      );
+      expect(
+        await boundFor(ref(kind: MediaType.video, size: 300 * 1024 * 1024)),
+        16 * 1024 * 1024,
+      );
     });
   });
 

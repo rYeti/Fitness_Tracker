@@ -11,6 +11,11 @@ enum AttachmentOpenOutcome {
   /// The device has no app registered to open this file's type.
   noHandler,
 
+  /// Not handed to the OS at all: on a desktop, a file whose extension is not
+  /// a document, picture or media type (`isOpenableAttachmentName`), because
+  /// opening it there could run it.
+  refused,
+
   /// Anything else: a write failure, a launch failure, a platform channel
   /// error.
   failed,

@@ -50,6 +50,7 @@ class _CoachChatEntryState extends State<CoachChatEntry> {
       _chat = ChatProvider(repository: injected);
       _attachments = ChatAttachmentProvider(
         retentionDays: () => _chat!.attachmentCapabilities.retentionDays,
+        capabilities: () => _chat!.attachmentCapabilities,
         uploadProgress: _chat!.uploadProgress,
       );
     } else if (sl.isRegistered<AppDatabase>()) {
@@ -62,6 +63,7 @@ class _CoachChatEntryState extends State<CoachChatEntry> {
       _chat = ChatProvider(repository: repository);
       _attachments = ChatAttachmentProvider(
         retentionDays: () => _chat!.attachmentCapabilities.retentionDays,
+        capabilities: () => _chat!.attachmentCapabilities,
         uploadProgress: _chat!.uploadProgress,
       );
 
