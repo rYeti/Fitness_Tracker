@@ -333,7 +333,7 @@ public class TrainerNutritionTargetTests : IDisposable
         var relationship = await _fx.Db.TrainerClients.SingleAsync(t => t.TrainerId == _trainerId);
         await using var db = _fx.NewContext(new InterleavedCommit(TrainersTargetsSql(_trainerId)));
 
-        Assert.True(await new TrainerClientRepository(db).RemoveRelationshipAsync(relationship.Id, _clientId));
+        Assert.NotNull(await new TrainerClientRepository(db).RemoveRelationshipAsync(relationship.Id, _clientId));
 
         Assert.Null((await ClientSettingsAsync()).TrainerTargets);
     }
