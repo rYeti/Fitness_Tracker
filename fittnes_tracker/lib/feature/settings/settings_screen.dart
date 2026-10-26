@@ -30,7 +30,7 @@ import 'package:ForgeForm/feature/food_tracking/presentation/view/food_tracking_
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/exercises/exercise_management_screen.dart';
 import 'package:ForgeForm/feature/weight_tracking/presentation/providers/weight_provider.dart';
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
-import 'package:ForgeForm/core/services/notification_service.dart';
+import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -220,6 +220,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (token == null) return;
       final access = context.read<AccessProvider>();
       final checkIn = context.read<CheckInProvider>();
+      final goals = context.read<UserGoalsProvider>();
+      final demos = context.read<ClientDemoProvider?>();
       try {
         final serverUrl = ref.read(serverUrlProvider);
         final repo = AuthRepository(ApiClient(baseUrl: serverUrl));
@@ -229,12 +231,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
         await access.reset();
         await checkIn.reset();
-        try {
-          await sl<NotificationService>().cancelPlanEndReminder();
-        } catch (_) {
-          // Nothing armed, or the plugin isn't available.
-        }
+        await disarmPlanEndReminder();
         await ref.read(authProvider.notifier).logout();
+        // The same wipe as sign-out: the account is gone, and its rows, photos
+        // and chat media must not wait on this phone for whoever signs in next.
+        // Nothing is pushed first — there is no account left to push to.
+        await clearAccountFromDevice(
+          sl<AppDatabase>(),
+          goals: goals,
+          demos: demos,
+        );
         if (context.mounted) {
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => const auth_login.LoginScreen()),

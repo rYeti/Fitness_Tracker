@@ -8,6 +8,7 @@ import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/core/services/notification_service.dart';
+import 'package:ForgeForm/feature/auth/data/models/auth_response_model.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_store.dart';
 import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
@@ -109,12 +110,27 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   await access.reset();
   // Also disarms the weekly check-in reminders: they belong to this account.
   await checkIn.reset();
-  await _disarmPlanEndReminder();
+  await disarmPlanEndReminder();
   await ref.read(authProvider.notifier).logout();
+  await clearAccountFromDevice(db, goals: goals, demos: demos);
+  return true;
+}
+
+/// Empties this device of the account that is leaving: its rows, its
+/// per-account preferences, its decrypted chat media and its trainer's demo
+/// videos. Sign-out and account deletion both end here — deletion used to
+/// skip it, leaving a deleted account's health data and photos on the phone
+/// for whoever signed in next (docs/security-client-data-hygiene.md).
+Future<void> clearAccountFromDevice(
+  AppDatabase db, {
+  required UserGoalsProvider goals,
+  ClientDemoProvider? demos,
+  AttachmentStore? attachments,
+}) async {
   // Not under a sync that is still running — here or in the background
   // isolate — which would go on writing the previous account's rows into a
   // database being emptied beneath it. If one holds on past the wait, the
-  // user asked to sign out and the data goes regardless.
+  // user asked to leave and the data goes regardless.
   await SyncService.whenIdle();
   final cleared = await SyncLease.run(db, (_) async {
     await db.clearAllUserData();
@@ -125,11 +141,47 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   // The identity key deliberately survives sign-out (docs/chat-encryption.md
   // §8); a library of somebody's progress photos and form-check videos must
   // not — see docs/chat-attachments.md §C.4.
-  await AttachmentStore().clearAll();
+  await (attachments ?? AttachmentStore()).clearAll();
   // The previous trainer's demo list and videos: not the next account's to see.
   await demos?.clear(wipeFiles: true);
   await goals.reload();
-  return true;
+}
+
+/// The preference naming the account this device last held, by its server id.
+///
+/// The username (`last_logged_in_user`, still written for builds that read it)
+/// is not an identity: a deleted account frees its username, and whoever
+/// registers it next is a different person. See
+/// docs/security-client-data-hygiene.md.
+const lastUserIdPrefsKey = 'last_logged_in_user_id';
+
+/// Whether [user] is a different account from the one this device last held,
+/// so the login-time backstop must empty the database before going on.
+///
+/// Compared by server id. A device that has only ever recorded a username
+/// (every build before this one) falls back to it, once: wiping on the missing
+/// id instead would cost the pending edits of a user whose sign-in merely
+/// expired.
+bool isDifferentAccount(SharedPreferences prefs, AuthResponseModel user) {
+  final lastId = prefs.getString(lastUserIdPrefsKey);
+  if (lastId != null && lastId.isNotEmpty && user.id.isNotEmpty) {
+    return lastId != user.id;
+  }
+  final lastName = prefs.getString('last_logged_in_user');
+  return lastName != null && lastName != user.username;
+}
+
+/// Records [user] as the account this device holds, for [isDifferentAccount].
+Future<void> rememberAccount(
+  SharedPreferences prefs,
+  AuthResponseModel user,
+) async {
+  await prefs.setString('last_logged_in_user', user.username);
+  // Empty only for a session restored from a cache older than the id; the
+  // next sign-in records it.
+  if (user.id.isNotEmpty) {
+    await prefs.setString(lastUserIdPrefsKey, user.id);
+  }
 }
 
 /// Removes the SharedPreferences entries that belong to one account rather than
@@ -156,7 +208,7 @@ Future<void> clearPerAccountPrefs() async {
 
 /// The plan-is-ending reminder belongs to the account that is leaving, like the
 /// check-in reminders. A reminder that can't be disarmed must not keep anyone signed in.
-Future<void> _disarmPlanEndReminder() async {
+Future<void> disarmPlanEndReminder() async {
   try {
     await sl<NotificationService>().cancelPlanEndReminder();
   } catch (_) {
