@@ -151,16 +151,18 @@ The success/cancel and portal return URLs are derived from
 `Cors:AllowedOrigins[0]`, so the console's URL is configured in one place.
 
 Webhook endpoint: `POST /api/stripe/webhook`. Anonymous, signature-verified,
-excluded from CORS, on its own `"webhook"` rate-limit policy (generous and
-partitioned globally, because Stripe retries in bursts and throttling a genuine
-retry means a subscription change silently doesn't land).
+excluded from CORS, with a 256 KiB body limit and no rate limit (a limiter keyed
+on a constant let anyone's forged deliveries 429 Stripe's real one; see
+`docs/security-limits-and-billing.md`).
 
 Handled events: `checkout.session.completed`,
 `customer.subscription.created|updated|deleted`, `invoice.payment_failed`. Every
 handler is a pure upsert of "whatever Stripe says the subscription is now", so
 replaying an event is a no-op. `TrainerLicence.LastStripeEventAt` guards against
 out-of-order delivery — a late "payment failed" must not undo the "payment
-succeeded" that already resolved it.
+succeeded" that already resolved it. At a tie (Stripe stamps events to the second) a
+cancellation stands, and a healthy status counts only until `CurrentPeriodEnd`
+plus the grace period, in case the event that ends it never arrives.
 
 ## Going live
 

@@ -517,7 +517,8 @@ presigned URLs, signature-checked webhooks. The gaps, smallest fix first:
 6. **Rate limiting keys on the remote IP** without `ForwardedHeaders`
    (`Program.cs:110-161`). Behind Cloud Run's proxy that may be one bucket for
    everyone, which is a lockout, not a limit. Verify in the logs, then add
-   `UseForwardedHeaders`.
+   `UseForwardedHeaders`. *Done: on Cloud Run the limiter keys on the last
+   `X-Forwarded-For` entry; see `docs/security-limits-and-billing.md`.*
 7. **Progress photos are not end-to-end encrypted**; the doc says so
    (`docs/trainer-progress-photos.md:156`). That's a fair trade-off, and the
    privacy policy should state it.
