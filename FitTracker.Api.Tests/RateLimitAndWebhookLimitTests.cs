@@ -115,6 +115,7 @@ public class RateLimitAndWebhookLimitTests
         public Task<bool> IsTrainerAsync(Guid userId) => throw new NotSupportedException();
         public Task<string?> CreateCheckoutSessionAsync(Guid trainerId, LicenceTier tier) => throw new NotSupportedException();
         public Task<string?> CreatePortalSessionAsync(Guid trainerId) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PlanPriceDto>> GetPricesAsync() => throw new NotSupportedException();
     }
 
     private sealed class FakeRevenueCat : IRevenueCatService
