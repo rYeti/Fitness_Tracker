@@ -22,6 +22,14 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Security fixes. Changing your email now asks for your password.
+- Changing your password signs out every other device and stops their chat notifications.
+- Deleting your account removes its data from this phone.
+- Chat pictures and files from others are checked before they are shown or opened.
+- Spreadsheet exports can no longer run formulas.
+
 ## 1.0.2+37
 
 - Weight progress no longer shows made-up numbers before you set a goal.
