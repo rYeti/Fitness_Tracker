@@ -8,6 +8,7 @@ import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_triggers.dart';
+import 'package:ForgeForm/core/models/exercise.dart' show exerciseTypeOf;
 import 'package:ForgeForm/core/models/workout_set.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';

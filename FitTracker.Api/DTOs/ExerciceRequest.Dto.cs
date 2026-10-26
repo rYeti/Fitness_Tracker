@@ -20,7 +20,14 @@ public class ExerciseRequestDto
     /// <summary>The English description of the exercise.</summary>
     public string Description { get; set; } = "";
 
-    /// <summary>The exercise type (e.g. strength, cardio) represented as an integer enum value.</summary>
+    /// <summary>
+    /// The exercise type, as an ordinal of the app's <c>ExerciseType</c> (0 strength,
+    /// 1 cardio, 2 flexibility, 3 calisthenics). The app reads it back as
+    /// <c>ExerciseType.values[type]</c>, and a trainer's exercise lands on the client's
+    /// phone, so a value outside the enum is refused here rather than thrown there.
+    /// See docs/security-client-data-hygiene.md.
+    /// </summary>
+    [Range(0, 3)]
     public int Type { get; set; }
 
     /// <summary>Comma-separated list of targeted muscle group enum indices (matches Flutter's targetMuscleGroups CSV format).</summary>
