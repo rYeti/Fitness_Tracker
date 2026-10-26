@@ -1,5 +1,4 @@
 ﻿using System.Text;
-using System.Threading.RateLimiting;
 using FirebaseAdmin;
 using FitTracker.Api;
 using FitTracker.Api.Data;
@@ -105,61 +104,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Throttles brute-force-able endpoints (login/register/password-reset/invite-join)
-// by client IP. Fixed-window is sufficient here — these are abuse guards, not
-// precision traffic shaping.
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-
-    options.AddPolicy("auth", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
-
-    options.AddPolicy("invite", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 10,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
-
-    // The Stripe webhook is anonymous, so it needs a ceiling — but a generous
-    // one, partitioned globally rather than by IP. Stripe retries in bursts
-    // from its own address range, and throttling a legitimate retry means a
-    // trainer's subscription change silently doesn't land.
-    options.AddPolicy("webhook", _ =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: "stripe-webhook",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 300,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
-
-    // Same generous, anonymous-webhook shape as "webhook" above, but its own
-    // policy rather than shared: that one's partition key is hardcoded to
-    // "stripe-webhook", and reusing it would silently pool RevenueCat's
-    // traffic into Stripe's bucket.
-    options.AddPolicy("revenuecat-webhook", _ =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: "revenuecat-webhook",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 300,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
-});
+builder.Services.AddApiRateLimits();
 
 builder.Services.AddAuthentication(options =>
 {
@@ -461,6 +406,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// First, so everything after it (the rate limiter above all) sees the client's address.
+if (ApiRateLimits.IsOnCloudRun) app.UseClientAddressFromCloudRun();
 app.UseSecurityHeaders();
 app.UseHttpsRedirection();
 app.UseApiResponseCompression();
