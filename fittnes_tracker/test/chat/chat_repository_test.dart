@@ -840,6 +840,9 @@ void main() {
 
       expect(thread.single.body, 'how did it go?');
       expect(thread.single.isUndecryptable, isFalse);
+      // The hub's attribution reaches the crypto, which checks it against
+      // the device that sealed the envelope.
+      expect(crypto.decryptedSenders, [otherParty]);
     });
 
     test('a message this device cannot read does not fail the whole thread',

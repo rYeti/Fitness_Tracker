@@ -36,26 +36,19 @@ class WebCryptoChatCrypto implements ChatCrypto {
 
   final ChatKeyStore _keys;
 
-  /// Derived secrets, keyed by *device* id rather than by conversation
-  /// partner. A device's key pair does not change for the life of that
-  /// device id — a reinstall mints a fresh id rather than reusing the old
-  /// one — so the secret derived against it never goes stale the way a
-  /// per-user cache did: rotation is handled entirely by
-  /// `ChatKeyStore.forgetPeer` refreshing *which* devices exist, not by
-  /// anything in this map needing to be invalidated.
-  ///
-  /// The one id that invariant does not hold for is
-  /// `ChatKeyStore.legacyDeviceId` — the fixed all-zero sentinel every
-  /// pre-migration row of *every* account shares, rather than a value that
-  /// identifies one real device. `_sharedKeyFor` never reads or writes this
-  /// cache for that id: a single `WebCryptoChatCrypto` instance serves a
-  /// whole trainer console session across the entire roster, so caching
-  /// under the shared sentinel would let one legacy peer's (or this
-  /// account's own un-updated device's) derived secret get reused for an
-  /// unrelated legacy peer encrypted or decrypted later in the same
-  /// session — silently, since a wrong AES key still "succeeds" until the
-  /// GCM tag check fails.
+  /// Derived secrets, keyed by the other device's raw *public key* — the
+  /// one input, besides [_sharedFor]'s private key, the secret is a function
+  /// of. Never by device id: a device id is chosen by whoever publishes it,
+  /// so it names nothing. Keyed by id, a peer who published this account's
+  /// own device id with their own key had this account seal its own copy of
+  /// every message under a secret that peer could derive, and the all-zero
+  /// legacy id, shared by every pre-migration row, mixed up legacy peers.
+  /// See docs/security-chat-crypto.md.
   final Map<String, AesGcmSecretKey> _shared = {};
+
+  /// The private key [_shared] was derived with. An account switch replaces
+  /// it, and every secret derived with the old one is then wrong.
+  EcdhPrivateKey? _sharedFor;
 
   WebCryptoChatCrypto({required ChatKeyStore keys}) : _keys = keys;
 
@@ -91,7 +84,7 @@ class WebCryptoChatCrypto implements ChatCrypto {
     required EcdhPublicKey peerKey,
     required String plaintext,
   }) async {
-    final key = await _sharedKeyFor(ChatKeyStore.legacyDeviceId, peerKey);
+    final key = await _sharedKeyFor(peerKey);
 
     final iv = Uint8List(_ivLength);
     fillRandomBytes(iv);
@@ -124,14 +117,19 @@ class WebCryptoChatCrypto implements ChatCrypto {
     final wraps = <String, Map<String, String>>{};
 
     Future<void> wrapFor(String deviceId, EcdhPublicKey devicePublicKey) async {
-      final wrapKey = await _sharedKeyFor(deviceId, devicePublicKey);
+      final wrapKey = await _sharedKeyFor(devicePublicKey);
       final wrapIv = Uint8List(_ivLength);
       fillRandomBytes(wrapIv);
       final wrapped = await wrapKey.encryptBytes(contentKeyBytes, wrapIv);
       wraps[deviceId] = {'i': base64Encode(wrapIv), 'k': base64Encode(wrapped)};
     }
 
+    // A peer "device" under one of this account's own ids gets no wrap:
+    // the envelope has one slot per id, and that slot is this account's.
     for (final entry in peerDevices.entries) {
+      if (myOtherDevices.containsKey(entry.key) || entry.key == myDeviceId) {
+        continue;
+      }
       await wrapFor(entry.key, entry.value);
     }
     // This account's own devices too — *including* the one sending this
@@ -172,6 +170,7 @@ class WebCryptoChatCrypto implements ChatCrypto {
     required String? ciphertext,
     required String? iv,
     required int version,
+    String? senderId,
   }) async {
     if (ciphertext == null) return null;
 
@@ -183,7 +182,15 @@ class WebCryptoChatCrypto implements ChatCrypto {
     }
 
     if (version == ChatEncryption.ecdhP256AesGcmWrapped) {
-      return _decryptV2(otherPartyId: otherPartyId, envelope: ciphertext, iv: iv);
+      return _decryptV2(
+        otherPartyId: otherPartyId,
+        envelope: ciphertext,
+        iv: iv,
+        fromPeer:
+            senderId == null
+                ? null
+                : senderId.toLowerCase() == otherPartyId.toLowerCase(),
+      );
     }
 
     return null;
@@ -220,7 +227,7 @@ class WebCryptoChatCrypto implements ChatCrypto {
       // length.
       for (final entry in peerDevices.entries) {
         try {
-          final key = await _sharedKeyFor(entry.key, entry.value);
+          final key = await _sharedKeyFor(entry.value);
           final plaintext = await key.decryptBytes(ciphertextBytes, ivBytes);
           return utf8.decode(plaintext);
         } catch (_) {
@@ -242,6 +249,7 @@ class WebCryptoChatCrypto implements ChatCrypto {
     required String otherPartyId,
     required String envelope,
     required String? iv,
+    required bool? fromPeer,
   }) async {
     if (iv == null) return null;
 
@@ -257,18 +265,18 @@ class WebCryptoChatCrypto implements ChatCrypto {
       // outcome as any other missing key: unreadable, not an error.
       if (myWrap == null) return null;
 
-      // The sender may be either this account's own other device (reading a
-      // message back that was sent from elsewhere) or the peer's — a v2
-      // sender is never assumed to be one or the other, because a message
-      // from one of this account's own devices reaches every open thread,
-      // not just the one whose peer happens to be it.
+      // The sealing device is looked up only among the devices of whoever
+      // the server says sent it. Unscoped, a peer could resend this
+      // account's own envelope — "s" names our device, which resolves among
+      // our own — and it would read as theirs.
       final senderPublicKey = await _resolveDeviceKey(
         otherPartyId: otherPartyId,
         deviceId: senderDeviceId,
+        fromPeer: fromPeer,
       );
       if (senderPublicKey == null) return null;
 
-      final wrapKey = await _sharedKeyFor(senderDeviceId, senderPublicKey);
+      final wrapKey = await _sharedKeyFor(senderPublicKey);
       final contentKeyBytes = await wrapKey.decryptBytes(
         base64Decode(myWrap['k'] as String),
         base64Decode(myWrap['i'] as String),
@@ -285,16 +293,19 @@ class WebCryptoChatCrypto implements ChatCrypto {
     }
   }
 
-  /// Resolves [deviceId]'s public key against this account's own other
-  /// devices first, then [otherPartyId]'s — cheap-first, since the former is
-  /// a vault read and the latter can be a network round trip.
+  /// Resolves [deviceId]'s public key among the peer's devices when
+  /// [fromPeer] is true, this account's own when false, and — for a caller
+  /// that doesn't know the sender — this account's first, then
+  /// [otherPartyId]'s.
   Future<EcdhPublicKey?> _resolveDeviceKey({
     required String otherPartyId,
     required String deviceId,
+    required bool? fromPeer,
   }) async {
-    final own = await _keys.ownDeviceKeys();
-    final ownMatch = own[deviceId];
-    if (ownMatch != null) return ownMatch;
+    if (fromPeer != true) {
+      final ownMatch = (await _keys.ownDeviceKeys())[deviceId];
+      if (ownMatch != null || fromPeer == false) return ownMatch;
+    }
 
     try {
       final peers = await _keys.peerKeys(otherPartyId);
@@ -305,32 +316,21 @@ class WebCryptoChatCrypto implements ChatCrypto {
   }
 
   @override
-  // Only the peer's device list needs refreshing on a rotation — a real
-  // device id's derived secret never goes stale, so `_shared` itself is
-  // never touched here. `ChatKeyStore.legacyDeviceId` is the one id that
-  // isn't a stable per-device identity, and `_sharedKeyFor` already refuses
-  // to cache it at all, so there is nothing to invalidate for it either.
+  // Only the peer's device list needs refreshing on a rotation: `_shared` is
+  // keyed by public key, so a new key is a new entry and an old one is
+  // simply never asked for again.
   Future<void> forget(String otherPartyId) => _keys.forgetPeer(otherPartyId);
 
-  Future<AesGcmSecretKey> _sharedKeyFor(
-    String deviceId,
-    EcdhPublicKey devicePublicKey,
-  ) async {
-    // The legacy sentinel is shared by every pre-migration row of every
-    // account, so it is not a safe cache key — see the field's own doc
-    // comment. Derive fresh every time rather than risk one legacy party's
-    // secret being reused for another's. Legacy traffic is inherently
-    // transitional and rare, so this costs nothing worth optimising for.
-    if (deviceId == ChatKeyStore.legacyDeviceId) {
-      final mine = await _keys.identityKey();
-      final bits = await mine.deriveBits(256, devicePublicKey);
-      return AesGcmSecretKey.importRawKey(bits);
+  Future<AesGcmSecretKey> _sharedKeyFor(EcdhPublicKey devicePublicKey) async {
+    final mine = await _keys.identityKey();
+    if (!identical(mine, _sharedFor)) {
+      _shared.clear();
+      _sharedFor = mine;
     }
 
-    final cached = _shared[deviceId];
+    final cacheKey = base64Encode(await devicePublicKey.exportRawKey());
+    final cached = _shared[cacheKey];
     if (cached != null) return cached;
-
-    final mine = await _keys.identityKey();
 
     // 256 bits straight into the AES key, which is what the guide this
     // follows does. A KDF over the derived bits would be the textbook step
@@ -338,6 +338,6 @@ class WebCryptoChatCrypto implements ChatCrypto {
     // taking it later would cost.
     final bits = await mine.deriveBits(256, devicePublicKey);
 
-    return _shared[deviceId] = await AesGcmSecretKey.importRawKey(bits);
+    return _shared[cacheKey] = await AesGcmSecretKey.importRawKey(bits);
   }
 }

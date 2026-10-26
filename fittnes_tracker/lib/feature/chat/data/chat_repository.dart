@@ -1117,6 +1117,8 @@ class ChatRepository {
       ciphertext: message.body,
       iv: message.iv,
       version: message.encryptionVersion,
+      // The hub's attribution, checked against the device that sealed it.
+      senderId: message.senderId,
     );
 
     var plaintext = await attempt();
