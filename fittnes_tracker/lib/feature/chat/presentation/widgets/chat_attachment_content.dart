@@ -78,7 +78,9 @@ String attachmentSemanticsValue(
         (ref.kind == MediaType.picture || ref.kind == MediaType.document);
     final hint = expandable ? ', ${l10n.chatAttachmentExpandHint}' : '';
 
-    if (ref.kind == MediaType.document) return '$kind, ${ref.name}$hint';
+    if (ref.kind == MediaType.document) {
+      return '$kind, ${safeAttachmentFileName(ref.name, fallbackId: ref.id, mime: ref.mime)}$hint';
+    }
     if ((ref.kind == MediaType.audio ||
             ref.kind == MediaType.voiceNote ||
             ref.kind == MediaType.video) &&
@@ -546,7 +548,13 @@ class _DocumentTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    ref.name,
+                    // The name the file is saved and opened as, not the
+                    // peer's raw string: no bidi override, no padding.
+                    safeAttachmentFileName(
+                      ref.name,
+                      fallbackId: ref.id,
+                      mime: ref.mime,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

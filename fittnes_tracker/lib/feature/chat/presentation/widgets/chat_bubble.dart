@@ -316,6 +316,7 @@ Future<void> _openStoredDocument(
     AttachmentOpenOutcome.opened => null,
     AttachmentOpenOutcome.noHandler => l10n.chatAttachmentNoAppToOpen,
     AttachmentOpenOutcome.failed => l10n.chatAttachmentOpenFailed,
+    AttachmentOpenOutcome.refused => l10n.chatAttachmentOpenRefused,
   };
   if (message == null) return;
   ScaffoldMessenger.of(

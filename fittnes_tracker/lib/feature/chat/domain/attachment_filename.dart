@@ -63,9 +63,17 @@ String? _sanitizeSegment(String rawName) {
   final parts = rawName.split(RegExp(r'[\\/]'));
   var name = parts.isEmpty ? '' : parts.last;
 
-  // Control characters (including NUL) and the characters Windows forbids
-  // in a file name outright.
-  name = name.replaceAll(RegExp(r'[\x00-\x1f<>:"|?*]'), '');
+  // Control characters (including NUL), the characters Windows forbids in a
+  // file name outright, and Unicode format characters (`\p{Cf}`): a
+  // right-to-left override draws `Lab\u202Efdp.exe` as `Labexe.pdf`.
+  name = name.replaceAll(
+    RegExp(r'[\x00-\x1f\x7f<>:"|?*\p{Cf}]', unicode: true),
+    '',
+  );
+
+  // A run of whitespace becomes one space, so padding can't push the real
+  // extension past the tile's ellipsis (`plan.pdf<60 spaces>.bat`).
+  name = name.replaceAll(RegExp(r'\s+'), ' ');
 
   // Trailing dots and spaces are stripped silently by Windows, so a name
   // that looks validated (`report.pdf.`) would not be the file that lands.
@@ -82,6 +90,31 @@ String? _sanitizeSegment(String rawName) {
   }
 
   return name.isEmpty ? null : name;
+}
+
+/// Extensions a desktop may hand to the OS (`attachment_opener_io.dart`).
+///
+/// An allowlist, not a list of executables: Windows alone runs `.exe`, `.bat`,
+/// `.cmd`, `.scr`, `.pif`, `.js`, `.vbs`, `.hta`, `.lnk`, `.msi`, `.ps1`,
+/// `.reg` and more, and a list that misses one hands a peer a double-click on
+/// someone else's machine. A file outside it can still be had on a phone or
+/// in a browser; it just isn't launched from chat on a desktop.
+const _openableExtensions = {
+  'pdf', 'txt', 'csv', 'rtf', 'md',
+  'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp',
+  'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic',
+  'mp4', 'mov', 'm4a', 'mp3', 'wav', 'aac',
+};
+
+/// Whether [safeName] (a [safeAttachmentFileName] result) may be opened by the
+/// desktop OS: true only for a document, picture or media extension. Asked of
+/// the sanitised name, because that is the file the OS sees.
+bool isOpenableAttachmentName(String safeName) {
+  final dot = safeName.lastIndexOf('.');
+  if (dot < 0) return false;
+  return _openableExtensions.contains(
+    safeName.substring(dot + 1).toLowerCase(),
+  );
 }
 
 String _truncatePreservingExtension(String name, int maxLength) {

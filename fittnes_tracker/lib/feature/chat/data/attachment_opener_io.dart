@@ -41,6 +41,13 @@ Future<AttachmentOpenOutcome> openAttachmentExternally({
   final safeId = safeAttachmentIdSegment(id);
   final safeName = safeAttachmentFileName(name, fallbackId: id, mime: mime);
 
+  final desktop = !(Platform.isAndroid || Platform.isIOS);
+  // The desktop shell opens by extension, and for `.exe`, `.bat` or `.lnk`
+  // "open" means "run". Refused before a byte is written.
+  if (desktop && !isOpenableAttachmentName(safeName)) {
+    return AttachmentOpenOutcome.refused;
+  }
+
   final dir = await getTemporaryDirectory();
   final path = '${dir.path}/$chatDocsOpenDirName/$safeId/$safeName';
 
@@ -50,7 +57,7 @@ Future<AttachmentOpenOutcome> openAttachmentExternally({
     return AttachmentOpenOutcome.failed;
   }
 
-  if (Platform.isAndroid || Platform.isIOS) {
+  if (!desktop) {
     final OpenResult result;
     try {
       result = await OpenFilex.open(path, type: mime);

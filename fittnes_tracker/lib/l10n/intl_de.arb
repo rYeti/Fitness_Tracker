@@ -1505,6 +1505,7 @@
   "chatAttachmentExpandHint": "zum Öffnen doppelt tippen",
   "chatAttachmentNoAppToOpen": "Keine App auf diesem Gerät kann diese Datei öffnen",
   "chatAttachmentOpenFailed": "Diese Datei konnte nicht geöffnet werden",
+  "chatAttachmentOpenRefused": "Dieser Dateityp lässt sich am Computer nicht aus dem Chat öffnen",
   "chatVoiceNoteLabel": "Sprachnachricht",
   "chatAudioLabel": "Audio",
   "chatAttachmentPlay": "Abspielen",

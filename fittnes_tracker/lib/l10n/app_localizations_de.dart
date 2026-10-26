@@ -2764,6 +2764,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Datei konnte nicht geöffnet werden';
 
   @override
+  String get chatAttachmentOpenRefused =>
+      'Dieser Dateityp lässt sich am Computer nicht aus dem Chat öffnen';
+
+  @override
   String get chatVoiceNoteLabel => 'Sprachnachricht';
 
   @override
