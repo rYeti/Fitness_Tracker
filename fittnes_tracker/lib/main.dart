@@ -396,7 +396,17 @@ class MyApp extends StatefulWidget {
 /// function's: a `sync_requested` arrives here too, and must draw nothing.
 @pragma('vm:entry-point')
 Future<void> _firebaseBackgroundHandler(RemoteMessage message) =>
-    handleBackgroundPush(message.data, showChat: _showChatInBackground);
+    handleBackgroundPush(
+      message.data,
+      isSignedIn: _hasStoredSession,
+      showChat: _showChatInBackground,
+    );
+
+/// Whether a session is stored on this device: what decides if a push may be
+/// acted on at all. Read from the keystore, which the background isolate can
+/// reach; an expired access token still counts, a cleared session does not.
+Future<bool> _hasStoredSession() async =>
+    await SecureTokenStorage.getToken() != null;
 
 Future<void> _showChatInBackground(Map<String, dynamic> data) async {
   // Required before any Firebase API is touched in this isolate — it has none
@@ -457,6 +467,7 @@ void _wirePushNotifications() {
     unawaited(
       handleForegroundPush(
         message.data,
+        isSignedIn: _hasStoredSession,
         // Read out of `data`, not `notification`. There is no notification
         // block on a chat push any more: the server sends ciphertext and this
         // device is the only thing that can turn it into words. The old

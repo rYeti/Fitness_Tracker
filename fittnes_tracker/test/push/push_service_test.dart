@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ForgeForm/core/network/api_client.dart';
@@ -15,6 +16,7 @@ class _RecordingApiClient extends ApiClient {
   final List<({String path, Object? data})> posts = [];
   final List<String> deletes = [];
   Object? throwOnPost;
+  Object? throwOnDelete;
 
   Response<dynamic> get _empty =>
       Response<dynamic>(requestOptions: RequestOptions(path: '/'));
@@ -39,8 +41,26 @@ class _RecordingApiClient extends ApiClient {
     Options? options,
   }) async {
     deletes.add(path);
+    if (throwOnDelete != null) throw throwOnDelete!;
     return _empty;
   }
+}
+
+/// Counts the one Firebase call sign-out makes.
+class _FakeMessaging extends Fake implements FirebaseMessaging {
+  int deletes = 0;
+
+  @override
+  Future<void> deleteToken() async => deletes++;
+}
+
+/// The 401 the DELETE earns once the session has already been cleared.
+DioException _sessionEnded() {
+  final options = RequestOptions(path: 'api/devicetoken/phone-token');
+  return DioException(
+    requestOptions: options,
+    response: Response<dynamic>(requestOptions: options, statusCode: 401),
+  );
 }
 
 void main() {
@@ -59,7 +79,7 @@ void main() {
       expect(push.currentToken, isNull);
     });
 
-    test('unregister with no token registered does nothing', () async {
+    test('unregister with no token and no Firebase does nothing', () async {
       final push = PushService(client: api);
 
       await push.unregisterForCurrentUser();
@@ -73,6 +93,35 @@ void main() {
       // Signing out must complete even with no connectivity; the alternative is
       // a user trapped in a session because the network is down.
       await expectLater(push.unregisterForCurrentUser(), completes);
+    });
+
+    // docs/security-revocation-reach.md. On expiry the session is cleared
+    // before sign-out runs, so the DELETE has no credential and is refused;
+    // deleting the token at FCM is what still stops the pushes.
+    test('a sign-out whose DELETE is refused still kills the token at FCM', () async {
+      final messaging = _FakeMessaging();
+      final push = PushService(client: api, messaging: messaging)
+        ..debugSetAvailable()
+        ..debugSetToken('phone-token');
+      api.throwOnDelete = _sessionEnded();
+
+      await expectLater(push.unregisterForCurrentUser(), completes);
+
+      expect(api.deletes, ['api/devicetoken/phone-token']);
+      expect(messaging.deletes, 1);
+    });
+
+    test('the token is deleted at FCM even when none was registered this run', () async {
+      // A registration that failed this launch still leaves last launch's token
+      // on the server.
+      final messaging = _FakeMessaging();
+      final push = PushService(client: api, messaging: messaging)
+        ..debugSetAvailable();
+
+      await push.unregisterForCurrentUser();
+
+      expect(api.deletes, isEmpty);
+      expect(messaging.deletes, 1);
     });
 
     test('registering when push is unavailable is a no-op', () async {

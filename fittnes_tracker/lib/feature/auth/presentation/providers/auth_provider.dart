@@ -12,6 +12,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/services/push_service.dart';
+import 'package:ForgeForm/feature/chat/data/chat_key_store.dart';
 
 class AuthState {
   final bool isLoading;
@@ -186,6 +187,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
         userJson: jsonEncode(updated.toJson()),
       );
       state = AuthState(user: updated);
+      // The change also removed every push token and chat key of the account,
+      // this device's with the rest (an intruder's are among them). Put this
+      // device's back now rather than at the next launch: the same key pair is
+      // republished, so nothing already sent becomes unreadable.
+      // docs/security-revocation-reach.md.
+      if (sl.isRegistered<PushService>()) {
+        unawaited(sl<PushService>().registerForCurrentUser());
+      }
+      unawaited(ChatKeyStore().ensureRegistered().catchError((Object _) {}));
     } catch (e) {
       state = AuthState(
         user: state.user,

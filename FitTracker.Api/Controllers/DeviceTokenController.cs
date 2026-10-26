@@ -1,6 +1,7 @@
 using FitTracker.Api.Models;
 using FitTracker.Api.Repositories.Interfaces;
 using FitTracker.Api.Services;
+using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,9 +13,10 @@ namespace FitTracker.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class DeviceTokenController(IDeviceTokenRepository deviceTokens) : ControllerBase
+public class DeviceTokenController(IDeviceTokenRepository deviceTokens, IAuthService auth) : ControllerBase
 {
     private readonly IDeviceTokenRepository _deviceTokens = deviceTokens;
+    private readonly IAuthService _auth = auth;
 
     public record RegisterDeviceTokenRequest(string Token, DevicePlatform Platform);
 
@@ -26,12 +28,22 @@ public class DeviceTokenController(IDeviceTokenRepository deviceTokens) : Contro
     /// Idempotent, and called on every launch as well as on every token refresh —
     /// FCM reissues tokens on its own schedule, so treating registration as a
     /// one-time event silently stops delivering to a device weeks later.
+    /// <para>
+    /// Only from a live session. A reset or a password change removes every token of the
+    /// account; an access token that outlived it (up to an hour) must not put one back, or
+    /// that phone keeps receiving the account's messages for good. The refusal is a Bearer
+    /// challenge, so a foreground app refreshes and retries, and a token minted before the
+    /// <c>sid</c> claim existed is refreshed into one that has it. docs/security-revocation-reach.md.
+    /// </para>
     /// </remarks>
     [HttpPost]
     public async Task<IActionResult> Register([FromBody] RegisterDeviceTokenRequest request)
     {
         var userId = GetUserId();
         if (userId is null) return Unauthorized();
+
+        if (!await _auth.IsSessionLiveAsync(userId.Value, User.TryGetSessionId(out var sid) ? sid : null))
+            return Challenge();
 
         if (string.IsNullOrWhiteSpace(request.Token))
             return BadRequest("A device token is required.");

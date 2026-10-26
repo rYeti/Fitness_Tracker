@@ -42,9 +42,19 @@ public interface IAuthService
     Task<UpdateProfileResult> UpdateProfileAsync(Guid userId, Guid? sessionId, string? currentPassword, string firstName, string lastName, string email, DateTime dateOfBirth, string? profileImageUrl);
 
     /// <summary>
+    /// True when <paramref name="sessionId"/> (an access token's <c>sid</c>) names an unrevoked,
+    /// unexpired refresh token of <paramref name="userId"/>: the session could still refresh.
+    /// What registering a push token checks first, so an access token that outlived a reset
+    /// cannot put a device back. docs/security-revocation-reach.md.
+    /// </summary>
+    Task<bool> IsSessionLiveAsync(Guid userId, Guid? sessionId);
+
+    /// <summary>
     /// Changes the password for the given user after verifying the current password,
-    /// and signs out every session: all refresh tokens are revoked and a fresh pair is
-    /// returned for the device that asked. Null if the current password is wrong.
+    /// and signs out every session: all refresh tokens are revoked, every push token and
+    /// chat device key of the account is removed, and a fresh pair is returned for the
+    /// device that asked (which registers its push token and chat key again). Null if the
+    /// current password is wrong.
     /// </summary>
     Task<AuthResponseDto?> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword);
 

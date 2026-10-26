@@ -31,11 +31,15 @@ enum PushMessageType {
 /// `sync_requested` calls [requestSync] and draws nothing: the server says
 /// this account's data changed elsewhere, and the useful answer to that is a
 /// pull, now — `docs/sync-architecture.md`, part four.
+///
+/// Nothing at all happens while [isSignedIn] says no: see [handleBackgroundPush].
 Future<void> handleForegroundPush(
   Map<String, dynamic> data, {
+  required Future<bool> Function() isSignedIn,
   required Future<void> Function(Map<String, dynamic> data) showChat,
   required void Function() requestSync,
 }) async {
+  if (!await isSignedIn()) return;
   switch (PushMessageType.of(data)) {
     case PushMessageType.chatMessage:
       await showChat(data);
@@ -58,10 +62,21 @@ Future<void> handleForegroundPush(
 /// nothing is gained: the next time the app comes to the front it pulls
 /// anyway, and so does the daily background task. The message only saves a
 /// wait while someone is looking.
+///
+/// And nothing at all while [isSignedIn] says no. A signed-out device can still
+/// be sent a push: a session that ended by expiry or a reset could not tell the
+/// server to forget this device's token (the request needs the session that just
+/// ended), and the chat identity key deliberately survives sign-out
+/// (`docs/chat-encryption.md` §3), so without this check the phone would go on
+/// decrypting and showing the account's messages to whoever holds it. The check
+/// reads the stored session, which a signed-in device has whether or not its
+/// access token is still current. See docs/security-revocation-reach.md.
 Future<void> handleBackgroundPush(
   Map<String, dynamic> data, {
+  required Future<bool> Function() isSignedIn,
   required Future<void> Function(Map<String, dynamic> data) showChat,
 }) async {
   if (PushMessageType.of(data) != PushMessageType.chatMessage) return;
+  if (!await isSignedIn()) return;
   await showChat(data);
 }
