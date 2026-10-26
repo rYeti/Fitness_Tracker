@@ -3273,6 +3273,17 @@ class AppLocalizationsDe extends AppLocalizations {
       'Etwas ist schiefgelaufen. Bitte versuche es erneut.';
 
   @override
+  String get authFailureCurrentPasswordIncorrect =>
+      'Das aktuelle Passwort ist falsch.';
+
+  @override
+  String get emailChangePasswordTitle => 'Passwort bestätigen';
+
+  @override
+  String get emailChangePasswordBody =>
+      'An deine E-Mail-Adresse gehen Links zum Zurücksetzen des Passworts. Gib dein aktuelles Passwort ein, um sie zu ändern.';
+
+  @override
   String get resetFailureLinkNoLongerValid =>
       'Dieser Link ist abgelaufen oder wurde bereits verwendet.';
 

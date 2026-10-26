@@ -32,4 +32,15 @@ public static class ClaimsPrincipalExtensions
         var claim = user?.FindFirst(ClaimTypes.NameIdentifier) ?? user?.FindFirst("sub");
         return Guid.TryParse(claim?.Value, out id) && id != Guid.Empty;
     }
+
+    /// <summary>
+    /// The session an access token was issued for: the id of the refresh token minted beside it,
+    /// carried as <c>sid</c> (which the JWT middleware maps to <see cref="ClaimTypes.Sid"/>).
+    /// A token minted before sessions existed has none. See docs/security-profile-and-session.md.
+    /// </summary>
+    public static bool TryGetSessionId(this ClaimsPrincipal? user, out Guid id)
+    {
+        var claim = user?.FindFirst(ClaimTypes.Sid) ?? user?.FindFirst("sid");
+        return Guid.TryParse(claim?.Value, out id) && id != Guid.Empty;
+    }
 }

@@ -1,3 +1,4 @@
+import 'package:ForgeForm/feature/auth/data/models/auth_failure.dart';
 import 'package:ForgeForm/feature/auth/presentation/sign_out.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
@@ -90,20 +91,72 @@ class _UserSettingsScreenState extends ConsumerState<UserSettingsScreen> {
       );
       return;
     }
+    // The email is where reset links go, so the API changes it only with the
+    // current password. Asked only when it actually changes.
+    String? currentPassword;
+    if (email != ref.read(authProvider).user?.email) {
+      currentPassword = await _askCurrentPassword(l10n);
+      if (currentPassword == null || !mounted) return;
+    }
     await ref.read(authProvider.notifier).updateProfile(
-          firstName: _firstNameController.text.trim(),
-          lastName: _lastNameController.text.trim(),
-          email: _emailController.text.trim(),
+          firstName: firstName,
+          lastName: lastName,
+          email: email,
           dateOfBirth: _dateOfBirth!,
+          currentPassword: currentPassword,
         );
     if (!mounted) return;
     final error = ref.read(authProvider).error;
-    if (error == null) {
-      setState(() => _profileDirty = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.saveChanges)),
-      );
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          error == null ? l10n.saveChanges : error.localizedMessage(l10n),
+        ),
+      ),
+    );
+    if (error == null) setState(() => _profileDirty = false);
+  }
+
+  /// Null when cancelled or left empty.
+  Future<String?> _askCurrentPassword(AppLocalizations l10n) async {
+    final controller = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.emailChangePasswordTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.emailChangePasswordBody),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: l10n.currentPassword,
+                border: const OutlineInputBorder(),
+              ),
+              onSubmitted: (_) => Navigator.pop(ctx, true),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.confirm),
+          ),
+        ],
+      ),
+    );
+    final password = controller.text;
+    controller.dispose();
+    return confirmed == true && password.isNotEmpty ? password : null;
   }
 
   Future<void> _changePassword(AppLocalizations l10n) async {

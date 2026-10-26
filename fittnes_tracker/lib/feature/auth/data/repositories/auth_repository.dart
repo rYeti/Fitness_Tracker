@@ -39,12 +39,15 @@ class AuthRepository {
     } catch (_) {}
   }
 
+  /// The answer carries a rotated token pair the caller must store. Changing
+  /// the email needs [currentPassword]; the API ignores it otherwise.
   Future<AuthResponseModel> updateProfile({
     required String token,
     required String firstName,
     required String lastName,
     required String email,
     required DateTime dateOfBirth,
+    String? currentPassword,
   }) async {
     final response = await _apiClient.put(
       'api/auth/profile',
@@ -53,6 +56,7 @@ class AuthRepository {
         'lastName': lastName,
         'email': email,
         'dateOfBirth': dateOfBirth.toIso8601String(),
+        if (currentPassword != null) 'currentPassword': currentPassword,
       },
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );

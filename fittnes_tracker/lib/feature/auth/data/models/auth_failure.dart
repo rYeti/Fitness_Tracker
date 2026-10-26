@@ -17,6 +17,10 @@ enum AuthFailure {
   unknownAccountType,
   healthConsentRequired,
   tooYoung,
+
+  /// A profile save that changes the email was refused: the current password
+  /// was missing or wrong (`current_password_required`).
+  currentPasswordIncorrect,
   network,
   unknown,
 }
@@ -28,6 +32,8 @@ extension AuthFailureMessage on AuthFailure {
     AuthFailure.unknownAccountType => l10n.authFailureUnknownAccountType,
     AuthFailure.healthConsentRequired => l10n.authFailureHealthConsentRequired,
     AuthFailure.tooYoung => l10n.minimumAgeRequired,
+    AuthFailure.currentPasswordIncorrect =>
+      l10n.authFailureCurrentPasswordIncorrect,
     AuthFailure.network => l10n.authFailureNetwork,
     AuthFailure.unknown => l10n.authFailureUnknown,
   };
@@ -55,6 +61,9 @@ AuthFailure classifyAuthError(Object error, {required bool registering}) {
     return AuthFailure.healthConsentRequired;
   }
   if (code == 'too_young') return AuthFailure.tooYoung;
+  if (code == 'current_password_required') {
+    return AuthFailure.currentPasswordIncorrect;
+  }
 
   return switch (error.response?.statusCode) {
     401 => AuthFailure.invalidCredentials,

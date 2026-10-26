@@ -3246,6 +3246,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authFailureUnknown => 'Something went wrong. Please try again.';
 
   @override
+  String get authFailureCurrentPasswordIncorrect =>
+      'Current password is incorrect.';
+
+  @override
+  String get emailChangePasswordTitle => 'Confirm your password';
+
+  @override
+  String get emailChangePasswordBody =>
+      'Your email is where password reset links go. Enter your current password to change it.';
+
+  @override
   String get resetFailureLinkNoLongerValid =>
       'This link has expired or has already been used.';
 

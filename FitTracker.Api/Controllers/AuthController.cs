@@ -117,7 +117,10 @@ public class AuthController : ControllerBase
 
     /// <summary>Updates the authenticated user's profile information.</summary>
     /// <param name="request">The updated profile fields.</param>
-    /// <returns>An updated <see cref="AuthResponseDto"/> on success, or 404 Not Found if the user does not exist.</returns>
+    /// <returns>An updated <see cref="AuthResponseDto"/> with a rotated token pair on success;
+    /// 401 with a Bearer challenge if the token's session has ended; 400
+    /// (<c>current_password_required</c>) if the email changes without the current password;
+    /// 404 Not Found if the user does not exist.</returns>
     [Authorize]
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequestDto request)
@@ -125,10 +128,19 @@ public class AuthController : ControllerBase
         if (!User.TryGetUserId(out var userId))
             return Unauthorized();
 
-        var result = await _authService.UpdateProfileAsync(userId, request.FirstName, request.LastName, request.Email, request.DateOfBirth, request.ProfileImageUrl);
-        if (result == null) return NotFound("User not found.");
-
-        return Ok(result);
+        Guid? sessionId = User.TryGetSessionId(out var sid) ? sid : null;
+        var result = await _authService.UpdateProfileAsync(userId, sessionId, request.CurrentPassword, request.FirstName, request.LastName, request.Email, request.DateOfBirth, request.ProfileImageUrl);
+        return result.Status switch
+        {
+            UpdateProfileStatus.Updated => Ok(result.Response),
+            UpdateProfileStatus.SessionEnded => Challenge(),
+            UpdateProfileStatus.PasswordRequired => BadRequest(new
+            {
+                error = "current_password_required",
+                message = "Changing the email needs the current password.",
+            }),
+            _ => NotFound("User not found."),
+        };
     }
 
     /// <summary>Changes the authenticated user's password.</summary>
