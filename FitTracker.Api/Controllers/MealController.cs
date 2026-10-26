@@ -109,6 +109,7 @@ public class MealController(IMealService mealService) : ControllerBase
     public async Task<IActionResult> AddFoodsBatch([FromRoute] Guid mealId, [FromBody] List<MealFoodEntryRequestDto> entries)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
+        if (entries.Count > BatchLimits.MaxItems) return BatchLimits.TooLarge();
         var result = await mealService.AddFoodsToMealBatchAsync(mealId, userId, entries);
         if (result is null) return NotFound();
         return Ok(result);
