@@ -198,4 +198,49 @@ public class RateLimitAndWebhookLimitTests
             Assert.Equal(1, stripe.Applied + revenueCat.Applied);
         }
     }
+
+    [Theory]
+    [InlineData("/api/stripe/webhook")]
+    [InlineData("/api/revenuecat/webhook")]
+    public async Task AnOversizedDeliveryIsRefusedBeforeItIsRead(string path)
+    {
+        // Before authenticating, each webhook read the whole body into a string, up to Kestrel's
+        // 30 MB default — from anyone.
+        var stripe = new FakeStripe();
+        var revenueCat = new FakeRevenueCat();
+        var (host, client) = await StartWebhooksAsync(stripe, revenueCat, kestrel: true);
+        using (host)
+        using (client)
+        {
+            var request = Delivery(path, GoodSecret, new ByteArrayContent(new byte[25 * 1024 * 1024]));
+            // So the client waits for the server's go-ahead and hears the refusal, rather than
+            // pushing 25 MB into a socket the server has already closed.
+            request.Headers.ExpectContinue = true;
+
+            var response = await client.SendAsync(request);
+
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+            Assert.Equal(0, stripe.Applied + revenueCat.Applied);
+        }
+    }
+
+    [Theory]
+    [InlineData("/api/stripe/webhook")]
+    [InlineData("/api/revenuecat/webhook")]
+    public async Task ARealSizedDeliveryStillFits(string path)
+    {
+        // A Stripe event carrying a subscription or an invoice is tens of kilobytes at most.
+        var stripe = new FakeStripe();
+        var revenueCat = new FakeRevenueCat();
+        var (host, client) = await StartWebhooksAsync(stripe, revenueCat, kestrel: true);
+        using (host)
+        using (client)
+        {
+            var body = new StringContent(new string(' ', 100 * 1024));
+
+            var response = await client.SendAsync(Delivery(path, GoodSecret, body));
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+    }
 }

@@ -23,6 +23,10 @@ public class StripeWebhookController(
     private readonly ILogger<StripeWebhookController> _logger = logger;
 
     [HttpPost("webhook")]
+    // The body is read before it is authenticated, so it is capped well below Kestrel's 30 MB
+    // default. A real event is a few kilobytes; 256 KiB leaves room for a large one without
+    // letting anyone make the API buffer megabytes. Refused with 413 by Kestrel.
+    [RequestSizeLimit(256 * 1024)]
     public async Task<IActionResult> Handle()
     {
         using var reader = new StreamReader(Request.Body);
