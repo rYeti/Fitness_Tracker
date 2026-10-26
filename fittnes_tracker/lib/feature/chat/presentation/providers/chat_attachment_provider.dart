@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show min;
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:dio/dio.dart';
@@ -14,6 +15,7 @@ import 'package:ForgeForm/feature/chat/data/chat_attachment_transfer.dart';
 import 'package:ForgeForm/feature/chat/data/upload_progress.dart';
 import 'package:ForgeForm/feature/chat/data/webcrypto_attachment_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_crypto.dart';
+import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_capabilities.dart';
 import 'package:ForgeForm/feature/chat/domain/models/thread_message.dart';
 
 /// The four read-side states an attachment bubble can be in, plus the two
@@ -83,6 +85,10 @@ class ChatAttachmentProvider extends ChangeNotifier {
 
   final UploadProgress? _uploadProgress;
 
+  /// What the server accepts, asked when a download starts: its cap for the
+  /// kind bounds what a download may read (see [fetch]).
+  final ChatAttachmentCapabilities Function() _capabilities;
+
   /// Today, as this provider reads it. A seam for tests: a bubble expires 45
   /// days after its message, so a test that builds a message with a fixed date
   /// passes on the day it is written and starts failing 45 days later.
@@ -96,6 +102,7 @@ class ChatAttachmentProvider extends ChangeNotifier {
     AttachmentCache? cache,
     int Function()? retentionDays,
     UploadProgress? uploadProgress,
+    ChatAttachmentCapabilities Function()? capabilities,
     DateTime Function()? now,
   }) : _api = api ?? ChatAttachmentApi(),
        _transfer = transfer ?? ChatAttachmentTransfer(),
@@ -104,6 +111,8 @@ class ChatAttachmentProvider extends ChangeNotifier {
        _cache = cache ?? AttachmentCache(),
        _retentionDays = retentionDays ?? (() => defaultRetentionDays),
        _uploadProgress = uploadProgress,
+       _capabilities =
+           capabilities ?? (() => ChatAttachmentCapabilities.disabled),
        _now = now ?? DateTime.now {
     _uploadProgress?.addListener(notifyListeners);
   }
@@ -232,7 +241,19 @@ class ChatAttachmentProvider extends ChangeNotifier {
           try {
             final mint = await _api.mintDownload(ref.id);
             final url = Uri.parse(mint['downloadUrl'] as String);
-            final ciphertext = await _transfer.download(url);
+            // The ciphertext is exactly the plaintext plus the GCM tag, and
+            // never more than the server's cap for its kind: [ref.size] is
+            // the peer's word, the cap is the server's.
+            final cap = _capabilities().ciphertextCapFor(
+              isVideo: ref.kind == MediaType.video,
+            );
+            final ciphertext = await _transfer.download(
+              url,
+              maxBytes: min(
+                ref.size + ChatAttachmentCapabilities.gcmTagBytes,
+                cap,
+              ),
+            );
 
             // Detects a swapped or truncated object before spending time
             // decrypting it — the check the manifest's `sha256` field exists

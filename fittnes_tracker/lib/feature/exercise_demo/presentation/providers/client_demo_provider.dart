@@ -105,8 +105,10 @@ class ClientDemoProvider extends ChangeNotifier {
         }
         if (!await _unmetered()) return;
         final url = await _api.url(media.mediaId);
+        // The length the server confirmed when the trainer's upload landed.
         final bytes = await (_transfer ??= ChatAttachmentTransfer()).download(
           url.url,
+          maxBytes: media.byteLength,
         );
         // Not the next account's disk: the sign-out that moved on has wiped it.
         if (generation != _generation) return;

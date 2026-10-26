@@ -215,6 +215,7 @@ class FakeTransfer extends ChatAttachmentTransfer {
   @override
   Future<Uint8List> download(
     Uri url, {
+    required int maxBytes,
     void Function(int received, int total)? onProgress,
   }) async {
     downloads.add(url);
