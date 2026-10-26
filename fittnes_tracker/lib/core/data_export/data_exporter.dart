@@ -21,8 +21,22 @@ class DataExporter {
 
   static String _date(DateTime d) => d.toIso8601String().substring(0, 10);
 
-  String _toCsv(List<List<dynamic>> rows) =>
-      const ListToCsvConverter().convert(rows);
+  /// Every text cell that a spreadsheet would read as a formula gets a
+  /// leading `'`, which Excel, LibreOffice and Sheets show as text.
+  ///
+  /// The cells hold text other people wrote — an exercise a trainer created,
+  /// a food name from Open Food Facts — and a cell starting with `=`, `+`,
+  /// `-` or `@` (or a tab or carriage return before one) runs as a formula
+  /// when the export is opened, which can fetch a URL. Only strings are
+  /// touched, so a number, a negative weight included, stays a number. See
+  /// docs/security-client-data-hygiene.md.
+  static Object? _cell(Object? value) =>
+      value is String && value.startsWith(RegExp('[=+\\-@\t\r]'))
+          ? "'$value"
+          : value;
+
+  String _toCsv(List<List<dynamic>> rows) => const ListToCsvConverter()
+      .convert([for (final row in rows) row.map(_cell).toList()]);
 
   /// Every logged (completed) set, one row per set, newest session first.
   Future<String> exportWorkoutsCsv() async {
