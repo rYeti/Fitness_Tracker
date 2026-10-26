@@ -1,7 +1,6 @@
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace FitTracker.Api.Controllers;
 
@@ -17,7 +16,6 @@ namespace FitTracker.Api.Controllers;
 [ApiController]
 [Route("api/revenuecat")]
 [AllowAnonymous]
-[EnableRateLimiting("revenuecat-webhook")]
 public class RevenueCatWebhookController(
     IRevenueCatService service,
     ILogger<RevenueCatWebhookController> logger) : ControllerBase

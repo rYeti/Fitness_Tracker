@@ -34,33 +34,11 @@ public static class ApiRateLimits
                         QueueLimit = 0
                     }));
 
-            // The Stripe webhook is anonymous, so it needs a ceiling — but a generous
-            // one, partitioned globally rather than by IP. Stripe retries in bursts
-            // from its own address range, and throttling a legitimate retry means a
-            // trainer's subscription change silently doesn't land.
-            options.AddPolicy("webhook", _ =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: "stripe-webhook",
-                    factory: _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 300,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0
-                    }));
-
-            // Same generous, anonymous-webhook shape as "webhook" above, but its own
-            // policy rather than shared: that one's partition key is hardcoded to
-            // "stripe-webhook", and reusing it would silently pool RevenueCat's
-            // traffic into Stripe's bucket.
-            options.AddPolicy("revenuecat-webhook", _ =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: "revenuecat-webhook",
-                    factory: _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 300,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0
-                    }));
+            // No policy for the Stripe and RevenueCat webhooks, on purpose. They had one each,
+            // keyed on a constant, so anyone could spend all 300 permits a minute on forged
+            // deliveries and the real one got a 429. Their signature or shared secret, checked
+            // before anything is written, and a body limit on each action are what guard them.
+            // See docs/security-limits-and-billing.md.
         });
 
     /// <summary>Whether this process is a Cloud Run service. Cloud Run sets <c>K_SERVICE</c>.</summary>

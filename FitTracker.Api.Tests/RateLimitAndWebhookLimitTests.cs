@@ -1,10 +1,17 @@
 using System.Net;
+using FitTracker.Api.Controllers;
+using FitTracker.Api.DTOs;
+using FitTracker.Api.Models;
+using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Stripe;
 using Xunit;
 
 namespace FitTracker.Api.Tests;
@@ -16,6 +23,8 @@ namespace FitTracker.Api.Tests;
 /// </summary>
 public class RateLimitAndWebhookLimitTests
 {
+    private const string GoodSecret = "good";
+
     // ── Who a request is from (L09) ──────────────────────────────────────
 
     /// <summary>A pipeline whose every request arrives from one peer, the way every request
@@ -89,5 +98,104 @@ public class RateLimitAndWebhookLimitTests
             await Login(client, $"203.0.113.{i}");
 
         Assert.Equal(HttpStatusCode.TooManyRequests, (await Login(client, "198.51.100.20")).StatusCode);
+    }
+
+    // ── The webhooks (L10, L21) ──────────────────────────────────────────
+
+    private sealed class FakeStripe : ITrainerLicenceService
+    {
+        public int Applied;
+        public Task HandleWebhookAsync(string payload, string signatureHeader)
+        {
+            if (signatureHeader != GoodSecret) throw new StripeException("bad signature");
+            Applied++;
+            return Task.CompletedTask;
+        }
+        public Task<TrainerLicenceDto?> GetMineAsync(Guid trainerId) => throw new NotSupportedException();
+        public Task<bool> IsTrainerAsync(Guid userId) => throw new NotSupportedException();
+        public Task<string?> CreateCheckoutSessionAsync(Guid trainerId, LicenceTier tier) => throw new NotSupportedException();
+        public Task<string?> CreatePortalSessionAsync(Guid trainerId) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeRevenueCat : IRevenueCatService
+    {
+        public int Applied;
+        public Task HandleWebhookAsync(string payload, string? authHeader)
+        {
+            if (authHeader != GoodSecret) throw new UnauthorizedAccessException();
+            Applied++;
+            return Task.CompletedTask;
+        }
+        public Task<bool> IsEntitledAsync(Guid userId) => throw new NotSupportedException();
+    }
+
+    /// <summary>The two webhook controllers behind the API's rate limiter, on a test server or,
+    /// for body limits (which a test server does not enforce), on Kestrel at a loopback port.</summary>
+    private static async Task<(IHost Host, HttpClient Client)> StartWebhooksAsync(
+        FakeStripe stripe, FakeRevenueCat revenueCat, bool kestrel = false)
+    {
+        var host = await new HostBuilder()
+            .ConfigureWebHost(web =>
+            {
+                if (kestrel) web.UseKestrel().UseUrls("http://127.0.0.1:0");
+                else web.UseTestServer();
+                web.ConfigureServices(services =>
+                    {
+                        services.AddControllers().AddApplicationPart(typeof(StripeWebhookController).Assembly);
+                        services.AddApiRateLimits();
+                        services.AddSingleton<ITrainerLicenceService>(stripe);
+                        services.AddSingleton<IRevenueCatService>(revenueCat);
+                    })
+                    .Configure(app =>
+                    {
+                        app.UseRouting();
+                        app.UseRateLimiter();
+                        app.UseEndpoints(e => e.MapControllers());
+                    });
+            })
+            .StartAsync();
+
+        if (!kestrel) return (host, host.GetTestClient());
+        var address = host.Services.GetRequiredService<IServer>()
+            .Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        return (host, new HttpClient { BaseAddress = new Uri(address) });
+    }
+
+    private static HttpRequestMessage Delivery(string path, string secret, HttpContent? body = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, path)
+        {
+            Content = body ?? new StringContent("{\"event\":{}}"),
+        };
+        if (path.Contains("stripe")) request.Headers.Add("Stripe-Signature", secret);
+        else request.Headers.TryAddWithoutValidation("Authorization", secret);
+        return request;
+    }
+
+    [Theory]
+    [InlineData("/api/stripe/webhook")]
+    [InlineData("/api/revenuecat/webhook")]
+    public async Task AFloodOfForgedDeliveriesDoesNotStarveAGenuineOne(string path)
+    {
+        // Anyone can POST to a webhook. With one bucket for every caller, 300 forged deliveries a
+        // minute spent every permit and Stripe's or RevenueCat's real event got a 429.
+        var stripe = new FakeStripe();
+        var revenueCat = new FakeRevenueCat();
+        var (host, client) = await StartWebhooksAsync(stripe, revenueCat);
+        using (host)
+        using (client)
+        {
+            for (var i = 0; i < 300; i++)
+            {
+                var forged = await client.SendAsync(Delivery(path, "forged"));
+                Assert.True(forged.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized,
+                    $"forged delivery {i} answered {forged.StatusCode}");
+            }
+
+            var genuine = await client.SendAsync(Delivery(path, GoodSecret));
+
+            Assert.Equal(HttpStatusCode.OK, genuine.StatusCode);
+            Assert.Equal(1, stripe.Applied + revenueCat.Applied);
+        }
     }
 }
