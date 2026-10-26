@@ -308,6 +308,11 @@ All three use `NutritionTargets.ClearWhereAsync`, which loads the rows and clear
 them in memory. It doesn't use `ExecuteUpdate`, which would bypass the interceptor
 and need `TouchWhereAsync` to be seen (`docs/sync-architecture.md`).
 
+A trainer's targets write and the end of the relationship each read what the other
+writes, so both take the relationship row first (`NutritionTargets.LockRelationshipsAsync`)
+and the write asks `Status == Active` in that statement, inside its own transaction. See
+`docs/security-nutrition-target-race.md`.
+
 ### The one console write without the licence filter
 
 `RequireEntitledLicenceFilter` makes the console read-only when a trainer's licence

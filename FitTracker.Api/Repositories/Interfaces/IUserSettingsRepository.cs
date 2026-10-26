@@ -20,6 +20,8 @@ public interface IUserSettingsRepository
     /// when <paramref name="targets"/> is null (returning null if the user has no settings row), creating the row (with the defaults every reader
     /// already assumes for a missing one) if the user has never saved settings.</summary>
     /// <remarks>A tracked write, so the change interceptor stamps the row: the user's devices
-    /// see it in the changes feed and are asked to pull, and their trainers' consoles refresh.</remarks>
+    /// see it in the changes feed and are asked to pull, and their trainers' consoles refresh.
+    /// Writes nothing and returns null unless <paramref name="trainerId"/> is the user's Active
+    /// trainer, asked inside the write's transaction (docs/security-nutrition-target-race.md).</remarks>
     Task<UserSettings?> SetTrainerTargetsAsync(Guid userId, Guid trainerId, NutritionTargetsDto? targets);
 }
