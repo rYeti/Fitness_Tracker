@@ -75,9 +75,17 @@ public class TrainerLicence
     public static readonly TimeSpan GracePeriod = TimeSpan.FromDays(14);
 
     /// <summary>Whether the trainer may use the console: paid and current,
-    /// trialing, or still inside the grace window after a lapse.</summary>
+    /// trialing, or still inside the grace window after a lapse.
+    ///
+    /// A healthy status counts only until <see cref="CurrentPeriodEnd"/> plus
+    /// the grace period. The status is only as fresh as the last webhook that
+    /// landed, so if the one ending the subscription is lost, the period end is
+    /// the backstop; the grace period on top covers a renewal whose webhook is
+    /// late (Stripe retries for three days). A licence with no period (Free,
+    /// or one Stripe never described) has nothing to bound it.</summary>
     public bool IsEntitled =>
-        Status is LicenceStatus.Active or LicenceStatus.Trialing
+        (Status is LicenceStatus.Active or LicenceStatus.Trialing
+            && (CurrentPeriodEnd is not DateTime end || end + GracePeriod > DateTime.UtcNow))
         || (GraceEndsAt is DateTime grace && grace > DateTime.UtcNow);
 
     /// <summary>Whether this licence grants Pro to the trainer and every one of

@@ -95,6 +95,43 @@ public class RevenueCatWebhookTests : IDisposable
         Assert.True(await repo.IsEntitledAsync(user.Id));
     }
 
+    [Fact]
+    public async Task ADeletedAccountsEventDoesNotReachWhoeverTookItsUsername()
+    {
+        // alice's account is deleted and someone registers "alice" again. Her
+        // RevenueCat customer still renews, naming her old id and, as a legacy
+        // customer, her username. The username now names a stranger; the id
+        // says whose customer this is, and that account is gone.
+        var oldAlice = Guid.NewGuid();
+        var newAlice = _fx.AddUser();
+
+        await Service().HandleWebhookAsync(
+            Payload(oldAlice.ToString(), type: "RENEWAL",
+                originalAppUserId: newAlice.UserName, aliases: [newAlice.UserName, oldAlice.ToString()]),
+            Secret);
+
+        var repo = new RevenueCatSubscriptionRepository(_fx.Db);
+        Assert.False(await repo.IsEntitledAsync(newAlice.Id));
+        Assert.Null(await repo.GetByUserAsync(newAlice.Id));
+    }
+
+    [Fact]
+    public async Task AnIdOutranksAUsernameThatNamesSomeoneElse()
+    {
+        // A legacy customer's app_user_id is a username; once the app logged in
+        // with the account id that id is an alias. If the username has since
+        // passed to someone else, the id decides.
+        var owner = _fx.AddUser();
+        var other = _fx.AddUser();
+
+        await Service().HandleWebhookAsync(
+            Payload(other.UserName, aliases: [other.UserName, owner.Id.ToString()]), Secret);
+
+        var repo = new RevenueCatSubscriptionRepository(_fx.Db);
+        Assert.True(await repo.IsEntitledAsync(owner.Id));
+        Assert.Null(await repo.GetByUserAsync(other.Id));
+    }
+
     private static string NoExpiryPayload(string appUserId, string type) =>
         $$"""
         {

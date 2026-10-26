@@ -230,6 +230,41 @@ public class LicenceStateMachineTests
     }
 
     [Fact]
+    public void AnEqualSecondEventDoesNotReviveACanceledSubscription()
+    {
+        // Stripe stamps events to the second, so a cancellation and an older
+        // "active" update can share a timestamp. Whichever arrived last used to
+        // win, and the "active" one left a cancelled licence entitled for ever.
+        // A canceled subscription never becomes active again in Stripe, so at a
+        // tie the cancellation stands.
+        var licence = FreshLicence();
+        var machine = Machine();
+        var at = DateTime.UtcNow;
+        machine.Apply(licence, Snapshot("canceled", ProPrice, eventTime: at));
+
+        var applied = machine.Apply(licence, Snapshot("active", ProPrice, eventTime: at));
+
+        Assert.False(applied);
+        Assert.Equal(LicenceStatus.Canceled, licence.Status);
+        Assert.NotNull(licence.GraceEndsAt);
+    }
+
+    [Fact]
+    public void AnEqualSecondHealthyEventStillAppliesOverAnUnhealthyOne()
+    {
+        // The tie rule is about a terminal cancellation only: incomplete →
+        // active within one second is an ordinary checkout.
+        var licence = FreshLicence();
+        var machine = Machine();
+        var at = DateTime.UtcNow;
+        machine.Apply(licence, Snapshot("incomplete", ProPrice, eventTime: at));
+
+        Assert.True(machine.Apply(licence, Snapshot("active", ProPrice, eventTime: at)));
+        Assert.Equal(LicenceStatus.Active, licence.Status);
+        Assert.Null(licence.GraceEndsAt);
+    }
+
+    [Fact]
     public void AnUnrecognisedStripeStatusIsTreatedAsUnhealthy()
     {
         // Failing open here would mean a status we've never seen silently keeps

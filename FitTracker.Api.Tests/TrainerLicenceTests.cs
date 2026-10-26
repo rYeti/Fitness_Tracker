@@ -74,6 +74,31 @@ public class TrainerLicenceTests
     }
 
     [Fact]
+    public void AHealthyLicenceWhosePeriodEndedLongAgoGrantsNothing()
+    {
+        // The status is only as fresh as the last webhook that landed. If the
+        // cancellation never arrives, the period end is the one date Stripe
+        // promised anything up to; past it plus the grace window, nothing.
+        var licence = Licence(LicenceTier.Pro, LicenceStatus.Active);
+        licence.CurrentPeriodEnd = DateTime.UtcNow.AddDays(-60);
+
+        Assert.False(licence.IsEntitled);
+        Assert.False(licence.GrantsPro);
+    }
+
+    [Fact]
+    public void AHealthyLicenceJustPastItsPeriodEndKeepsWorking()
+    {
+        // A renewal's webhook can be days late (Stripe retries for three);
+        // that is not the trainer's fault and must not cut a roster off.
+        var licence = Licence(LicenceTier.Pro, LicenceStatus.Active);
+        licence.CurrentPeriodEnd = DateTime.UtcNow.AddDays(-3);
+
+        Assert.True(licence.IsEntitled);
+        Assert.True(licence.GrantsPro);
+    }
+
+    [Fact]
     public void GraceIsInclusiveOfPaidTiersOnly_ButEntitlementSurvivesForFree()
     {
         // Free in grace keeps console access (nothing was being paid for, so
