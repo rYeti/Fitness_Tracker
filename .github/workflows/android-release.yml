@@ -75,7 +75,9 @@ jobs:
     runs-on: ubuntu-latest
 
     # The run records what it published back into the repo: a play/<version>
-    # tag, and a commit stamping pubspec.yaml and both note files.
+    # tag, and a commit stamping pubspec.yaml and both note files. Only the
+    # Record step is handed the token to do that (see there); checkout does
+    # not leave it in .git/config for every other step to read.
     permissions:
       contents: write
 
@@ -89,6 +91,11 @@ jobs:
           # The build number is derived from the play/* tags, so this needs
           # every tag — the default shallow fetch brings none of them.
           fetch-depth: 0
+          # This job holds the upload keystore and the Play service account,
+          # and runs third-party code (two actions, pub packages, Gradle
+          # plugins). None of it needs a token that can push to the repo, so
+          # none of it finds one on disk. See docs/security-ci-actions.md.
+          persist-credentials: false
 
       # Everything that can be checked without a toolchain is checked here, in
       # one step, so a misconfigured release fails in seconds with every
@@ -252,7 +259,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@v2
+      # Third-party actions in this job are pinned to a commit, not a tag: a
+      # tag can be moved to new code at any time, and this job holds the
+      # signing key and the Play credentials. To update, resolve the new
+      # release's commit (git ls-remote --tags <repo>) and change both the SHA
+      # and the comment. See docs/security-ci-actions.md.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           cache: true
@@ -351,10 +363,18 @@ jobs:
           trap 'kill "$sampler" 2>/dev/null || true' EXIT
           flutter build appbundle --release --build-number "${{ steps.preflight.outputs.build }}"
 
+      # Nothing after the build signs anything: the Play upload needs only the
+      # service account and the already-signed bundle. So the keystore and
+      # its passwords leave the disk here, before the third-party publish
+      # action runs, and after a failed or timed-out build too.
+      - name: Remove signing material
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
+
       - name: Publish to Google Play
         id: publish
         if: steps.preflight.outputs.publish == 'true'
-        uses: r0adkll/upload-google-play@v1
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.forgeform.app
@@ -378,8 +398,18 @@ jobs:
           VERSION: ${{ steps.preflight.outputs.version }}
           BUILD: ${{ steps.preflight.outputs.build }}
           TARGET_BRANCH: ${{ github.ref_type == 'branch' && github.ref_name || github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
+          # Checkout ran with persist-credentials: false, so the token that
+          # pushes the tag and the stamp is configured here, the way
+          # actions/checkout would, and removed when this step exits however
+          # it exits — no later step finds it in .git/config.
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth_header"
+          git config --local "http.$GITHUB_SERVER_URL/.extraheader" "$auth_header"
+          trap 'git config --local --unset-all "http.$GITHUB_SERVER_URL/.extraheader" || true' EXIT
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -438,10 +468,6 @@ jobs:
             exit 1
           fi
           echo "Stamped $VERSION on $TARGET_BRANCH and tagged play/$VERSION."
-
-      - name: Remove signing material
-        if: always()
-        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
 
       # The bundle is the deliverable only when Play doesn't have it: no
       # service account, or an upload that failed. A published one is already
