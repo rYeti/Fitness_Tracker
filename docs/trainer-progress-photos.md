@@ -257,6 +257,14 @@ made them), it costs storage and no one else's privacy, and it is a `shortcut:`
 in the service. The verification run below shows one: an object uploaded for a
 test of "create with only the full image" is still in the store at the end.
 
+**Superseded since** (`docs/security-upload-paths.md`): the store's listing now
+reports each object's length and age, and the weekly reconciliation lists
+`progress/` too. It deletes an object with no row once it is a day old (which
+covers both the uploads whose create never came and what a failed
+account-deletion cleanup left), and a recorded photo whose object was written
+after its create. A recorded photo also gets no new upload URL (`409
+photo_already_recorded`), and the app goes straight to the create.
+
 ## 8. Creating a photo twice
 
 The app mints the photo's id before the first attempt and sends it with the

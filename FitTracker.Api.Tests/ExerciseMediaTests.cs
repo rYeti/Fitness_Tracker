@@ -250,6 +250,22 @@ public sealed class ExerciseMediaTests : IDisposable
     }
 
     [Fact]
+    public async Task A_live_video_overwritten_past_its_declared_size_after_confirm_is_never_served()
+    {
+        // The PUT URL outlives the confirm by up to ten minutes; a second PUT through it replaces
+        // the object confirm measured. The length is read again before every URL.
+        var media = await Attach(_trainerA, _builtIn);
+        var key = $"exercise-media/{_trainerA.Id:N}/{media.Id:N}";
+        _store.SeedObject(key, media.ByteLength * 10);
+
+        var result = await _service.GetUrlAsync(_clientOfA.Id, media.Id);
+
+        Assert.Equal(ExerciseMediaOutcome.NotFound, result.Outcome);
+        Assert.DoesNotContain(key, _store.Objects.Keys);
+        Assert.Empty(await _service.GetMineAsync(_trainerA.Id));
+    }
+
+    [Fact]
     public async Task Everyone_else_is_told_NotFound_and_it_is_the_same_answer_as_for_an_id_that_does_not_exist()
     {
         var media = await Attach(_trainerA, _builtIn);

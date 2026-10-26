@@ -18,6 +18,9 @@ public enum ProgressPhotoOutcome
     InvalidTakenAt,
     /// <summary>No such photo of the caller's (404).</summary>
     NotFound,
+    /// <summary>The id names a photo the caller has already recorded: its objects were checked at
+    /// the create and get no new upload URL (409). The app goes straight to the create.</summary>
+    AlreadyRecorded,
 }
 
 /// <summary>An outcome and, when it is <see cref="ProgressPhotoOutcome.Ok"/>, the answer.</summary>

@@ -1,6 +1,7 @@
 using FitTracker.Api.Data;
 using FitTracker.Api.Models;
 using FitTracker.Api.Repositories.Interfaces;
+using FitTracker.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace FitTracker.Api.Repositories;
@@ -43,5 +44,32 @@ public class ProgressPhotoRepository(AppDbContext context) : IProgressPhotoRepos
     {
         _context.ProgressPhotos.Remove(photo);
         await _context.SaveChangesAsync();
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<ProgressPhoto>> FindForObjectKeysAsync(IReadOnlyList<string> objectKeys)
+    {
+        var named = new HashSet<(Guid, Guid)>();
+        foreach (var key in objectKeys)
+            if (ProgressPhotoService.TryParseKey(key, out var userId, out var photoId)) named.Add((userId, photoId));
+
+        var rows = new List<ProgressPhoto>();
+        // In chunks, for the reason ChatAttachmentRepository.KeyLookupChunkSize gives: one IN list
+        // over a whole bucket's listing passes Postgres's parameter limit.
+        foreach (var chunk in named.Select(n => n.Item2).Distinct().Chunk(ChatAttachmentRepository.KeyLookupChunkSize))
+        {
+            rows.AddRange(await _context.ProgressPhotos.AsNoTracking()
+                .Where(p => chunk.Contains(p.Id))
+                .ToListAsync());
+        }
+        // The key's user must be the row's: an object under someone else's prefix is not this photo.
+        return [.. rows.Where(r => named.Contains((r.UserId, r.Id)))];
+    }
+
+    /// <inheritdoc/>
+    public async Task DeleteRowsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0) return;
+        await _context.ProgressPhotos.Where(p => ids.Contains(p.Id)).ExecuteDeleteAsync(cancellationToken);
     }
 }

@@ -19,6 +19,7 @@ public class ChatAttachmentReaperTests
         services.AddSingleton<IChatAttachmentStore>(store);
         services.AddScoped<IChatAttachmentRepository>(_ => new ChatAttachmentRepository(ctx.Db));
         services.AddScoped<IExerciseMediaRepository>(_ => new ExerciseMediaRepository(ctx.Db));
+        services.AddScoped<IProgressPhotoRepository>(_ => new ProgressPhotoRepository(ctx.Db));
         var provider = services.BuildServiceProvider();
 
         var configuration = new ConfigurationBuilder()
@@ -109,19 +110,96 @@ public class ChatAttachmentReaperTests
         Assert.Contains(attachment.ObjectKey, store.Objects.Keys);
     }
 
-    [Fact]
-    public async Task Reconciliation_leaves_progress_photos_alone()
+    // ── Progress photos: judged against their own table, never chat's ───────
+
+    private static ProgressPhoto PhotoRow(ChatScenario ctx, Guid userId, DateTime createdAt)
     {
-        // The reaper lists "chat/" only. A progress photo has no ChatAttachment row, so a listing
-        // that reached it would delete every photo in the bucket as an object with no row.
+        var row = new ProgressPhoto { Id = Guid.NewGuid(), UserId = userId, TakenAt = createdAt, CreatedAt = createdAt };
+        ctx.Db.ProgressPhotos.Add(row);
+        ctx.Db.SaveChanges();
+        return row;
+    }
+
+    [Fact]
+    public async Task Reconciliation_keeps_a_recorded_photo_and_an_upload_still_in_flight()
+    {
+        // A progress photo has no ChatAttachment row: reconciled against chat's table, every photo
+        // in the bucket would be an object with no row. And an upload has no row until its create.
         using var ctx = new ChatScenario();
         var (reaper, store) = NewReaper(ctx);
-        store.SeedObject($"progress/{Guid.NewGuid():N}/{Guid.NewGuid():N}", 1000);
+        var recordedAt = DateTime.UtcNow.AddDays(-30);
+        var photo = PhotoRow(ctx, ctx.ClientId, recordedAt);
+        store.SeedObject(ProgressPhotoService.FullKey(ctx.ClientId, photo.Id), 200_000, recordedAt.AddSeconds(-5));
+        store.SeedObject(ProgressPhotoService.ThumbKey(ctx.ClientId, photo.Id), 20_000, recordedAt.AddSeconds(-4));
+        var inFlight = ProgressPhotoService.FullKey(ctx.ClientId, Guid.NewGuid());
+        store.SeedObject(inFlight, 200_000, DateTime.UtcNow.AddMinutes(-3));
 
         await reaper.RunReconciliationAsync();
 
         Assert.Empty(store.DeletedKeys);
-        Assert.Single(store.Objects);
+        Assert.Equal(3, store.Objects.Count);
+        Assert.Single(ctx.Db.ProgressPhotos);
+    }
+
+    [Fact]
+    public async Task Reconciliation_deletes_progress_objects_with_no_row_once_a_day_old()
+    {
+        // An upload whose create never came, and what a failed account-deletion cleanup left
+        // (the cascade took the rows): nothing else would ever find either again.
+        using var ctx = new ChatScenario();
+        var (reaper, store) = NewReaper(ctx);
+        var deletedAccount = Guid.NewGuid();
+        var orphanOfDeletedAccount = ProgressPhotoService.ThumbKey(deletedAccount, Guid.NewGuid());
+        var abandonedUpload = ProgressPhotoService.FullKey(ctx.ClientId, Guid.NewGuid());
+        store.SeedObject(orphanOfDeletedAccount, 1_000, DateTime.UtcNow.AddDays(-3));
+        store.SeedObject(abandonedUpload, 50_000_000, DateTime.UtcNow.AddHours(-25));
+        // A key under someone else's prefix with a real photo's id is still not that photo.
+        var photo = PhotoRow(ctx, ctx.ClientId, DateTime.UtcNow.AddDays(-10));
+        var wrongPrefix = ProgressPhotoService.FullKey(deletedAccount, photo.Id);
+        store.SeedObject(wrongPrefix, 1_000, DateTime.UtcNow.AddDays(-10));
+
+        await reaper.RunReconciliationAsync();
+
+        Assert.Empty(store.Objects);
+        Assert.Single(ctx.Db.ProgressPhotos);
+    }
+
+    [Fact]
+    public async Task Reconciliation_deletes_a_recorded_photo_whose_object_was_overwritten_after_its_create()
+    {
+        // A PUT URL minted before the create stays valid for its ten minutes. An object written
+        // after the create measured it is not the object that passed the cap.
+        using var ctx = new ChatScenario();
+        var (reaper, store) = NewReaper(ctx);
+        var recordedAt = DateTime.UtcNow.AddHours(-2);
+        var photo = PhotoRow(ctx, ctx.ClientId, recordedAt);
+        store.SeedObject(ProgressPhotoService.FullKey(ctx.ClientId, photo.Id), 200_000, recordedAt.AddSeconds(-5));
+        store.SeedObject(ProgressPhotoService.ThumbKey(ctx.ClientId, photo.Id), 50_000_000, recordedAt.AddMinutes(5));
+        var other = PhotoRow(ctx, ctx.ClientId, recordedAt);
+        store.SeedObject(ProgressPhotoService.FullKey(ctx.ClientId, other.Id), 200_000, recordedAt.AddSeconds(-5));
+
+        await reaper.RunReconciliationAsync();
+
+        Assert.Equal([ProgressPhotoService.FullKey(ctx.ClientId, other.Id)], store.Objects.Keys.ToList());
+        Assert.Equal([other.Id], ctx.Db.ProgressPhotos.Select(p => p.Id).ToList());
+    }
+
+    [Fact]
+    public async Task Reconciliation_deletes_a_chat_object_longer_than_its_row_declared()
+    {
+        // The download mint catches this too, but only once someone asks for the attachment.
+        using var ctx = new ChatScenario();
+        var (reaper, store) = NewReaper(ctx);
+        var honest = ctx.AddAttachment(ctx.Relationship.Id, ctx.TrainerId, declaredByteLength: 1024,
+            committedAt: DateTime.UtcNow, messageId: Guid.NewGuid());
+        var padded = ctx.AddAttachment(ctx.Relationship.Id, ctx.TrainerId, declaredByteLength: 1024,
+            committedAt: DateTime.UtcNow, messageId: Guid.NewGuid());
+        store.SeedObject(honest.ObjectKey, 1024);
+        store.SeedObject(padded.ObjectKey, 5_000_000_000);
+
+        await reaper.RunReconciliationAsync();
+
+        Assert.Equal([honest.ObjectKey], store.Objects.Keys.ToList());
     }
 
     [Fact]

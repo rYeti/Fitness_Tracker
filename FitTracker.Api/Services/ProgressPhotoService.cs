@@ -50,14 +50,15 @@ public class ProgressPhotoService(
     {
         if (!_store.IsConfigured) return new(ProgressPhotoOutcome.Disabled);
 
-        if (await _repository.GetOwnerAsync(photoId) is { } owner && owner != userId)
-            return new(ProgressPhotoOutcome.IdBelongsElsewhere);
+        // A recorded photo's objects were measured by its create, and that check is the cap. A
+        // fresh PUT URL for them would let the owner replace either object afterwards with
+        // anything at all, which their trainer's grid then loads (docs/security-upload-paths.md).
+        if (await _repository.GetOwnerAsync(photoId) is { } owner)
+            return new(owner == userId ? ProgressPhotoOutcome.AlreadyRecorded : ProgressPhotoOutcome.IdBelongsElsewhere);
 
-        // shortcut: an object uploaded under these URLs whose create never comes (the app is
-        // killed, a failed upload is removed, an oversized one is refused) stays in the bucket until
-        // the account is deleted, because there is no orphan sweep and ListKeysAsync returns no ages
-        // to sweep by. It costs storage, and exposes nothing: upgrade to a sweep of progress/ keys
-        // with no row once the bucket's growth shows it.
+        // An upload whose create never comes (the app is killed, a failed upload is removed, an
+        // oversized one is refused) has no row; the reaper's weekly reconciliation deletes such
+        // objects once they are a day old (ChatAttachmentReaper, docs/security-upload-paths.md).
         var ttl = TimeSpan.FromSeconds(UploadUrlSeconds);
         return new(ProgressPhotoOutcome.Ok, new ProgressPhotoUploadUrlsDto(
             _store.CreateUploadUrl(FullKey(userId, photoId), ttl),
@@ -133,23 +134,34 @@ public class ProgressPhotoService(
 
     /// <inheritdoc/>
     /// <remarks>
-    /// shortcut: a store that is down or unconfigured at the moment an account is deleted is logged
-    /// and skipped, so the photos stay in the bucket with no account and no row to find them by;
-    /// upgrade to a retry queue or a prefix sweep if that is ever seen in the log. Blocking the
-    /// deletion instead would let a bucket outage keep someone's account alive against their wish.
+    /// A store that is down or unconfigured at the moment an account is deleted is logged and
+    /// skipped: blocking the deletion would let a bucket outage keep someone's account alive against
+    /// their wish. What it leaves is objects with no row, which the reaper's weekly reconciliation
+    /// of <c>progress/</c> deletes (docs/security-upload-paths.md).
     /// </remarks>
     public async Task DeleteAllAsync(Guid userId)
     {
         if (!_store.IsConfigured) return;
         try
         {
-            var keys = await _store.ListKeysAsync(UserPrefix(userId));
-            if (keys.Count > 0) await _store.DeleteManyAsync(keys);
+            var objects = await _store.ListObjectsAsync(UserPrefix(userId));
+            if (objects.Count > 0) await _store.DeleteManyAsync([.. objects.Select(o => o.Key)]);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Could not delete the progress photos of deleted account {UserId}; they remain under {Prefix}.", userId, UserPrefix(userId));
+            _logger.LogError(ex, "Could not delete the progress photos of deleted account {UserId}; the weekly reconciliation will delete what remains under {Prefix}.", userId, UserPrefix(userId));
         }
+    }
+
+    /// <summary>The photo a key of <see cref="FullKey"/> or <see cref="ThumbKey"/>'s shape names,
+    /// or false for any other key. The reaper's reconciliation reads the bucket's keys back with it.</summary>
+    public static bool TryParseKey(string key, out Guid userId, out Guid photoId)
+    {
+        userId = photoId = Guid.Empty;
+        var parts = key.Split('/');
+        if (parts.Length != 3 || parts[0] != "progress") return false;
+        var name = parts[2].EndsWith("_t", StringComparison.Ordinal) ? parts[2][..^2] : parts[2];
+        return Guid.TryParseExact(parts[1], "N", out userId) && Guid.TryParseExact(name, "N", out photoId);
     }
 
     private ProgressPhotoDto ToDto(ProgressPhoto p)

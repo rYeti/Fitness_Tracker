@@ -95,9 +95,9 @@ public class R2ChatAttachmentStore : IChatAttachmentStore
         }
     }
 
-    public async Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken = default)
     {
-        var keys = new List<string>();
+        var objects = new List<StoredObject>();
         string? continuationToken = null;
 
         do
@@ -109,10 +109,10 @@ public class R2ChatAttachmentStore : IChatAttachmentStore
                 ContinuationToken = continuationToken,
             }, cancellationToken);
 
-            keys.AddRange(response.S3Objects.Select(o => o.Key));
+            objects.AddRange(response.S3Objects.Select(o => new StoredObject(o.Key, o.Size, o.LastModified.ToUniversalTime())));
             continuationToken = response.IsTruncated == true ? response.NextContinuationToken : null;
         } while (continuationToken != null);
 
-        return keys;
+        return objects;
     }
 }

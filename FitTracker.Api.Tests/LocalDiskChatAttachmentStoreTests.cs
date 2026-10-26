@@ -55,6 +55,20 @@ public class LocalDiskChatAttachmentStoreTests : IDisposable
         Assert.True(file.EnableRangeProcessing);
     }
 
+    [Fact]
+    public async Task A_listing_reports_each_objects_key_length_and_age_under_the_prefix_only()
+    {
+        await _store.WriteAsync("progress/u/p", new MemoryStream([1, 2, 3]));
+        await _store.WriteAsync("chat/a/b", new MemoryStream([1]));
+
+        var listed = Assert.Single(await _store.ListObjectsAsync("progress/"));
+
+        Assert.Equal("progress/u/p", listed.Key);
+        Assert.Equal(3, listed.Length);
+        Assert.InRange(listed.LastModified, DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow.AddMinutes(1));
+        Assert.Equal(DateTimeKind.Utc, listed.LastModified.Kind);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_parent)) Directory.Delete(_parent, recursive: true);

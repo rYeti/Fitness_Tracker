@@ -38,9 +38,13 @@ public interface IChatAttachmentRepository
     /// docs/chat-attachments.md §A.9 — so this is called opportunistically.</summary>
     Task DeleteRowsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default);
 
-    /// <summary>Which of these object keys this table actually knows about —
-    /// the reconciliation sweep's own query. Whatever's left over in the
-    /// caller's set is a blob with no row, typically orphaned by a
-    /// <c>TrainerClient</c> cascade delete.</summary>
-    Task<IReadOnlyList<string>> FindKnownObjectKeysAsync(IReadOnlyList<string> objectKeys);
+    /// <summary>The declared length of each of these object keys this table knows about —
+    /// the reconciliation sweep's own query. A key missing from the answer is a blob with no
+    /// row, typically orphaned by a <c>TrainerClient</c> cascade delete; one longer than its
+    /// declared length was overwritten past it (docs/security-upload-paths.md).</summary>
+    Task<IReadOnlyDictionary<string, long>> FindDeclaredLengthsAsync(IReadOnlyList<string> objectKeys);
+
+    /// <summary>How many of this uploader's attachments are still uncommitted, not counting
+    /// <paramref name="exceptId"/> — the mint's per-user quota.</summary>
+    Task<int> CountUncommittedAsync(Guid uploaderId, Guid exceptId);
 }

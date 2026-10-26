@@ -58,6 +58,7 @@ public class ProgressPhotoController(IProgressPhotoService service) : Controller
         // 503, not 500: nothing is broken, this deployment has no store.
         ProgressPhotoOutcome.Disabled => StatusCode(503, new { error = "attachments_disabled" }),
         ProgressPhotoOutcome.IdBelongsElsewhere => Conflict(new { error = "photo_id_in_use" }),
+        ProgressPhotoOutcome.AlreadyRecorded => Conflict(new { error = "photo_already_recorded" }),
         ProgressPhotoOutcome.NotUploaded => BadRequest(new { error = "photo_not_uploaded" }),
         ProgressPhotoOutcome.TooLarge => BadRequest(new { error = "attachment_too_large" }),
         ProgressPhotoOutcome.InvalidTakenAt => BadRequest(new { error = "invalid_taken_at" }),
