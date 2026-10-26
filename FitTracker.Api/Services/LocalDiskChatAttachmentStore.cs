@@ -107,19 +107,23 @@ public class LocalDiskChatAttachmentStore : IChatAttachmentStore
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken = default)
     {
         var prefixPath = PathFor(prefix);
         var searchRoot = Directory.Exists(prefixPath) ? prefixPath : Path.GetDirectoryName(prefixPath) ?? _root;
 
-        if (!Directory.Exists(searchRoot)) return Task.FromResult<IReadOnlyList<string>>([]);
+        if (!Directory.Exists(searchRoot)) return Task.FromResult<IReadOnlyList<StoredObject>>([]);
 
-        var keys = Directory.EnumerateFiles(searchRoot, "*", SearchOption.AllDirectories)
-            .Select(p => Path.GetRelativePath(_root, p).Replace(Path.DirectorySeparatorChar, '/'))
-            .Where(k => k.StartsWith(prefix, StringComparison.Ordinal))
+        var objects = Directory.EnumerateFiles(searchRoot, "*", SearchOption.AllDirectories)
+            .Select(p => new FileInfo(p))
+            .Select(f => new StoredObject(
+                Path.GetRelativePath(_root, f.FullName).Replace(Path.DirectorySeparatorChar, '/'),
+                f.Length,
+                f.LastWriteTimeUtc))
+            .Where(o => o.Key.StartsWith(prefix, StringComparison.Ordinal))
             .ToList();
 
-        return Task.FromResult<IReadOnlyList<string>>(keys);
+        return Task.FromResult<IReadOnlyList<StoredObject>>(objects);
     }
 
     // Every object key in this design is server-derived

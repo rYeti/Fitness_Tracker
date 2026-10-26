@@ -33,7 +33,7 @@ public class DisabledChatAttachmentStore : IChatAttachmentStore
     public Task DeleteManyAsync(IReadOnlyList<string> objectKeys, CancellationToken cancellationToken = default) =>
         throw NotConfigured();
 
-    public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken = default) =>
         throw NotConfigured();
 
     private static InvalidOperationException NotConfigured() =>

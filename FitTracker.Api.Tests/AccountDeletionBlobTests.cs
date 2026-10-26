@@ -79,7 +79,7 @@ public class AccountDeletionBlobTests
         public Uri CreateDownloadUrl(string objectKey, TimeSpan ttl) => throw new NotSupportedException();
         public Task<long?> GetObjectLengthAsync(string objectKey, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task DeleteManyAsync(IReadOnlyList<string> objectKeys, CancellationToken cancellationToken = default) => throw new InvalidOperationException("bucket down");
-        public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     private sealed class NoopEmail : IEmailService

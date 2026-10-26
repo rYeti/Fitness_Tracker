@@ -85,18 +85,23 @@ public class ChatAttachmentRepository(AppDbContext context) : IChatAttachmentRep
     public const int KeyLookupChunkSize = 1000;
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<string>> FindKnownObjectKeysAsync(IReadOnlyList<string> objectKeys)
+    public async Task<IReadOnlyDictionary<string, long>> FindDeclaredLengthsAsync(IReadOnlyList<string> objectKeys)
     {
-        if (objectKeys.Count == 0) return [];
+        var known = new Dictionary<string, long>();
+        if (objectKeys.Count == 0) return known;
 
-        var known = new List<string>();
         foreach (var chunk in objectKeys.Chunk(KeyLookupChunkSize))
         {
-            known.AddRange(await _context.ChatAttachments
+            var rows = await _context.ChatAttachments
                 .Where(a => chunk.Contains(a.ObjectKey))
-                .Select(a => a.ObjectKey)
-                .ToListAsync());
+                .Select(a => new { a.ObjectKey, a.DeclaredByteLength })
+                .ToListAsync();
+            foreach (var row in rows) known[row.ObjectKey] = row.DeclaredByteLength;
         }
         return known;
     }
+
+    /// <inheritdoc/>
+    public Task<int> CountUncommittedAsync(Guid uploaderId, Guid exceptId) =>
+        _context.ChatAttachments.CountAsync(a => a.UploaderId == uploaderId && a.CommittedAt == null && a.Id != exceptId);
 }

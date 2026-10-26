@@ -87,6 +87,32 @@ public class ChatAttachmentControllerTests
     }
 
     [Fact]
+    public async Task A_user_holding_the_most_uncommitted_attachments_gets_no_new_upload_url_but_can_re_mint_one()
+    {
+        // A presigned PUT cannot cap a size, so the URLs one user may hold open are the bound on
+        // what they can park in the bucket before the reaper sweeps it.
+        using var ctx = new ChatScenario();
+        var (controller, _) = NewController(ctx, ctx.TrainerId);
+        var cap = ChatAttachmentService.MaxPendingPerUploader;
+        for (var i = 0; i < cap; i++) ctx.AddAttachment(ctx.Relationship.Id, ctx.TrainerId);
+        var pending = ctx.Db.ChatAttachments.First();
+        // Committed ones are messages, not open URLs: they do not count.
+        ctx.AddAttachment(ctx.Relationship.Id, ctx.TrainerId, committedAt: DateTime.UtcNow, messageId: Guid.NewGuid());
+
+        var refused = Assert.IsType<ObjectResult>(await controller.MintUpload(
+            ctx.ClientId, new MintUploadRequestDto(Guid.NewGuid(), 1024, Media.Picture)));
+        Assert.Equal(429, refused.StatusCode);
+        Assert.Contains("too_many_pending_attachments", refused.Value!.ToString());
+
+        // A retry of one already counted is never refused, and the other party is unaffected.
+        Assert.IsType<OkObjectResult>(await controller.MintUpload(
+            ctx.ClientId, new MintUploadRequestDto(pending.Id, pending.DeclaredByteLength, Media.Picture)));
+        var (clientController, _) = NewController(ctx, ctx.ClientId);
+        Assert.IsType<OkObjectResult>(await clientController.MintUpload(
+            ctx.TrainerId, new MintUploadRequestDto(Guid.NewGuid(), 1024, Media.Picture)));
+    }
+
+    [Fact]
     public async Task An_unconfigured_store_refuses_a_mint_with_503_rather_than_throwing()
     {
         // Pins the fix for the actual production incident: with no R2 secrets

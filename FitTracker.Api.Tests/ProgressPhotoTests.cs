@@ -112,6 +112,23 @@ public class ProgressPhotoTests : IDisposable
         Assert.Null(result.Value);
     }
 
+    [Fact]
+    public async Task ARecordedPhotoGetsNoNewUploadUrl()
+    {
+        // Its objects were measured by the create; a fresh PUT URL would let either be replaced
+        // with anything afterwards, and the trainer's grid would load it.
+        var id = await AddPhoto(_client);
+        var putsBefore = _store.PutCount;
+
+        var result = await Photos().MintUploadAsync(_client.Id, id);
+
+        Assert.Equal(ProgressPhotoOutcome.AlreadyRecorded, result.Outcome);
+        Assert.Null(result.Value);
+        Assert.Equal(putsBefore, _store.PutCount);
+        var answer = Assert.IsType<ConflictObjectResult>(await Controller(_client.Id).MintUpload(new() { PhotoId = id }));
+        Assert.Contains("photo_already_recorded", answer.Value!.ToString());
+    }
+
     // ── Create ───────────────────────────────────────────────────────────────
 
     [Theory]
@@ -436,7 +453,7 @@ public class ProgressPhotoTests : IDisposable
 
         Assert.Null(await _fx.Db.Users.FindAsync(user.Id));
         Assert.Equal(0, await _fx.Db.ProgressPhotos.CountAsync()); // the cascade took the rows
-        Assert.Equal(2, _store.Objects.Count); // the limit the doc and the shortcut comment name
+        Assert.Equal(2, _store.Objects.Count); // left for the reaper's reconciliation (ChatAttachmentReaperTests)
     }
 
     [Fact]
@@ -460,7 +477,7 @@ public class ProgressPhotoTests : IDisposable
             inner.GetObjectLengthAsync(objectKey, cancellationToken);
         public Task DeleteManyAsync(IReadOnlyList<string> objectKeys, CancellationToken cancellationToken = default) =>
             throw new IOException("bucket down");
-        public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) =>
-            inner.ListKeysAsync(prefix, cancellationToken);
+        public Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken = default) =>
+            inner.ListObjectsAsync(prefix, cancellationToken);
     }
 }

@@ -11,7 +11,7 @@ namespace FitTracker.Api.Services.Interfaces;
 /// reaches this needs to be told to stop asking, not handed a 500 that looks
 /// like a transient fault worth retrying.
 /// </param>
-public enum MintUploadOutcome { Ok, NotAuthorized, TooLarge, IdBelongsElsewhere, Disabled }
+public enum MintUploadOutcome { Ok, NotAuthorized, TooLarge, IdBelongsElsewhere, Disabled, TooManyPending }
 
 public record MintUploadResult(MintUploadOutcome Outcome, MintUploadResponseDto? Response);
 

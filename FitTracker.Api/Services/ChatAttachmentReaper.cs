@@ -1,3 +1,4 @@
+using FitTracker.Api.Models;
 using FitTracker.Api.Repositories.Interfaces;
 using FitTracker.Api.Services.Interfaces;
 
@@ -147,8 +148,22 @@ public class ChatAttachmentReaper(
         }
     }
 
+    /// <summary>How old a <c>progress/</c> object with no row must be before reconciliation deletes
+    /// it. Upload and create are minutes apart; a day leaves any upload in flight alone.</summary>
+    public static readonly TimeSpan ProgressOrphanGrace = TimeSpan.FromHours(24);
+
+    /// <summary>How much later than its row a recorded photo's object may have been written before it
+    /// counts as overwritten. Only clock skew between the bucket and the API; a real upload lands
+    /// before the create that measured it.</summary>
+    public static readonly TimeSpan ProgressOverwriteSkew = TimeSpan.FromMinutes(1);
+
     /// <summary>One reconciliation pass, exposed for the same reason as
     /// <see cref="RunOrphanSweepAsync"/>.</summary>
+    /// <remarks>
+    /// Each prefix is judged against its own table, from a listing that carries every object's real
+    /// length and age: an object with no row, and an object a still-valid PUT URL replaced after its
+    /// size was checked, are both deleted here (docs/security-upload-paths.md).
+    /// </remarks>
     public async Task RunReconciliationAsync(CancellationToken cancellationToken = default)
     {
         using var scope = _scopeFactory.CreateScope();
@@ -156,30 +171,84 @@ public class ChatAttachmentReaper(
         var store = provider.GetRequiredService<IChatAttachmentStore>();
         if (!store.IsConfigured) return;
 
+        // Chat: no row, or longer than the row declared. The download mint deletes the second kind
+        // too, but only once someone asks for it.
         var chat = provider.GetRequiredService<IChatAttachmentRepository>();
-        await ReconcilePrefixAsync(store, "chat/", chat.FindKnownObjectKeysAsync, cancellationToken);
+        await ReconcilePrefixAsync(store, "chat/", async objects =>
+        {
+            var declared = await chat.FindDeclaredLengthsAsync([.. objects.Select(o => o.Key)]);
+            return [.. objects
+                .Where(o => !declared.TryGetValue(o.Key, out var length) || o.Length > length)
+                .Select(o => o.Key)];
+        }, cancellationToken);
 
+        // Demo videos: no row. An overwritten live video is caught before every URL is minted.
         var media = provider.GetRequiredService<IExerciseMediaRepository>();
-        await ReconcilePrefixAsync(store, "exercise-media/", media.FindKnownObjectKeysAsync, cancellationToken);
+        await ReconcilePrefixAsync(store, "exercise-media/", async objects =>
+        {
+            var keys = objects.Select(o => o.Key).ToList();
+            var known = (await media.FindKnownObjectKeysAsync(keys)).ToHashSet();
+            return [.. keys.Where(k => !known.Contains(k))];
+        }, cancellationToken);
+
+        // Progress photos have no row until their create, so a rowless object is judged by its age
+        // (an upload whose create never came, or what a failed account-deletion cleanup left). A
+        // recorded photo whose object was written after the create measured it was overwritten
+        // through a PUT URL minted before the create: both objects and the row go.
+        var photos = provider.GetRequiredService<IProgressPhotoRepository>();
+        var overwrittenRows = new List<Guid>();
+        await ReconcilePrefixAsync(store, "progress/", async objects =>
+        {
+            var rows = await photos.FindForObjectKeysAsync([.. objects.Select(o => o.Key)]);
+            var byKey = new Dictionary<string, ProgressPhoto>();
+            foreach (var row in rows)
+            {
+                byKey[ProgressPhotoService.FullKey(row.UserId, row.Id)] = row;
+                byKey[ProgressPhotoService.ThumbKey(row.UserId, row.Id)] = row;
+            }
+
+            var now = DateTime.UtcNow;
+            var doomed = new List<string>();
+            foreach (var o in objects)
+            {
+                if (!byKey.TryGetValue(o.Key, out var row))
+                {
+                    if (o.LastModified < now - ProgressOrphanGrace) doomed.Add(o.Key);
+                }
+                else if (o.LastModified > row.CreatedAt + ProgressOverwriteSkew)
+                {
+                    overwrittenRows.Add(row.Id);
+                    doomed.Add(ProgressPhotoService.FullKey(row.UserId, row.Id));
+                    doomed.Add(ProgressPhotoService.ThumbKey(row.UserId, row.Id));
+                }
+            }
+            return [.. doomed.Distinct()];
+        }, cancellationToken);
+        // After the blobs, as ProgressPhotoService.DeleteAsync orders it: a failure between the two
+        // leaves a row the next pass finds again, never a blob nothing names.
+        if (overwrittenRows.Count > 0)
+        {
+            await photos.DeleteRowsAsync([.. overwrittenRows.Distinct()], cancellationToken);
+            _logger.LogWarning("Chat attachment reaper: deleted {Count} progress photo(s) overwritten after they were recorded.", overwrittenRows.Distinct().Count());
+        }
     }
 
     private async Task ReconcilePrefixAsync(
         IChatAttachmentStore store,
         string prefix,
-        Func<IReadOnlyList<string>, Task<IReadOnlyList<string>>> findKnown,
+        Func<IReadOnlyList<StoredObject>, Task<IReadOnlyList<string>>> findDoomed,
         CancellationToken cancellationToken)
     {
-        var bucketKeys = await store.ListKeysAsync(prefix, cancellationToken);
-        if (bucketKeys.Count == 0) return;
+        var objects = await store.ListObjectsAsync(prefix, cancellationToken);
+        if (objects.Count == 0) return;
 
-        var knownKeys = await findKnown(bucketKeys);
-        var danglingKeys = bucketKeys.Except(knownKeys).ToList();
-        if (danglingKeys.Count == 0) return;
+        var doomed = await findDoomed(objects);
+        if (doomed.Count == 0) return;
 
-        await store.DeleteManyAsync(danglingKeys, cancellationToken);
+        await store.DeleteManyAsync(doomed, cancellationToken);
 
         _logger.LogInformation(
-            "Chat attachment reaper: reconciliation deleted {Count} object(s) under {Prefix} with no matching row.",
-            danglingKeys.Count, prefix);
+            "Chat attachment reaper: reconciliation deleted {Count} object(s) under {Prefix}.",
+            doomed.Count, prefix);
     }
 }

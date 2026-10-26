@@ -10,6 +10,8 @@ namespace FitTracker.Api.Tests;
 public class InMemoryChatAttachmentStore : IChatAttachmentStore
 {
     public readonly Dictionary<string, long> Objects = [];
+    /// <summary>When each object was last written, as a bucket listing reports it.</summary>
+    public readonly Dictionary<string, DateTime> LastModified = [];
     public readonly List<string> DeletedKeys = [];
     public int PutCount { get; private set; }
 
@@ -37,7 +39,11 @@ public class InMemoryChatAttachmentStore : IChatAttachmentStore
         new($"https://fake-r2.test/{objectKey}?download");
 
     /// <summary>Test setup helper — simulates the client's PUT actually landing.</summary>
-    public void SeedObject(string objectKey, long byteLength) => Objects[objectKey] = byteLength;
+    public void SeedObject(string objectKey, long byteLength, DateTime? lastModified = null)
+    {
+        Objects[objectKey] = byteLength;
+        LastModified[objectKey] = lastModified ?? DateTime.UtcNow;
+    }
 
     public Task<long?> GetObjectLengthAsync(string objectKey, CancellationToken cancellationToken = default) =>
         Task.FromResult(Objects.TryGetValue(objectKey, out var length) ? (long?)length : null);
@@ -52,6 +58,8 @@ public class InMemoryChatAttachmentStore : IChatAttachmentStore
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<string>>([.. Objects.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal))]);
+    public Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<StoredObject>>([.. Objects
+            .Where(o => o.Key.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(o => new StoredObject(o.Key, o.Value, LastModified.GetValueOrDefault(o.Key, DateTime.UtcNow)))]);
 }

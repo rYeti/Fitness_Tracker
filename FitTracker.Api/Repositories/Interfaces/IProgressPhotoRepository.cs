@@ -19,4 +19,11 @@ public interface IProgressPhotoRepository
 
     /// <summary>Deletes a row.</summary>
     Task DeleteAsync(ProgressPhoto photo);
+
+    /// <summary>The rows these object keys belong to — the reaper's reconciliation query. A key
+    /// that names no row, or is not a progress-photo key, has nothing in the answer.</summary>
+    Task<IReadOnlyList<ProgressPhoto>> FindForObjectKeysAsync(IReadOnlyList<string> objectKeys);
+
+    /// <summary>Deletes rows by id.</summary>
+    Task DeleteRowsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default);
 }

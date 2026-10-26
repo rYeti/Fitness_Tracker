@@ -43,6 +43,7 @@ public class ChatAttachmentController(IChatAttachmentService attachmentService, 
             MintUploadOutcome.NotAuthorized => Forbid(),
             MintUploadOutcome.TooLarge => BadRequest(new { error = "attachment_too_large" }),
             MintUploadOutcome.IdBelongsElsewhere => Conflict(new { error = "attachment_id_in_use" }),
+            MintUploadOutcome.TooManyPending => StatusCode(429, new { error = "too_many_pending_attachments" }),
             // 503 rather than 500: nothing is broken, the feature is simply not
             // configured on this deployment, and the client's own capabilities
             // check should already have stopped it asking. See

@@ -26,6 +26,9 @@ public class ChatAttachmentService(
     private long MaxImageBytes => _configuration.GetValue("Attachments:MaxImageBytes", 8L * 1024 * 1024);
     private long MaxVideoBytes => _configuration.GetValue("Attachments:MaxVideoBytes", 16L * 1024 * 1024);
     private int UploadUrlSeconds => _configuration.GetValue("Attachments:UploadUrlSeconds", 600);
+
+    /// <summary>Uncommitted attachments one user may hold before a new mint is refused.</summary>
+    public const int MaxPendingPerUploader = 100;
     private int DownloadUrlSeconds => _configuration.GetValue("Attachments:DownloadUrlSeconds", 900);
 
     // Matches whatever the R2 bucket's own lifecycle rule is actually
@@ -69,6 +72,13 @@ public class ChatAttachmentService(
         // the two calls. Throwing here made that a 500.
         var relationship = await _trainerClientService.GetActiveRelationshipAsync(trainerId, clientId);
         if (relationship == null) return new MintUploadResult(MintUploadOutcome.NotAuthorized, null);
+
+        // A presigned PUT cannot cap a size (§9), so the number of URLs one user holds open is the
+        // only bound on what they can park in the bucket before the reaper gets to it. A real
+        // device has a handful in flight; a re-mint of one already counted is never refused.
+        // docs/security-upload-paths.md.
+        if (await _repo.CountUncommittedAsync(callerId, attachmentId) >= MaxPendingPerUploader)
+            return new MintUploadResult(MintUploadOutcome.TooManyPending, null);
 
         var objectKey = $"chat/{relationship.Id:N}/{attachmentId:N}";
 

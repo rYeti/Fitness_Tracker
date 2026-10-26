@@ -216,6 +216,19 @@ public class ExerciseMediaService(
         // Not 403. A 403 says "this exists, it just is not yours".
         if (!allowed) return Fail<ExerciseMediaUrlDto>(ExerciseMediaOutcome.NotFound);
 
+        // The PUT URL minted for this key outlives the confirm by up to UploadUrlSeconds, and a
+        // second PUT through it replaces the object confirm measured. So the length is read again
+        // before every URL, as chat's download does (docs/security-upload-paths.md): an object past
+        // what was declared is never served, and is deleted with its row, as confirm would have.
+        if (await _store.GetObjectLengthAsync(row.ObjectKey) > row.ByteLength)
+        {
+            _logger.LogWarning(
+                "Exercise media {MediaId} was overwritten past its declared {Declared} bytes; deleting.", id, row.ByteLength);
+            await _repo.DeleteAsync(row);
+            await DeleteBlobsAsync([row.ObjectKey]);
+            return Fail<ExerciseMediaUrlDto>(ExerciseMediaOutcome.NotFound);
+        }
+
         var ttl = TimeSpan.FromSeconds(DownloadUrlSeconds);
         var url = _store.CreateDownloadUrl(row.ObjectKey, ttl);
         return ExerciseMediaResult<ExerciseMediaUrlDto>.Ok(new ExerciseMediaUrlDto(url, DateTime.UtcNow.Add(ttl)));

@@ -54,8 +54,13 @@ public interface IChatAttachmentStore
     /// should never have to check existence first.</summary>
     Task DeleteManyAsync(IReadOnlyList<string> objectKeys, CancellationToken cancellationToken = default);
 
-    /// <summary>Every key under a prefix. Used only by the weekly
-    /// bucket-reconciliation sweep — the one thing that catches an object
-    /// orphaned by a cascade delete rather than a failed send. Not a hot path.</summary>
-    Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default);
+    /// <summary>Every object under a prefix, with its real length and when it was last written.
+    /// Used by the weekly bucket reconciliation (the one thing that catches an object orphaned by a
+    /// cascade delete, or overwritten past its cap through a still-valid PUT URL) and by account
+    /// deletion. Not a hot path. The listing carries length and age at no extra cost, which is what
+    /// lets the reconciliation judge an object it has no row for (docs/security-upload-paths.md).</summary>
+    Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken = default);
 }
+
+/// <summary>One object as a bucket listing reports it. <paramref name="LastModified"/> is UTC.</summary>
+public record StoredObject(string Key, long Length, DateTime LastModified);

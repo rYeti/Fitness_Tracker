@@ -440,7 +440,7 @@ the unit price alone doesn't tell you what a design actually costs:
   distinct keys and are unaffected by this cap.
 - **The Cloudflare account-management REST API is rate-limited to 1,200
   requests per 5 minutes per account and is not the same thing as the S3
-  API.** `IChatAttachmentStore.ListKeysAsync` uses `ListObjectsV2` against
+  API.** `IChatAttachmentStore.ListObjectsAsync` (once `ListKeysAsync`) uses `ListObjectsV2` against
   the S3 endpoint specifically to avoid ever touching the management API at
   runtime — that API returning `Please enable R2` is a real, previously
   observed failure mode for code that reaches for it by habit.
