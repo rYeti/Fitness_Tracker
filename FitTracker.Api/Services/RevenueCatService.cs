@@ -92,19 +92,14 @@ public class RevenueCatService(
         }
 
         var appUserId = GetString(evt, "app_user_id");
-        var userId = await ResolveUserIdAsync(appUserId)
-            ?? await ResolveUserIdAsync(GetString(evt, "original_app_user_id"));
-
-        if (userId == null && evt.TryGetProperty("aliases", out var aliasesProp)
+        var candidateIds = new List<string?> { appUserId, GetString(evt, "original_app_user_id") };
+        if (evt.TryGetProperty("aliases", out var aliasesProp)
             && aliasesProp.ValueKind == JsonValueKind.Array)
         {
-            foreach (var alias in aliasesProp.EnumerateArray())
-            {
-                userId = await ResolveUserIdAsync(
-                    alias.ValueKind == JsonValueKind.String ? alias.GetString() : null);
-                if (userId != null) break;
-            }
+            candidateIds.AddRange(aliasesProp.EnumerateArray()
+                .Select(a => a.ValueKind == JsonValueKind.String ? a.GetString() : null));
         }
+        var userId = await ResolveUserIdAsync(candidateIds);
 
         if (userId == null)
         {
@@ -144,28 +139,45 @@ public class RevenueCatService(
             EventTime: eventTime);
     }
 
-    /// <summary>Resolves a RevenueCat customer identifier to a real user's
-    /// id, or null if it doesn't name one. Tried as a server user id first
-    /// (the current client's <c>appUserID</c>, per
-    /// <c>AccessProvider.initialize</c>), then as a username (what every
-    /// RevenueCat customer created before that fix still carries as its
-    /// <c>app_user_id</c>, and can never be renamed to match) — never
-    /// guessed, always confirmed to name a real, still-existing user, so a
-    /// well-formed but stale or unrelated id can't reach
-    /// <see cref="IRevenueCatSubscriptionRepository.GetOrCreateAsync"/> and
-    /// fail there on the foreign key instead.</summary>
-    private async Task<Guid?> ResolveUserIdAsync(string? candidateId)
+    /// <summary>Resolves the ids a RevenueCat customer goes by to a real user's
+    /// id, or null if they name nobody who still exists.
+    ///
+    /// An account id outranks a username. The current client logs in with the
+    /// account id (<c>AccessProvider.initialize</c>); every customer created
+    /// before that fix still carries a username, and can never be renamed, so a
+    /// username is the fallback for them (docs/revenuecat-self-managed-pins.md).
+    /// But a username is not an identity: once its account is deleted anyone
+    /// may register it again. So when the event names any account id, that id
+    /// decides, and if none of them still exists the customer belonged to a
+    /// deleted account and the event is dropped — never handed to whoever holds
+    /// the username now. Only a customer that never knew an account id is
+    /// matched by username. Every id is confirmed to name a real user, so a
+    /// stale id can't reach
+    /// <see cref="IRevenueCatSubscriptionRepository.GetOrCreateAsync"/> and fail
+    /// there on the foreign key.</summary>
+    private async Task<Guid?> ResolveUserIdAsync(IReadOnlyList<string?> candidateIds)
     {
-        if (string.IsNullOrWhiteSpace(candidateId)) return null;
+        var ids = candidateIds.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id!).ToList();
 
-        if (Guid.TryParse(candidateId, out var parsedId))
+        var accountIds = ids.Select(id => Guid.TryParse(id, out var g) ? g : (Guid?)null)
+            .OfType<Guid>().Distinct().ToList();
+        if (accountIds.Count > 0)
         {
-            var userById = await _userRepository.GetUserByIdAsync(parsedId);
-            return userById?.Id;
+            foreach (var accountId in accountIds)
+            {
+                if (await _userRepository.GetUserByIdAsync(accountId) is { } user) return user.Id;
+            }
+            _logger.LogWarning(
+                "RevenueCat customer names account id(s) {AccountIds}, none of which exists; not matching it by username",
+                string.Join(", ", accountIds));
+            return null;
         }
 
-        var userByUsername = await _userRepository.GetUserByUsernameAsync(candidateId);
-        return userByUsername?.Id;
+        foreach (var username in ids)
+        {
+            if (await _userRepository.GetUserByUsernameAsync(username) is { } user) return user.Id;
+        }
+        return null;
     }
 
     private static string? GetString(JsonElement obj, string property) =>
