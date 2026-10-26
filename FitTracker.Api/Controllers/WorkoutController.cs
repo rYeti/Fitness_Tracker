@@ -123,6 +123,8 @@ public class WorkoutController : ControllerBase
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
+        if (dtos.Count > BatchLimits.MaxItems) return BatchLimits.TooLarge();
+
         var result = await _workoutService.AddExercisesToWorkoutBatchAsync(workoutId, userId, dtos);
         if (result == null) return NotFound("Workout not found");
 
@@ -134,6 +136,8 @@ public class WorkoutController : ControllerBase
     public async Task<IActionResult> AddSetTemplatesBatch([FromRoute] Guid workoutExerciseId, [FromBody] List<WorkoutSetTemplateRequestDto> dtos)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
+
+        if (dtos.Count > BatchLimits.MaxItems) return BatchLimits.TooLarge();
 
         var result = await _workoutService.AddSetTemplatesBatchAsync(workoutExerciseId, userId, dtos);
         if (result == null) return NotFound("Workout exercise not found");

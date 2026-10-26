@@ -99,6 +99,8 @@ public class ScheduledWorkoutController : ControllerBase
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
+        if (items.Count > BatchLimits.MaxItems) return BatchLimits.TooLarge();
+
         var result = await _scheduledService.CreateExercisesBatchAsync(scheduledWorkoutId, userId, items);
         if (result == null) return NotFound("Scheduled workout not found");
 
@@ -126,6 +128,8 @@ public class ScheduledWorkoutController : ControllerBase
     public async Task<IActionResult> AddSetsBatch([FromRoute] Guid scheduledWorkoutId, [FromRoute] Guid workoutExerciseId, [FromBody] List<WorkoutSetRequestDto> dtos)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
+
+        if (dtos.Count > BatchLimits.MaxItems) return BatchLimits.TooLarge();
 
         var result = await _scheduledService.AddSetsBatchAsync(workoutExerciseId, userId, dtos);
         if (result == null) return NotFound("Scheduled workout exercise not found");

@@ -116,6 +116,8 @@ public class WorkoutPlanController : ControllerBase
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
 
+        if (workoutIds.Count > BatchLimits.MaxItems) return BatchLimits.TooLarge();
+
         var added = await _planService.AddWorkoutsToPlanBatchAsync(planId, workoutIds, userId);
         if (!added) return NotFound("Plan not found");
 
@@ -136,6 +138,8 @@ public class WorkoutPlanController : ControllerBase
     public async Task<IActionResult> ReplaceWorkouts([FromRoute] Guid planId, [FromBody] List<Guid> workoutIds)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
+
+        if (workoutIds.Count > BatchLimits.MaxItems) return BatchLimits.TooLarge();
 
         var result = await _planService.ReplacePlanWorkoutsAsync(planId, workoutIds, userId);
         if (result == null) return NotFound("Plan not found");
