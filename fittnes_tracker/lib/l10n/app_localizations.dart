@@ -5737,6 +5737,24 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Please try again.'**
   String get authFailureUnknown;
 
+  /// No description provided for @authFailureCurrentPasswordIncorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password is incorrect.'**
+  String get authFailureCurrentPasswordIncorrect;
+
+  /// No description provided for @emailChangePasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your password'**
+  String get emailChangePasswordTitle;
+
+  /// No description provided for @emailChangePasswordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email is where password reset links go. Enter your current password to change it.'**
+  String get emailChangePasswordBody;
+
   /// No description provided for @resetFailureLinkNoLongerValid.
   ///
   /// In en, this message translates to:

@@ -134,17 +134,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String lastName,
     required String email,
     required DateTime dateOfBirth,
+    String? currentPassword,
   }) async {
     final token = state.user?.token;
     if (token == null) return;
     state = AuthState(isLoading: true, user: state.user);
     try {
+      // The API rotates this session's refresh token, so the old one is dead
+      // the moment this answers: the pair must be stored.
       final updated = await _authRepository.updateProfile(
         token: token,
         firstName: firstName,
         lastName: lastName,
         email: email,
         dateOfBirth: dateOfBirth,
+        currentPassword: currentPassword,
       );
       await SecureTokenStorage.saveSession(
         token: updated.token,

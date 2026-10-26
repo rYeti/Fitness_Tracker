@@ -135,6 +135,19 @@ void main() {
       );
     });
 
+    test('reads a refused email change as a wrong current password', () {
+      final e = refusal(400, {
+        'error': 'current_password_required',
+        'message': 'Changing the email needs the current password.',
+      });
+      final failure = classifyAuthError(e, registering: false);
+      expect(failure, AuthFailure.currentPasswordIncorrect);
+      expect(
+        failure.localizedMessage(de),
+        de.authFailureCurrentPasswordIncorrect,
+      );
+    });
+
     test('does not read a 400 outside registration as a taken username', () {
       final e = refusal(400, {'error': 'something_else'});
       expect(classifyAuthError(e, registering: false), AuthFailure.unknown);

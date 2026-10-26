@@ -1,10 +1,13 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Text;
 using FitTracker.Api.Controllers;
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
 using FitTracker.Api.Repositories;
 using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -12,8 +15,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
 namespace FitTracker.Api.Tests;
@@ -215,6 +220,178 @@ public class ConsentAndSecurityTests : IDisposable
         Assert.NotNull(await Auth().RefreshAsync(mine!.RefreshToken));
         Assert.Null(await Auth().RefreshAsync(fresh.RefreshToken));
         Assert.NotNull(await Auth().LoginAsync("sam", "a-new-password"));
+    }
+
+    // ── Profile updates (docs/security-profile-and-session.md) ──────────────
+
+    private static readonly DateTime Dob = new(1990, 1, 1);
+
+    /// <summary>The session an access token names, read the way a client never does.</summary>
+    private static Guid? SessionOf(string accessToken) =>
+        Guid.TryParse(new JwtSecurityTokenHandler().ReadJwtToken(accessToken).Payload["sid"] as string, out var id) ? id : null;
+
+    private async Task<string> ResetPassword()
+    {
+        await Auth().ForgotPasswordAsync("sam@example.com", "https://api.example/reset");
+        var raw = Uri.UnescapeDataString(_email.Link!.Split("token=")[1]);
+        Assert.True(await Auth().ResetPasswordAsync(raw, "a-new-password"));
+        return raw;
+    }
+
+    [Fact]
+    public async Task An_access_token_that_outlived_a_reset_cannot_mint_a_session_or_change_the_profile()
+    {
+        var stolen = (await Register())!;
+        var id = (await _fx.Db.Users.SingleAsync()).Id;
+        await ResetPassword();
+
+        var result = await Auth().UpdateProfileAsync(id, SessionOf(stolen.Token), null, "Mallory", "Reyes", "sam@example.com", Dob, null);
+
+        Assert.Equal(UpdateProfileStatus.SessionEnded, result.Status);
+        Assert.Null(result.Response);
+        Assert.Equal("Sam", (await _fx.Db.Users.SingleAsync()).FirstName);
+        Assert.DoesNotContain(await _fx.Db.RefreshTokens.ToListAsync(), t => t.RevokedAt == null);
+    }
+
+    [Fact]
+    public async Task A_token_without_a_session_cannot_update_the_profile()
+    {
+        // Every access token minted before the sid claim existed; they run out within the hour.
+        await Register();
+        var id = (await _fx.Db.Users.SingleAsync()).Id;
+
+        var result = await Auth().UpdateProfileAsync(id, null, null, "Mallory", "Reyes", "sam@example.com", Dob, null);
+
+        Assert.Equal(UpdateProfileStatus.SessionEnded, result.Status);
+        Assert.Equal("Sam", (await _fx.Db.Users.SingleAsync()).FirstName);
+    }
+
+    [Fact]
+    public async Task A_profile_update_rotates_the_session_so_a_thief_loses_it_at_the_owners_next_refresh()
+    {
+        var owner = (await Register())!;
+        var id = (await _fx.Db.Users.SingleAsync()).Id;
+
+        // A shipped build stores the pair this answers with, exactly as before.
+        var updated = await Auth().UpdateProfileAsync(id, SessionOf(owner.Token), null, "Samantha", "Reyes", "sam@example.com", Dob, null);
+        Assert.Equal(UpdateProfileStatus.Updated, updated.Status);
+        Assert.Equal("Samantha", updated.Response!.FirstName);
+        Assert.Equal(1, await _fx.Db.RefreshTokens.CountAsync(t => t.RevokedAt == null));
+
+        // Had someone else made that call with a copied access token, the owner still holds
+        // the old refresh token: presenting it is reuse, and it ends the copy's session too.
+        Assert.Null(await Auth().RefreshAsync(owner.RefreshToken));
+        Assert.Null(await Auth().RefreshAsync(updated.Response.RefreshToken));
+    }
+
+    [Fact]
+    public async Task The_rotated_token_refreshes_and_names_its_own_session()
+    {
+        var s = (await Register())!;
+        var id = (await _fx.Db.Users.SingleAsync()).Id;
+
+        var updated = (await Auth().UpdateProfileAsync(id, SessionOf(s.Token), null, "Samantha", "Reyes", "sam@example.com", Dob, null)).Response!;
+        var again = await Auth().UpdateProfileAsync(id, SessionOf(updated.Token), null, "Sam", "Reyes", "sam@example.com", Dob, null);
+
+        Assert.Equal(UpdateProfileStatus.Updated, again.Status);
+        Assert.NotNull(await Auth().RefreshAsync(again.Response!.RefreshToken));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("wrong")]
+    public async Task Changing_the_email_needs_the_current_password(string? password)
+    {
+        var s = (await Register())!;
+        var id = (await _fx.Db.Users.SingleAsync()).Id;
+
+        var result = await Auth().UpdateProfileAsync(id, SessionOf(s.Token), password, "Sam", "Reyes", "attacker@example.com", Dob, null);
+
+        Assert.Equal(UpdateProfileStatus.PasswordRequired, result.Status);
+        Assert.Equal("sam@example.com", (await _fx.Db.Users.SingleAsync()).Email);
+        // So the reset link still goes nowhere but the owner.
+        await Auth().ForgotPasswordAsync("attacker@example.com", "https://api.example/reset");
+        Assert.Null(_email.Link);
+        Assert.NotNull(await Auth().RefreshAsync(s.RefreshToken)); // a refusal rotates nothing
+    }
+
+    [Fact]
+    public async Task The_email_changes_with_the_password_and_the_rest_without_it()
+    {
+        var s = (await Register())!;
+        var id = (await _fx.Db.Users.SingleAsync()).Id;
+
+        // What every older build sends: the stored email back, no password.
+        var unchanged = await Auth().UpdateProfileAsync(id, SessionOf(s.Token), null, "Samantha", "Reyes", "sam@example.com", Dob, null);
+        Assert.Equal(UpdateProfileStatus.Updated, unchanged.Status);
+
+        var changed = await Auth().UpdateProfileAsync(id, SessionOf(unchanged.Response!.Token), "correct-horse", "Samantha", "Reyes", "sam@new.example", Dob, null);
+        Assert.Equal(UpdateProfileStatus.Updated, changed.Status);
+        Assert.Equal("sam@new.example", (await _fx.Db.Users.SingleAsync()).Email);
+    }
+
+    [Fact]
+    public async Task The_endpoint_answers_an_ended_session_with_a_challenge_and_a_missing_password_with_a_code()
+    {
+        var s = (await Register())!;
+        var id = (await _fx.Db.Users.SingleAsync()).Id;
+        var request = new UpdateProfileRequestDto
+        {
+            FirstName = "Sam", LastName = "Reyes", Email = "attacker@example.com", DateOfBirth = Dob,
+        };
+
+        var bad = Assert.IsType<BadRequestObjectResult>(await ProfileController(id, SessionOf(s.Token)).UpdateProfile(request));
+        Assert.Equal("current_password_required", bad.Value!.GetType().GetProperty("error")!.GetValue(bad.Value));
+
+        // A challenge, not a bare 401: the app reads WWW-Authenticate: Bearer as "this session is over".
+        Assert.IsType<ChallengeResult>(await ProfileController(id, null).UpdateProfile(request));
+    }
+
+    private AuthController ProfileController(Guid userId, Guid? sessionId)
+    {
+        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
+        if (sessionId != null) claims.Add(new Claim(ClaimTypes.Sid, sessionId.ToString()!));
+        return new AuthController(Auth(), new ConfigurationBuilder().Build(), NullLogger<AuthController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test")) },
+            },
+        };
+    }
+
+    [Fact]
+    public async Task The_session_claim_survives_the_jwt_middleware()
+    {
+        // The claim is renamed on the way in (sid becomes ClaimTypes.Sid). Nothing but a real
+        // bearer pipeline shows which name a controller sees.
+        const string key = "test-signing-key-that-is-long-enough-for-hs256";
+        var s = (await Register())!;
+        using var host = await new HostBuilder()
+            .ConfigureWebHost(web => web
+                .UseTestServer()
+                .ConfigureServices(services => services
+                    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                    .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidIssuer = "forgeform-tests",
+                        ValidAudience = "forgeform-tests",
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
+                    }))
+                .Configure(app =>
+                {
+                    app.UseAuthentication();
+                    app.Run(context => context.Response.WriteAsync(
+                        context.User.TryGetSessionId(out var sid) ? sid.ToString() : "none"));
+                }))
+            .StartAsync();
+        var client = host.GetTestClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", s.Token);
+
+        var seen = await client.GetStringAsync("http://localhost/");
+
+        Assert.Equal((await _fx.Db.RefreshTokens.SingleAsync()).Id.ToString(), seen);
     }
 
     // ── Headers ─────────────────────────────────────────────────────────────

@@ -24,4 +24,11 @@ public class UpdateProfileRequestDto
     /// <summary>Optional URL of the user's profile image.</summary>
     [MaxLength(2048), HttpsUrl]
     public string? ProfileImageUrl { get; set; }
+
+    /// <summary>The account's current password. Required only when <see cref="Email"/> differs
+    /// from the stored address, because the email is where a password reset goes: changing it
+    /// with a bare access token would hand the account to whoever held that token. Older builds
+    /// never send it and still save every other field.</summary>
+    [MaxLength(128)]
+    public string? CurrentPassword { get; set; }
 }

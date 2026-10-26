@@ -34,9 +34,12 @@ public interface IAuthService
     Task<AuthResponseDto?> LoginAsync(string username, string password);
 
     /// <summary>
-    /// Updates the profile fields of an existing user.
+    /// Updates the profile fields of an existing user and rotates the caller's session
+    /// (<paramref name="sessionId"/>, the access token's <c>sid</c>) to a fresh token pair.
+    /// Refused, changing nothing, when that session has no live refresh token, or when the
+    /// email changes and <paramref name="currentPassword"/> is not the account's password.
     /// </summary>
-    Task<AuthResponseDto?> UpdateProfileAsync(Guid userId, string firstName, string lastName, string email, DateTime dateOfBirth, string? profileImageUrl);
+    Task<UpdateProfileResult> UpdateProfileAsync(Guid userId, Guid? sessionId, string? currentPassword, string firstName, string lastName, string email, DateTime dateOfBirth, string? profileImageUrl);
 
     /// <summary>
     /// Changes the password for the given user after verifying the current password,

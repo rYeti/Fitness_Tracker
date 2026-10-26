@@ -132,10 +132,27 @@ public class AuthService : IAuthService
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResponseDto?> UpdateProfileAsync(Guid userId, string firstName, string lastName, string email, DateTime dateOfBirth, string? profileImageUrl)
+    public async Task<UpdateProfileResult> UpdateProfileAsync(Guid userId, Guid? sessionId, string? currentPassword, string firstName, string lastName, string email, DateTime dateOfBirth, string? profileImageUrl)
     {
         var user = await _userRepository.GetUserByIdAsync(userId);
-        if (user == null) return null;
+        if (user == null) return new(UpdateProfileStatus.NotFound);
+
+        // This answer carries a new refresh token, so it may only come from a session that
+        // could still get one by refreshing: the refresh token minted beside the access token
+        // must be live. Without this, an access token that outlived a reset or a password
+        // change minted itself a fresh 30 days here. docs/security-profile-and-session.md.
+        var session = sessionId == null
+            ? null
+            : await _db.RefreshTokens.FirstOrDefaultAsync(t =>
+                t.Id == sessionId && t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > DateTime.UtcNow);
+        if (session == null) return new(UpdateProfileStatus.SessionEnded);
+
+        // The email is where a reset link goes, so changing it changes who can recover the
+        // account: it takes the password. An unchanged email (what older builds always resend)
+        // does not.
+        if (email != user.Email
+            && (string.IsNullOrEmpty(currentPassword) || !BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash)))
+            return new(UpdateProfileStatus.PasswordRequired);
 
         user.FirstName = firstName;
         user.LastName = lastName;
@@ -145,7 +162,14 @@ public class AuthService : IAuthService
 
         await _userRepository.UpdateUserAsync(user);
 
-        return await IssueTokensAsync(user);
+        // Rotated like a refresh, so the session keeps one live token: if this was a stolen
+        // access token, the owner's next refresh presents the old one and reuse detection ends both.
+        var (response, newToken) = await IssueTokensInternalAsync(user);
+        session.RevokedAt = DateTime.UtcNow;
+        session.ReplacedByTokenId = newToken.Id;
+        await _db.SaveChangesAsync();
+
+        return new(UpdateProfileStatus.Updated, response);
     }
 
     /// <inheritdoc/>
@@ -355,12 +379,13 @@ public class AuthService : IAuthService
         var accessMinutes = int.TryParse(_configuration["Jwt:AccessTokenMinutes"], out var m) ? m : 60;
         var refreshDays = int.TryParse(_configuration["Jwt:RefreshTokenDays"], out var d) ? d : 30;
 
-        var accessToken = GenerateJwtToken(user, accessMinutes);
+        var refreshTokenId = Guid.NewGuid();
+        var accessToken = GenerateJwtToken(user, refreshTokenId, accessMinutes);
         var rawRefreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
         var newToken = new RefreshToken
         {
-            Id = Guid.NewGuid(),
+            Id = refreshTokenId,
             UserId = user.Id,
             TokenHash = HashToken(rawRefreshToken),
             ExpiresAt = DateTime.UtcNow.AddDays(refreshDays),
@@ -388,7 +413,7 @@ public class AuthService : IAuthService
     private static string HashToken(string raw) =>
         Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
 
-    private string GenerateJwtToken(User user, int expireMinutes = 60)
+    private string GenerateJwtToken(User user, Guid sessionId, int expireMinutes = 60)
     {
         var jwtKey = _configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key configuration is missing.");
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
@@ -398,7 +423,10 @@ public class AuthService : IAuthService
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.UniqueName, user.UserName),
-            new Claim(JwtRegisteredClaimNames.Email, user.Email)
+            new Claim(JwtRegisteredClaimNames.Email, user.Email),
+            // The refresh token minted with this access token: what lets an endpoint ask whether
+            // the session behind a still-valid access token has ended (UpdateProfileAsync).
+            new Claim(JwtRegisteredClaimNames.Sid, sessionId.ToString()),
         };
 
         var token = new JwtSecurityToken(
