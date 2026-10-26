@@ -72,6 +72,11 @@ class PushService {
 
   bool _available = false;
 
+  /// Marks Firebase as up without initialising it, so the sign-out path's
+  /// local token deletion can be tested with a fake [FirebaseMessaging].
+  @visibleForTesting
+  void debugSetAvailable() => _available = true;
+
   /// True once Firebase actually initialised. False is normal and not an error:
   /// the config file is absent on web, on any dev machine without it, and on
   /// every platform we have not set up yet.
@@ -109,7 +114,13 @@ class PushService {
     // later, with nothing to indicate it happened.
     _tokenRefreshSub = _messaging.onTokenRefresh.listen((token) {
       _currentToken = token;
-      unawaited(_register(token));
+      // Can fire while signed out (a token deleted at sign-out is replaced on
+      // FCM's schedule); the 401 that earns is not an error worth surfacing.
+      unawaited(
+        _register(token).catchError(
+          (Object error) => debugPrint('Could not register push token: $error'),
+        ),
+      );
     });
   }
 
@@ -165,15 +176,31 @@ class PushService {
   /// The token left behind would keep delivering the previous user's messages to
   /// this phone — which is the single worst outcome this class can produce, and
   /// the reason it is worth being careful about ordering.
+  ///
+  /// Ordering cannot help when the session has already ended (expiry, a reset,
+  /// a password change elsewhere): `TokenRefreshService` clears it before
+  /// anyone hears, and there is no credential left to send the DELETE with. So
+  /// the token itself is deleted here too, at FCM. A deleted token is dead: the
+  /// server's next send to it is rejected and pruned, whatever row it still
+  /// has, and the next sign-in registers a fresh one. Done on every sign-out,
+  /// not only that one, because the DELETE can also fail for want of a network.
+  /// See docs/security-revocation-reach.md.
   Future<void> unregisterForCurrentUser() async {
     final token = _currentToken;
-    if (token == null) return;
-
     _currentToken = null;
+    if (token != null) {
+      try {
+        await _client.delete('api/devicetoken/$token');
+      } catch (error) {
+        debugPrint('Could not unregister push token: $error');
+      }
+    }
+
+    if (!_available) return;
     try {
-      await _client.delete('api/devicetoken/$token');
+      await _messaging.deleteToken();
     } catch (error) {
-      debugPrint('Could not unregister push token: $error');
+      debugPrint('Could not delete the local push token: $error');
     }
   }
 

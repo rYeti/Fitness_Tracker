@@ -15,6 +15,8 @@ void main() {
 
   Future<void> showChat(Map<String, dynamic> data) async => shownChats.add(data);
   void requestSync() => syncRequests++;
+  Future<bool> signedIn() async => true;
+  Future<bool> signedOut() async => false;
 
   setUp(() {
     shownChats = [];
@@ -35,6 +37,7 @@ void main() {
     test('in the foreground asks for a pull and shows nothing', () async {
       await handleForegroundPush(
         syncRequested,
+        isSignedIn: signedIn,
         showChat: showChat,
         requestSync: requestSync,
       );
@@ -44,7 +47,7 @@ void main() {
     });
 
     test('in the background shows nothing', () async {
-      await handleBackgroundPush(syncRequested, showChat: showChat);
+      await handleBackgroundPush(syncRequested, isSignedIn: signedIn, showChat: showChat);
 
       expect(shownChats, isEmpty);
     });
@@ -54,6 +57,7 @@ void main() {
     test('in the foreground is shown, and asks for no pull', () async {
       await handleForegroundPush(
         chatMessage,
+        isSignedIn: signedIn,
         showChat: showChat,
         requestSync: requestSync,
       );
@@ -63,9 +67,42 @@ void main() {
     });
 
     test('in the background is shown', () async {
-      await handleBackgroundPush(chatMessage, showChat: showChat);
+      await handleBackgroundPush(chatMessage, isSignedIn: signedIn, showChat: showChat);
 
       expect(shownChats, [chatMessage]);
+    });
+  });
+
+  // docs/security-revocation-reach.md: a session that ended by expiry or a
+  // reset could not unregister this device, and the chat key survives
+  // sign-out, so a push can still arrive here and still be decryptable.
+  group('a signed-out device', () {
+    test('shows no chat in the background', () async {
+      await handleBackgroundPush(
+        chatMessage,
+        isSignedIn: signedOut,
+        showChat: showChat,
+      );
+
+      expect(shownChats, isEmpty);
+    });
+
+    test('shows no chat and pulls nothing in the foreground', () async {
+      await handleForegroundPush(
+        chatMessage,
+        isSignedIn: signedOut,
+        showChat: showChat,
+        requestSync: requestSync,
+      );
+      await handleForegroundPush(
+        syncRequested,
+        isSignedIn: signedOut,
+        showChat: showChat,
+        requestSync: requestSync,
+      );
+
+      expect(shownChats, isEmpty);
+      expect(syncRequests, 0);
     });
   });
 
@@ -74,10 +111,11 @@ void main() {
 
     await handleForegroundPush(
       unknown,
+      isSignedIn: signedIn,
       showChat: showChat,
       requestSync: requestSync,
     );
-    await handleBackgroundPush(unknown, showChat: showChat);
+    await handleBackgroundPush(unknown, isSignedIn: signedIn, showChat: showChat);
 
     expect(shownChats, isEmpty);
     expect(syncRequests, 0);

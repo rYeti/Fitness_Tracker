@@ -141,10 +141,7 @@ public class AuthService : IAuthService
         // could still get one by refreshing: the refresh token minted beside the access token
         // must be live. Without this, an access token that outlived a reset or a password
         // change minted itself a fresh 30 days here. docs/security-profile-and-session.md.
-        var session = sessionId == null
-            ? null
-            : await _db.RefreshTokens.FirstOrDefaultAsync(t =>
-                t.Id == sessionId && t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > DateTime.UtcNow);
+        var session = await FindLiveSessionAsync(userId, sessionId);
         if (session == null) return new(UpdateProfileStatus.SessionEnded);
 
         // The email is where a reset link goes, so changing it changes who can recover the
@@ -173,6 +170,16 @@ public class AuthService : IAuthService
     }
 
     /// <inheritdoc/>
+    public async Task<bool> IsSessionLiveAsync(Guid userId, Guid? sessionId) =>
+        await FindLiveSessionAsync(userId, sessionId) != null;
+
+    private async Task<RefreshToken?> FindLiveSessionAsync(Guid userId, Guid? sessionId) =>
+        sessionId == null
+            ? null
+            : await _db.RefreshTokens.FirstOrDefaultAsync(t =>
+                t.Id == sessionId && t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > DateTime.UtcNow);
+
+    /// <inheritdoc/>
     public async Task<AuthResponseDto?> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
     {
         var user = await _userRepository.GetUserByIdAsync(userId);
@@ -183,8 +190,9 @@ public class AuthService : IAuthService
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
         await _userRepository.UpdateUserAsync(user);
 
-        // Every other session goes; the caller gets a fresh pair so this device stays in.
-        await RevokeRefreshTokensAsync(userId);
+        // Every other session goes, with every push token and chat key; the caller gets a fresh
+        // pair so this device stays in, and registers both again (auth_provider.changePassword).
+        await EndEverySessionAsync(userId);
         return await IssueTokensAsync(user);
     }
 
@@ -307,7 +315,7 @@ public class AuthService : IAuthService
         await _db.SaveChangesAsync();
 
         // A reset is often "someone else is in my account": end every session.
-        await RevokeRefreshTokensAsync(resetToken.UserId);
+        await EndEverySessionAsync(resetToken.UserId);
         return true;
     }
 
@@ -327,7 +335,7 @@ public class AuthService : IAuthService
         {
             // A previously-rotated-out token was presented again — treat as a
             // compromise signal and revoke the whole chain for this user.
-            await RevokeRefreshTokensAsync(existing.UserId);
+            await EndEverySessionAsync(existing.UserId);
             return null;
         }
 
@@ -355,14 +363,24 @@ public class AuthService : IAuthService
         await _db.SaveChangesAsync();
     }
 
-    /// <summary>Revokes every live refresh token of the user, signing out all their devices
-    /// once their access tokens (short-lived) run out.</summary>
-    private async Task RevokeRefreshTokensAsync(Guid userId)
+    /// <summary>Ends every session of the user: revokes each live refresh token, signing out
+    /// all their devices once their access tokens (short-lived) run out, and forgets every push
+    /// token and chat device key registered under the account.</summary>
+    /// <remarks>The last two are what this exists for as much as the first. A push token keeps
+    /// receiving the account's chat ciphertext, and a chat key keeps being wrapped for, with no
+    /// session behind either, so an intruder's phone would read every new message long after the
+    /// reset that was meant to throw them out. The owner's own devices put theirs back the next
+    /// time they sign in or start (push on every launch, the chat key from
+    /// <c>ChatKeyStore.ensureRegistered</c>), with the same key pair, so no history is lost.
+    /// docs/security-revocation-reach.md.</remarks>
+    private async Task EndEverySessionAsync(Guid userId)
     {
         var active = await _db.RefreshTokens
             .Where(t => t.UserId == userId && t.RevokedAt == null)
             .ToListAsync();
         foreach (var t in active) t.RevokedAt = DateTime.UtcNow;
+        _db.DeviceTokens.RemoveRange(await _db.DeviceTokens.Where(d => d.UserId == userId).ToListAsync());
+        _db.UserChatKeys.RemoveRange(await _db.UserChatKeys.Where(k => k.UserId == userId).ToListAsync());
         await _db.SaveChangesAsync();
     }
 
