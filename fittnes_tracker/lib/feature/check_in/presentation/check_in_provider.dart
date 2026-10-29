@@ -140,9 +140,7 @@ class CheckInProvider extends ChangeNotifier {
   /// Sends the answers for the week on screen. Returns null on success, or why
   /// it was refused. A second call while one is sending is ignored.
   Future<CheckInSubmitError?> submit({
-    required int energy,
-    required int sleep,
-    String? note,
+    required List<CheckInAnswer> answers,
     required CheckInReminderText reminder,
   }) async {
     final week = _current?.weekEnding;
@@ -152,17 +150,13 @@ class CheckInProvider extends ChangeNotifier {
     _submitting = true;
     notifyListeners();
     try {
-      _current = await _api.submit(
-        weekEnding: week,
-        energy: energy,
-        sleep: sleep,
-        note: note,
-      );
+      _current = await _api.submit(weekEnding: week, answers: answers);
       await _rearm(reminder);
       return null;
     } on CheckInSubmitError catch (error) {
-      // Refused because the week moved on or was already answered: read the
-      // server's version so the screen shows what is true now.
+      // Refused because the week moved on, was already answered or asks other
+      // questions now: read the server's version so the screen shows what is
+      // true now.
       if (error != CheckInSubmitError.failed) {
         unawaited(load(reminder));
       }

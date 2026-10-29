@@ -134,26 +134,109 @@ class CheckInWeekStats {
 }
 
 /// The client's answers, as stored.
+/// What kind of answer a check-in question takes.
+enum CheckInQuestionKind {
+  rating,
+  yesNo,
+  text;
+
+  static CheckInQuestionKind parse(Object? value) => values.firstWhere(
+    (k) => k.name == value,
+    orElse: () => CheckInQuestionKind.text,
+  );
+}
+
+/// One question a check-in asks: a built-in one, worded in the reader's
+/// language from its [builtIn] key, or one the trainer wrote in [text].
+///
+/// The server mints [id] and keeps it only while the wording stays the same,
+/// so a question the trainer rewords is sent without its old id
+/// (docs/trainer-weekly-check-in.md §14).
+class CheckInQuestion {
+  final String? id;
+  final CheckInQuestionKind kind;
+
+  /// `energy`, `sleep` or `note`; null for a question the trainer wrote.
+  final String? builtIn;
+  final String? text;
+
+  const CheckInQuestion({this.id, required this.kind, this.builtIn, this.text});
+
+  factory CheckInQuestion.fromJson(Map<String, dynamic> json) =>
+      CheckInQuestion(
+        id: json['id'] as String?,
+        kind: CheckInQuestionKind.parse(json['kind']),
+        builtIn: json['builtIn'] as String?,
+        text: json['text'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'kind': kind.name,
+    'builtIn': builtIn,
+    'text': text,
+  };
+
+  static List<CheckInQuestion> listFromJson(Object? json) => [
+    for (final q in (json as List?) ?? const [])
+      CheckInQuestion.fromJson(q as Map<String, dynamic>),
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      other is CheckInQuestion &&
+      other.id == id &&
+      other.kind == kind &&
+      other.builtIn == builtIn &&
+      other.text == text;
+
+  @override
+  int get hashCode => Object.hash(id, kind, builtIn, text);
+}
+
+/// The answer to one question: [rating] for a rating, [yes] for a yes/no,
+/// [text] for text (null when left blank).
+class CheckInAnswer {
+  final CheckInQuestion question;
+  final int? rating;
+  final bool? yes;
+  final String? text;
+
+  const CheckInAnswer({
+    required this.question,
+    this.rating,
+    this.yes,
+    this.text,
+  });
+
+  factory CheckInAnswer.fromJson(Map<String, dynamic> json) => CheckInAnswer(
+    question: CheckInQuestion.fromJson(
+      json['question'] as Map<String, dynamic>? ?? const {},
+    ),
+    rating: (json['rating'] as num?)?.toInt(),
+    yes: json['yes'] as bool?,
+    text: json['text'] as String?,
+  );
+}
+
+/// A week's answers, each frozen with the question as it was asked.
 class CheckInSubmission {
-  final int energy;
-  final int sleep;
-  final String? note;
+  final List<CheckInAnswer> answers;
   final DateTime submittedAt;
   final DateTime? reviewedAt;
 
   const CheckInSubmission({
-    required this.energy,
-    required this.sleep,
-    this.note,
+    required this.answers,
     required this.submittedAt,
     this.reviewedAt,
   });
 
   factory CheckInSubmission.fromJson(Map<String, dynamic> json) =>
       CheckInSubmission(
-        energy: (json['energy'] as num?)?.toInt() ?? 0,
-        sleep: (json['sleep'] as num?)?.toInt() ?? 0,
-        note: json['note'] as String?,
+        answers: [
+          for (final a in (json['answers'] as List?) ?? const [])
+            CheckInAnswer.fromJson(a as Map<String, dynamic>),
+        ],
         submittedAt: DateTime.tryParse(json['submittedAt'] as String? ?? '') ??
             DateTime(1970),
         reviewedAt: DateTime.tryParse(json['reviewedAt'] as String? ?? ''),
@@ -171,6 +254,9 @@ class MyCheckIn {
   final DateTime? weekEnding;
   final DateTime? nextCheckIn;
   final CheckInWeekStats? stats;
+
+  /// What the client is asked this week.
+  final List<CheckInQuestion> questions;
   final CheckInSubmission? submission;
 
   const MyCheckIn({
@@ -180,6 +266,7 @@ class MyCheckIn {
     this.weekEnding,
     this.nextCheckIn,
     this.stats,
+    this.questions = const [],
     this.submission,
   });
 
@@ -192,6 +279,7 @@ class MyCheckIn {
     stats: json['stats'] is Map<String, dynamic>
         ? CheckInWeekStats.fromJson(json['stats'] as Map<String, dynamic>)
         : null,
+    questions: CheckInQuestion.listFromJson(json['questions']),
     submission: json['submission'] is Map<String, dynamic>
         ? CheckInSubmission.fromJson(json['submission'] as Map<String, dynamic>)
         : null,
@@ -203,4 +291,6 @@ abstract final class CheckInLimits {
   static const minRating = 1;
   static const maxRating = 5;
   static const noteMaxLength = 1000;
+  static const maxQuestions = 10;
+  static const questionMaxLength = 200;
 }

@@ -236,4 +236,14 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         await _context.SaveChangesAsync();
         return relationship;
     }
+
+    /// <inheritdoc/>
+    public async Task<TrainerClient?> SetCheckInQuestionsAsync(Guid trainerId, Guid clientId, string? questionsJson)
+    {
+        var relationship = await GetActiveRelationshipAsync(trainerId, clientId);
+        if (relationship is null) return null;
+        relationship.CheckInQuestionsJson = questionsJson;
+        await _context.SaveChangesAsync();
+        return relationship;
+    }
 }

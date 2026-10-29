@@ -52,4 +52,9 @@ public class TrainerClient
     /// <summary>Which macro the check-in counts "days on target" for: one of
     /// <see cref="CheckIns.CheckInMacros"/>.</summary>
     public string CheckInMacro { get; set; } = CheckIns.CheckInMacros.Protein;
+
+    /// <summary>The questions this client's check-in asks, when the trainer gave them their
+    /// own; null asks the trainer's standard set (<see cref="TrainerCheckInForm"/>). See
+    /// <see cref="CheckIns.CheckInQuestions"/>.</summary>
+    public string? CheckInQuestionsJson { get; set; }
 }

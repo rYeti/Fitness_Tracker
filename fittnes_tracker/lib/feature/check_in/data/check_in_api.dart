@@ -11,6 +11,9 @@ enum CheckInSubmitError {
   /// The week closed, or the coach changed the day, while the screen was open.
   weekClosed,
 
+  /// The coach changed the questions while the screen was open.
+  questionsChanged,
+
   /// Anything else: offline, a server error.
   failed,
 }
@@ -40,27 +43,37 @@ class CheckInApi {
     }
   }
 
-  /// Sends the answers for the week ending on [weekEnding]. Throws a
-  /// [CheckInSubmitError] when refused.
+  /// Sends the answers for the week ending on [weekEnding], one per question
+  /// the client was shown. Throws a [CheckInSubmitError] when refused.
   Future<MyCheckIn> submit({
     required DateTime weekEnding,
-    required int energy,
-    required int sleep,
-    String? note,
+    required List<CheckInAnswer> answers,
   }) async {
     try {
       final response = await _client.post(
         'api/CheckIn',
         data: {
           'weekEnding': checkInDayParam(weekEnding),
-          'energy': energy,
-          'sleep': sleep,
-          'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+          'answers': [
+            for (final a in answers)
+              {
+                'questionId': a.question.id,
+                'rating': a.rating,
+                'yes': a.yes,
+                'text': (a.text == null || a.text!.trim().isEmpty)
+                    ? null
+                    : a.text!.trim(),
+              },
+          ],
         },
       );
       return MyCheckIn.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
+      final data = e.response?.data;
+      final code = data is Map ? data['error'] : null;
       throw switch (e.response?.statusCode) {
+        409 when code == 'questions_changed' =>
+          CheckInSubmitError.questionsChanged,
         409 => CheckInSubmitError.alreadySubmitted,
         400 || 404 => CheckInSubmitError.weekClosed,
         _ => CheckInSubmitError.failed,

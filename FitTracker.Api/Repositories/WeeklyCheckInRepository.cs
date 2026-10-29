@@ -71,4 +71,43 @@ public class WeeklyCheckInRepository(AppDbContext context) : IWeeklyCheckInRepos
         }
         return checkIn;
     }
+
+    /// <inheritdoc/>
+    public async Task<string?> GetStandardQuestionsJsonAsync(Guid trainerId) =>
+        await _context.TrainerCheckInForms.AsNoTracking()
+            .Where(f => f.TrainerId == trainerId)
+            .Select(f => f.QuestionsJson)
+            .FirstOrDefaultAsync();
+
+    /// <inheritdoc/>
+    public async Task SetStandardQuestionsJsonAsync(Guid trainerId, string? questionsJson)
+    {
+        var form = await _context.TrainerCheckInForms.FirstOrDefaultAsync(f => f.TrainerId == trainerId);
+        if (questionsJson is null)
+        {
+            if (form is null) return;
+            _context.TrainerCheckInForms.Remove(form);
+        }
+        else if (form is null)
+        {
+            form = new TrainerCheckInForm { TrainerId = trainerId, QuestionsJson = questionsJson };
+            _context.TrainerCheckInForms.Add(form);
+        }
+        else
+        {
+            form.QuestionsJson = questionsJson;
+        }
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException) when (_context.Entry(form).State == EntityState.Added)
+        {
+            // Two first saves raced and the other inserted the row: replace what it wrote.
+            _context.Entry(form).State = EntityState.Detached;
+            var stored = await _context.TrainerCheckInForms.FirstAsync(f => f.TrainerId == trainerId);
+            stored.QuestionsJson = questionsJson!;
+            await _context.SaveChangesAsync();
+        }
+    }
 }

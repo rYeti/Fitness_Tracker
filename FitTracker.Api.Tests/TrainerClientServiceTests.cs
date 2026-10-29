@@ -75,6 +75,7 @@ public class TrainerClientServiceTests : IDisposable
         public Task<bool> IsActiveTrainerOfAsync(Guid trainerId, Guid clientId) => throw new NotSupportedException();
         public Task<TrainerClient?> GetActiveRelationshipAsync(Guid treinerId, Guid clientId) => throw new NotSupportedException();
         public Task<TrainerClient?> SetCheckInSettingsAsync(Guid trainerId, Guid clientId, int? day, string macro) => throw new NotSupportedException();
+        public Task<TrainerClient?> SetCheckInQuestionsAsync(Guid trainerId, Guid clientId, string? questionsJson) => throw new NotSupportedException();
     }
 
     // ── Who is a trainer ────────────────────────────────────────────────────

@@ -255,6 +255,137 @@ void main() {
     });
   });
 
+  group('a client\'s own questions', () {
+    Future<void> openSettings(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Edit check-in settings'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('start from the standard set, are edited, and are saved with the settings', (tester) async {
+      await pump(tester, size: const Size(420, 1600));
+      await openSettings(tester);
+
+      expect(find.text('Maya Chen is asked your standard questions, set under Check-ins.'), findsOneWidget);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      // The built-ins, in the coach's language.
+      expect(find.text('How was your energy this week?'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextField, 'How was your energy this week?'), 'How was your knee?');
+      await tester.tap(find.byTooltip('Remove question').at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add question'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Question 3'), 'Did you stretch daily?');
+      await tester.tap(find.text('Rating 1–5').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yes or no').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final saved = repo.savedClientQuestions.single;
+      expect(saved.clientId, 'c1');
+      expect(saved.questions!.map((q) => (q.kind, q.builtIn, q.text)), [
+        // Reworded: the coach's question now, sent without a built-in key.
+        (CheckInQuestionKind.rating, null, 'How was your knee?'),
+        (CheckInQuestionKind.text, 'note', null),
+        (CheckInQuestionKind.yesNo, null, 'Did you stretch daily?'),
+      ]);
+      expect(repo.savedCheckInSettings, hasLength(1));
+      expect(find.text('Check-in settings'), findsNothing);
+    });
+
+    testWidgets('a blank question is called out and nothing is saved', (tester) async {
+      await pump(tester, size: const Size(420, 1600));
+      await openSettings(tester);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add question'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Write the question'), findsOneWidget);
+      expect(repo.savedClientQuestions, isEmpty);
+      expect(repo.savedCheckInSettings, isEmpty);
+    });
+
+    testWidgets('going back to Standard sends null, and leaving it alone sends nothing', (tester) async {
+      repo.checkIns['c1'] = TrainerCheckIn(
+        checkInDay: 7,
+        status: CheckInStatus.due,
+        weekEnding: DateTime(2026, 8, 23),
+        stats: fakeStats(),
+        hasCustomQuestions: true,
+        questions: const [CheckInQuestion(id: 'k', kind: CheckInQuestionKind.rating, text: 'Knee?')],
+      );
+      await pump(tester, size: const Size(420, 1600));
+
+      await openSettings(tester);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repo.savedClientQuestions, isEmpty);
+
+      await openSettings(tester);
+      await tester.tap(find.text('Standard'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repo.savedClientQuestions.single.questions, isNull);
+    });
+
+    testWidgets('a lapsed licence keeps the sheet open and says the console is read-only', (tester) async {
+      await pump(tester, size: const Size(420, 1600));
+      await openSettings(tester);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove question').first);
+      await tester.pumpAndSettle();
+      repo.checkInWriteFailure = DioException(
+        requestOptions: RequestOptions(),
+        response: Response(requestOptions: RequestOptions(), statusCode: 402),
+      );
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Check-in settings'), findsOneWidget);
+      expect(find.textContaining('read-only'), findsWidgets);
+      expect(repo.savedCheckInSettings, isEmpty);
+    });
+
+    testWidgets('answers to them are shown beside their own wording', (tester) async {
+      repo.checkIns['c1'] = fakeTrainerCheckIn(
+        submission: CheckInSubmission(
+          answers: const [
+            CheckInAnswer(
+              question: CheckInQuestion(id: 's', kind: CheckInQuestionKind.yesNo, text: 'Did you stretch daily?'),
+              yes: true,
+            ),
+          ],
+          submittedAt: DateTime.utc(2026, 8, 23, 19),
+        ),
+      );
+      await pump(tester);
+
+      expect(find.text('Did you stretch daily?'), findsOneWidget);
+      expect(find.text('Yes'), findsOneWidget);
+    });
+
+    testWidgets('the editor fits at 360 dp in German', (tester) async {
+      await pump(tester, size: const Size(360, 3000), locale: const Locale('de'));
+      await tester.tap(find.byTooltip('Check-in-Einstellungen bearbeiten'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Eigene'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Frage hinzufügen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('reviewing a queue', () {
     const queue = [
       (clientId: 'c0', clientName: 'Noor Haddad'),

@@ -46,4 +46,9 @@ public interface ITrainerClientRepository
     /// <summary>Replaces the check-in day and macro on the pair's Active relationship.
     /// Null when there is none.</summary>
     Task<TrainerClient?> SetCheckInSettingsAsync(Guid trainerId, Guid clientId, int? day, string macro);
+
+    /// <summary>Replaces the client's own check-in questions on the pair's Active
+    /// relationship; null asks them the trainer's standard set. Null when there is no such
+    /// relationship.</summary>
+    Task<TrainerClient?> SetCheckInQuestionsAsync(Guid trainerId, Guid clientId, string? questionsJson);
 }

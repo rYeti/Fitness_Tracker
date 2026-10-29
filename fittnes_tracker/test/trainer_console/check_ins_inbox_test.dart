@@ -21,6 +21,7 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 
 import '../chat/fakes.dart';
 import '../sync/fakes.dart';
+import '../check_in/fakes.dart' show builtInQuestions;
 import 'fakes.dart';
 import 'licence_fakes.dart';
 
@@ -186,6 +187,60 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('Ana Ruiz'), findsOneWidget);
+    });
+
+    testWidgets('Questions opens the standard set, and a save sends the edited list', (tester) async {
+      final repo = FakeTrainerConsoleRepository()
+        ..checkInInbox = [fakeInboxRow('a', 'Ana Ruiz')]
+        ..standardQuestions = builtInQuestions;
+      await pump(tester, repo, size: const Size(420, 1400));
+
+      await tester.tap(find.text('Questions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Check-in questions'), findsOneWidget);
+      expect(find.text('How did you sleep this week?'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Move question up').at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(repo.savedStandardQuestions.single.map((q) => q.builtIn), ['sleep', 'energy', 'note']);
+      expect(find.text('Check-in questions'), findsNothing);
+    });
+
+    testWidgets('a failed read of the questions is an error with a retry', (tester) async {
+      final repo = FakeTrainerConsoleRepository()
+        ..checkInInbox = [fakeInboxRow('a', 'Ana Ruiz')]
+        ..throwOnStandardQuestions = true;
+      await pump(tester, repo, size: const Size(420, 1400));
+
+      await tester.tap(find.text('Questions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load your check-in questions.'), findsOneWidget);
+
+      repo
+        ..throwOnStandardQuestions = false
+        ..standardQuestions = builtInQuestions;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add question'), findsOneWidget);
+    });
+
+    testWidgets('a failed save keeps the sheet and the edits, and says why', (tester) async {
+      final repo = FakeTrainerConsoleRepository()
+        ..checkInInbox = [fakeInboxRow('a', 'Ana Ruiz')]
+        ..standardQuestions = builtInQuestions
+        ..checkInWriteFailure = Exception('offline');
+      await pump(tester, repo, size: const Size(420, 1400));
+      await tester.tap(find.text('Questions'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not save the questions. Try again.'), findsOneWidget);
+      expect(find.text('Check-in questions'), findsOneWidget);
     });
 
     testWidgets('a long German name ellipsises and the row still fits at 360 dp', (tester) async {

@@ -623,6 +623,20 @@ namespace FitTracker.Api.Migrations
                     b.ToTable("SyncTombstones");
                 });
 
+            modelBuilder.Entity("FitTracker.Api.Models.TrainerCheckInForm", b =>
+                {
+                    b.Property<Guid>("TrainerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("QuestionsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("TrainerId");
+
+                    b.ToTable("TrainerCheckInForms");
+                });
+
             modelBuilder.Entity("FitTracker.Api.Models.TrainerClient", b =>
                 {
                     b.Property<Guid>("Id")
@@ -641,6 +655,9 @@ namespace FitTracker.Api.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("protein");
+
+                    b.Property<string>("CheckInQuestionsJson")
+                        .HasColumnType("text");
 
                     b.Property<Guid?>("ClientId")
                         .HasColumnType("uuid");
@@ -1061,10 +1078,13 @@ namespace FitTracker.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AnswersJson")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("Energy")
+                    b.Property<int?>("Energy")
                         .HasColumnType("integer");
 
                     b.Property<string>("Note")
@@ -1074,7 +1094,7 @@ namespace FitTracker.Api.Migrations
                     b.Property<DateTime?>("ReviewedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Sleep")
+                    b.Property<int?>("Sleep")
                         .HasColumnType("integer");
 
                     b.Property<string>("StatsJson")
@@ -1649,6 +1669,17 @@ namespace FitTracker.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.TrainerCheckInForm", b =>
+                {
+                    b.HasOne("FitTracker.Api.Models.User", "Trainer")
+                        .WithMany()
+                        .HasForeignKey("TrainerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Trainer");
                 });
 
             modelBuilder.Entity("FitTracker.Api.Models.TrainerClient", b =>

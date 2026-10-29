@@ -5397,4 +5397,86 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get checkInYes => 'Yes';
+
+  @override
+  String get checkInNo => 'No';
+
+  @override
+  String get checkInPickYesNo => 'Choose yes or no';
+
+  @override
+  String get checkInQuestionsChanged =>
+      'Your coach changed the questions. Check them and send again.';
+
+  @override
+  String get checkInKindLabel => 'Answer';
+
+  @override
+  String get checkInKindRating => 'Rating 1–5';
+
+  @override
+  String get checkInKindYesNo => 'Yes or no';
+
+  @override
+  String get checkInKindText => 'Text';
+
+  @override
+  String checkInQuestionLabel(int number) {
+    return 'Question $number';
+  }
+
+  @override
+  String get checkInQuestionEmpty => 'Write the question';
+
+  @override
+  String get checkInMoveQuestionUp => 'Move question up';
+
+  @override
+  String get checkInMoveQuestionDown => 'Move question down';
+
+  @override
+  String get checkInRemoveQuestion => 'Remove question';
+
+  @override
+  String get checkInAddQuestion => 'Add question';
+
+  @override
+  String checkInQuestionsMax(int max) {
+    return 'Up to $max questions';
+  }
+
+  @override
+  String get checkInQuestionsLabel => 'Questions';
+
+  @override
+  String get checkInQuestionsStandard => 'Standard';
+
+  @override
+  String get checkInQuestionsCustom => 'Custom';
+
+  @override
+  String get checkInQuestionsTitle => 'Check-in questions';
+
+  @override
+  String get checkInQuestionsStandardBody =>
+      'Every client without their own questions is asked these.';
+
+  @override
+  String checkInQuestionsUsesStandard(String name) {
+    return '$name is asked your standard questions, set under Check-ins.';
+  }
+
+  @override
+  String get checkInQuestionsLoading => 'Loading check-in questions';
+
+  @override
+  String get errorLoadCheckInQuestions =>
+      'Could not load your check-in questions.';
+
+  @override
+  String get errorSaveCheckInQuestions =>
+      'Could not save the questions. Try again.';
 }

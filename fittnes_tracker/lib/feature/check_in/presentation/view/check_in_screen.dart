@@ -7,14 +7,15 @@ import 'package:ForgeForm/feature/check_in/data/check_in_api.dart';
 import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_answer_rows.dart';
+import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_labels.dart';
 import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_week_figures.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-/// The weekly check-in: the client's week already filled in, and three
-/// questions. Once answered it shows what was sent. See
+/// The weekly check-in: the client's week already filled in, and the
+/// questions their coach asks. Once answered it shows what was sent. See
 /// docs/trainer-weekly-check-in.md.
 class CheckInScreen extends StatefulWidget {
   const CheckInScreen({super.key});
@@ -24,33 +25,53 @@ class CheckInScreen extends StatefulWidget {
 }
 
 class _CheckInScreenState extends State<CheckInScreen> {
-  int? _energy;
-  int? _sleep;
-  final _note = TextEditingController();
+  // Answers by question id, so a reload that brings other questions keeps
+  // the answers to the ones that are still asked.
+  final _ratings = <String?, int>{};
+  final _yes = <String?, bool>{};
+  final _texts = <String?, TextEditingController>{};
 
-  /// Set once the user has tried to send, so an unanswered rating is called
+  /// Set once the user has tried to send, so an unanswered question is called
   /// out then rather than on a form they have not touched.
   bool _triedToSend = false;
 
   @override
   void dispose() {
-    _note.dispose();
+    for (final c in _texts.values) {
+      c.dispose();
+    }
     super.dispose();
   }
+
+  TextEditingController _textFor(String? id) =>
+      _texts.putIfAbsent(id, TextEditingController.new);
+
+  bool _unanswered(CheckInQuestion q) => switch (q.kind) {
+    CheckInQuestionKind.rating => !_ratings.containsKey(q.id),
+    CheckInQuestionKind.yesNo => !_yes.containsKey(q.id),
+    CheckInQuestionKind.text => false,
+  };
 
   Future<void> _send() async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final provider = context.read<CheckInProvider>();
-    if (_energy == null || _sleep == null) {
+    final questions = provider.current?.questions ?? const <CheckInQuestion>[];
+    if (questions.any(_unanswered)) {
       setState(() => _triedToSend = true);
       return;
     }
     final trainer = provider.current?.trainerName ?? '';
     final error = await provider.submit(
-      energy: _energy!,
-      sleep: _sleep!,
-      note: _note.text,
+      answers: [
+        for (final q in questions)
+          CheckInAnswer(
+            question: q,
+            rating: _ratings[q.id],
+            yes: _yes[q.id],
+            text: q.kind == CheckInQuestionKind.text ? _texts[q.id]?.text : null,
+          ),
+      ],
       reminder: checkInReminderText(l10n),
     );
     if (!mounted) return;
@@ -60,6 +81,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
           null => l10n.checkInSentTo(trainer.isEmpty ? l10n.coachChat : trainer),
           CheckInSubmitError.alreadySubmitted => l10n.checkInAlreadySent,
           CheckInSubmitError.weekClosed => l10n.checkInWeekClosed,
+          CheckInSubmitError.questionsChanged => l10n.checkInQuestionsChanged,
           CheckInSubmitError.failed => l10n.checkInSendFailed,
         }),
       ),
@@ -147,7 +169,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
               if (answered)
                 _Answers(submission: current.submission, trainer: trainer)
               else
-                ..._questions(context, provider),
+                ..._questions(context, provider, current.questions),
             ],
           ),
         ),
@@ -155,46 +177,66 @@ class _CheckInScreenState extends State<CheckInScreen> {
     );
   }
 
-  List<Widget> _questions(BuildContext context, CheckInProvider provider) {
+  List<Widget> _questions(
+    BuildContext context,
+    CheckInProvider provider,
+    List<CheckInQuestion> questions,
+  ) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     return [
-      _RatingQuestion(
-        question: l10n.checkInEnergyQuestion,
-        value: _energy,
-        showError: _triedToSend && _energy == null,
-        onChanged: (v) => setState(() => _energy = v),
-      ),
-      const SizedBox(height: 20),
-      _RatingQuestion(
-        question: l10n.checkInSleepQuestion,
-        value: _sleep,
-        showError: _triedToSend && _sleep == null,
-        onChanged: (v) => setState(() => _sleep = v),
-      ),
-      const SizedBox(height: 20),
-      Text(
-        l10n.checkInNoteQuestion,
-        style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700),
-      ),
-      const SizedBox(height: 8),
-      TextField(
-        controller: _note,
-        minLines: 3,
-        maxLines: 6,
-        maxLength: CheckInLimits.noteMaxLength,
-        inputFormatters: [
-          LengthLimitingTextInputFormatter(CheckInLimits.noteMaxLength),
-        ],
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(
-          hintText: l10n.checkInNoteHint,
-          filled: true,
-          fillColor: colorScheme.onSurface.withValues(alpha: 0.07),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-      ),
-      const SizedBox(height: 16),
+      for (final q in questions) ...[
+        switch (q.kind) {
+          CheckInQuestionKind.rating => _ChoiceQuestion<int>(
+            question: q.prompt(l10n),
+            choices: {
+              for (var r = CheckInLimits.minRating; r <= CheckInLimits.maxRating; r++)
+                r: ('$r', l10n.checkInRatingSemantics(r)),
+            },
+            value: _ratings[q.id],
+            help: l10n.checkInRatingScale,
+            error: _triedToSend && _unanswered(q) ? l10n.checkInPickRating : null,
+            onChanged: (v) => setState(() => _ratings[q.id] = v),
+          ),
+          CheckInQuestionKind.yesNo => _ChoiceQuestion<bool>(
+            question: q.prompt(l10n),
+            choices: {
+              true: (l10n.checkInYes, null),
+              false: (l10n.checkInNo, null),
+            },
+            value: _yes[q.id],
+            error: _triedToSend && _unanswered(q) ? l10n.checkInPickYesNo : null,
+            onChanged: (v) => setState(() => _yes[q.id] = v),
+          ),
+          CheckInQuestionKind.text => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                q.prompt(l10n),
+                style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _textFor(q.id),
+                minLines: 3,
+                maxLines: 6,
+                maxLength: CheckInLimits.noteMaxLength,
+                inputFormatters: [
+                  LengthLimitingTextInputFormatter(CheckInLimits.noteMaxLength),
+                ],
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  hintText: l10n.checkInNoteHint,
+                  filled: true,
+                  fillColor: colorScheme.onSurface.withValues(alpha: 0.07),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+              ),
+            ],
+          ),
+        },
+        const SizedBox(height: 20),
+      ],
       SizedBox(
         height: 48,
         child: FilledButton(
@@ -216,24 +258,32 @@ class _CheckInScreenState extends State<CheckInScreen> {
   }
 }
 
-/// A 1–5 rating, five 44 px segments, with the scale spelled out beneath.
-class _RatingQuestion extends StatelessWidget {
+/// A question answered by picking one of a few 44 px segments — a 1–5 rating
+/// or yes/no — with a line beneath that explains the scale or says what's
+/// missing.
+class _ChoiceQuestion<T> extends StatelessWidget {
   final String question;
-  final int? value;
-  final bool showError;
-  final ValueChanged<int> onChanged;
 
-  const _RatingQuestion({
+  /// Each choice's label, and a tooltip where the label alone is a bare number.
+  final Map<T, (String, String?)> choices;
+  final T? value;
+  final String? help;
+  final String? error;
+  final ValueChanged<T> onChanged;
+
+  const _ChoiceQuestion({
     required this.question,
+    required this.choices,
     required this.value,
-    required this.showError,
+    this.help,
+    required this.error,
     required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
+    final line = error ?? help;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -242,35 +292,33 @@ class _RatingQuestion extends StatelessWidget {
           style: const TextStyle(fontFamily: 'Montserrat', fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        SegmentedButton<int>(
+        SegmentedButton<T>(
           emptySelectionAllowed: true,
           showSelectedIcon: false,
           style: const ButtonStyle(
             minimumSize: WidgetStatePropertyAll(Size(0, 44)),
           ),
           segments: [
-            for (var r = CheckInLimits.minRating; r <= CheckInLimits.maxRating; r++)
-              ButtonSegment<int>(
-                value: r,
-                label: Text('$r'),
-                tooltip: l10n.checkInRatingSemantics(r),
-              ),
+            for (final MapEntry(key: v, value: (label, tooltip)) in choices.entries)
+              ButtonSegment<T>(value: v, label: Text(label), tooltip: tooltip),
           ],
-          selected: {if (value != null) value!},
+          selected: {if (value != null) value as T},
           onSelectionChanged: (s) {
             if (s.isNotEmpty) onChanged(s.first);
           },
         ),
-        const SizedBox(height: 4),
-        Text(
-          showError ? l10n.checkInPickRating : l10n.checkInRatingScale,
-          style: TextStyle(
-            fontSize: 12,
-            color: showError
-                ? ForgeColors.statusBadFor(Theme.of(context).brightness)
-                : colorScheme.onSurfaceVariant,
+        if (line != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            line,
+            style: TextStyle(
+              fontSize: 12,
+              color: error != null
+                  ? ForgeColors.statusBadFor(Theme.of(context).brightness)
+                  : colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

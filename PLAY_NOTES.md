@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Weekly check-ins can now ask the questions your coach writes: ratings, yes/no and text.
+
 ## 1.0.2+37
 
 - Weight progress no longer shows made-up numbers before you set a goal.
