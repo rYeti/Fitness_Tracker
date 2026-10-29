@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- The Premium screen now lists the adaptive calorie target.
+
 ## 1.0.2+37
 
 - Weight progress no longer shows made-up numbers before you set a goal.

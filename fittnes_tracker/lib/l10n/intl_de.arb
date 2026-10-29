@@ -2152,6 +2152,7 @@
   "measurementsChartSemantics": "{measure} von {from} auf {to}",
   "exportMeasurementsCsv": "Körpermaße exportieren (CSV)",
   "paywallFeatureMeasurements": "Körpermaße — Taille, Hüfte, Brust, Arm, Oberschenkel und Körperfett",
+  "paywallFeatureAdaptiveTdee": "Adaptives Kalorienziel — geschätzt aus deinen Gewichts- und Ernährungsdaten",
   "consoleMeasurementsLockedTitle": "Körpermaße sind gesperrt",
   "consoleMeasurementsLockedBody": "Körpermaße gehören zu Premium. Sie sind sichtbar, wenn der Kunde Premium hat oder du einen bezahlten Tarif nutzt.",
   "consoleMeasurementsEmptyBody": "Dieser Kunde hat noch keine Maße erfasst.",

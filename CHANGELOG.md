@@ -10,6 +10,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Listed the adaptive calorie target on the Premium screen. The Progress screen's adaptive estimate has been behind `PremiumGate` all along, but `PaywallScreen._features()` never named it, so nothing told a free user it existed. New string `paywallFeatureAdaptiveTdee` in both languages; `app_localizations*.dart` edited by hand (no Flutter SDK in the session that made it). Not run: `flutter analyze`, `flutter test`.
+
 ## 1.0.2+37
 
 - Fixed the web app not seeing Pro bought on Android, and "Upgrade" there saying "No plans available". The web build can't reach RevenueCat (its script is blocked by the page's CSP), but the API already records store purchases from RevenueCat's webhook; `GET api/TrainerClient/status` now returns them as `proFromStore`, kept apart from `proFromLicence`, and `AccessProvider.hasPremiumAccess` includes it. Where Pro can't be bought (web, desktop), "Upgrade" now explains that Pro is sold in the Android app and unlocks on the same account, and "Restore purchases" re-reads the status from the server. Pro is still not sold on the web: that makes ForgeForm the seller to consumers and needs legal texts that don't exist yet. API: two new tests in `TrainerClientServiceTests`; app: one in `access_provider_test.dart`. See `docs/revenuecat-self-managed-pins.md`, last section.
