@@ -380,6 +380,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
     l10n.paywallFeaturePlans,
     l10n.paywallFeatureTemplates,
     l10n.paywallFeatureCorrelation,
+    l10n.paywallFeatureAdaptiveTdee,
     l10n.paywallFeatureNutrition,
     l10n.paywallFeatureLongPlans,
     l10n.paywallFeatureFreeChoice,

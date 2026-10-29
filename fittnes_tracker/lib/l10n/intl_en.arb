@@ -3128,6 +3128,8 @@
   "@exportMeasurementsCsv": {},
   "paywallFeatureMeasurements": "Body measurements — waist, hips, chest, arm, thigh and body fat",
   "@paywallFeatureMeasurements": {},
+  "paywallFeatureAdaptiveTdee": "Adaptive calorie target — estimated from your weight and food logs",
+  "@paywallFeatureAdaptiveTdee": {},
   "consoleMeasurementsLockedTitle": "Measurements are locked",
   "@consoleMeasurementsLockedTitle": {},
   "consoleMeasurementsLockedBody": "Body measurements are part of Premium. They open when the client has Premium, or when you are on a paid plan.",

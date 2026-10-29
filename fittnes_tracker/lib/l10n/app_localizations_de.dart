@@ -4549,6 +4549,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Körpermaße — Taille, Hüfte, Brust, Arm, Oberschenkel und Körperfett';
 
   @override
+  String get paywallFeatureAdaptiveTdee =>
+      'Adaptives Kalorienziel — geschätzt aus deinen Gewichts- und Ernährungsdaten';
+
+  @override
   String get consoleMeasurementsLockedTitle => 'Körpermaße sind gesperrt';
 
   @override
