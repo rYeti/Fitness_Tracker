@@ -25,6 +25,7 @@ See `docs/android-release.md`.
 ## Unreleased
 
 - Your coach can send you an invite link: tap it to open the app with their code already filled in.
+- The Premium screen now lists the adaptive calorie target.
 
 ## 1.0.2+37
 

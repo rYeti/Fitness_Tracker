@@ -7771,6 +7771,12 @@ abstract class AppLocalizations {
   /// **'Body measurements — waist, hips, chest, arm, thigh and body fat'**
   String get paywallFeatureMeasurements;
 
+  /// No description provided for @paywallFeatureAdaptiveTdee.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive calorie target — estimated from your weight and food logs'**
+  String get paywallFeatureAdaptiveTdee;
+
   /// No description provided for @consoleMeasurementsLockedTitle.
   ///
   /// In en, this message translates to:

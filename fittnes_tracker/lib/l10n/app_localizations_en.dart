@@ -4508,6 +4508,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Body measurements — waist, hips, chest, arm, thigh and body fat';
 
   @override
+  String get paywallFeatureAdaptiveTdee =>
+      'Adaptive calorie target — estimated from your weight and food logs';
+
+  @override
   String get consoleMeasurementsLockedTitle => 'Measurements are locked';
 
   @override
