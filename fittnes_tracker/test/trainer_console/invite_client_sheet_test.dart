@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -46,6 +47,34 @@ void main() {
       expect(repo.createInviteCalls, 1);
       expect(find.text('A3F2B891C7E4'), findsAtLeastNWidgets(1));
       expect(find.text('Copy code'), findsOneWidget);
+    });
+
+    testWidgets('copies a link that opens the app on the code', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pump(tester, FakeTrainerLicenceRepository());
+
+      await tester.tap(find.text('Create invite code'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy link'));
+      await tester.pump();
+
+      expect(copied, endsWith('/api/TrainerClient/join-link/A3F2B891C7E4'));
+      expect(find.text('Invite link copied'), findsOneWidget);
     });
 
     testWidgets('the new code immediately consumes a seat', (tester) async {

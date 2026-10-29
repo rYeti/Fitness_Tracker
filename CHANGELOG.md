@@ -12,6 +12,7 @@ it is what those users have, and nothing new belongs in it. See
 
 ## Unreleased
 
+- Invite links. The console's invite sheet has **Copy link** beside **Copy code**. The link (`GET api/TrainerClient/join-link/{code}`, anonymous) is a small page on the API: on Android its button is an `intent:` URL that opens the app if installed and the Play Store if not; elsewhere it is `forgeform://join-trainer?code=…`; the code is always shown to type. The page reads nothing (no lookup, so no way to probe codes) and 404s anything not shaped like a code, since the code is written into its HTML. The app takes the link through `_handleDeepLink` into `pendingInviteCode`, which `HomeScreen` opens as `JoinTrainerScreen(initialCode:)` once the user is signed in and through the gates, so a link tapped before sign-up still lands. The consent tick is still the client's own. No App Store button (no listing yet) and no deferred deep link (a client who installs taps the link again). New `InviteLinkTests` and two widget tests. See `docs/trainer-invite-links.md`.
 - Listed the adaptive calorie target on the Premium screen. The Progress screen's adaptive estimate has been behind `PremiumGate` all along, but `PaywallScreen._features()` never named it, so nothing told a free user it existed. New string `paywallFeatureAdaptiveTdee` in both languages; `app_localizations*.dart` edited by hand (no Flutter SDK in the session that made it). Not run: `flutter analyze`, `flutter test`.
 
 ## 1.0.2+37

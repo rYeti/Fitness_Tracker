@@ -154,6 +154,67 @@ public class TrainerClientController(
         };
     }
 
+    private const string PlayStoreUrl = "https://play.google.com/store/apps/details?id=com.forgeform.app";
+
+    /// <summary>The invite link a trainer shares: a page that opens the app on the
+    /// join screen with the code filled in, or the store when the app isn't installed.</summary>
+    /// <remarks>Anonymous and reads nothing: whether the code is real is decided by
+    /// <see cref="JoinTrainer"/>, so this page can't be used to probe for codes.</remarks>
+    [AllowAnonymous]
+    [HttpGet("join-link/{inviteCode}")]
+    public IActionResult JoinLink(string inviteCode)
+    {
+        // The code is written into the page, so nothing but its own shape gets in.
+        var code = inviteCode.ToUpperInvariant();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(code, "^[0-9A-F]{12}$")) return NotFound();
+
+        var appLink = $"forgeform://join-trainer?code={code}";
+        // Chrome opens the app if it is installed and the fallback (the store) if not.
+        // shortcut: no App Store button, because there is no listing yet; add one when there is.
+        var openLink = Request.Headers.UserAgent.ToString().Contains("Android")
+            ? $"intent://join-trainer?code={code}#Intent;scheme=forgeform;package=com.forgeform.app;" +
+              $"S.browser_fallback_url={Uri.EscapeDataString(PlayStoreUrl)};end"
+            : appLink;
+
+        var de = Request.Headers.AcceptLanguage.ToString().StartsWith("de", StringComparison.OrdinalIgnoreCase);
+        var (lang, title, open, store, again, typeIt) = de
+            ? ("de", "Deinem Trainer auf ForgeForm beitreten", "In ForgeForm öffnen", "ForgeForm bei Google Play laden",
+               "Nach der Installation öffne diesen Link noch einmal.",
+               "Oder gib diesen Code in der App unter Einstellungen → Trainer beitreten ein:")
+            : ("en", "Join your trainer on ForgeForm", "Open in ForgeForm", "Get ForgeForm on Google Play",
+               "Once it's installed, open this link again.",
+               "Or enter this code in the app under Settings → Join a trainer:");
+
+        var html = $$"""
+            <!doctype html>
+            <html lang="{{lang}}">
+            <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="robots" content="noindex">
+            <title>{{title}}</title>
+            <style>
+              body { margin: 0; padding: 32px 16px; font-family: system-ui, sans-serif; background: #F5F5F5; color: #333; text-align: center; }
+              main { max-width: 420px; margin: 0 auto; }
+              a { display: block; margin: 16px 0; padding: 12px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; }
+              .open { background: #B24B2B; color: #fff; }
+              .store { border: 1px solid #B24B2B; color: #B24B2B; }
+              code { display: block; font-size: 24px; font-weight: 800; letter-spacing: 4px; margin-top: 8px; }
+            </style>
+            </head>
+            <body><main>
+            <h1>{{title}}</h1>
+            <a class="open" href="{{openLink}}">{{open}}</a>
+            <a class="store" href="{{PlayStoreUrl}}">{{store}}</a>
+            <p>{{again}}</p>
+            <p>{{typeIt}}<code>{{code}}</code></p>
+            </main></body>
+            </html>
+            """;
+        Response.Headers.CacheControl = "no-store";
+        return Content(html, "text/html; charset=utf-8");
+    }
+
     /// <summary>Returns the trainer's active client list.</summary>
     [HttpGet("my-clients")]
     public async Task<IActionResult> GetClients()
