@@ -3625,5 +3625,7 @@
   "@yourPlanEndsIn": {"placeholders": {"days": {"type": "int"}}},
   "yourPlanEnded": "Your plan has ended",
   "planExtendedBy": "{weeks, plural, =1{Plan extended by 1 week} other{Plan extended by {weeks} weeks}}",
-  "@planExtendedBy": {"placeholders": {"weeks": {"type": "int"}}}
+  "@planExtendedBy": {"placeholders": {"weeks": {"type": "int"}}},
+  "exerciseImageStart": "Start position",
+  "exerciseImageEnd": "End position"
 }

@@ -5460,4 +5460,10 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get exerciseImageStart => 'Startposition';
+
+  @override
+  String get exerciseImageEnd => 'Endposition';
 }

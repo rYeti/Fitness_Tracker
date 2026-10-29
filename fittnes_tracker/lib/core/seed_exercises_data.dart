@@ -7,7 +7,7 @@ import 'package:ForgeForm/core/models/exercise.dart';
 
 /// Bumped by the generator on every regeneration. seed_exercises.dart uses it
 /// to decide whether a launch has any seeding work to do at all.
-const kExerciseSeedVersion = 2;
+const kExerciseSeedVersion = 3;
 
 final kSeedExercises = <Exercise>[
 
@@ -20,6 +20,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden und fixiere deine Füße. Die Beine sind in den Knien gebeugt. Lege die Hände hinter oder seitlich an den Kopf. Zu Beginn liegt dein Rücken auf dem Boden. Das ist deine Ausgangsposition. Beuge Hüfte und Wirbelsäule, um den Oberkörper in Richtung Knie anzuheben. Am höchsten Punkt steht dein Oberkörper senkrecht zum Boden. Kehre die Bewegung um und gehe dabei nur ¾ des Weges...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/3_4_Sit-Up',
   ),
 
   Exercise(
@@ -29,6 +30,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Wähle ein leichtes Gewicht und setz dich an die Bauchmaschine. Schieb die Füße unter die Polster und greif die oberen Griffe. Die Arme sind im 90-Grad-Winkel gebeugt, der Trizeps liegt auf den Polstern. Das ist deine Ausgangsposition. Zieh gleichzeitig die Beine an und roll den Oberkörper ein. Atme während dieser Bewegung aus. Tipp: Achte darauf, ein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Ab_Crunch_Machine',
   ),
 
   Exercise(
@@ -38,6 +40,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte den Bauchroller mit beiden Händen und knie dich auf den Boden. Setz den Roller vor dir auf dem Boden ab, sodass du auf Händen und Knien bist (wie bei einem Liegestütz auf den Knien). Das ist deine Ausgangsposition. Roll den Bauchroller langsam gerade nach vorn und streck dabei den Körper. Tipp: Geh so weit hinunter, wie du kannst, ohne mit dem Körper den Boden zu berühren...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Ab_Roller',
   ),
 
   Exercise(
@@ -47,6 +50,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring eine Kettlebell mit einem Arm per Clean und Press über den Kopf. Halte die Kettlebell die ganze Zeit mit gestrecktem Arm oben und schieb das Gesäß in Richtung der gehaltenen Kettlebell. Der freie Arm bleibt hinter dem Rücken; dreh die Füße im 45-Grad-Winkel vom Kettlebell-Arm weg. Senke dich so weit wie möglich ab. Halte eine Sekunde inne und kehre die Bewegung zurück in die Ausgangsposition um...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Advanced_Kettlebell_Windmill',
   ),
 
   Exercise(
@@ -56,6 +60,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf den Boden und drück den unteren Rücken in den Boden. Lege für diese Übung die Hände seitlich an den Kopf. Achte aber darauf, den Nacken während der Ausführung nicht zu belasten. Heb nun die Schultern in die Crunch-Position. Zieh die Knie an, bis die Oberschenkel senkrecht zum Boden stehen und die Unterschenkel parallel zum Boden sind. Das ist deine Ausgangsposition. Nun...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Air_Bike',
   ),
 
   Exercise(
@@ -65,6 +70,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel bei gestreckten Armen. Die Ellbogen bleiben nah am Oberkörper, die Handflächen zeigen zum Körper. Das ist deine Ausgangsposition. Halte den Oberarm ruhig und curle die rechte Hantel nach oben, während du den Bizeps anspannst und ausatmest. Führe die Bewegung fort, bis der Bizeps vollständig angespannt ist...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Alternate_Hammer_Curl',
   ),
 
   Exercise(
@@ -74,6 +80,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit gebeugten Knien auf den Boden, die Füße stehen etwa 45–60 cm auseinander. Die Arme liegen gestreckt neben dem Körper. Das ist deine Ausgangsposition. Roll den Oberkörper etwa 8–10 cm nach vorn oben zur rechten Seite ein und berühre die rechte Ferse; halte die Spannung eine Sekunde. Atme bei dieser Bewegung aus. Kehre nun langsam in die Ausgangsposition zurück, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Alternate_Heel_Touchers',
   ),
 
   Exercise(
@@ -83,6 +90,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Schrägbank, in jeder Hand eine Kurzhantel bei gestreckten Armen. Tipp: Halte die Ellbogen nah am Oberkörper. Das ist deine Ausgangsposition. Halte den Oberarm ruhig und curle die rechte Hantel nach oben, während du den Bizeps anspannst und ausatmest. Dreh dabei die Hand, sodass die Handfläche nach oben zeigt. Führe die Bewegung fort, bis der Bizeps vollständig...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Alternate_Incline_Dumbbell_Curl',
   ),
 
   Exercise(
@@ -92,6 +100,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Seilzüge ganz nach unten und wähle ein passendes Gewicht. Greif die Griffe und halte sie auf Schulterhöhe, die Handflächen zeigen nach vorn. Das ist deine Ausgangsposition. Halte Kopf und Brust oben und drück eine Seite durch Strecken des Ellbogens senkrecht über den Kopf. Halte oben kurz inne, kehre in die Ausgangsposition zurück und wiederhole das auf der anderen Seite.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Alternating_Cable_Shoulder_Press',
   ),
 
   Exercise(
@@ -101,6 +110,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte im Stand ein Paar Kurzhanteln seitlich am Körper. Halte die Ellbogen leicht gebeugt und heb die Gewichte direkt vor dir auf Schulterhöhe, ohne Schwung oder Ausweichbewegungen. Senk die Gewichte wieder an die Seite. Bei der nächsten Wiederholung hebst du die Gewichte seitlich bis etwa auf Schulterhöhe. Bring die Gewichte zurück in die Ausgangsposition und fahre fort...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Alternating_Deltoid_Raise',
   ),
 
   Exercise(
@@ -110,6 +120,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden, zwei Kettlebells liegen neben deinen Schultern. Bring erst die eine, dann die andere auf die Brust und greif sie am Griff, die Handflächen zeigen nach vorn. Streck beide Arme, sodass die Kettlebells über der Brust gehalten werden. Senk eine Kettlebell zur Brust ab und dreh das Handgelenk in Richtung der oben gehaltenen Kettlebell. Drück die Kettlebell wieder hoch...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Alternating_Floor_Press',
   ),
 
   Exercise(
@@ -119,6 +130,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell zwei Kettlebells zwischen deine Füße. Für die Ausgangsposition schiebst du das Gesäß nach hinten und schaust geradeaus. Bring eine Kettlebell per Clean an die Schulter und halte die andere hängend fest. Für das Clean streckst du Beine und Hüfte, während du die Kettlebell zur Schulter ziehst. Dreh dabei das Handgelenk. Senk die umgesetzte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Alternating_Hang_Clean',
   ),
 
   Exercise(
@@ -128,6 +140,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring zwei Kettlebells per Clean an die Schultern. Strecke dafür Beine und Hüfte, während du die Kettlebells zu den Schultern ziehst, und dreh dabei die Handgelenke. Drück eine Kettlebell durch Strecken des Ellbogens senkrecht über den Kopf und dreh sie so, dass die Handfläche nach vorn zeigt, während die andere Kettlebell ruhig bleibt. Senk die gedrückte Kettlebell zurück in die Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Alternating_Kettlebell_Press',
   ),
 
   Exercise(
@@ -137,6 +150,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell zwei Kettlebells vor deine Füße. Beug die Knie leicht und schieb das Gesäß so weit wie möglich nach hinten. Beug dich für die Ausgangsposition nach vorn und greif beide Kettlebells an den Griffen. Zieh eine Kettlebell vom Boden hoch, während du die andere festhältst. Zieh das Schulterblatt der arbeitenden Seite zurück und beug den Ellbogen, sodass die Kettlebell Richtung Bauch oder...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Alternating_Kettlebell_Row',
   ),
 
   Exercise(
@@ -146,6 +160,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell zwei Kettlebells etwa schulterbreit auf den Boden. Geh in die Liegestützposition auf Zehen und Händen, der Körper ist gerade und gestreckt. Stütz den Oberkörper über die Griffe der Kettlebells ab. Für mehr Stabilität kannst du die Füße weiter auseinanderstellen. Drück eine Kettlebell in den Boden und rudere die andere hoch, wobei du das Schulterblatt der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Alternating_Renegade_Row',
   ),
 
   Exercise(
@@ -155,6 +170,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine Langhantel hinter dem Kopfende einer Schrägbank auf den Boden. Leg dich bäuchlings auf die Bank. Heb die Langhantel im Obergriff vom Boden auf. Beug die Ellbogen und führe einen Reverse Curl aus, um die Stange nah an die Brust zu bringen. Das ist deine Ausgangsposition. Drück die Langhantel nun durch Strecken der Ellbogen vor deinem Kopf nach vorn. Halte die Arme während der gesamten...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Anti-Gravity_Press',
   ),
 
   Exercise(
@@ -164,6 +180,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Trainingsbank mit Rückenlehne und halte zwei Kurzhanteln etwa auf Höhe der oberen Brust vor dir, die Handflächen zeigen zum Körper, die Ellbogen sind gebeugt. Tipp: Die Arme liegen neben dem Oberkörper. Die Ausgangsposition sieht aus wie der obere Punkt eines Kurzhantelcurls. Drück die Kurzhanteln nun nach oben und dreh dabei die Handflächen, bis sie...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Arnold_Dumbbell_Press',
   ),
 
   Exercise(
@@ -173,6 +190,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank, in jeder Hand eine Kurzhantel, die Handflächen zeigen zur Decke. Tipp: Die Arme sind parallel zum Boden und liegen neben den Oberschenkeln. Halte die Ellbogen leicht gebeugt, um Verletzungen zu vermeiden. Das ist deine Ausgangsposition. Führe die Kurzhanteln nun in einem Halbkreis von der Ausgangsposition bis über den...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Around_The_Worlds',
   ),
 
   Exercise(
@@ -182,6 +200,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg ein Band um einen festen Pfosten, etwa den eines Kniebeugenständers. Greif das Band an den Griffen und tritt so weit zurück, dass Spannung entsteht. Streck die Arme und heb sie gerade vor dich. Tipp: Die Arme sind gestreckt, parallel zum Boden und senkrecht zum Oberkörper. Die Füße stehen schulterbreit fest auf dem Boden. Das ist deine Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Back_Flyes_-_With_Bands',
   ),
 
   Exercise(
@@ -191,6 +210,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg ein Balance Board vor dich. Stell dich darauf und versuche, das Gleichgewicht zu halten. Halte die Balance so lange wie gewünscht.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Balance_Board',
   ),
 
   Exercise(
@@ -200,6 +220,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken, die Füße liegen auf dem Ball. Platziere den Ball so, dass bei gestreckten Beinen die Knöchel auf dem Ball liegen. Das ist deine Ausgangsposition. Heb die Hüfte vom Boden ab; das Gewicht ruht auf den Schulterblättern und den Füßen. Beug die Knie und zieh den Ball so nah wie möglich zu dir heran, wobei du die hinteren Oberschenkel anspannst. Nach einer kurzen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Ball_Leg_Curl',
   ),
 
   Exercise(
@@ -209,6 +230,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Schling das Band mittig um die Klimmzugstange. Mit unterschiedlichen Bändern kannst du die Unterstützung variieren. Zieh das Ende des Bandes nach unten und setz ein gebeugtes Knie in die Schlaufe, sodass es nicht herausrutschen kann. Greif die Stange mittel bis weit. Das ist deine Ausgangsposition. Zieh dich nach oben, indem du den Latissimus anspannst und die Ellbogen beugst. Der Ellbogen wird dabei zur...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Band_Assisted_Pull-Up',
   ),
 
   Exercise(
@@ -218,6 +240,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Band an einem stabilen Pfosten oder einem anderen festen Gegenstand. Stell dich mit der linken Seite zum Pfosten und steck den rechten Fuß durch das Band, sodass es um den Knöchel liegt. Stell dich aufrecht hin und halte dich bei Bedarf am Pfosten fest. Das ist deine Ausgangsposition. Heb das rechte Bein mit gestrecktem Knie so weit wie möglich zur Seite. Kehre in die Ausgangsposition zurück und wiederhole das für die gewünschte Anzahl...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Band_Hip_Adductions',
   ),
 
   Exercise(
@@ -227,6 +250,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Streck die Arme gerade vor dir aus und halte das Band mit beiden Händen. Führe die Bewegung wie einen Reverse Fly aus und zieh die Hände seitlich nach außen. Halte die Ellbogen dabei gestreckt und bring das Band zur Brust. Achte darauf, die Schultern während der Übung hinten zu halten. Halte am Ende der Bewegung kurz inne und kehre dann zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Band_Pull_Apart',
   ),
 
   Exercise(
@@ -236,6 +260,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Band am Fuß eines Ständers oder an der Bank. Leg dich so auf die Bank, dass das Band in einer Linie mit deinem Kopf liegt. Greif das Band und heb die Ellbogen, sodass die Oberarme senkrecht zum Boden stehen. Bei gebeugtem Ellbogen befindet sich das Band über deinem Kopf. Das ist deine Ausgangsposition. Streck den Arm im Ellbogen, der Oberarm bleibt dabei an Ort und Stelle. Halte am...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Band_Skull_Crusher',
   ),
 
   Exercise(
@@ -245,6 +270,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung gehst du in die Liegestützposition, stützt dich aber statt mit den Händen auf dem Boden auf eine olympische Langhantel (mit 2–5 kg pro Seite beladen). Das ist deine Ausgangsposition. Halte den Rücken leicht im Hohlkreuz, heb die Hüfte und roll die Langhantel beim Ausatmen in Richtung Füße. Tipp: Während der Bewegung sollte dein Gesäß...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Barbell_Ab_Rollout',
   ),
 
   Exercise(
@@ -254,6 +280,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine olympische Langhantel mit 2–5 kg pro Seite und knie dich auf den Boden. Leg die Langhantel vor dir auf den Boden, sodass du auf Händen und Knien bist (wie bei einem Liegestütz auf den Knien). Das ist deine Ausgangsposition. Roll die Langhantel langsam gerade nach vorn und streck dabei den Körper. Tipp: Geh so weit hinunter, wie du kannst, ohne den Boden zu berühren...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Barbell_Ab_Rollout_-_On_Knees',
   ),
 
   Exercise(
@@ -263,6 +290,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank. Greif die Stange mittelbreit (so, dass Unter- und Oberarm in der Mitte der Bewegung einen 90-Grad-Winkel bilden), heb sie aus der Ablage und halte sie mit gestreckten Armen senkrecht über dir. Das ist deine Ausgangsposition. Atme ein und senk die Stange langsam ab, bis sie die Mitte der Brust berührt. Nach einer...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Barbell_Bench_Press_-_Medium_Grip',
   ),
 
   Exercise(
@@ -272,6 +300,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine Langhantel schulterbreit. Die Handflächen zeigen nach vorn, die Ellbogen bleiben nah am Oberkörper. Das ist deine Ausgangsposition. Halte die Oberarme ruhig und curle das Gewicht nach oben, während du den Bizeps anspannst und ausatmest. Tipp: Nur die Unterarme bewegen sich. Führe die Bewegung fort, bis dein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Barbell_Curl',
   ),
 
   Exercise(
@@ -281,6 +310,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings gegen eine Schrägbank, die Arme halten eine Langhantel und hängen senkrecht nach unten. Das ist deine Ausgangsposition. Halte die Oberarme ruhig und curle das Gewicht so hoch wie möglich, während du den Bizeps anspannst. Atme bei diesem Teil der Bewegung aus. Tipp: Nur die Unterarme bewegen sich. Hol keinen Schwung mit den Armen. Senk das Gewicht nach einer Sekunde Spannung langsam...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Barbell_Curls_Lying_Against_An_Incline',
   ),
 
   Exercise(
@@ -290,6 +320,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich vor eine beladene Langhantel. Halte den Rücken so gerade wie möglich, beug die Knie, lehn dich nach vorn und greif die Stange mittelbreit (schulterbreit) im Obergriff. Das ist die Ausgangsposition. Tipp: Fällt es dir schwer, die Stange so zu halten, nutze einen Kreuzgriff oder Zughilfen. Halte die Stange und beginne die Bewegung, indem du dich mit den Beinen abdrückst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Barbell_Deadlift',
   ),
 
   Exercise(
@@ -299,6 +330,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst knapp über Schulterhöhe in die Ablage. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Full_Squat',
   ),
 
   Exercise(
@@ -308,6 +340,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Stange mittelbreit (so, dass Unter- und Oberarm in der Mitte der Bewegung einen 90-Grad-Winkel bilden), heb sie aus der Ablage und halte sie mit gestreckten Armen senkrecht über deinem Hals. Das ist deine Ausgangsposition. Atme ein und senk die Stange langsam ab, bis sie etwa 2–3 cm über deinem Hals ist. Halte eine Sekunde inne und bring die Stange zurück in die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Barbell_Guillotine_Bench_Press',
   ),
 
   Exercise(
@@ -317,6 +350,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, die Füße schulterbreit, und halte eine Langhantel mit gestreckten Armen hinter dir. Tipp: Am besten greifst du schulterbreit, die Handflächen zeigen nach hinten. Mit Zughilfen hast du bei dieser Übung einen besseren Griff. Das ist deine Ausgangsposition. Halte Kopf und Blick oben und den Rücken gerade und geh in die Hocke, bis die Oberschenkel parallel zum Boden sind. Atme ein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Hack_Squat',
   ),
 
   Exercise(
@@ -326,6 +360,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Schrägbank. Greif die Stange mittelbreit (so, dass Unter- und Oberarm in der Mitte der Bewegung einen 90-Grad-Winkel bilden), heb sie aus der Ablage und halte sie mit gestreckten Armen senkrecht über dir. Das ist deine Ausgangsposition. Atme ein und senk die Stange langsam ab, bis du sie an der oberen Brust spürst. Halte eine Sekunde inne und bring die Stange...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Barbell_Incline_Bench_Press_-_Medium_Grip',
   ),
 
   Exercise(
@@ -335,6 +370,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Schrägbank. Greif die Stange mittelbreit (etwas breiter als schulterbreit), heb sie aus der Ablage und halte sie mit gestreckten Armen senkrecht über dir. Das ist deine Ausgangsposition. Halte die Arme gestreckt und heb die Stange an, indem du die Schulterblätter nach vorn schiebst und die Schultern beim Ausatmen von der Bank löst. Bring die Stange zurück in die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Barbell_Incline_Shoulder_Raise',
   ),
 
   Exercise(
@@ -344,6 +380,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst knapp unter Schulterhöhe in die Ablage. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Lunge',
   ),
 
   Exercise(
@@ -353,6 +390,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine Langhantel weit (breiter als schulterbreit) im Obergriff (Handflächen zum Körper). Beug die Knie leicht und lehn dich nach vorn, wobei du die natürliche Krümmung des Rückens beibehältst. Lass die Arme mit der Stange vor dir hängen. Sobald dein Oberkörper parallel zum Boden ist, führ die Ellbogen nach außen, weg vom Körper. Tipp: Oberkörper und Arme sollten dabei...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Barbell_Rear_Delt_Row',
   ),
 
   Exercise(
@@ -362,6 +400,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine beladene Langhantel nahe dem Ende einer Bank auf den Boden. Knie dich mit beiden Beinen auf die Bank und greif die Langhantel mittelbreit bis eng. Das ist deine Ausgangsposition. Streck die Hüfte und roll die Stange langsam nach vorn. Beug beim Ausrollen die Schulter, sodass die Stange über den Kopf hinausrollt. Achte darauf, dass die Arme während der gesamten Bewegung gestreckt bleiben. Wenn die Stange...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Barbell_Rollout_from_Bench',
   ),
 
   Exercise(
@@ -371,6 +410,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg einen Block etwa 30 cm vor eine Flachbank. Setz dich auf die Bank und stell die Fußballen auf den Block. Lass jemanden eine Langhantel etwa 8 cm über den Knien auf deine Oberschenkel legen und dort halten. Das ist deine Ausgangsposition. Geh so hoch wie möglich auf die Zehenspitzen, spann dabei die Waden an und atme aus. Senk dich nach einer Sekunde Spannung langsam wieder ab...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Seated_Calf_Raise',
   ),
 
   Exercise(
@@ -380,6 +420,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Bank mit Rückenlehne in einem Kniebeugenständer. Leg eine Langhantel knapp über Kopfhöhe in die Ablage. Greif die Langhantel im Obergriff (Handflächen nach vorn). Wenn du die Stange mit der richtigen Griffbreite aufgenommen hast, heb sie mit gestreckten Armen über den Kopf. Halte sie etwa auf Schulterhöhe und leicht vor dem Kopf. Das ist deine Ausgangsposition. Senk die Stange ab...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Barbell_Shoulder_Press',
   ),
 
   Exercise(
@@ -389,6 +430,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, die Füße schulterbreit, und halte eine Langhantel mit beiden Händen im Obergriff vor dir (Handflächen zu den Oberschenkeln). Tipp: Die Hände sind etwas weiter als schulterbreit. Mit Zughilfen hast du bei dieser Übung einen besseren Griff. Das ist deine Ausgangsposition. Zieh die Schultern beim Ausatmen so weit wie möglich nach oben und halte die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Barbell_Shrug',
   ),
 
   Exercise(
@@ -398,6 +440,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, die Füße schulterbreit, und halte eine Langhantel mit beiden Händen im Obergriff hinter dem Rücken (Handflächen nach hinten). Tipp: Die Hände sind etwas weiter als schulterbreit. Mit Zughilfen hast du bei dieser Übung einen besseren Griff. Das ist deine Ausgangsposition. Zieh die Schultern beim Ausatmen so weit wie möglich nach oben und halte die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Barbell_Shrug_Behind_The_Back',
   ),
 
   Exercise(
@@ -407,6 +450,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, eine Langhantel liegt auf der Rückseite deiner Schultern (knapp unterhalb des Nackens). Die Füße stehen schulterbreit. Das ist deine Ausgangsposition. Halte den Rücken gerade und den Kopf oben und neig dich nur in der Taille so weit wie möglich nach rechts. Atme beim Seitbeugen ein. Halte eine Sekunde und richte dich wieder in die Ausgangsposition auf, während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Barbell_Side_Bend',
   ),
 
   Exercise(
@@ -416,6 +460,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, eine Langhantel liegt auf der Rückseite deiner Schultern (knapp unterhalb des Nackens). Die Füße stehen weit auseinander, der Fuß des führenden Beins zeigt schräg zur Seite. Das ist deine Ausgangsposition. Senk den Körper zur Seite des schräg gestellten Fußes ab, indem du Knie und Hüfte des führenden Beins beugst; das andere Bein bleibt nur leicht gebeugt. Atme ein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Side_Split_Squat',
   ),
 
   Exercise(
@@ -425,6 +470,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst knapp unter Schulterhöhe in die Ablage. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Squat',
   ),
 
   Exercise(
@@ -434,6 +480,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Stell zunächst eine Flachbank oder eine Box hinter dich. Die Bank hilft dir, die Hüfte nach hinten zu schieben und die richtige Tiefe zu erreichen. Leg die Stange dann in der Höhe in die Ablage, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Squat_To_A_Bench',
   ),
 
   Exercise(
@@ -443,6 +490,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hinter eine erhöhte Plattform (etwa das Podest hinter einer Flachbank für den Sicherungspartner), eine Langhantel liegt auf der Rückseite deiner Schultern (knapp unterhalb des Nackens). Das ist deine Ausgangsposition. Setz den rechten Fuß auf die Plattform. Steig hinauf, indem du Hüfte und Knie des rechten Beins streckst. Drück dich vor allem über die Ferse ab, um den Rest...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Step_Ups',
   ),
 
   Exercise(
@@ -452,6 +500,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit schulterbreiten Füßen hin, eine Langhantel liegt quer über dem oberen Rücken. Mach mit einem Bein einen Schritt nach vorn und beug die Knie, um die Hüfte abzusenken. Geh hinunter, bis das hintere Knie fast den Boden berührt. Der Oberkörper bleibt aufrecht, das vordere Knie bleibt über dem vorderen Fuß. Drück dich über die Ferse des vorderen Fußes ab und streck beide Knie, um dich wieder aufzurichten. Mach einen Schritt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Walking_Lunge',
   ),
 
   Exercise(
@@ -461,6 +510,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du ein schweres Seil, das in der Mitte in etwa 5–6 m Entfernung befestigt ist. Stell dich vor das Seil und nimm in jede Hand ein Ende, die Arme hängen gestreckt neben dem Körper. Das ist deine Ausgangsposition. Beginne die Bewegung, indem du einen Arm so schnell wie möglich auf Schulterhöhe hebst. Während dieser Arm in die Ausgangsposition zurückfällt, heb die andere Seite. Fahre...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Battling_Ropes',
   ),
 
   Exercise(
@@ -470,6 +520,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung stellst du eine Bank hinter deinen Rücken. Die Bank steht quer zu deinem Körper; schau von ihr weg und halte dich mit gestreckten Armen schulterbreit an ihrer Kante fest. Die Beine sind nach vorn gestreckt, in der Hüfte gebeugt und stehen senkrecht zum Oberkörper. Das ist deine Ausgangsposition. Senk den Körper beim Einatmen langsam ab, indem du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Bench_Dips',
   ),
 
   Exercise(
@@ -479,6 +530,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Band unter dem Bein einer Flachbank, das deinem Kopf am nächsten ist. Wenn das Band sicher sitzt, greif es an beiden Griffen und leg dich auf die Bank. Streck die Arme, sodass du die Griffe schulterbreit vor dir hältst. Dreh dann die Handgelenke nach vorn, sodass die Handflächen von dir weg zeigen. Das ist deine Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Bench_Press_-_With_Bands',
   ),
 
   Exercise(
@@ -488,6 +540,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank und halte eine Langhantel schulterbreit. Halte die Stange mit leicht gebeugten Armen senkrecht über der Brust. Das ist deine Ausgangsposition. Halte die Arme gebeugt und senk das Gewicht beim Einatmen langsam in einem Bogen hinter den Kopf, bis du eine Dehnung in der Brust spürst. Bring die Langhantel dann zurück in die Ausgangsposition, indem du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Bent-Arm_Barbell_Pullover',
   ),
 
   Exercise(
@@ -497,6 +550,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kurzhantel aufrecht auf eine Flachbank. Achte darauf, dass sie sicher oben auf der Bank steht, und leg dich quer zur Bank (der Oberkörper bildet mit ihr ein Kreuz), sodass nur die Schultern aufliegen. Die Hüfte ist unterhalb der Bank, die Beine sind gebeugt und die Füße stehen fest auf dem Boden. Auch der Kopf liegt nicht auf der Bank. Greif die Kurzhantel mit beiden Händen und halte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Bent-Arm_Dumbbell_Pullover',
   ),
 
   Exercise(
@@ -506,6 +560,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf den Boden, die Arme liegen neben dem Körper. Beug die Knie auf etwa 75 Grad und heb die Füße etwa 5 cm vom Boden ab. Zieh die Knie mit dem unteren Bauch zu dir heran und halte dabei den 75-Grad-Winkel in den Beinen. Führe die Bewegung fort, bis du die Hüfte durch Zurückrollen des Beckens vom Boden hebst. Atme dabei aus...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Bent-Knee_Hip_Raise',
   ),
 
   Exercise(
@@ -515,6 +570,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Langhantel im Obergriff (Handflächen nach unten), beug die Knie leicht und neig den Oberkörper in der Hüfte nach vorn, bis er fast parallel zum Boden ist; der Rücken bleibt gerade. Tipp: Halte den Kopf oben. Die Langhantel hängt direkt vor dir, die Arme hängen senkrecht zu Boden und Oberkörper. Das ist deine Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Bent_Over_Barbell_Row',
   ),
 
   Exercise(
@@ -524,6 +580,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel, eine Schrägbank steht vor dir. Halte den Rücken gerade mit seiner natürlichen Krümmung und lehn dich nach vorn, bis deine Stirn die Bank berührt. Lass die Arme senkrecht zum Boden vor dir hängen. Die Handflächen zeigen zueinander, und dein Oberkörper ist parallel zum...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench',
   ),
 
   Exercise(
@@ -533,6 +590,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Wähle ein Gewicht und halte den Griff des unteren Seilzugs mit der rechten Hand. Beug dich in der Hüfte vor, bis dein Oberkörper fast parallel zum Boden ist. Die Beine sind leicht gebeugt, die linke Hand liegt auf dem unteren linken Oberschenkel. Der rechte Arm hängt mit leicht gebeugtem Ellbogen von der Schulter vor dir herab. Das ist deine Ausgangsposition. Heb den rechten Arm...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Bent_Over_Low-Pulley_Side_Lateral',
   ),
 
   Exercise(
@@ -542,6 +600,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Belade ein Ende einer olympischen Langhantel mit Gewicht. Stell das andere Ende in eine Zimmerecke oder leg einen schweren Gegenstand davor, damit die Stange nicht nach hinten wegrutschen kann. Beug dich nach vorn, bis dein Oberkörper möglichst parallel zum Boden ist, die Knie bleiben leicht gebeugt. Greif die Stange nun mit einer Hand direkt hinter den Scheiben auf der Seite...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Bent_Over_One-Arm_Long_Bar_Row',
   ),
 
   Exercise(
@@ -551,6 +610,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Belade ein Ende einer olympischen Langhantel mit Gewicht. Stell das andere Ende in eine Zimmerecke oder leg einen schweren Gegenstand davor, damit die Stange nicht nach hinten wegrutschen kann. Beug dich nach vorn, bis dein Oberkörper möglichst parallel zum Boden ist, die Knie bleiben leicht gebeugt. Greif die Stange nun mit beiden Händen direkt hinter den Scheiben auf der Seite...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Bent_Over_Two-Arm_Long_Bar_Row',
   ),
 
   Exercise(
@@ -560,6 +620,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel (Handflächen zum Oberkörper), beug die Knie leicht und neig den Oberkörper in der Hüfte nach vorn; halte dabei den Rücken gerade, bis er fast parallel zum Boden ist. Tipp: Halte den Kopf oben. Die Gewichte hängen direkt vor dir, die Arme hängen senkrecht zu Boden und Oberkörper. Das ist deine Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Bent_Over_Two-Dumbbell_Row',
   ),
 
   Exercise(
@@ -569,6 +630,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel (Handflächen zueinander), beug die Knie leicht und neig den Oberkörper in der Hüfte nach vorn, bis er fast parallel zum Boden ist; der Rücken bleibt gerade. Tipp: Halte den Kopf oben. Die Gewichte hängen direkt vor dir, die Arme hängen senkrecht zu Boden und Oberkörper. Das ist deine Ausgangsposition. Während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Bent_Over_Two-Dumbbell_Row_With_Palms_In',
   ),
 
   Exercise(
@@ -578,6 +640,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring eine Kettlebell per Clean an die Schulter. Streck dafür Beine und Hüfte, während du die Kettlebell zur Schulter hebst, und dreh dabei das Handgelenk. Das ist deine Ausgangsposition. Lehn dich zur Seite, die der Kettlebell gegenüberliegt, bis du mit der freien Hand den Boden berühren kannst; der Blick bleibt dabei auf der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Bent_Press',
   ),
 
   Exercise(
@@ -587,6 +650,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh auf dem Boden in die Unterarmstütz-Position. Dein Gewicht ruht auf Zehen und Unterarmen, der Oberkörper ist gerade. Die Unterarme liegen schulterbreit auseinander. Das ist deine Ausgangsposition. Drück die Handflächen fest in den Boden und streck die Ellbogen, um den Körper vom Boden zu heben. Halte den Oberkörper während der Bewegung fest. Senk dich langsam...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Body-Up',
   ),
 
   Exercise(
@@ -596,6 +660,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine Stange auf Brusthöhe in einen Ständer. Greif die Stange im Stehen schulterbreit und tritt ein bis zwei Meter zurück, die Füße zusammen, die Arme gestreckt, sodass du dich auf die Stange lehnst. Das ist deine Ausgangsposition. Beug die Ellbogen und senk dich zur Stange ab. Halte kurz inne und kehre die Bewegung durch Strecken der Ellbogen um. Steigere dich vom reinen Körpergewicht, indem du Ketten über deinen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Body_Tricep_Press',
   ),
 
   Exercise(
@@ -605,6 +670,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg zwei gleich schwer beladene SZ-Stangen nebeneinander auf den Boden. Achte darauf, dass sie rollen können. Geh über den Stangen in die Liegestützposition; dein Gewicht ruht auf Zehen und Händen, die Arme sind gestreckt, der Körper ist gerade. Leg die Hände auf die Stangen. Das ist deine Ausgangsposition. Bewege die Hände langsam und kontrolliert von der Körpermitte weg und roll dabei die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Bodyweight_Flyes',
   ),
 
   Exercise(
@@ -614,6 +680,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine Klimmzugstange mittelbreit bis weit, die Handflächen zeigen von dir weg. Zieh aus dem Hang die Knie zur Brust, lehn dich nach hinten und bring die Beine über die Stange auf deiner Seite. Das ist deine Ausgangsposition. Beginne mit gestreckten Armen, beug die Ellbogen und zieh die Schulterblätter zurück, um den Körper anzuheben, bis die Beine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Bodyweight_Mid_Row',
   ),
 
   Exercise(
@@ -623,6 +690,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit schulterbreiten Füßen hin. Du kannst die Hände hinter den Kopf legen. Das ist deine Ausgangsposition. Beug Knie und Hüfte und schieb die Hüfte nach hinten. Geh, wenn möglich, bis in die volle Tiefe und kehre die Bewegung dann zügig um, bis du wieder in der Ausgangsposition bist. Halte während der Kniebeuge Kopf und Brust oben und drück die Knie nach außen.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Bodyweight_Squat',
   ),
 
   Exercise(
@@ -632,6 +700,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit schulterbreiten Füßen hin, die Hände liegen auf den Hüften. Mach mit einem Bein einen Schritt nach vorn und beug die Knie, um die Hüfte abzusenken. Geh hinunter, bis das hintere Knie fast den Boden berührt. Der Oberkörper bleibt aufrecht, das vordere Knie bleibt über dem vorderen Fuß. Drück dich über die Ferse des vorderen Fußes ab und streck beide Knie, um dich wieder aufzurichten. Mach einen Schritt nach vorn mit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Bodyweight_Walking_Lunge',
   ),
 
   Exercise(
@@ -641,6 +710,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige an beiden Seiten eines Kabelzugs je einen Standardgriff und stell die Seilzüge ganz nach unten. Leg einen Bosu-Ball mittig vor den Kabelzug. Leg dich so auf den Bosu-Ball, dass sich dein unterer Rücken um den Ball wölbt. Dein Gesäß ist nah am Boden, ohne ihn zu berühren. Greif mit beiden Händen nach hinten und fass die Griffe beider Seilzüge. Mit deinen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Bosu_Ball_Cable_Crunch_With_Side_Bends',
   ),
 
   Exercise(
@@ -650,6 +720,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in einer Hand eine Kettlebell. Schwing die Kettlebell kraftvoll nach hinten und kehre die Bewegung dann kraftvoll um. Drück den Griff der Kettlebell so fest wie möglich zusammen und heb die Kettlebell an die Schulter.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Bottoms-Up_Clean_From_The_Hang_Position',
   ),
 
   Exercise(
@@ -659,6 +730,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken auf den Boden. Die Beine sind gestreckt, die Arme liegen neben dem Körper. Das ist deine Ausgangsposition. Zieh die Knie zur Brust, indem du Hüfte und Knie beugst. Streck die Beine dann senkrecht nach oben, sodass sie im rechten Winkel zum Boden stehen. Roll das Becken ein und heb es an, sodass das Gesäß vom Boden abhebt. Nach einer...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Bottoms_Up',
   ),
 
   Exercise(
@@ -668,6 +740,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich in ein Power Rack, hinter dir steht eine Box in passender Höhe. Meist wählst du die Höhe so, dass du bis zur Parallelen gehst, du kannst aber auch höher oder tiefer trainieren. Leg zum Aufbau der Ketten zuerst die Führungskette über die Hantelenden. Die schwere Kette wird mit einem Karabinerhaken befestigt. Stell die Länge der Führungskette so ein, dass einige Glieder...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Box_Squat_with_Chains',
   ),
 
   Exercise(
@@ -677,6 +750,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Bank für Schulterdrücken, die Stange liegt auf Schulterhöhe, Obergriff (Handflächen nach vorn). Tipp: Greif breiter als schulterbreit, sodass Unter- und Oberarm einen 90-Grad-Winkel bilden, wenn die Stange unten ist. Das ist deine Ausgangsposition. Wenn du die Stange mit dem richtigen Griff aufgenommen hast, heb sie mit gestreckten Armen über den Kopf. Nun...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Bradford_Rocky_Presses',
   ),
 
   Exercise(
@@ -686,6 +760,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh in die Liegestützposition, stütz dich aber mit den Ellbogen auf dem Boden auf den Unterarmen ab. Die Arme sind im 90-Grad-Winkel gebeugt. Wölb den Rücken leicht nach oben, statt ihn ganz gerade zu halten. Heb das Gesäß Richtung Decke und spann den Bauch fest an, um den Abstand zwischen Rippen und Hüfte zu verkürzen. Am Ende befindest du dich in einer hohen Brücke...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Butt-Ups',
   ),
 
   Exercise(
@@ -695,6 +770,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf den Rücken, die Hände liegen neben dem Körper, die Knie sind gebeugt. Die Füße stehen etwa schulterbreit. Das ist deine Ausgangsposition. Drück dich vor allem über die Fersen ab und heb die Hüfte vom Boden, der Rücken bleibt gerade. Atme bei diesem Teil der Bewegung aus und halte oben eine Sekunde. Kehre langsam in die Ausgangsposition zurück, während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Butt_Lift_Bridge',
   ),
 
   Exercise(
@@ -704,6 +780,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an die Maschine, der Rücken liegt flach am Polster. Greif die Griffe. Tipp: Die Oberarme sind parallel zum Boden; stell die Maschine entsprechend ein. Das ist deine Ausgangsposition. Drück die Griffe langsam zusammen und spann dabei die Brust in der Mitte an. Atme bei diesem Teil der Bewegung aus und halte die Spannung eine Sekunde. Kehre zurück in die Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Butterfly',
   ),
 
   Exercise(
@@ -713,6 +790,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell ein passendes Gewicht ein, setz dich hin und greif die Griffe. Die Oberarme stehen etwa 45 Grad vom Körper ab, Kopf und Brust sind oben. Die Ellbogen sind etwa 90 Grad gebeugt. Das ist deine Ausgangsposition. Streck die Ellbogen und drück die Griffe gerade vor dir zusammen. Halte die Schulterblätter während der Ausführung zurückgezogen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Cable_Chest_Press',
   ),
 
   Exercise(
@@ -722,6 +800,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für die Ausgangsposition stellst du die Seilzüge hoch (über Kopfhöhe), wählst den Widerstand und nimmst in jede Hand einen Griff. Tritt vor eine gedachte Linie zwischen den beiden Seilzügen und zieh dabei die Arme vor dir zusammen. Dein Oberkörper ist in der Hüfte leicht nach vorn geneigt. Das ist deine Ausgangsposition. Mit einer...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Cable_Crossover',
   ),
 
   Exercise(
@@ -731,6 +810,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Knie dich unter einen oberen Seilzug mit Seilgriff. Greif das Seil und zieh es nach unten, bis deine Hände neben dem Gesicht sind. Beug die Hüfte leicht und lass das Gewicht den unteren Rücken etwas überstrecken. Das ist deine Ausgangsposition. Halte die Hüfte ruhig, roll den Oberkörper ein und spann den Bauch an, sodass die Ellbogen zur Mitte der Oberschenkel wandern. Atme aus...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Cable_Crunch',
   ),
 
   Exercise(
@@ -740,6 +820,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Seilzüge ganz nach unten und wähle ein passendes Gewicht. Stell dich genau zwischen die beiden Türme. Geh in die Hocke, indem du Hüfte und Knie beugst, bis du die Griffe erreichst. Greif sie und richte dich auf. Drück dich über die Fersen ab und streck Hüfte und Knie, die Hände hängen dabei seitlich. Halte Kopf und Brust während der gesamten Bewegung oben. Nach...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Cable_Deadlifts',
   ),
 
   Exercise(
@@ -749,6 +830,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Seil am unteren Seilzug und stell dich etwa 30 cm vor die Maschine, das Gesicht zu ihr. Greif das Seil im Neutralgriff (Handflächen zueinander) und stell dich aufrecht hin; halte die natürliche Krümmung des Rückens und den Oberkörper ruhig. Leg die Ellbogen an die Seiten und halte sie während der gesamten Bewegung dort. Tipp: Nur die Unterarme bewegen sich, nicht die Oberarme. Das ist deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Cable_Hammer_Curls_-_Rope_Attachment',
   ),
 
   Exercise(
@@ -758,6 +840,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit Blick nach vorn vor einen unteren Seilzug, ein Bein neben dem Seilzug, das andere weiter weg. Befestige die Fußmanschette am Kabel und am Knöchel des Beins, das neben dem Seilzug steht. Tritt nun mit breitem Stand vom Gewichtsblock weg und halte dich an der Stange des Seilzugs fest. Steh auf dem Fuß ohne Manschette (dem äußeren Fuß) und lass das Bein mit der Manschette...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Cable_Hip_Adduction',
   ),
 
   Exercise(
@@ -767,6 +850,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Schrägbank, mit dem Rücken zu einem oberen Seilzug mit gerader Stange. Greif die Stange über dem Kopf schulterbreit im Obergriff (Handflächen nach unten) und streck die Arme vor dir aus. Die Stange ist etwa 5 cm von den Oberschenkeln entfernt. Das ist deine Ausgangsposition. Halte die Oberarme ruhig und führe die Arme zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Cable_Incline_Pushdown',
   ),
 
   Exercise(
@@ -776,6 +860,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Schrägbank, mit dem Rücken zu einem oberen Seilzug mit gerader Stange. Greif die Stange über dem Kopf eng (schmaler als schulterbreit) im Obergriff (Handflächen nach unten) und halte die Ellbogen nah am Körper. Die Oberarme bilden mit dem Boden einen Winkel von etwa 25 Grad. Halte die Oberarme ruhig und streck...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Cable_Incline_Triceps_Extension',
   ),
 
   Exercise(
@@ -785,6 +870,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich seitlich neben einen unteren Seilzug (Beine nach vorn gestreckt oder gekreuzt) und greif den Einhandgriff mit dem Arm, der dem Kabel am nächsten ist. Tipp: Wenn sich die Höhe des Seilzugs verstellen lässt, kannst du dich stattdessen auf eine Flachbank setzen. Leg den Ellbogen an die Seite, beug ihn auf 90° und lass den Arm zum Seilzug zeigen. Das ist deine Ausgangsposition. Zieh den...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Cable_Internal_Rotation',
   ),
 
   Exercise(
@@ -794,6 +880,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Seilzüge zunächst hoch, wähle den Widerstand und nimm in jede Hand einen Griff. Stell dich genau zwischen die beiden Seilzüge, die Arme seitlich ausgestreckt. Kopf und Brust sind oben, die Arme bilden ein „T“. Das ist deine Ausgangsposition. Halte die Ellbogen gestreckt und zieh die Arme gerade an die Seiten. Bring die Arme zurück in die Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Cable_Iron_Cross',
   ),
 
   Exercise(
@@ -803,6 +890,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Seil an einem Turm und stell den Seilzug ganz nach unten. Stell dich seitlich zum Kabel in einen breiten Stand und greif das Seil mit beiden Händen. Dreh den Körper vom Seilzug weg und führe das Seil über die Schulter, als würdest du einen Judowurf ausführen. Verlagere beim Drehen und Einrollen das Gewicht zwischen den Füßen und zieh das Kabel nach unten. Kehre zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Cable_Judo_Flip',
   ),
 
   Exercise(
@@ -812,6 +900,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank und greif die gerade Stange eines unteren Seilzugs eng im Obergriff. Tipp: Am einfachsten lässt du dir die Stange beim Hinlegen von jemandem reichen. Halte die Stange mit gestreckten Armen über deinem Oberkörper. Arme und Oberkörper bilden einen 90-Grad-Winkel. Das ist deine Ausgangsposition. Senk die Stange, indem du die Ellbogen beugst und dabei die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Cable_Lying_Triceps_Extension',
   ),
 
   Exercise(
@@ -821,6 +910,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif mit der rechten Hand einen Einhandgriff am oberen Seilzug im Untergriff (Handfläche nach oben). Stell dich direkt vor den Gewichtsblock. Zieh den Griff nach unten, bis Oberarm und Ellbogen fest an der Körperseite anliegen. Ober- und Unterarm bilden einen spitzen Winkel (unter 90 Grad). Den anderen Arm kannst du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Cable_One_Arm_Tricep_Extension',
   ),
 
   Exercise(
@@ -830,6 +920,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Scottbank etwa 60 cm vor einen Kabelzug. Befestige eine gerade Stange am unteren Seilzug. Setz dich an die Scottbank, Ellbogen und Oberarme liegen fest auf dem Polster, und lass dir die Stange vom unteren Seilzug reichen. Greif die Stange und streck die Arme auf dem Polster vollständig. Das ist deine Ausgangsposition. Curle das Gewicht nun nach oben...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Cable_Preacher_Curl',
   ),
 
   Exercise(
@@ -839,6 +930,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Seilzüge auf die passende Höhe und das Gewicht ein. Die Seilzüge sind über Kopfhöhe. Greif den linken Seilzug mit der rechten Hand und den rechten mit der linken Hand, sodass sie sich vor dir kreuzen. Das ist deine Ausgangsposition. Führe die Arme nach hinten und außen und halte sie während der Bewegung gestreckt. Halte am Ende der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Cable_Rear_Delt_Fly',
   ),
 
   Exercise(
@@ -848,6 +940,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige eine Fußschlaufe an einem unteren Seilzug und leg eine Matte davor auf den Boden. Setz dich mit den Füßen zum Seilzug hin und befestige das Kabel an den Knöcheln. Leg dich hin, heb die Beine an und beug die Knie im 90-Grad-Winkel. Beine und Kabel sollten in einer Linie sein; falls nicht, stell den Seilzug höher oder tiefer. Leg die Hände hinter den Kopf und zieh die Knie...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Cable_Reverse_Crunch',
   ),
 
   Exercise(
@@ -857,6 +950,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Seil am unteren Seilzug. Greif das Seil mit beiden Händen im Neutralgriff (Handflächen zueinander) und streck die Arme, sodass die Hände direkt über dem Kopf sind. Die Ellbogen sind nah am Kopf, die Arme stehen senkrecht zum Boden, die Knöchel zeigen zur Decke. Das ist deine Ausgangsposition. Senk das Seil langsam hinter...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Cable_Rope_Overhead_Triceps_Extension',
   ),
 
   Exercise(
@@ -866,6 +960,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an den unteren Seilzug wie beim sitzenden Kabelrudern für den Rücken. Befestige ein Seil am Seilzug und greif es im Obergriff. Die Arme sind gestreckt und parallel zum Boden, die Ellbogen zeigen nach außen. Halte den unteren Rücken aufrecht und schieb die Hüfte nach hinten, sodass die Knie leicht gebeugt sind. Das ist deine Ausgangsposition. Zieh...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Cable_Rope_Rear-Delt_Rows',
   ),
 
   Exercise(
@@ -875,6 +970,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige einen Standardgriff und stell den Seilzug auf mittlere Höhe. Leg dich quer zum Kabel auf einen Gymnastikball und greif den Griff mit einer Hand. Du bist etwa eine Armlänge vom Seilzug entfernt, das Gewicht zieht am Kabel. Greif den Griff mit beiden Händen und streck die Arme über der Brust vollständig aus. Deine Hände sind genau in einer Linie...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Cable_Russian_Twists',
   ),
 
   Exercise(
@@ -884,6 +980,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Flachbank, mit dem Rücken zu einem oberen Seilzug. Greif das Seil mit beiden Händen (Handflächen zueinander) und leg die Hände fest auf beide Schultern. Tipp: Lass das Gewicht den unteren Rücken leicht überstrecken. Das ist deine Ausgangsposition. Halte die Hüfte ruhig und roll den Oberkörper ein, sodass die Ellbogen zur Hüfte wandern. Atme aus, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Cable_Seated_Crunch',
   ),
 
   Exercise(
@@ -893,6 +990,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich in die Mitte zwischen zwei gegenüberliegende untere Seilzüge und stell eine Flachbank direkt hinter dich (quer zu dir, die schmale Seite der Bank ist hinter dir). Wähle an beiden Seilzügen das Gewicht. Setz dich nun auf die Kante der Bank, die Füße stehen vor den Knien. Beug dich mit geradem Rücken nach vorn und leg...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Cable_Seated_Lateral_Raise',
   ),
 
   Exercise(
@@ -902,6 +1000,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Seilzüge ganz nach unten und wähle ein passendes Gewicht. Stell dich genau zwischen die beiden Türme. Greif die Griffe und halte sie auf Schulterhöhe, die Handflächen zeigen nach vorn. Das ist deine Ausgangsposition. Halte Kopf und Brust oben und drück die Griffe durch Strecken der Ellbogen senkrecht über den Kopf. Halte oben kurz inne, kehre in die Ausgangsposition zurück und wiederhole.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Cable_Shoulder_Press',
   ),
 
   Exercise(
@@ -911,6 +1010,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine Stange am unteren Seilzug schulterbreit oder etwas breiter im Obergriff (Handflächen nach unten). Stell dich aufrecht nah an den Seilzug und halte die Stange mit gestreckten Armen vor dir. Das ist deine Ausgangsposition. Heb die Stange, indem du die Schultern beim Ausatmen so hoch wie möglich ziehst. Halte die Spannung oben eine Sekunde. Tipp: Die Arme...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Cable_Shrugs',
   ),
 
   Exercise(
@@ -920,6 +1020,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Flachbank vor einen unteren Seilzug mit gerader Stange. Greif die Stange eng bis schulterbreit im Untergriff (Handflächen nach oben) und leg die Unterarme auf die Oberseite der Oberschenkel. Die Handgelenke hängen knapp über die Knie hinaus. Curle die Handgelenke beim Ausatmen nach oben. Halte die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Cable_Wrist_Curl',
   ),
 
   Exercise(
@@ -929,6 +1030,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich so in die Wadenmaschine, dass die Schulterpolster über deinen Schultern liegen. Der Oberkörper ist gerade, die Arme hängen locker an den Seiten. Das ist deine Ausgangsposition. Zieh die Schultern beim Ausatmen Richtung Ohren und halte die Spannung eine volle Sekunde. Kehre beim Einatmen langsam in die Ausgangsposition zurück. Wiederhole das für die empfohlene Anzahl an...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Calf-Machine_Shoulder_Shrug',
   ),
 
   Exercise(
@@ -938,6 +1040,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell den Sitz so ein, dass die Beine in der Ausgangsposition nur leicht gebeugt sind. Die Fußballen stehen fest auf der Plattform. Wähle ein passendes Gewicht und greif die Griffe. Das ist deine Ausgangsposition. Streck die Beine in den Knien, sodass sich das Gewicht gerade eben vom Block hebt. Das Sprunggelenk ist vollständig gebeugt, die Zehen zeigen nach oben. Führe die Bewegung aus, indem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Calf_Press',
   ),
 
   Exercise(
@@ -947,6 +1050,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich in die Beinpresse und stell die Füße mittelbreit (schulterbreit) auf die Plattform direkt vor dir. Löse die Sicherungsbügel, die die Plattform halten, und drück die Plattform ganz nach oben, bis deine Beine vor dir gestreckt sind, ohne die Knie durchzudrücken. (Hinweis: Bei manchen Beinpressen kannst du die Sicherungsbügel...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Calf_Press_On_The_Leg_Press_Machine',
   ),
 
   Exercise(
@@ -956,6 +1060,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte dich zur Balance an einem stabilen Gegenstand fest und stell dich auf den Griff einer Kurzhantel, am besten mit runden Scheiben, damit sie rollt; so musst du mehr stabilisieren und die Übung wird effektiver. Roll den Fuß leicht nach vorn, um die Wade gut zu dehnen. Das ist deine Ausgangsposition. Heb die Ferse an, während du den Fuß über...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Calf_Raise_On_A_Dumbbell',
   ),
 
   Exercise(
@@ -965,6 +1070,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm ein Trainingsband und stell dich mit den Zehen darauf; achte darauf, dass das Band zwischen Fuß und Armen auf beiden Seiten gleich lang ist. Halte die Griffe und heb die Arme seitlich neben den Kopf, als wolltest du Schulterdrücken ausführen. Die Handflächen zeigen nach vorn, die Ellbogen sind gebeugt und zeigen zur Seite. So entsteht Spannung auf...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Calf_Raises_-_With_Bands',
   ),
 
   Exercise(
@@ -974,6 +1080,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte im aufrechten Stand eine Hantelscheibe mit beiden Händen in der 3-Uhr- und 9-Uhr-Position. Die Handflächen zeigen zueinander, die Arme sind gerade vor dir ausgestreckt. Das ist deine Ausgangsposition. Dreh die Scheibe so weit wie möglich zu einer Seite, so als würdest du ein Lenkrad einschlagen. Kehre...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Car_Drivers',
   ),
 
   Exercise(
@@ -983,6 +1090,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Stange zunächst auf die Höhe ein, die am besten zu deiner Größe passt. Wenn die Stange beladen ist, tritt darunter und leg sie quer über die Rückseite der Schultern. Greif die Stange mit den Handflächen nach vorn, löse sie und heb sie durch Strecken der Beine aus der Ablage. Stell die Füße etwa 45 cm vor die Stange. Die Beine stehen schulterbreit, die Zehen zeigen leicht...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Chair_Squat',
   ),
 
   Exercise(
@@ -992,6 +1100,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Klimmzugstange enger als schulterbreit, die Handflächen zeigen zu dir. Halte die Stange mit gestreckten Armen und den Oberkörper so gerade wie möglich, mit leichtem Hohlkreuz und herausgestreckter Brust. Das ist deine Ausgangsposition. Tipp: Je gerader der Oberkörper, desto stärker arbeitet der Bizeps...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Chin-Up',
   ),
 
   Exercise(
@@ -1001,6 +1110,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich schulterbreit hin, die Knie sind innerhalb der Arme. Halte den Rücken gerade und beug Knie und Hüfte, sodass du die Stange mit gestreckten Armen etwas breiter als schulterbreit im Obergriff greifen kannst. Die Ellbogen zeigen nach außen. Die Stange ist nah an den Schienbeinen. Die Schultern sind über oder leicht vor der Stange. Bring den Rücken in eine gerade Position...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Clean_and_Press',
   ),
 
   Exercise(
@@ -1010,6 +1120,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh auf dem Boden in die Bauchlage und stütz dein Gewicht auf Händen und Zehen ab. Die Arme sind vollständig gestreckt, die Hände etwa schulterbreit. Halte den Körper während der gesamten Bewegung gerade. Das ist deine Ausgangsposition. Beug die Ellbogen und senk die Brust Richtung Boden. Kehre die Bewegung unten um und drück dich durch Strecken der Ellbogen wieder hoch...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Clock_Push-Up',
   ),
 
   Exercise(
@@ -1019,6 +1130,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank. Greif die Stange eng (etwa schulterbreit), heb sie aus der Ablage und halte sie mit gestreckten Armen senkrecht über dir. Das ist deine Ausgangsposition. Atme ein und senk die Stange langsam ab, bis du sie an der mittleren Brust spürst. Tipp: Anders als beim normalen Bankdrücken hältst du die Ellbogen die ganze Zeit nah am Oberkörper, um...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Close-Grip_Barbell_Bench_Press',
   ),
 
   Exercise(
@@ -1028,6 +1140,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kurzhantel aufrecht auf eine Flachbank. Achte darauf, dass sie sicher oben auf der Bank steht, und leg dich quer zur Bank, sodass nur die Schultern aufliegen. Die Hüfte ist unterhalb der Bank, die Beine sind gebeugt und die Füße stehen fest auf dem Boden. Greif die Kurzhantel mit beiden Händen und halte sie mit gestreckten Armen senkrecht über der Brust. Beide Handflächen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Close-Grip_Dumbbell_Press',
   ),
 
   Exercise(
@@ -1037,6 +1150,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige an beiden Enden der Stange je ein Band. Nimm die Stange und stell einen Fuß in die Mitte des Bandes. Stell dich aufrecht hin und greif die SZ-Stange eng im Untergriff. Die Ellbogen sind nah am Oberkörper. Das ist deine Ausgangsposition. Halte die Oberarme ruhig und beug die Ellbogen für den Curl. Atme beim Heben des Gewichts aus. Führe die Bewegung fort, bis der Bizeps vollständig angespannt ist...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Close-Grip_EZ-Bar_Curl_with_Band',
   ),
 
   Exercise(
@@ -1046,6 +1160,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit einer passend beladenen SZ-Stange auf eine Flachbank. Heb die Stange im engen Griff und halte sie mit eng anliegenden Ellbogen senkrecht über deinem Oberkörper. Die Arme stehen senkrecht zum Boden. Das ist deine Ausgangsposition. Senk die Stange beim Einatmen zur unteren Brust ab. Halte die Ellbogen dabei eng am Körper. Drück die Stange mit dem Trizeps wieder hoch...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Close-Grip_EZ-Bar_Press',
   ),
 
   Exercise(
@@ -1055,6 +1170,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine SZ-Stange am engeren inneren Griff. Die Handflächen zeigen nach vorn und sind durch die Form der Stange leicht nach innen gedreht. Die Ellbogen sind nah am Oberkörper. Das ist deine Ausgangsposition. Halte die Oberarme ruhig und curle das Gewicht nach oben, während du den Bizeps anspannst und ausatmest...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Close-Grip_EZ_Bar_Curl',
   ),
 
   Exercise(
@@ -1064,6 +1180,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an eine Latzugmaschine mit breiter Stange am oberen Seilzug. Stell das Kniepolster passend zu deiner Größe ein. Die Polster verhindern, dass dich der Widerstand an der Stange nach oben zieht. Greif die Stange mit dem vorgegebenen Griff, die Handflächen zeigen nach vorn. Hinweis zu den Griffen: Beim weiten Griff sind die Hände weiter als...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Close-Grip_Front_Lat_Pulldown',
   ),
 
   Exercise(
@@ -1073,6 +1190,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden und stütz die Hände auf eine aufrecht stehende Kurzhantel. Dein Gewicht ruht auf Zehen und Händen; halte den Oberkörper fest, die Ellbogen eng und die Arme gestreckt. Das ist deine Ausgangsposition. Senk den Körper beim Einatmen ab, indem du die Ellbogen beugst. Halte den Körper gerade, die Hüfte darf weder hochgehen noch durchhängen. Drück dich wieder in die Ausgangsposition hoch, indem du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Close-Grip_Push-Up_off_of_a_Dumbbell',
   ),
 
   Exercise(
@@ -1082,6 +1200,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Langhantel mit beiden Händen im Untergriff, die Hände sind nur wenige Zentimeter auseinander. Stell dich mit geradem Oberkörper und erhobenem Kopf hin. Die Füße stehen etwa schulterbreit, die Ellbogen sind nah am Oberkörper. Das ist deine Ausgangsposition. Tipp: Oberarme und Ellbogen bleiben während der gesamten Bewegung ruhig. Curle die Stange in einem Halbkreis nach oben, bis die Unterarme den Bizeps berühren. Atme aus, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Close-Grip_Standing_Barbell_Curl',
   ),
 
   Exercise(
@@ -1091,6 +1210,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken auf den Boden. Die Beine sind gestreckt, die Arme hinter dem Kopf ausgestreckt. Das ist deine Ausgangsposition. Zieh die Knie zur Brust und roll das Becken ein, sodass das Gesäß vom Boden abhebt. Beug gleichzeitig die Wirbelsäule und führ die Arme über den Kopf nach vorn, sodass du zugleich einen Crunch ausführst. Nach einer kurzen Pause...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Cocoons',
   ),
 
   Exercise(
@@ -1100,6 +1220,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Flachbank, vor dir zwischen den Beinen liegt eine Kurzhantel. Die Beine sind gespreizt, die Knie gebeugt, die Füße stehen auf dem Boden. Nimm die Kurzhantel mit dem rechten Arm auf. Leg die Rückseite des rechten Oberarms auf die Innenseite des rechten Oberschenkels. Dreh die Handfläche, bis sie nach vorn, weg vom Oberschenkel zeigt. Tipp: Der Arm ist gestreckt und die Kurzhantel...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Concentration_Curls',
   ),
 
   Exercise(
@@ -1109,6 +1230,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf den Rücken und beug die Knie auf etwa 60 Grad. Die Füße stehen flach auf dem Boden, die Hände liegen locker hinter dem Kopf. Das ist deine Ausgangsposition. Roll dich nun ein und führe rechten Ellbogen und rechte Schulter diagonal über den Körper, während du gleichzeitig das linke Knie Richtung linke Schulter ziehst. Streck dich mit dem Ellbogen und versuche, das Knie zu berühren. Atme dabei aus...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Cross-Body_Crunch',
   ),
 
   Exercise(
@@ -1118,6 +1240,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel. Die Hände hängen seitlich, die Handflächen zeigen nach innen. Halte die Handflächen nach innen, ohne den Arm zu drehen, und curle die rechte Kurzhantel beim Ausatmen Richtung linke Schulter. Berühre die Schulter mit dem oberen Ende der Kurzhantel und halte die Spannung eine Sekunde. Senk die Kurzhantel langsam auf demselben Weg ab, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Cross_Body_Hammer_Curl',
   ),
 
   Exercise(
@@ -1127,6 +1250,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Trainingsband um einen festen Pfosten. Dreh dem Pfosten den Rücken zu, greif die Griffe an beiden Enden des Bandes und geh so weit nach vorn, dass Spannung entsteht. Heb die Arme seitlich an, parallel zum Boden und senkrecht zum Oberkörper (Oberkörper und Arme bilden ein „T“), die Handflächen zeigen nach vorn. Die Arme sind gestreckt, mit einer leichten Beugung im...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Cross_Over_-_With_Bands',
   ),
 
   Exercise(
@@ -1136,6 +1260,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit flachem Rücken auf den Boden, die Knie sind gebeugt, sodass Ober- und Unterschenkel einen Winkel von etwa 60 Grad bilden. Die Füße stehen flach auf dem Boden, die Arme sind über dem Kopf gestreckt, die Hände übereinandergelegt. Das ist deine Ausgangsposition. Roll den Oberkörper nach vorn ein, bis sich die Schulterblätter knapp vom Boden lösen. Halte die Arme die ganze Zeit in einer Linie mit Kopf, Nacken und Schultern...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Crunch_-_Hands_Overhead',
   ),
 
   Exercise(
@@ -1145,6 +1270,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf den Rücken, die Füße liegen auf einem Gymnastikball, die Knie sind im 90-Grad-Winkel gebeugt. Die Füße sind 8–10 cm auseinander, die Zehen zeigen nach innen und berühren sich. Leg die Hände locker seitlich an den Kopf, die Ellbogen zeigen nach vorn. Tipp: Verschränk die Finger nicht hinter dem Kopf. Drück den unteren Rücken in den Boden, um die Bauchmuskeln besser zu isolieren...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Crunch_-_Legs_On_Exercise_Ball',
   ),
 
   Exercise(
@@ -1154,6 +1280,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf den Rücken, die Füße stehen flach auf dem Boden oder liegen bei 90 Grad gebeugten Knien auf einer Bank. Wenn die Füße auf der Bank liegen, sind sie 8–10 cm auseinander und die Zehen zeigen nach innen, sodass sie sich berühren. Leg die Hände locker seitlich an den Kopf, die Ellbogen zeigen nach vorn. Tipp: Verschränk die Finger nicht hinter dem Kopf. Während du den unteren...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Crunches',
   ),
 
   Exercise(
@@ -1163,6 +1290,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm im Stand in jede Hand eine Kurzhantel im Obergriff. Heb die Oberarme, bis sie parallel zum Boden sind, und lass die Unterarme in der „Vogelscheuchen“-Position hängen. Das ist deine Ausgangsposition. Dreh die Schultern nach außen, um die Unterarme um 180 Grad zu bewegen. Die Oberarme bleiben an Ort und Stelle, während du sie drehst, bis die Handgelenke...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Cuban_Press',
   ),
 
   Exercise(
@@ -1172,6 +1300,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken und streck die Hände nach oben zur Decke. Bring Füße, Knie und Hüfte auf 90 Grad. Atme kräftig aus, um den Brustkorb abzusenken und den Rücken flach auf den Boden zu drücken; kipp das Becken nach oben und spann das Gesäß an. Halte diese Position während der gesamten Bewegung. Das ist deine Ausgangsposition. Streck ein Bein aus und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Dead_Bug',
   ),
 
   Exercise(
@@ -1181,6 +1310,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Fixiere die Beine am Ende der Negativbank und leg dich langsam auf die Bank. Greif die Stange mittelbreit (so, dass Unter- und Oberarm in der Mitte der Bewegung einen 90-Grad-Winkel bilden), heb sie aus der Ablage und halte sie mit gestreckten Armen senkrecht über dir. Die Arme stehen senkrecht zum Boden. Das ist deine Ausgangsposition. Tipp: Um...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Decline_Barbell_Bench_Press',
   ),
 
   Exercise(
@@ -1190,6 +1320,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Fixiere die Beine am Ende der Negativbank und leg dich langsam auf die Bank. Greif die Stange eng (etwas schmaler als schulterbreit), heb sie aus der Ablage und halte sie mit gestreckten Armen und eng anliegenden Ellbogen senkrecht über dir. Die Arme stehen senkrecht zum Boden. Das ist deine Ausgangsposition. Tipp: Um deine Rotatorenmanschette zu schützen, ist es am besten, wenn...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Decline_Close-Grip_Bench_To_Skull_Crusher',
   ),
 
   Exercise(
@@ -1199,6 +1330,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Fixiere die Beine am Ende der Negativbank und leg dich hin. Leg die Hände locker seitlich an den Kopf, die Ellbogen zeigen nach vorn. Tipp: Verschränk die Finger nicht hinter dem Kopf. Drück den unteren Rücken in die Bank, um die Bauchmuskeln besser zu isolieren, und roll die Schultern von der Bank ab. Drück dabei den unteren Rücken weiter so fest wie möglich nach unten, während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Decline_Crunch',
   ),
 
   Exercise(
@@ -1208,6 +1340,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Fixiere die Beine am Ende der Negativbank und leg dich hin, in jeder Hand eine Kurzhantel auf den Oberschenkeln. Die Handflächen zeigen zueinander. Wenn du liegst, bring die Kurzhanteln schulterbreit vor dich. Dreh dann die Handgelenke nach vorn, sodass die Handflächen von dir weg zeigen. Das ist deine Ausgangsposition. Bring...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Decline_Dumbbell_Bench_Press',
   ),
 
   Exercise(
@@ -1217,6 +1350,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Fixiere die Beine am Ende der Negativbank und leg dich hin, in jeder Hand eine Kurzhantel auf den Oberschenkeln. Die Handflächen zeigen zueinander. Wenn du liegst, bring die Kurzhanteln schulterbreit vor dich. Die Handflächen zeigen zueinander, die Arme stehen senkrecht zum Boden und sind vollständig gestreckt. Das ist deine Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Decline_Dumbbell_Flyes',
   ),
 
   Exercise(
@@ -1226,6 +1360,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Fixiere die Beine am Ende der Negativbank und leg dich hin, in jeder Hand eine Kurzhantel auf den Oberschenkeln. Die Handflächen zeigen zueinander. Wenn du liegst, bring die Kurzhanteln schulterbreit vor dich. Die Handflächen zeigen zueinander, die Arme stehen senkrecht zum Boden und sind vollständig gestreckt. Das ist deine Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Decline_Dumbbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -1235,6 +1370,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Fixiere die Beine am Ende der Negativbank und leg dich langsam auf die Bank. Greif die SZ-Stange eng (etwas schmaler als schulterbreit), heb sie aus der Ablage und halte sie mit gestreckten Armen und eng anliegenden Ellbogen senkrecht über dir. Die Arme stehen senkrecht zum Boden. Das ist deine Ausgangsposition. Tipp: Um deine Rotatorenmanschette zu schützen, ist es am besten, wenn du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Decline_EZ_Bar_Triceps_Extension',
   ),
 
   Exercise(
@@ -1244,6 +1380,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Fixiere die Beine am Ende der Negativbank und leg dich langsam auf die Bank. Heb den Oberkörper von der Bank, bis er etwa 35–45 Grad zum Boden steht. Leg eine Hand neben den Kopf und die andere auf den Oberschenkel. Das ist deine Ausgangsposition. Heb den Oberkörper langsam aus der Ausgangsposition an und dreh ihn dabei nach links. Roll dich weiter ein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Decline_Oblique_Crunch',
   ),
 
   Exercise(
@@ -1253,6 +1390,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden, setz die Hände etwa 90 cm auseinander und drück den Oberkörper mit gestreckten Armen hoch. Stell die Füße auf eine Box oder Bank. Das ist deine Ausgangsposition. Senk dich beim Einatmen ab, bis die Brust fast den Boden berührt. Atme nun aus und drück den Oberkörper wieder in die Ausgangsposition hoch, während du die Brust anspannst. Nach einer kurzen Pause...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Decline_Push-Up',
   ),
 
   Exercise(
@@ -1262,6 +1400,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich rücklings auf eine Negativbank und halte dich mit beiden Händen am oberen Ende der Bank fest. Lass den Körper nicht aus dieser Position nach unten rutschen. Halte die Beine mit der Bauchmuskulatur parallel zum Boden, Knie und Füße bleiben geschlossen. Tipp: Die Beine sind gestreckt, die Knie leicht gebeugt. Das ist deine Ausgangsposition. Führe die Beine beim Ausatmen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Decline_Reverse_Crunch',
   ),
 
   Exercise(
@@ -1271,6 +1410,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Negativbank unter die Multipresse. Leg die Stange in eine Höhe, die du im Liegen mit fast gestreckten Armen erreichst. Greif die Stange weiter als schulterbreit im Obergriff, entriegle sie und halte sie mit gestreckten Armen senkrecht über dir. Das ist deine Ausgangsposition. Senk die Stange beim Einatmen kontrolliert ab, indem du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Decline_Smith_Press',
   ),
 
   Exercise(
@@ -1280,6 +1420,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich fest in eine Dipmaschine, wähle das Gewicht und greif die Griffe fest. Halte die Ellbogen nah an den Seiten, um den Trizeps zu betonen. Die Ellbogen sind im 90-Grad-Winkel gebeugt. Spann den Trizeps an und streck die Arme beim Ausatmen nach unten. Tipp: Halte am unteren Punkt eine leichte Beugung in den Armen, damit die Spannung auf dem Trizeps bleibt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Dip_Machine',
   ),
 
   Exercise(
@@ -1289,6 +1430,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du einen Barren. Für die Ausgangsposition stützt du dich mit gestreckten Armen über den Holmen. Senk dich beim Einatmen langsam ab, der Oberkörper ist etwa 30 Grad nach vorn geneigt, die Ellbogen zeigen leicht nach außen, bis du eine leichte Dehnung in der Brust spürst. Sobald du die Dehnung spürst, bring dich mit der Brustmuskulatur...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Dips_-_Chest_Version',
   ),
 
   Exercise(
@@ -1298,6 +1440,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für die Ausgangsposition stützt du dich mit fast gestreckten Armen über den Holmen. Atme ein und senk dich langsam ab. Der Oberkörper bleibt aufrecht, die Ellbogen bleiben nah am Körper. So arbeitet der Trizeps stärker mit. Senk dich ab, bis Ober- und Unterarm einen 90-Grad-Winkel bilden. Atme dann aus und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Dips_-_Triceps_Version',
   ),
 
   Exercise(
@@ -1307,6 +1450,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du eine Donkey-Wadenmaschine. Bring unteren Rücken und Hüfte unter das gepolsterte Hebelpolster. Das Polster liegt im Bereich des Steißbeins auf. Leg beide Hände an die seitlichen Griffe und stell die Fußballen auf den Wadenblock, die Fersen ragen darüber hinaus. Richte die Zehen nach vorn, innen oder außen aus, je nach...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Donkey_Calf_Raises',
   ),
 
   Exercise(
@@ -1316,6 +1460,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell zwei Kettlebells zwischen deine Füße. Für die Ausgangsposition schiebst du das Gesäß nach hinten und schaust geradeaus. Bring eine Kettlebell per Clean an die Schulter und halte die andere fest. Senk in einer fließenden Bewegung die obere Kettlebell ab, während du die untere hochbringst.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Double_Kettlebell_Alternating_Hang_Clean',
   ),
 
   Exercise(
@@ -1325,6 +1470,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte in jeder Hand eine Kettlebell am Griff. Bring die Kettlebells per Clean an die Schultern, indem du Beine und Hüfte streckst und sie zu den Schultern ziehst. Dreh dabei die Handgelenke, sodass die Handflächen nach vorn zeigen. Das ist deine Ausgangsposition. Geh durch Beugen der Knie leicht in die Knie, der Oberkörper bleibt aufrecht. Kehre die Bewegung sofort um und drück dich über die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Double_Kettlebell_Jerk',
   ),
 
   Exercise(
@@ -1334,6 +1480,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring zwei Kettlebells per Clean an die Schultern. Geh ein paar Zentimeter in die Knie und kehre die Bewegung schnell um. Nutz den Schwung aus den Beinen, um die Kettlebells über den Kopf zu drücken. Wenn die Arme gestreckt sind, senk die Kettlebells wieder zu den Schultern und wiederhole.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Double_Kettlebell_Push_Press',
   ),
 
   Exercise(
@@ -1343,6 +1490,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell zwei Kettlebells hinter deine Füße. Beug die Knie und schieb das Gesäß nach hinten, um die Kettlebells aufzunehmen. Schwing die Kettlebells kraftvoll zwischen den Beinen durch und kehre die Richtung um. Streck die Hüfte explosiv und bring die Kettlebells in einer durchgehenden Bewegung mit gestreckten Armen über den Kopf.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Double_Kettlebell_Snatch',
   ),
 
   Exercise(
@@ -1352,6 +1500,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell vor deinen vorderen Fuß und bring mit dem anderen Arm eine Kettlebell per Clean und Press über den Kopf. Für das Clean streckst du Beine und Hüfte, während du die Kettlebell zur Schulter ziehst, und drehst dabei das Handgelenk, sodass die Handfläche nach vorn zeigt. Halte die Kettlebell die ganze Zeit mit gestrecktem Arm oben und schieb das Gesäß in Richtung der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Double_Kettlebell_Windmill',
   ),
 
   Exercise(
@@ -1361,6 +1510,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf einen Gymnastikball. Wandere mit dem Bauch auf dem Ball mit den Händen über den Boden nach vorn und heb die Beine an; streck dabei Ellbogen und Knie.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Downward_Facing_Balance',
   ),
 
   Exercise(
@@ -1370,6 +1520,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine Langhantel im Untergriff (Handflächen nach vorn) und bring die Ellbogen nah an den Oberkörper und nach hinten. Das ist deine Ausgangsposition. Curle die Stange beim Ausatmen nach oben und führe die Ellbogen dabei nach hinten, sodass du die Stange am Oberkörper entlang nach oben „ziehst“. Tipp: Die Ellbogen bleiben dabei nicht an den Seiten fixiert, sondern wandern...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Drag_Curl',
   ),
 
   Exercise(
@@ -1379,6 +1530,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel bei gestreckten Armen. Die Ellbogen sind nah am Oberkörper, die Handflächen zeigen zu den Oberschenkeln. Halte den Oberarm ruhig und curle die rechte Hantel nach oben, während du die Handfläche nach vorn drehst. Spann den Bizeps beim Ausatmen weiter an, bis er vollständig...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Dumbbell_Alternate_Bicep_Curl',
   ),
 
   Exercise(
@@ -1388,6 +1540,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank, in jeder Hand eine Kurzhantel auf den Oberschenkeln. Die Handflächen zeigen zueinander. Nutz die Oberschenkel als Schwung und heb die Kurzhanteln nacheinander an, bis du sie schulterbreit vor dir hältst. Dreh dann die Handgelenke nach vorn, sodass die Handflächen von dir weg zeigen. Die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Dumbbell_Bench_Press',
   ),
 
   Exercise(
@@ -1397,6 +1550,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel und leg dich auf eine Flachbank. Die Füße stehen flach auf dem Boden, die Schulterblätter sind zurückgezogen. Halte die Hanteln im Neutralgriff (Handflächen zueinander) und streck die Arme senkrecht über dir aus. Das ist deine Ausgangsposition. Beug die Ellbogen und senk die Oberarme seitlich ab. Geh hinunter, bis die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Dumbbell_Bench_Press_with_Neutral_Grip',
   ),
 
   Exercise(
@@ -1406,6 +1560,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel bei gestreckten Armen. Halte die Ellbogen nah am Oberkörper und dreh die Handflächen nach vorn. Das ist deine Ausgangsposition. Halte die Oberarme ruhig, atme aus und curle die Gewichte nach oben, während du den Bizeps anspannst. Heb die Gewichte weiter, bis der Bizeps vollständig angespannt ist und die Kurzhanteln auf...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Dumbbell_Bicep_Curl',
   ),
 
   Exercise(
@@ -1415,6 +1570,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit schulterbreiten Füßen hin, in jeder Hand eine Kurzhantel. Senk die Gewichte zum Boden ab, indem du Hüfte und Knie beugst und die Hüfte nach hinten schiebst, bis die Kurzhanteln den Boden erreichen. Das ist deine Ausgangsposition. Spring explosiv nach oben, indem du Hüfte, Knie und Sprunggelenke streckst, um die Gewichte nach oben zu beschleunigen. Halte die Kurzhanteln im Neutralgriff...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Dumbbell_Clean',
   ),
 
   Exercise(
@@ -1424,6 +1580,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank, in jeder Hand eine Kurzhantel auf den Oberschenkeln. Die Handflächen zeigen zueinander. Nutz die Oberschenkel als Schwung und heb die Kurzhanteln nacheinander an, bis du sie schulterbreit vor dir hältst, die Handflächen zueinander. Drück die Kurzhanteln nach oben, als würdest du sie drücken, stopp aber kurz vor...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Dumbbell_Flyes',
   ),
 
   Exercise(
@@ -1433,6 +1590,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf eine Schrägbank. Nimm in jede Hand eine Kurzhantel im Neutralgriff, die Arme sind gestreckt. Das ist deine Ausgangsposition. Zieh die Schulterblätter zurück und beug die Ellbogen, um die Kurzhanteln seitlich an den Körper zu rudern. Halte oben kurz inne und kehre dann in die Ausgangsposition zurück.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Dumbbell_Incline_Row',
   ),
 
   Exercise(
@@ -1442,6 +1600,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Schrägbank, in jeder Hand eine Kurzhantel auf den Oberschenkeln. Heb die Beine, um die Gewichte zu den Schultern zu bringen, und lehn dich zurück. Halte die Kurzhanteln mit gestreckten Armen über den Schultern. Die Arme stehen senkrecht zum Boden, die Handflächen zeigen nach vorn, die Knöchel zur Decke. Das ist deine Ausgangsposition. Halte die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Dumbbell_Incline_Shoulder_Raise',
   ),
 
   Exercise(
@@ -1451,6 +1610,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel seitlich am Körper. Das ist deine Ausgangsposition. Mach mit dem rechten Bein einen Schritt von etwa 60 cm nach vorn, der linke Fuß bleibt hinten stehen, und senk den Körper ab; der Oberkörper bleibt aufrecht und du hältst das Gleichgewicht. Atme beim Absenken ein. Hinweis: Wie bei den anderen Übungen darf das Knie nicht über...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Dumbbell_Lunges',
   ),
 
   Exercise(
@@ -1460,6 +1620,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Kurzhantel in einer Hand und leg dich bäuchlings auf eine leicht schräg gestellte Bank (etwa 15 Grad zum Boden). Mit der anderen Hand kannst du dich zur Stabilität am Bankbein festhalten. Halte die Hand mit der Kurzhantel im Neutralgriff (Handfläche zum Oberkörper), der Arm ist gestreckt, der Ellbogen leicht gebeugt. Das...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Dumbbell_Lying_One-Arm_Rear_Lateral_Raise',
   ),
 
   Exercise(
@@ -1469,6 +1630,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf eine Flachbank, eine Hand hält eine Kurzhantel, der andere Arm liegt angewinkelt auf der Bank, sodass du den Kopf darauf ablegen kannst. Beug den Ellbogen des Arms mit der Kurzhantel, sodass Ober- und Unterarm einen 90-Grad-Winkel bilden. Heb den Oberarm nun an, bis der Unterarm senkrecht zum Boden und der Oberarm senkrecht zum Oberkörper steht. Tipp:...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Dumbbell_Lying_Pronation',
   ),
 
   Exercise(
@@ -1478,6 +1640,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte in jeder Hand eine Kurzhantel und leg dich bäuchlings auf eine leicht schräg gestellte Bank (etwa 15 Grad zum Boden). Halte die Hände im Neutralgriff (Handflächen zum Oberkörper), die Arme sind gestreckt, die Ellbogen leicht gebeugt. Das ist deine Ausgangsposition. Heb die Arme seitlich an, bis die Ellbogen auf Schulterhöhe...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Dumbbell_Lying_Rear_Lateral_Raise',
   ),
 
   Exercise(
@@ -1487,6 +1650,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich seitlich auf eine Flachbank, eine Hand hält eine Kurzhantel, der andere Arm liegt angewinkelt auf der Bank, sodass du den Kopf darauf ablegen kannst. Beug den Ellbogen des Arms mit der Kurzhantel, sodass Ober- und Unterarm einen 90-Grad-Winkel bilden. Heb den Oberarm nun an, bis der Unterarm parallel zum Boden und senkrecht zum Oberkörper ist (Tipp: Der Unterarm ist also...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Dumbbell_Lying_Supination',
   ),
 
   Exercise(
@@ -1496,6 +1660,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine Kurzhantel und setz dich auf eine Schulterdrückbank oder eine Bank mit Rückenlehne, die Kurzhantel steht aufrecht auf dem Oberschenkel; oder stell dich aufrecht hin. Bring die Kurzhantel per Clean auf Schulterhöhe. Die andere Hand kannst du seitlich ausstrecken, an die Taille legen oder an etwas Festem halten. Dreh das Handgelenk, sodass die Handfläche...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Dumbbell_One-Arm_Shoulder_Press',
   ),
 
   Exercise(
@@ -1505,6 +1670,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine Kurzhantel und setz dich auf eine Schulterdrückbank oder eine Bank mit Rückenlehne, die Kurzhantel steht aufrecht auf dem Oberschenkel; oder stell dich aufrecht hin. Bring die Kurzhantel per Clean auf Schulterhöhe und streck den Arm dann über den Kopf, sodass der ganze Arm senkrecht zum Boden neben dem Kopf ist. Die Kurzhantel ist über dir. Die andere...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Dumbbell_One-Arm_Triceps_Extension',
   ),
 
   Exercise(
@@ -1514,6 +1680,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine Kurzhantel und stell dich aufrecht hin, der Arm hängt mit leicht gebeugtem Ellbogen vor dir, der Rücken ist gerade. Das ist deine Ausgangsposition. Tipp: Die Kurzhantel liegt auf dem Oberschenkel, die Handfläche zeigt zum Oberschenkel. Die andere Hand kannst du seitlich ausstrecken, an die Taille legen oder an etwas Festem halten. Das ist deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Dumbbell_One-Arm_Upright_Row',
   ),
 
   Exercise(
@@ -1523,6 +1690,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel und leg dich bäuchlings auf eine Schrägbank, die Schultern sind nahe am oberen Ende. Die Knie können auf dem Sitz liegen oder die Beine stehen seitlich gespreizt. Lass die Arme gestreckt und locker vor dir hängen, sodass sie senkrecht zum Boden sind. Halte die Ellbogen nah am Körper und dreh die Handflächen nach vorn. Das ist deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Dumbbell_Prone_Incline_Curl',
   ),
 
   Exercise(
@@ -1532,6 +1700,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel und stell dich aufrecht hin, die Arme hängen mit leicht gebeugten Ellbogen seitlich, der Rücken ist gerade. Das ist deine Ausgangsposition. Tipp: Die Kurzhanteln sind neben den Oberschenkeln, die Handflächen zeigen nach hinten. Heb die Kurzhanteln beim Ausatmen mit der seitlichen Schulter an. Die Kurzhanteln bleiben seitlich am Körper, während du sie...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Dumbbell_Raise',
   ),
 
   Exercise(
@@ -1541,6 +1710,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel seitlich am Körper. Das ist deine Ausgangsposition. Mach mit dem rechten Bein einen Schritt von etwa 60 cm nach hinten und senk den Körper ab; der Oberkörper bleibt aufrecht und du hältst das Gleichgewicht. Atme beim Absenken ein. Tipp: Wie bei den anderen Übungen darf das Knie nicht über die Zehenspitzen hinausgehen, wenn du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Dumbbell_Rear_Lunge',
   ),
 
   Exercise(
@@ -1550,6 +1720,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Ausgleichsübung kräftigt die Muskeln, die dein Schulterblatt stabilisieren. Halte in jeder Hand ein leichtes Gewicht, die Arme hängen seitlich. Die Daumen zeigen nach oben. Heb die Arme vor dir an, etwa 30 Grad von der Körpermitte nach außen. Die Arme bleiben während der Bewegung vollständig gestreckt. Heb sie, bis sie parallel zum Boden sind, und kehre dann zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Dumbbell_Scaption',
   ),
 
   Exercise(
@@ -1559,6 +1730,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg einen Block etwa 30 cm vor eine Flachbank auf den Boden. Setz dich auf die Bank und leg eine Kurzhantel etwa 8 cm über dem Knie auf den linken Oberschenkel. Stell den linken Fußballen auf den Block. Das ist deine Ausgangsposition. Geh beim Ausatmen so hoch wie möglich auf die Zehenspitzen und spann die Wade an. Halte die Spannung eine Sekunde. Kehre langsam in die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Dumbbell_Seated_One-Leg_Calf_Raise',
   ),
 
   Exercise(
@@ -1568,6 +1740,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte in jeder Hand eine Kurzhantel und setz dich auf eine Schulterdrückbank oder eine Bank mit Rückenlehne. Stell die Kurzhanteln aufrecht auf die Oberschenkel. Heb die Kurzhanteln nacheinander auf Schulterhöhe und nutz dabei die Oberschenkel als Schwung. Dreh die Handgelenke, sodass die Handflächen nach vorn zeigen. Das ist deine Ausgangsposition. Nun...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Dumbbell_Shoulder_Press',
   ),
 
   Exercise(
@@ -1577,6 +1750,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel (Handflächen zum Oberkörper), die Arme hängen gestreckt an den Seiten. Heb die Kurzhanteln, indem du die Schultern beim Ausatmen so hoch wie möglich ziehst. Halte die Spannung oben eine Sekunde. Tipp: Die Arme bleiben die ganze Zeit gestreckt. Hilf nicht mit dem Bizeps nach. Nur die Schultern bewegen sich auf und ab. Senk die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Dumbbell_Shrug',
   ),
 
   Exercise(
@@ -1586,6 +1760,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, die linke Hand hält eine Kurzhantel (Handfläche zum Oberkörper), die rechte Hand liegt an der Taille. Die Füße stehen schulterbreit. Das ist deine Ausgangsposition. Halte den Rücken gerade und den Kopf oben und neig dich nur in der Taille so weit wie möglich nach rechts. Atme beim Seitbeugen ein. Halte eine Sekunde und richte dich wieder auf...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Dumbbell_Side_Bend',
   ),
 
   Exercise(
@@ -1595,6 +1770,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel (Handflächen zu den Beinen). Die Beine stehen mittelbreit (schulterbreit), die Zehen zeigen leicht nach außen. Halte den Kopf immer oben, denn der Blick nach unten bringt dich aus dem Gleichgewicht, und halte den Rücken gerade. Das ist deine Ausgangsposition. Hinweis: Hier verwenden wir den mittleren...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Dumbbell_Squat',
   ),
 
   Exercise(
@@ -1604,6 +1780,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, hinter dir steht eine Flachbank, in jeder Hand eine Kurzhantel (Handflächen zu den Beinen). Die Beine stehen mittelbreit (schulterbreit), die Zehen zeigen leicht nach außen. Halte den Kopf immer oben, denn der Blick nach unten bringt dich aus dem Gleichgewicht, und halte den Rücken gerade. Das ist deine Ausgangsposition. Hinweis: Hier...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Dumbbell_Squat_To_A_Bench',
   ),
 
   Exercise(
@@ -1613,6 +1790,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel (Handflächen zu den Beinen). Setz den rechten Fuß auf die erhöhte Plattform. Steig hinauf, indem du Hüfte und Knie des rechten Beins streckst. Drück dich vor allem über die Ferse ab, um den restlichen Körper hochzubringen, und setz auch den linken Fuß auf die Plattform. Atme beim Hochsteigen aus. Steig hinunter...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Dumbbell_Step_Ups',
   ),
 
   Exercise(
@@ -1622,6 +1800,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank und halte zwei Kurzhanteln direkt über den Schultern. Die Arme sind vollständig gestreckt und stehen im 90-Grad-Winkel zu Oberkörper und Boden. Die Handflächen zeigen nach vorn, die Ellbogen sind eng am Körper. Das ist deine Ausgangsposition. Atme ein und senk die Kurzhanteln langsam ab, bis sie neben deinen Ohren sind. Halte die Oberarme...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Dumbbell_Tricep_Extension_-Pronated_Grip',
   ),
 
   Exercise(
@@ -1631,6 +1810,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine SZ-Stange am weiten äußeren Griff. Die Handflächen zeigen nach vorn und sind durch die Form der Stange leicht nach innen gedreht. Halte die Ellbogen nah am Oberkörper. Das ist deine Ausgangsposition. Halte die Oberarme ruhig, atme aus und curle die Gewichte nach oben, während du den Bizeps anspannst. Konzentrier dich darauf, nur deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/EZ-Bar_Curl',
   ),
 
   Exercise(
@@ -1640,6 +1820,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Heb die SZ-Stange im engen Griff und halte sie mit eng anliegenden Ellbogen, während du auf der Bank liegst. Die Arme stehen senkrecht zum Boden. Das ist deine Ausgangsposition. Halte die Oberarme ruhig und senk die Stange ab, indem du die Ellbogen beugst. Atme bei diesem Teil der Bewegung ein. Halte inne, wenn die Stange direkt über der Stirn ist. Heb die Stange zurück in die Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/EZ-Bar_Skullcrusher',
   ),
 
   Exercise(
@@ -1649,6 +1830,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden und leg das rechte Bein über das gebeugte linke Knie. Verschränk die Hände hinter dem Kopf, die Schulterblätter liegen auf dem Boden. Das ist deine Ausgangsposition. Roll die Wirbelsäule ein und dreh den Oberkörper, um den linken Ellbogen zum rechten Knie zu führen. Kehre in die Ausgangsposition zurück und wiederhole die Bewegung für die gewünschte Anzahl an Wiederholungen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Elbow_to_Knee',
   ),
 
   Exercise(
@@ -1658,6 +1840,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine passend beladene Stange auf Schulterhöhe in einen Ständer. Stell eine niedrige Plattform hinter dich. Nimm die Stange auf den oberen Rücken, der Rücken ist leicht hohl und angespannt. Stell dich mit beiden Füßen auf die Plattform. Das ist deine Ausgangsposition. Tritt mit einem Bein nach hinten. Senk dich ab, indem du Hüfte und Knie beugst, bis das Knie den Boden berührt. Halte kurz inne...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Elevated_Back_Lunge',
   ),
 
   Exercise(
@@ -1667,6 +1850,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine Plattform (etwa ein Aerobic-Step oder eine Wadenplattform), die etwa 10–15 cm hoch ist. Leg sie auf den Sitz der Rudermaschine. Setz dich auf die Maschine und stell die Füße auf die vordere Plattform oder Querstrebe; die Knie sind leicht gebeugt, nicht durchgestreckt. Beug dich mit natürlich ausgerichtetem Rücken nach vorn und greif den V-Griff. Mit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Elevated_Cable_Rows',
   ),
 
   Exercise(
@@ -1676,6 +1860,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich so auf einen Gymnastikball, dass die Krümmung des unteren Rückens an der Ballrundung anliegt. Die Knie sind gebeugt, die Füße stehen fest auf dem Boden. Der obere Rücken hängt über den Ball hinaus. Die Arme liegen entweder neben dem Körper oder vor der Brust gekreuzt, denn so vermeidest du eine Belastung des Nackens (anders als mit den Händen hinter dem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Exercise_Ball_Crunch',
   ),
 
   Exercise(
@@ -1685,6 +1870,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg einen Gymnastikball bereit und geh davor in die Liegestützposition, die Hände schulterbreit auf dem Boden. Leg die Schienbeine auf den Ball. Tipp: Die Beine sind jetzt vollständig gestreckt, die Schienbeine liegen auf dem Ball, und der Oberkörper ist in der Liegestützposition, gestützt auf die beiden gestreckten Arme vor dir...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Exercise_Ball_Pull-In',
   ),
 
   Exercise(
@@ -1694,6 +1880,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden und nimm eine Kettlebell für den drückenden Arm. Halte die Kettlebell am Griff. Das Bein auf der drückenden Seite ist gebeugt, das Knie kreuzt die Körpermitte. Drück die Kettlebell, indem du den Ellbogen streckst und den Arm zur Körpermitte führst, bis sie über deinem Körper ist. Kehre in die Ausgangsposition zurück.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Extended_Range_One-Arm_Kettlebell_Floor_Press',
   ),
 
   Exercise(
@@ -1703,6 +1890,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich seitlich auf eine Flachbank, eine Hand hält eine Kurzhantel, der andere Arm liegt angewinkelt auf der Bank, sodass du den Kopf darauf ablegen kannst. Beug den Ellbogen des Arms mit der Kurzhantel, sodass Ober- und Unterarm einen 90-Grad-Winkel bilden. Tipp: Der Arm ist parallel zum Oberkörper. Beweg nun den Unterarm, während der Oberarm ruhig bleibt. So wird der Unterarm...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/External_Rotation',
   ),
 
   Exercise(
@@ -1712,6 +1900,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Schling das Band um einen Pfosten. Das Band ist auf Höhe deines Ellbogens. Stell dich mit der linken Seite zum Band, etwa 60 cm entfernt. Greif das Bandende mit der rechten Hand und drück den Ellbogen fest an die Seite. Am besten klemmst du ein Polster oder eine Faszienrolle mit dem Ellbogen ein, damit er sicher in Position bleibt. Mit dem Oberarm in Position ist der Ellbogen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/External_Rotation_with_Band',
   ),
 
   Exercise(
@@ -1721,6 +1910,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell den Seilzug auf Höhe deines Ellbogens ein. Stell dich mit der linken Seite zum Kabel, etwa 60 cm entfernt. Greif den Griff mit der rechten Hand und drück den Ellbogen fest an die Seite. Am besten klemmst du ein Polster oder eine Faszienrolle mit dem Ellbogen ein, damit er sicher in Position bleibt. Mit dem Oberarm in Position ist der Ellbogen auf 90 Grad gebeugt, die Hand zeigt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/External_Rotation_with_Cable',
   ),
 
   Exercise(
@@ -1730,6 +1920,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich vor einen oberen Seilzug mit Seil oder Doppelgriff und zieh das Gewicht direkt zu deinem Gesicht; führe dabei die Hände auseinander. Halte die Oberarme parallel zum Boden.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Face_Pull',
   ),
 
   Exercise(
@@ -1739,6 +1930,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Langhantel mit beiden Händen, die Handflächen zeigen nach oben, die Hände sind etwa schulterbreit. Stell die Füße flach auf den Boden, etwas weiter als schulterbreit. Das ist deine Ausgangsposition. Senk die Stange so weit wie möglich ab, indem du die Finger streckst. Lass die Stange über die Hände abrollen und fang sie mit dem letzten Fingerglied auf. Curle die Stange nun so...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Finger_Curls',
   ),
 
   Exercise(
@@ -1748,6 +1940,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Flachbank so zwischen zwei untere Seilzüge, dass deine Brust im Liegen auf einer Linie mit den Seilzügen ist. Leg dich flach auf die Bank, die Füße bleiben auf dem Boden. Lass dir die Griffe in die Hände geben. Greif jeden Einhandgriff im Untergriff. Streck die Arme seitlich aus, die Ellbogen leicht gebeugt. Tipp: Diese Beugung behältst du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Flat_Bench_Cable_Flyes',
   ),
 
   Exercise(
@@ -1757,6 +1950,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Trainingsmatte oder eine Flachbank, die Beine ragen über das Ende hinaus. Leg die Hände entweder mit den Handflächen nach unten unter das Gesäß oder halte dich seitlich an der Bank fest (auf der Matte: Handflächen nach unten neben dem Körper). Streck die Beine gerade aus. Das ist deine Ausgangsposition. Beug die Knie und zieh die Oberschenkel beim Ausatmen zur Körpermitte. Setz diese...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Flat_Bench_Leg_Pull-In',
   ),
 
   Exercise(
@@ -1766,6 +1960,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit flachem Rücken auf eine Bank, die Beine ragen gestreckt über das Ende hinaus. Leg die Hände entweder mit den Handflächen nach unten unter das Gesäß oder halte dich seitlich an der Bank fest. Das ist deine Ausgangsposition. Halte die Beine so gerade wie möglich, die Knie leicht gebeugt, aber fixiert, und heb die Beine, bis sie mit dem Boden einen 90-Grad-Winkel bilden. Atme aus, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Flat_Bench_Lying_Leg_Raise',
   ),
 
   Exercise(
@@ -1775,6 +1970,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte die Kurzhantel zur äußeren Seite hin, sodass auf der dir zugewandten Seite mehr Gewicht ist. (Das funktioniert bei allen Bizepsübungen mit Kurzhanteln gut.) Führe nun einen normalen Schrägbank-Kurzhantelcurl aus, halte die Handgelenke aber so weit wie möglich zurück, um sie zu entlasten. Setz dich auf eine Schrägbank mit 45 Grad Neigung, in jeder...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Flexor_Incline_Dumbbell_Curls',
   ),
 
   Exercise(
@@ -1784,6 +1980,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du einen Partner, oder du hakst die Füße unter etwas Stabilem ein. Knie dich hin, Oberschenkel und Oberkörper sind aufrecht. Mit Partner hält er deine Füße fest, damit du in Position bleibst. Das ist deine Ausgangsposition. Senk dich ab, indem du die Knie streckst, und beug dabei auf keinen Fall die Hüfte. Bring die Hände vor dich, wenn du dich dem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Floor_Glute-Ham_Raise',
   ),
 
   Exercise(
@@ -1793,6 +1990,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf eine Flachbank, die Hüfte liegt an der Bankkante, die Beine sind gestreckt, die Zehen weit über dem Boden; die Arme halten sich oben an der vorderen Bankkante fest. Spann Gesäß und hintere Oberschenkel an und streck die Beine, bis sie auf Hüfthöhe sind. Das ist deine Ausgangsposition. Heb das linke Bein höher als das rechte. Senk dann...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Flutter_Kicks',
   ),
 
   Exercise(
@@ -1802,6 +2000,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Verschränk die Arme vor der Brust. Halte den Kopf oben und den Rücken gerade, die Füße stehen schulterbreit. Geh mit geradem Rücken und erhobener Brust beim Einatmen in die Hocke, bis die Oberschenkel parallel zum Boden sind oder tiefer. Drück dich nun vor allem über die Fußballen ab und spring so hoch wie möglich senkrecht nach oben; nutz die Oberschenkel wie Federn. Atme bei diesem Teil der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Freehand_Jump_Squat',
   ),
 
   Exercise(
@@ -1811,6 +2010,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit flachem Rücken auf den Boden (oder eine Trainingsmatte), die Beine gestreckt vor dir. Beug die Knie und leg die Außenseiten der Oberschenkel auf dem Boden ab, sodass sich die Fußsohlen berühren. Versuche nun, die Fußsohlen zusammenzudrücken und so nah wie möglich an dich heranzuziehen, während die Außenseiten der Oberschenkel auf dem Boden bleiben (oder ihn fast berühren). Tipp: In dieser Position...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Frog_Sit-Ups',
   ),
 
   Exercise(
@@ -1820,6 +2020,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst in der Höhe in die Ablage, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, bring die Arme unter die Stange; die Ellbogen sind hoch, die Oberarme etwas über der Parallelen zum Boden. Leg die Stange auf die vorderen Schultern und kreuze die Arme, während du die Stange greifst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Front_Barbell_Squat',
   ),
 
   Exercise(
@@ -1829,6 +2030,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Stell zunächst eine Flachbank hinter dich und leg die Stange in der Höhe in die Ablage, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, bring die Arme unter die Stange; die Ellbogen sind hoch, die Oberarme etwas über der Parallelen zum Boden. Leg die Stange auf die vorderen Schultern und kreuze...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Front_Barbell_Squat_To_A_Bench',
   ),
 
   Exercise(
@@ -1838,6 +2040,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell am unteren Seilzug das Gewicht ein und greif den Einhandgriff mit der linken Hand. Dreh dem Seilzug den Rücken zu und lass den Arm mit dem Griff gestreckt vor den Oberschenkeln hängen, die Handfläche zeigt zu den Oberschenkeln. Das ist deine Ausgangsposition. Halte den Oberkörper ruhig (kein Schwung)...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Front_Cable_Raise',
   ),
 
   Exercise(
@@ -1847,6 +2050,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm zwei Kurzhanteln und stell dich mit geradem Oberkörper hin, die Kurzhanteln hängen bei gestreckten Armen vor den Oberschenkeln, die Handflächen zeigen zu den Oberschenkeln. Das ist deine Ausgangsposition. Halte den Oberkörper ruhig (kein Schwung) und heb die linke Kurzhantel mit leicht gebeugtem Ellbogen nach vorn; die Handfläche zeigt dabei immer nach unten. Heb sie weiter, bis...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Front_Dumbbell_Raise',
   ),
 
   Exercise(
@@ -1856,6 +2060,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Schrägbank mit einer Neigung zwischen 30 und 60 Grad, in jeder Hand eine Kurzhantel. Tipp: Mit wechselndem Winkel triffst du den Muskel jedes Mal etwas anders. Streck die Arme gerade vor dir aus, die Handflächen zeigen nach unten, die Kurzhanteln sind etwa 2–3 cm über den Oberschenkeln. Das ist deine Ausgangsposition. Heb die Kurzhanteln langsam...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Front_Incline_Dumbbell_Raise',
   ),
 
   Exercise(
@@ -1865,6 +2070,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte im aufrechten Stand eine Hantelscheibe mit beiden Händen in der 3-Uhr- und 9-Uhr-Position. Die Handflächen zeigen zueinander, die Arme sind gestreckt und fixiert, mit leicht gebeugten Ellbogen; die Scheibe hängt so tief wie möglich vor dir auf Höhe der Taille. Tipp: Die Arme bleiben während der gesamten Übung in dieser Position. Das ist deine Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Front_Plate_Raise',
   ),
 
   Exercise(
@@ -1874,6 +2080,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank und halte eine Langhantel im Obergriff, die Hände etwa 40 cm auseinander. Leg die Stange auf die Oberschenkel, streck die Arme und fixiere sie mit leicht gebeugten Ellbogen. Das ist deine Ausgangsposition. Heb das Gewicht beim Einatmen in einem Halbkreis an, die Arme bleiben gestreckt. Setz die Bewegung fort, bis die Stange auf der anderen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Front_Raise_And_Pullover',
   ),
 
   Exercise(
@@ -1883,6 +2090,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg die Stange zunächst etwas unter Schulterhöhe in einen Ständer. Leg die Stange auf die vorderen Schultern, sodass sie gegen die Schlüsselbeine drückt und den Hals leicht berührt. Die Hände sind im Umsetzgriff und berühren die Stange nur mit den Fingern, um sie in Position zu halten. Heb die Stange aus der Ablage, indem du dich zunächst mit den Beinen abdrückst und gleichzeitig den Oberkörper aufrichtest. Tritt von der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Front_Squat_Clean_Grip',
   ),
 
   Exercise(
@@ -1892,6 +2100,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring zwei Kettlebells per Clean an die Schultern. Strecke dafür Beine und Hüfte, während du die Kettlebells zu den Schultern ziehst, und dreh dabei die Handgelenke. Schau die ganze Zeit geradeaus, geh so tief wie möglich in die Hocke und halte unten kurz inne. Drück die Knie beim Absenken nach außen. Geh zwischen die Beine in die Hocke, der Oberkörper bleibt aufrecht, mit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Front_Squats_With_Two_Kettlebells',
   ),
 
   Exercise(
@@ -1901,6 +2110,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm zwei Kurzhanteln und stell dich mit geradem Oberkörper hin, die Kurzhanteln hängen bei gestreckten Armen vor den Oberschenkeln, die Handflächen zeigen zu den Oberschenkeln. Das ist deine Ausgangsposition. Halte den Oberkörper ruhig (kein Schwung) und heb die Kurzhanteln mit leicht gebeugten Ellbogen nach vorn; die Handflächen zeigen dabei immer nach unten. Heb sie weiter, bis die Arme...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Front_Two-Dumbbell_Raise',
   ),
 
   Exercise(
@@ -1910,6 +2120,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif im Stehen oder auf einer hohen Bank sitzend zwei Einhandgriffe an den oberen Seilzügen. Greif jeweils mit der gegenüberliegenden Hand, sodass sich die Arme vor dir kreuzen und die Handflächen nach vorn zeigen. Halte die Brust oben und ein leichtes Hohlkreuz und zieh die Griffe nach unten wie bei einem normalen Latzug. Die Bewegung verläuft eher in einem Bogen. Während der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Full_Range-Of-Motion_Lat_Pulldown',
   ),
 
   Exercise(
@@ -1919,6 +2130,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Klimmzugstange schulterbreit im Untergriff. Häng dich mit vollständig gestreckten Armen daran, streck die Brust heraus und lehn dich zurück. Tipp: Du bleibst während der gesamten Bewegung zurückgelehnt. Das ist deine Ausgangsposition. Zieh dich zur Stange; die Wirbelsäule bleibt dabei im Hohlkreuz, der Kopf so weit wie möglich von der Stange weg nach hinten geneigt. Atme aus, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Gironda_Sternum_Chins',
   ),
 
   Exercise(
@@ -1928,6 +2140,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Knie dich auf den Boden oder eine Trainingsmatte und beug dich in der Hüfte nach vorn, die Arme gestreckt vor dir (senkrecht zum Oberkörper), sodass du wie beim Liegestütz auf den Knien bist, die Arme schulterbreit. Der Blick geht nach vorn, die Knie sind so gebeugt, dass Ober- und Unterschenkel einen 90-Grad-Winkel bilden. Das ist deine Ausgangsposition. Während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Glute_Kickback',
   ),
 
   Exercise(
@@ -1937,6 +2150,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte im Stand eine leichte Kettlebell an den Hörnern nah an der Brust. Das ist deine Ausgangsposition. Geh zwischen den Beinen in die Hocke, bis die hinteren Oberschenkel auf den Waden aufliegen. Halte Brust und Kopf oben und den Rücken gerade. Halte unten inne und drück die Knie mit den Ellbogen nach außen. Kehre in die Ausgangsposition zurück und wiederhole das 10–20 Mal.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Goblet_Squat',
   ),
 
   Exercise(
@@ -1946,6 +2160,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Häng dich im Untergriff (Handflächen zu dir), etwas breiter als schulterbreit, an eine Klimmzugstange. Beug die Knie im 90-Grad-Winkel, sodass die Waden parallel zum Boden sind und die Oberschenkel senkrecht dazu bleiben. Das ist deine Ausgangsposition. Zieh dich beim Ausatmen hoch und zieh gleichzeitig die Knie an, bis sie auf Brusthöhe sind. Du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Gorilla_Chin_Crunch',
   ),
 
   Exercise(
@@ -1955,6 +2170,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lehn den Rücken an das Rückenpolster der Maschine und bring die Schultern unter die Schulterpolster. Stell die Füße mittelbreit (schulterbreit) auf die Plattform, die Zehen zeigen leicht nach außen. Tipp: Halte den Kopf immer oben und den Rücken immer am Polster. Leg die Hände an die seitlichen Griffe der Maschine und löse die Sicherungsbügel...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hack_Squat',
   ),
 
   Exercise(
@@ -1964,6 +2180,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel bei gestreckten Armen. Die Ellbogen sind nah am Oberkörper, die Handflächen zeigen zum Körper. Das ist deine Ausgangsposition. Halte den Oberarm ruhig, atme aus und curle das Gewicht nach oben, während du den Bizeps anspannst. Heb das Gewicht weiter, bis der Bizeps vollständig angespannt ist und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Hammer_Curls',
   ),
 
   Exercise(
@@ -1973,6 +2190,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Schrägbank, in jeder Hand eine Kurzhantel auf den Oberschenkeln. Die Handflächen zeigen zueinander. Nutz die Oberschenkel als Schwung und bring die Kurzhanteln nacheinander hoch, bis du sie schulterbreit hältst. Halte die Hände dann im Neutralgriff (Handflächen zueinander). Die Ellbogen zeigen nach außen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Hammer_Grip_Incline_DB_Bench_Press',
   ),
 
   Exercise(
@@ -1982,6 +2200,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit dem Rücken zur Wand, beug dich in der Hüfte und setz beide Hände schulterbreit auf den Boden. Schwing dich mit gestreckten Armen gegen die Wand hoch. Du stehst kopfüber, Arme und Beine sind vollständig gestreckt. Halte den ganzen Körper so gerade wie möglich. Tipp: Lass dir beim ersten Mal von einem Partner helfen. Achte außerdem darauf, mit dem Kopf zur Wand gewandt zu bleiben...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Handstand_Push-Ups',
   ),
 
   Exercise(
@@ -1991,6 +2210,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Häng dich mit gestreckten Armen weit oder mittelbreit an eine Klimmzugstange. Die Beine hängen gerade nach unten, das Becken ist leicht nach hinten gekippt. Das ist deine Ausgangsposition. Heb die Beine, bis Oberkörper und Beine einen 90-Grad-Winkel bilden. Atme dabei aus und halte die Spannung etwa eine Sekunde. Senk die Beine langsam...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Hanging_Leg_Raise',
   ),
 
   Exercise(
@@ -2000,6 +2220,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Häng dich mit geschlossenen Beinen und Füßen im Obergriff (Handflächen von dir weg), etwas breiter als schulterbreit, an eine Klimmzugstange. Tipp: Mit Zughilfen fällt dir das Festhalten leichter. Beug die Knie im 90-Grad-Winkel und bring die Oberschenkel nach vorn, sodass die Waden senkrecht zum Boden sind und die Oberschenkel parallel dazu. Das...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Hanging_Pike',
   ),
 
   Exercise(
@@ -2009,6 +2230,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich zwischen zwei obere Seilzüge und nimm in jede Hand einen Griff. Halte die Oberarme parallel zum Boden, die Handflächen zeigen zu dir. Das ist deine Ausgangsposition. Curle die Griffe zu dir heran, bis sie neben deinen Ohren sind. Spann dabei den Bizeps an und atme aus. Die Oberarme bleiben ruhig, nur die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/High_Cable_Curls',
   ),
 
   Exercise(
@@ -2018,6 +2240,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Ende des Bandes unten an einem Pfosten und das andere an einem Knöchel. Stell dich mit Blick zum Befestigungspunkt hin und halte dich zur Stabilisierung an der Säule fest. Halte Kopf und Brust oben und führ das Bein gegen den Widerstand so weit wie möglich nach hinten; das Knie bleibt gestreckt. Bring das Bein zurück in die Ausgangsposition.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hip_Extension_with_Bands',
   ),
 
   Exercise(
@@ -2027,6 +2250,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Ende des Bandes unten an einem Pfosten und das andere an einem Knöchel. Dreh dem Befestigungspunkt den Rücken zu. Halte Kopf und Brust oben, heb das Knie auf 90 Grad und halte kurz inne. Bring das Bein zurück in die Ausgangsposition.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hip_Flexion_with_Band',
   ),
 
   Exercise(
@@ -2036,6 +2260,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf eine Hyperextension-Bank und hak die Knöchel fest unter die Fußpolster. Stell das obere Polster, wenn möglich, so ein, dass die Oberschenkel flach auf dem breiten Polster liegen und du dich frei in der Hüfte beugen kannst. Kreuze bei geradem Körper die Arme vor der Brust oder leg sie hinter den Kopf. Das ist deine Ausgangsposition. Tipp: Du kannst auch...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Hyperextensions_Back_Extensions',
   ),
 
   Exercise(
@@ -2045,6 +2270,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lass dir von jemandem die Beine festhalten und rutsch an die Kante einer Flachbank, bis deine Hüfte über das Ende hinausragt. Tipp: Dein ganzer Oberkörper hängt Richtung Boden. Du bist in derselben Position wie auf einer Hyperextension-Bank, der Bewegungsumfang ist aber kürzer, da die Flachbank niedriger ist. Mit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Hyperextensions_With_No_Hyperextension_Bench',
   ),
 
   Exercise(
@@ -2054,6 +2280,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Langhantel im Obergriff (Handflächen nach unten), etwas enger als schulterbreit. Leg dich auf eine Schrägbank mit einer Neigung zwischen 45 und 75 Grad. Bring die Stange mit gestreckten Armen und eng anliegenden Ellbogen über den Kopf. Die Arme sind über dem Kopf in einer Linie mit dem Oberkörper. Das ist deine Ausgangsposition. Senk die Stange in einem Halbkreis hinter den Kopf ab, bis...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Incline_Barbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -2063,6 +2290,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel und leg dich bäuchlings auf eine Schrägbank mit etwa 30 Grad Neigung. Lass die Arme vollständig gestreckt seitlich Richtung Boden hängen. Dreh die Handgelenke in den Obergriff (Handflächen nach unten). Führ die Ellbogen nach außen. Das ist deine Ausgangsposition. Zieh die Kurzhanteln beim Ausatmen nach oben, als würdest du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Incline_Bench_Pull',
   ),
 
   Exercise(
@@ -2072,6 +2300,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell ein passendes Gewicht ein, setz dich hin und greif die Griffe. Die Oberarme stehen etwa 45 Grad vom Körper ab, Kopf und Brust sind oben. Die Ellbogen sind etwa 90 Grad gebeugt. Das ist deine Ausgangsposition. Streck die Ellbogen und drück die Griffe gerade vor dir zusammen. Halte die Schulterblätter während der Ausführung zurückgezogen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Cable_Chest_Press',
   ),
 
   Exercise(
@@ -2081,6 +2310,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für die Ausgangsposition stellst du die Seilzüge auf Bodenhöhe (die niedrigste Stufe, unterhalb deines Oberkörpers). Stell eine Schrägbank (45 Grad) zwischen die Seilzüge, wähle an jedem das Gewicht und nimm in jede Hand einen Griff. Leg dich mit den Griffen in den Händen auf die Schrägbank und führ die Hände mit gestreckten Armen vor deinem Gesicht zusammen. Das...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Cable_Flye',
   ),
 
   Exercise(
@@ -2090,6 +2320,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Schrägbank, in jeder Hand eine Kurzhantel auf den Oberschenkeln. Die Handflächen zeigen zueinander. Nutz die Oberschenkel als Schwung und bring die Kurzhanteln nacheinander hoch, bis du sie schulterbreit hältst. Halte die Hände dann im Neutralgriff (Handflächen zueinander). Die Ellbogen zeigen nach außen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Dumbbell_Bench_With_Palms_Facing_In',
   ),
 
   Exercise(
@@ -2099,6 +2330,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Schrägbank, in jeder Hand eine Kurzhantel bei gestreckten Armen. Halte die Ellbogen nah am Oberkörper und dreh die Handflächen nach vorn. Das ist deine Ausgangsposition. Halte den Oberarm ruhig und curle die Gewichte nach oben, während du den Bizeps anspannst und ausatmest. Nur die Unterarme bewegen sich. Führe die Bewegung fort, bis dein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Incline_Dumbbell_Curl',
   ),
 
   Exercise(
@@ -2108,6 +2340,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte in jeder Hand eine Kurzhantel und leg dich auf eine Schrägbank mit höchstens 30 Grad Neigung. Streck die Arme mit leicht gebeugten Ellbogen über dir aus. Dreh die Handgelenke, sodass die Handflächen zu dir zeigen. Tipp: Die kleinen Finger sind nebeneinander. Das ist deine Ausgangsposition. Senk die Arme beim Einatmen langsam seitlich ab...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Dumbbell_Flyes',
   ),
 
   Exercise(
@@ -2117,6 +2350,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte in jeder Hand eine Kurzhantel und leg dich auf eine Schrägbank mit höchstens 30 Grad Neigung. Streck die Arme mit leicht gebeugten Ellbogen über dir aus. Dreh die Handgelenke, sodass die Handflächen zu dir zeigen. Tipp: Die kleinen Finger sind nebeneinander. Das ist deine Ausgangsposition. Senk die Arme beim Einatmen langsam seitlich ab...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Dumbbell_Flyes_-_With_A_Twist',
   ),
 
   Exercise(
@@ -2126,6 +2360,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Schrägbank, in jeder Hand eine Kurzhantel auf den Oberschenkeln. Die Handflächen zeigen zueinander. Nutz die Oberschenkel als Schwung und heb die Kurzhanteln nacheinander an, bis du sie schulterbreit hältst. Dreh dann die Handgelenke nach vorn, sodass die Handflächen von dir weg zeigen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Dumbbell_Press',
   ),
 
   Exercise(
@@ -2135,6 +2370,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Schrägbank, in jeder Hand eine Kurzhantel. Drück den Rücken fest an die Lehne, die Füße sind geschlossen. Lass die Kurzhanteln im Neutralgriff gerade seitlich herunterhängen. Das ist deine Ausgangsposition. Beug den Ellbogen und versuche, den Oberarm ruhig zu halten. Führe die Bewegung bis zum oberen Punkt fort und halte inne...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Incline_Hammer_Curls',
   ),
 
   Exercise(
@@ -2144,6 +2380,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte in jeder Hand eine Kurzhantel und leg dich auf eine Schrägbank. Die Kurzhanteln hängen bei gestreckten Armen seitlich, die Handflächen zeigen nach außen. Das ist deine Ausgangsposition. Curle das Gewicht beim Ausatmen nach außen und oben; die Unterarme bleiben in einer Linie mit der seitlichen Schulter. Führe den Curl fort, bis die Kurzhanteln auf Schulterhöhe seitlich deines...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Incline_Inner_Biceps_Curl',
   ),
 
   Exercise(
@@ -2153,6 +2390,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich vor eine Bank oder eine stabile erhöhte Plattform. Setz die Hände etwas weiter als schulterbreit auf die Kante der Bank oder Plattform. Stell die Füße so weit zurück, dass Arme und Körper gerade sind. Die Arme stehen senkrecht zum Körper. Halte den Körper gerade und senk die Brust durch Beugen der Arme zur Kante ab. Drück den Körper hoch, bis die Arme gestreckt sind. Wiederhole.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Push-Up',
   ),
 
   Exercise(
@@ -2162,6 +2400,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich vor die Stange einer Multipresse oder eine stabile Plattform in passender Höhe. Setz die Hände nebeneinander auf die Stange. Stell die Füße so weit zurück, dass Arme und Körper gerade sind. Das ist deine Ausgangsposition. Halte den Körper gerade und senk die Brust durch Beugen der Arme zur Stange ab. Drück dich durch Strecken der Ellbogen zurück in die Ausgangsposition.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Incline_Push-Up_Close-Grip',
   ),
 
   Exercise(
@@ -2171,6 +2410,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich vor die Stange einer Multipresse oder eine stabile Plattform in passender Höhe. Setz die Hände etwa schulterbreit auf die Stange. Stell die Füße so weit zurück, dass Arme und Körper gerade sind. Das ist deine Ausgangsposition. Halte den Körper gerade und senk die Brust durch Beugen der Arme zur Stange ab. Kehre durch Strecken der Ellbogen in die Ausgangsposition zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Push-Up_Medium',
   ),
 
   Exercise(
@@ -2180,6 +2420,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich vor die Stange einer Multipresse oder eine stabile Plattform in passender Höhe. Setz die Hände etwa schulterbreit mit den Handflächen nach oben auf die Stange. Stell die Füße so weit zurück, dass Arme und Körper gerade sind. Das ist deine Ausgangsposition. Halte den Körper gerade und senk die Brust durch Beugen der Arme zur Stange ab. Kehre durch Strecken der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Push-Up_Reverse_Grip',
   ),
 
   Exercise(
@@ -2189,6 +2430,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich vor die Stange einer Multipresse oder eine stabile Plattform in passender Höhe. Setz die Hände weiter als schulterbreit auf die Stange. Stell die Füße so weit zurück, dass Arme und Körper gerade sind. Die Arme stehen senkrecht zum Körper. Das ist deine Ausgangsposition. Halte den Körper gerade und senk die Brust durch Beugen der Arme zur Stange ab. Kehre in die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Push-Up_Wide',
   ),
 
   Exercise(
@@ -2198,6 +2440,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Schling das Band um einen Pfosten. Das Band ist auf Höhe deines Ellbogens. Stell dich mit der rechten Seite zum Band, etwa 60 cm entfernt. Greif das Bandende mit der rechten Hand und drück den Ellbogen fest an die Seite. Am besten klemmst du ein Polster oder eine Faszienrolle mit dem Ellbogen ein, damit er sicher in Position bleibt. Mit dem Oberarm in Position ist der Ellbogen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Internal_Rotation_with_Band',
   ),
 
   Exercise(
@@ -2207,6 +2450,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine Stange etwa auf Hüfthöhe in einen Ständer. Du kannst auch eine Multipresse nutzen. Greif die Stange weiter als schulterbreit und häng dich darunter. Der Körper ist gerade, die Fersen sind auf dem Boden, die Arme vollständig gestreckt. Das ist deine Ausgangsposition. Beug die Ellbogen und zieh die Brust zur Stange. Zieh die Schulterblätter...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Inverted_Row',
   ),
 
   Exercise(
@@ -2216,6 +2460,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Häng ein Seil oder einen Schlingentrainer an ein Rack oder einen anderen stabilen Gegenstand. Greif die Enden und häng dich in Rückenlage daran. Der Körper ist gerade, die Fersen sind auf dem Boden, die Arme vollständig gestreckt. Das ist deine Ausgangsposition. Beug die Ellbogen und zieh die Brust zu den Händen. Zieh während der Bewegung die Schulterblätter zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Inverted_Row_with_Straps',
   ),
 
   Exercise(
@@ -2223,6 +2468,7 @@ final kSeedExercises = <Exercise>[
     nameDe: 'Iron Cross',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Iron_Cross',
   ),
 
   Exercise(
@@ -2232,6 +2478,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte Kopf und Nacken in neutraler Position (aufrecht, Blick nach vorn) und leg beide Hände vorn an den Kopf. Drück nun sanft nach vorn, während du die Nackenmuskulatur anspannst, ohne dass sich der Kopf bewegt. Beginne mit leichter Spannung und steigere sie langsam. Atme dabei normal weiter. Halte die Spannung für die empfohlene Anzahl an Sekunden...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.fullBody],
+    imageUrl: 'catalogue/Isometric_Neck_Exercise_-_Front_And_Back',
   ),
 
   Exercise(
@@ -2241,6 +2488,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte Kopf und Nacken in neutraler Position (aufrecht, Blick nach vorn) und leg die linke Hand an die linke Kopfseite. Drück nun sanft nach links, während du die linke Nackenmuskulatur anspannst, ohne dass sich der Kopf bewegt. Beginne mit leichter Spannung und steigere sie langsam. Atme dabei normal weiter. Halte die Spannung für die empfohlene Anzahl an...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.fullBody],
+    imageUrl: 'catalogue/Isometric_Neck_Exercise_-_Sides',
   ),
 
   Exercise(
@@ -2250,6 +2498,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh in die Liegestützposition, dein Gewicht ruht auf Händen und Zehen, der Körper ist gerade. Die Hände sind knapp weiter als schulterbreit. Das ist deine Ausgangsposition. Verlagere dein Gewicht so weit wie möglich auf eine Seite und lass dabei den Ellbogen dieser Seite beugen, während du den Körper absenkst. Kehre die Bewegung um, indem du den gebeugten Arm streckst, dich hochdrückst und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Isometric_Wipers',
   ),
 
   Exercise(
@@ -2259,6 +2508,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beginne wie beim engen Bankdrücken. Du liegst auf einer Flachbank und hältst eine Langhantel mit vollständig gestreckten Armen und eng anliegenden Ellbogen. Statt die Arme senkrecht zum Oberkörper zu halten, ist die Stange aber direkt über der oberen Brust. Das ist deine Ausgangsposition. Senk die Stange aus der gestreckten Position ab...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/JM_Press',
   ),
 
   Exercise(
@@ -2268,6 +2518,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf den Rücken auf den Boden (oder eine Trainingsmatte), die Arme sind hinter dem Kopf ausgestreckt, die Beine ebenfalls gestreckt. Das ist deine Ausgangsposition. Beug dich beim Ausatmen in der Hüfte und heb gleichzeitig Beine und Arme, bis sie sich wie bei einem Klappmesser treffen. Tipp: Die Beine sind gestreckt und etwa 35–45 Grad vom Boden angehoben, die Arme...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Jackknife_Sit-Up',
   ),
 
   Exercise(
@@ -2277,6 +2528,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich in der normalen Sit-up-Position auf den Boden: Knie im 90-Grad-Winkel, Füße flach auf dem Boden, Arme vor der Brust gekreuzt oder seitlich. Das ist deine Ausgangsposition. Spann Gesäß und hintere Oberschenkel kräftig an, füll die Lunge mit Luft und atme bei einem langsamen Aufrollen (drei bis sechs Sekunden) langsam aus. Tipp: Es ist wichtig, das Gesäß...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Janda_Sit-Up',
   ),
 
   Exercise(
@@ -2286,6 +2538,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine Langhantel auf den Boden. Stell dich in Längsrichtung in die Mitte der Stange. Beug die Knie, halte den Rücken gerade und greif den vorderen Teil der Stange mit der rechten Hand. Die Handfläche zeigt nach innen (Neutralgriff) zur linken Seite. Greif den hinteren Teil der Stange mit der linken Hand. Die Handfläche ist ebenfalls im Neutralgriff (zeigt zur rechten Seite). Tipp: Achte darauf...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Jefferson_Squats',
   ),
 
   Exercise(
@@ -2295,6 +2548,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring eine Kettlebell per Clean an die Schulter. Streck dafür Beine und Hüfte, während du die Kettlebell zur Schulter hebst. Die Handfläche zeigt nach innen. Schau geradeaus und drück die Kettlebell nach außen und über den Kopf; dreh dabei das Handgelenk, sodass die Handfläche am höchsten Punkt nach vorn zeigt. Bring die Kettlebell zurück in die Ausgangsposition, mit der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Kettlebell_Arnold_Press',
   ),
 
   Exercise(
@@ -2304,6 +2558,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell zwischen deine Füße. Für die Ausgangsposition schiebst du das Gesäß nach hinten und schaust geradeaus. Bring die Kettlebell per Clean an die Schulter. Streck dafür Beine und Hüfte, während du die Kettlebell zur Schulter hebst, und dreh dabei das Handgelenk. Senk die Kettlebell ab und halte die hinteren Oberschenkel unter Spannung, indem du den Rücken...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Kettlebell_Dead_Clean',
   ),
 
   Exercise(
@@ -2313,6 +2568,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell zwischen deine Beine und stell dich weiter als schulterbreit hin. Beug dich nach vorn, schieb das Gesäß nach hinten und halte den Rücken gerade. Nimm die Kettlebell auf und gib sie zwischen den Beinen an die andere Hand weiter. Die übernehmende Hand greift von hinten um die Beine. Wechsle mehrere Wiederholungen lang hin und her.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Kettlebell_Figure_8',
   ),
 
   Exercise(
@@ -2322,6 +2578,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell zwischen deine Füße. Für die Ausgangsposition schiebst du das Gesäß nach hinten und schaust geradeaus. Bring die Kettlebell per Clean an die Schulter. Streck dafür Beine und Hüfte, während du die Kettlebell zur Schulter hebst, und dreh dabei das Handgelenk. Senk die Kettlebell in eine hängende Position zwischen den Beinen ab und halte dabei die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Kettlebell_Hang_Clean',
   ),
 
   Exercise(
@@ -2331,6 +2588,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Kettlebell in einer Hand am Griff. Stell dich auf das Bein auf derselben Seite wie die Kettlebell. Halte das Knie leicht gebeugt und führe ein Kreuzheben mit gestreckten Beinen aus, indem du dich in der Hüfte beugst und das freie Bein zur Balance nach hinten streckst. Senk die Kettlebell, bis du parallel zum Boden bist, und richte dich dann wieder auf.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Kettlebell_One-Legged_Deadlift',
   ),
 
   Exercise(
@@ -2340,6 +2598,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell zwischen deine Beine und stell dich bequem hin. Beug dich nach vorn, schieb das Gesäß nach hinten und halte den Rücken gerade. Nimm die Kettlebell auf und gib sie zwischen den Beinen in Form eines „W“ an die andere Hand weiter. Wechsle mehrere Wiederholungen lang hin und her.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Kettlebell_Pass_Between_The_Legs',
   ),
 
   Exercise(
@@ -2349,6 +2608,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte im breiten Stand eine Kettlebell mit beiden Händen. Lass sie mit gestreckten Armen auf Hüfthöhe hängen. Das ist deine Ausgangsposition. Dreh dich zu einer Seite und schwing die Kettlebell auf Kopfhöhe. Halte am höchsten Punkt kurz inne. Lass die Kettlebell fallen, während du dich zur anderen Seite drehst, und heb sie wieder auf Kopfhöhe. Wiederhole das für die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Kettlebell_Pirate_Ships',
   ),
 
   Exercise(
@@ -2358,6 +2618,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine Kettlebell mit beiden Händen auf und halte sie an den Hörnern. Heb ein Bein vom Boden und geh auf dem anderen in die Hocke. Beug dazu das Knie und schieb die Hüfte nach hinten, die Kettlebell hältst du vor dir. Halte die tiefste Position eine Sekunde und kehre die Bewegung um, indem du dich über die Ferse abdrückst; Kopf und Brust bleiben oben. Senk dich erneut ab und wiederhole.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Kettlebell_Pistol_Squat',
   ),
 
   Exercise(
@@ -2367,6 +2628,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf den Boden und spreiz die Beine bequem. Bring eine Kettlebell per Clean an die Schulter. Drück die Kettlebell nach oben und außen, bis der Arm über dem Kopf gestreckt ist. Kehre in die Ausgangsposition zurück.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Kettlebell_Seated_Press',
   ),
 
   Exercise(
@@ -2376,6 +2638,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring zwei Kettlebells per Clean an die Schultern. Drück eine Kettlebell nach oben. Senk sie ab und drück sofort die andere hoch. Mach auf beiden Seiten gleich viele Wiederholungen.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Kettlebell_Seesaw_Press',
   ),
 
   Exercise(
@@ -2385,6 +2648,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell zwischen deine Füße auf den Boden. Stell dich breit hin und greif die Kettlebell mit beiden Händen. Schieb die Hüfte so weit wie möglich nach hinten, die Knie sind gebeugt. Halte Brust und Kopf oben. Das ist deine Ausgangsposition. Streck Hüfte und Knie und zieh die Kettlebell gleichzeitig zu den Schultern; heb dabei die Ellbogen. Kehre die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Kettlebell_Sumo_High_Pull',
   ),
 
   Exercise(
@@ -2394,6 +2658,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring zwei Kettlebells per Clean an die Schultern. Streck dafür Beine und Hüfte, während du die Kettlebells zu den Schultern ziehst, und dreh dabei die Handgelenke. Das ist deine Ausgangsposition. Geh in die Hocke, indem du Hüfte und Knie beugst und die Hüfte zwischen die Beine absenkst. Halte den Rücken aufrecht und gerade und geh so tief wie möglich. Am...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Kettlebell_Thruster',
   ),
 
   Exercise(
@@ -2403,6 +2668,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken auf den Boden und drück eine Kettlebell durch Strecken des Ellbogens nach oben. Beug das Knie auf der Seite der Kettlebell. Halte die Kettlebell die ganze Zeit mit gestrecktem Arm oben, dreh dich zur anderen Seite und hilf dir mit dem freien Arm nach vorn in die Ausfallschrittposition. Drück dich mit der freien Hand in den Sitz und geh dann auf ein Knie...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Kettlebell_Turkish_Get-Up_Lunge_style',
   ),
 
   Exercise(
@@ -2412,6 +2678,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken auf den Boden und drück eine Kettlebell durch Strecken des Ellbogens nach oben. Beug das Knie auf der Seite der Kettlebell. Halte die Kettlebell die ganze Zeit mit gestrecktem Arm oben, dreh dich zur anderen Seite und hilf dir mit dem freien Arm nach vorn in die Ausfallschrittposition. Drück dich mit der freien Hand in den Sitz und komm dann auf die Füße...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Kettlebell_Turkish_Get-Up_Squat_style',
   ),
 
   Exercise(
@@ -2421,6 +2688,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell vor deinen vorderen Fuß und bring sie mit dem anderen Arm per Clean und Press über den Kopf. Für das Clean streckst du Beine und Hüfte, während du die Kettlebell zur Schulter ziehst, und drehst dabei das Handgelenk, sodass die Handfläche nach vorn zeigt. Drück sie durch Strecken des Ellbogens über den Kopf. Halte die Kettlebell die ganze Zeit mit gestrecktem Arm oben und schieb das Gesäß...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Kettlebell_Windmill',
   ),
 
   Exercise(
@@ -2430,6 +2698,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Ringe im falschen Griff (False Grip), der Handballen liegt oben auf den Ringen. Schwing die Beine leicht nach hinten. Schwing sie dann als Gegenbewegung nach vorn und oben, reiß Kinn und Brust zurück und zieh dich dabei mit beiden Armen hoch. Wenn du den höchsten Punkt des Klimmzugs erreichst, zieh die Ringe zu den Achseln und roll die Schultern nach vorn...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Kipping_Muscle_Up',
   ),
 
   Exercise(
@@ -2439,6 +2708,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich so in die Beinheben-Station, dass die Unterarme neben dem Oberkörper auf den Polstern liegen und du die Griffe hältst. Die Arme sind im 90-Grad-Winkel gebeugt. Der Oberkörper ist gerade, der untere Rücken drückt gegen das Polster, die Beine hängen gestreckt nach unten. Das ist deine Ausgangsposition. Heb nun beim Ausatmen deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Knee_Hip_Raise_On_Parallel_Bars',
   ),
 
   Exercise(
@@ -2448,6 +2718,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Seil an einem oberen Seilzug und leg eine Matte davor auf den Boden. Greif das Seil mit beiden Händen und knie dich etwa 60 cm vom Turm entfernt hin. Halte das Seil hinter dem Kopf, die Hände neben den Ohren. Lass die Hände an derselben Stelle, spann den Bauch an und zieh das Seil mit einer Crunch-Bewegung nach unten, bis die Ellbogen die Knie erreichen. Halte inne...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists',
   ),
 
   Exercise(
@@ -2457,6 +2728,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Bank quer vor einen oberen Seilzug. Halte eine gerade Stange über dem Kopf, die Hände etwa 15 cm auseinander, die Handflächen nach unten. Dreh der Maschine den Rücken zu und knie dich hin. Leg Kopf und Rückseite der Oberarme auf die Bank. Die Ellbogen sind gebeugt, die Unterarme zeigen zum oberen Seilzug. Das ist deine Ausgangsposition. Während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Kneeling_Cable_Triceps_Extension',
   ),
 
   Exercise(
@@ -2466,6 +2738,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Wähle an einem Seilzug über Kopfhöhe ein passendes Gewicht. Befestige ein Seil am Kabel und knie dich etwa 60 cm entfernt hin; halte das Seil mit gestreckten Armen vor dir. Das ist deine Ausgangsposition. Beug die Ellbogen, zieh die Schultern vollständig zurück und zieh das Seil mit nach außen zeigenden Ellbogen zur oberen Brust. Nach einer kurzen Pause...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Kneeling_High_Pulley_Row',
   ),
 
   Exercise(
@@ -2475,6 +2748,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige einen Einhandgriff an einem oberen Seilzug und wähle das Gewicht. Knie dich vor den Kabelturm und nimm den Griff mit einer Hand bei gestrecktem Arm. Das ist deine Ausgangsposition. Beginne mit der Handfläche nach vorn und zieh das Gewicht durch Beugen des Ellbogens zum Oberkörper; zieh dabei das Schulterblatt zurück. Dreh währenddessen das Handgelenk, sodass am Ende der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Kneeling_Single-Arm_High_Pulley_Row',
   ),
 
   Exercise(
@@ -2484,6 +2758,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steck eine Stange in eine Landmine oder verankere sie sicher in einer Ecke. Belade die Stange mit einem passenden Gewicht. Heb die Stange vom Boden und bring sie mit beiden Händen und gestreckten Armen vor dir auf Schulterhöhe. Stell dich breit hin. Das ist deine Ausgangsposition. Dreh Rumpf und Hüfte und schwing das Gewicht ganz nach unten zu einer Seite. Halte die Arme...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Landmine_180s',
   ),
 
   Exercise(
@@ -2493,6 +2768,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steck eine Stange in eine Landmine oder verankere sie, falls du keine hast, sicher in einer Ecke. Belade die Stange mit einem passenden Gewicht und befestige den Griffaufsatz. Heb die Stange vom Boden und bring die Griffe an die Schultern. Das ist deine Ausgangsposition. Geh in einer athletischen Haltung in die Hocke, indem du die Hüfte beugst und nach hinten schiebst; die Arme bleiben gebeugt. Kehre die Bewegung um, indem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Landmine_Linear_Jammer',
   ),
 
   Exercise(
@@ -2502,6 +2778,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich so auf ein Trainingsband, dass bei gestreckten Armen Spannung entsteht. Greif die Griffe im Obergriff (Handflächen zu den Oberschenkeln), etwas enger als schulterbreit. Die Griffe liegen seitlich an den Oberschenkeln. Die Arme sind gestreckt, die Ellbogen leicht gebeugt, der Rücken gerade. Das ist deine Ausgangsposition. Heb die Arme mit der seitlichen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Lateral_Raise_-_With_Bands',
   ),
 
   Exercise(
@@ -2511,6 +2788,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden, eine Kettlebell liegt auf deiner Brust, du hältst sie am Griff. Schlag das Bein der arbeitenden Seite über das andere Bein. Den freien Arm kannst du zur Stütze seitlich ausstrecken. Drück die Kettlebell, bis der Arm gestreckt ist. Senk das Gewicht ab, bis der Ellbogen den Boden berührt; die Kettlebell bleibt dabei über dem Ellbogen. Wiederhole das für die gewünschte Anzahl an Wiederholungen.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Leg-Over_Floor_Press',
   ),
 
   Exercise(
@@ -2520,6 +2798,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du eine Beinstreckermaschine. Wähle zuerst das Gewicht und setz dich mit den Beinen unter dem Polster (Füße nach vorn) in die Maschine; die Hände halten die seitlichen Griffe. Das ist deine Ausgangsposition. Tipp: Stell das Polster so ein, dass es auf dem Unterschenkel liegt (knapp über den Füßen). Achte außerdem darauf, dass deine Beine einen 90-Grad-Winkel bilden...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Leg_Extensions',
   ),
 
   Exercise(
@@ -2529,6 +2808,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, die Füße etwa schulterbreit nebeneinander, und halte dich an einer stabilen Fläche fest, etwa am Kniebeugenständer oder an einer Stuhllehne, um das Gleichgewicht zu halten. Heb mit oder ohne Gewichtsmanschette ein Bein nach hinten an, wie bei einem Beincurl im Stehen; das andere Bein bleibt gestreckt. Atme dabei aus. Bring das...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Leg_Lift',
   ),
 
   Exercise(
@@ -2538,6 +2818,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich in die Beinpresse und stell die Füße mittelbreit (schulterbreit) auf die Plattform direkt vor dir. (Hinweis: Hier verwenden wir den beschriebenen mittleren Stand, der die Beine insgesamt trainiert; du kannst aber jeden der drei Stände wählen, die im Abschnitt zur Fußposition beschrieben sind.) Löse die Sicherungsbügel...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Leg_Press',
   ),
 
   Exercise(
@@ -2547,6 +2828,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Trainingsmatte, die Beine sind gestreckt, die Hände liegen mit den Handflächen nach unten neben dir oder unter dem Gesäß. Tipp: Am angenehmsten ist es mit den Händen neben dem Körper. Das ist deine Ausgangsposition. Beug die Knie und zieh die Oberschenkel beim Ausatmen zur Körpermitte. Setz die Bewegung fort, bis die Knie etwa auf Brusthöhe sind. Spann den Bauch während der Bewegung an...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Leg_Pull-In',
   ),
 
   Exercise(
@@ -2556,6 +2838,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lade ein passendes Gewicht auf und stell den Sitz auf deine Größe ein. Die Griffe sind zu Beginn der Bewegung etwa auf Höhe der unteren oder mittleren Brust. Brust und Kopf sind oben, die Schulterblätter zurückgezogen. Das ist deine Ausgangsposition. Drück die Griffe durch Strecken der Ellbogen nach vorn. Halte oben kurz inne und bring das Gewicht zurück, knapp über...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Leverage_Chest_Press',
   ),
 
   Exercise(
@@ -2565,6 +2848,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lade ein passendes Gewicht auf. Stell dich genau zwischen die Griffe. Greif die unteren Griffe bequem und senk die Hüfte, während du einatmest. Schau nach vorn und halte die Brust oben. Das ist deine Ausgangsposition. Bring das Gewicht zurück in die Ausgangsposition.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Leverage_Deadlift',
   ),
 
   Exercise(
@@ -2574,6 +2858,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lade ein passendes Gewicht auf und stell den Sitz auf deine Größe ein. Die Griffe sind zu Beginn der Bewegung etwa auf Höhe der unteren Brust. Brust und Kopf sind oben, die Schulterblätter zurückgezogen. Das ist deine Ausgangsposition. Drück die Griffe durch Strecken der Ellbogen nach vorn. Halte oben kurz inne und bring das Gewicht zurück, knapp über den Ausgangspunkt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Leverage_Decline_Chest_Press',
   ),
 
   Exercise(
@@ -2583,6 +2868,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lade ein passendes Gewicht auf und stell den Sitz so ein, dass du die Griffe über dir gerade noch erreichst. Stell das Kniepolster so ein, dass es dich unten hält. Greif die Griffe im Obergriff. Das ist deine Ausgangsposition. Zieh die Griffe zum Oberkörper, zieh die Schulterblätter zurück und beug die Ellbogen. Halte am unteren Punkt inne und bring die Griffe dann langsam zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Leverage_High_Row',
   ),
 
   Exercise(
@@ -2592,6 +2878,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lade ein passendes Gewicht auf und stell den Sitz auf deine Größe ein. Die Griffe sind zu Beginn der Bewegung etwa auf Höhe der oberen Brust. Brust und Kopf sind oben, die Schulterblätter zurückgezogen. Das ist deine Ausgangsposition. Drück die Griffe durch Strecken der Ellbogen nach vorn. Halte oben kurz inne und bring das Gewicht zurück, knapp über den Ausgangspunkt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Leverage_Incline_Chest_Press',
   ),
 
   Exercise(
@@ -2601,6 +2888,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lade ein passendes Gewicht auf und stell den Sitz so ein, dass die Griffe auf Brusthöhe sind. Greif die Griffe im Neutral- oder Obergriff. Das ist deine Ausgangsposition. Zieh die Griffe zum Oberkörper, zieh die Schulterblätter zurück und beug die Ellbogen. Halte am Ende der Bewegung inne und bring die Griffe dann langsam zurück in die Ausgangsposition. Für...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Leverage_Iso_Row',
   ),
 
   Exercise(
@@ -2610,6 +2898,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lade ein passendes Gewicht auf und stell den Sitz auf deine Größe ein. Die Griffe sind zu Beginn der Bewegung etwa auf Höhe der Schultern. Brust und Kopf sind oben, du hältst die Griffe im Obergriff. Das ist deine Ausgangsposition. Drück die Griffe durch Strecken der Ellbogen nach oben. Halte oben kurz inne und bring das Gewicht zurück, knapp über den...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Leverage_Shoulder_Press',
   ),
 
   Exercise(
@@ -2619,6 +2908,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lade ein passendes Gewicht auf. Stell dich genau zwischen die Griffe. Greif die oberen Griffe bequem und senk die Hüfte, während du einatmest. Schau nach vorn und halte die Brust oben. Drück dich über die Fersen vom Boden ab und streck Hüfte und Knie, bis du aufrecht stehst. Halte die Arme während der gesamten Bewegung gestreckt und beende...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Leverage_Shrug',
   ),
 
   Exercise(
@@ -2628,6 +2918,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Kletterseil an einem hohen Träger. Achte darauf, dass die Stange der Multipresse darunter mit den Sicherungen fixiert ist und sich nicht bewegen kann. Alternativ kannst du auch eine stabile Box nutzen. Stell dich auf die Stange und halte das Gleichgewicht mit dem Seil. Das ist deine Ausgangsposition. Halte den Körper gerade, lehn dich zurück und senk dich langsam ab, indem du Hand über Hand am Seil nachgreifst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/London_Bridges',
   ),
 
   Exercise(
@@ -2637,6 +2928,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für die Ausgangsposition stellst du die Seilzüge nach unten, wählst den Widerstand und nimmst in jede Hand einen Griff. Mach einen Schritt nach vorn, um Spannung aufzubauen. Die Handflächen zeigen nach vorn, die Hände sind unterhalb der Taille, die Arme gestreckt. Das ist deine Ausgangsposition. Führe die Hände mit leicht gebeugten Armen nach oben und zur Mitte deines...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Low_Cable_Crossover',
   ),
 
   Exercise(
@@ -2646,6 +2938,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Wähle das Gewicht und leg dich rücklings auf die Bank einer Rudermaschine mit Seilgriff. Der Kopf zeigt zum Seilzug. Greif die Seilenden außen, die Handflächen zeigen zueinander (Neutralgriff). Beug die Ellbogen im 90-Grad-Winkel, die Oberarme stehen senkrecht (90 Grad) zum Oberkörper. Tipp: Halte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Low_Cable_Triceps_Extension',
   ),
 
   Exercise(
@@ -2655,6 +2948,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an eine Rudermaschine mit unterem Seilzug und Seilgriff. Greif die Seilenden im Obergriff und setz dich mit geradem Rücken und leicht gebeugten Knien hin. Tipp: Der Rücken ist fast senkrecht, die Arme sind vor dir vollständig gestreckt. Das ist deine Ausgangsposition. Halte den Oberkörper ruhig, heb die Ellbogen und beug sie, während du das Seil...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Low_Pulley_Row_To_Neck',
   ),
 
   Exercise(
@@ -2664,6 +2958,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in der rechten Hand eine Kettlebell. Das ist deine Ausgangsposition. Mach mit dem linken Fuß einen Schritt nach vorn und senk den Körper ab, indem du Hüfte und Knie beugst; der Oberkörper bleibt aufrecht. Senk das hintere Knie, bis es fast den Boden berührt. Gib die Kettlebell im Ausfallschritt unter dem vorderen Bein an die andere Hand weiter. Drück dich über die Ferse...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lunge_Pass_Through',
   ),
 
   Exercise(
@@ -2673,6 +2968,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Stange in der Multipresse auf die passende Höhe ein. Stell dich darunter und leg sie quer über die Rückseite der Schultern. Heb die Stange aus und stell die Füße versetzt, einen nach vorn und einen nach hinten. Das ist deine Ausgangsposition. Senk das hintere Knie bis knapp über den Boden, indem du die Knie beugst und die Hüfte absenkst. Am tiefsten Punkt sofort...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lunge_Sprint',
   ),
 
   Exercise(
@@ -2682,6 +2978,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine gerade Stange oder SZ-Stange am unteren Seilzug mit beiden Händen schulterbreit im Untergriff (Handflächen nach oben). Leg dich auf einer Trainingsmatte vor dem Gewichtsblock flach auf den Rücken, die Füße flach gegen den Rahmen der Maschine, die Beine gestreckt. Beug die Arme bei gestreckter Haltung und nah am Körper liegenden Ellbogen leicht an...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Lying_Cable_Curl',
   ),
 
   Exercise(
@@ -2691,6 +2988,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine gebogene Stange unter eine Trainingsbank. Leg dich bäuchlings auf die Bank und greif die Stange im Obergriff, weiter als schulterbreit. Das ist deine Ausgangsposition. Rudere die Stange beim Ausatmen nach oben, die Ellbogen bleiben nah am Körper; zur Brust, um den oberen mittleren Rücken zu trainieren, oder zum Bauch, wenn du den Latissimus treffen willst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Lying_Cambered_Barbell_Row',
   ),
 
   Exercise(
@@ -2700,6 +2998,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Flachbank vor einen oberen Seilzug oder eine Latzugmaschine. Halte die gerade Stange etwa schulterbreit im Untergriff (Handflächen nach oben). Leg dich auf den Rücken, der Kopf ragt über das Ende der Bank. Streck die Arme gerade über die Schultern. Oberkörper und Arme bilden einen 90-Grad-Winkel, die Ellbogen sind eng. Das ist deine Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Lying_Close-Grip_Bar_Curl_On_High_Pulley',
   ),
 
   Exercise(
@@ -2709,6 +3008,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Langhantel oder SZ-Stange im Obergriff (Handflächen nach vorn) und leg dich auf den Rücken auf eine Flachbank, der Kopf nahe am Ende der Bank. Tipp: Eine Langhantel greifst du schulterbreit, eine SZ-Stange an den inneren Griffen. Streck die Arme vor dir aus und führe die Stange langsam in einem Halbkreis nach hinten (während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Lying_Close-Grip_Barbell_Triceps_Extension_Behind_The_Head',
   ),
 
   Exercise(
@@ -2718,6 +3018,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Langhantel oder SZ-Stange im Obergriff (Handflächen nach vorn) und leg dich auf den Rücken auf eine Flachbank, der Kopf ragt über das Ende der Bank. Tipp: Eine Langhantel greifst du schulterbreit, eine SZ-Stange an den inneren Griffen. Streck die Arme vor dir aus und halte die Stange über der Brust. Die Arme stehen senkrecht zum...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Lying_Close-Grip_Barbell_Triceps_Press_To_Chin',
   ),
 
   Exercise(
@@ -2727,6 +3028,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank und halte zwei Kurzhanteln direkt vor dir. Die Arme sind vollständig gestreckt und stehen im 90-Grad-Winkel zu Oberkörper und Boden. Die Handflächen zeigen nach innen, die Ellbogen sind eng. Das ist deine Ausgangsposition. Atme ein, halte die Oberarme mit engen Ellbogen ruhig und senk das Gewicht langsam ab, bis die Kurzhanteln neben deinen Ohren sind...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Lying_Dumbbell_Tricep_Extension',
   ),
 
   Exercise(
@@ -2736,6 +3038,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit gestrecktem Körper bäuchlings auf eine Flachbank und halte eine Hantelscheibe am Hinterkopf. Tipp: Positioniere dich so, dass die Schultern knapp über das Ende der Bank ragen, damit obere Brust, Hals und Gesicht frei sind. Das ist deine Ausgangsposition. Halte die Scheibe sicher am Hinterkopf und senk den Kopf langsam ab (als...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.fullBody],
+    imageUrl: 'catalogue/Lying_Face_Down_Plate_Neck_Resistance',
   ),
 
   Exercise(
@@ -2745,6 +3048,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit gestrecktem Körper rücklings auf eine Flachbank und halte eine Hantelscheibe auf der Stirn. Tipp: Positioniere dich so, dass die Schultern knapp über das Ende der Bank ragen, damit Trapezmuskel, Hals und Kopf frei sind. Das ist deine Ausgangsposition. Halte die Scheibe sicher auf der Stirn und senk den Kopf langsam nach hinten in einer...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.fullBody],
+    imageUrl: 'catalogue/Lying_Face_Up_Plate_Neck_Resistance',
   ),
 
   Exercise(
@@ -2754,6 +3058,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf eine hohe Flachbank und halte eine Langhantel im Untergriff (Handflächen nach oben). Tipp: Eine Langhantel greifst du schulterbreit, eine SZ-Stange an den inneren Griffen. Die obere Brust ragt über das Ende der Bank, die Langhantel hängt bei gestreckten Armen vor dir...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Lying_High_Bench_Barbell_Curl',
   ),
 
   Exercise(
@@ -2763,6 +3068,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell den Hebel der Maschine auf deine Größe ein und leg dich bäuchlings auf die Beincurlmaschine; das Hebelpolster liegt auf der Rückseite der Beine (ein paar Zentimeter unterhalb der Waden). Tipp: Nutz am besten eine schräge statt einer flachen Beincurlmaschine, da die schräge Position die hinteren Oberschenkel besser aktiviert. Halte den Oberkörper flach auf der Bank, streck die Beine vollständig und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lying_Leg_Curls',
   ),
 
   Exercise(
@@ -2772,6 +3078,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Maschine auf eine Höhe ein, in der du mit gebeugten Knien und Oberschenkeln knapp unter der Parallelen hineinkommst. Wähle das Gewicht und leg dich rücklings in die Maschine, die Knie gebeugt, die Oberschenkel knapp unter der Parallelen zur Plattform. Achte darauf, dass die Knie nicht über die Zehen hinausgehen. Der Winkel zwischen Ober- und Unterschenkel sollte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lying_Machine_Squat',
   ),
 
   Exercise(
@@ -2781,6 +3088,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Kurzhantel in einer Hand und leg dich bäuchlings auf eine Flachbank. Mit der anderen Hand kannst du dich zur Stabilität am Bankbein festhalten. Halte die Hand mit der Kurzhantel im Neutralgriff (Handfläche zum Oberkörper), der Arm ist gestreckt, der Ellbogen leicht gebeugt. Das ist deine Ausgangsposition. Heb den Arm mit der Kurzhantel nun zur...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Lying_One-Arm_Lateral_Raise',
   ),
 
   Exercise(
@@ -2790,6 +3098,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte in jeder Hand eine Kurzhantel und leg dich bäuchlings auf eine Flachbank. Halte die Hände im Neutralgriff (Handflächen zum Oberkörper), die Arme sind gestreckt, die Ellbogen leicht gebeugt. Das ist deine Ausgangsposition. Heb die Arme beim Ausatmen seitlich an, bis die Ellbogen auf Schulterhöhe sind und die Arme etwa parallel zum Boden. Tipp:...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Lying_Rear_Delt_Raise',
   ),
 
   Exercise(
@@ -2799,6 +3108,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich rücklings auf eine Flachbank und halte in jeder Hand eine Kurzhantel auf den Oberschenkeln. Bring die Kurzhanteln mit gestreckten Armen an die Seiten, die Handflächen zeigen zu den Oberschenkeln (Neutralgriff). Halte die Arme nah am Oberkörper und die Ellbogen eng und senk die Arme langsam (gestreckt, mit leicht gebeugten Ellbogen) so weit wie möglich Richtung Boden...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Lying_Supine_Dumbbell_Curl',
   ),
 
   Exercise(
@@ -2808,6 +3118,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Belade die T-Bar-Rudermaschine mit dem gewünschten Gewicht und stell die Beinhöhe so ein, dass die obere Brust am oberen Ende des Polsters liegt. Tipp: Bei manchen Maschinen stellst du dich einfach auf die passende Stufe, damit die obere Brust am oberen Ende des Polsters liegt. Leg dich bäuchlings auf das Polster und greif die Griffe. Du kannst im Ober-, Unter- oder Neutralgriff greifen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Lying_T-Bar_Row',
   ),
 
   Exercise(
@@ -2817,6 +3128,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank, hinter deinem Kopf liegt eine SZ-Stange (oder eine gerade Stange) auf dem Boden, die Füße stehen auf dem Boden. Greif die Stange hinter dir mittelbreit im Obergriff und heb sie mit gestreckten Armen vor dich. Tipp: Die Arme stehen senkrecht zu Oberkörper und Boden. Die Ellbogen sind eng. Das ist die Ausgangsposition. Während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Lying_Triceps_Press',
   ),
 
   Exercise(
@@ -2826,6 +3138,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an die Brustpresse und wähle das Gewicht. Tritt auf den Hebel der Maschine, damit die Griffe nach vorn kommen und du sie mit vollständig gestreckten Armen greifen kannst. Greif die Griffe im Obergriff und heb die Ellbogen, sodass die Oberarme seitlich am Oberkörper parallel zum Boden sind. Tipp: Die Unterarme zeigen nach vorn...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Machine_Bench_Press',
   ),
 
   Exercise(
@@ -2835,6 +3148,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell den Sitz auf die passende Höhe ein und wähle das Gewicht. Leg die Oberarme an die Polster und greif die Griffe. Das ist deine Ausgangsposition. Beug den Ellbogen und zieh den Unterarm zum Oberarm. Halte am höchsten Punkt inne und bring das Gewicht langsam zurück in die Ausgangsposition. Lass das Gewicht dabei nicht ganz bis...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Machine_Bicep_Curl',
   ),
 
   Exercise(
@@ -2844,6 +3158,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an die Scottcurl-Maschine und wähle das Gewicht. Leg die Rückseite der Oberarme (den Trizeps) auf das Polster und greif die Griffe im Untergriff (Handflächen nach oben). Tipp: Halte die Ellbogen eng, wenn du die Arme auf das Polster legst. Das ist deine Ausgangsposition. Heb die Griffe beim Ausatmen an und spann den Bizeps an. Am höchsten...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Machine_Preacher_Curls',
   ),
 
   Exercise(
@@ -2853,6 +3168,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an die Schulterpresse und wähle das Gewicht. Greif die Griffe seitlich, die Ellbogen sind gebeugt und in einer Linie mit dem Oberkörper. Das ist deine Ausgangsposition. Drück die Griffe beim Ausatmen nach oben, bis die Arme vollständig gestreckt sind. Halte oben die Spannung eine Sekunde. Senk die Griffe langsam zurück in die Ausgangsposition, während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Machine_Shoulder_Military_Press',
   ),
 
   Exercise(
@@ -2862,6 +3178,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell den Sitz auf die passende Höhe ein und wähle das Gewicht. Leg die Oberarme an die Polster und greif die Griffe. Das ist deine Ausgangsposition. Streck den Ellbogen und bring den Unterarm vom Oberarm weg. Halte am Ende der Bewegung inne und bring das Gewicht langsam zurück in die Ausgangsposition. Lass das Gewicht dabei nicht ganz...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Machine_Triceps_Extension',
   ),
 
   Exercise(
@@ -2871,6 +3188,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf eine Schrägbank, in jeder Hand eine Kurzhantel. Die Arme hängen vollständig gestreckt Richtung Boden. Die Handflächen zeigen zueinander. Das ist deine Ausgangsposition. Zieh die Schulterblätter beim Ausatmen zusammen und halte die Spannung eine volle Sekunde. Tipp: Die Bewegung ist wie eine umgekehrte Umarmung...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Middle_Back_Shrug',
   ),
 
   Exercise(
@@ -2880,6 +3198,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine Klimmzugstange etwa 2–3 cm weiter als schulterbreit; eine Handfläche zeigt nach vorn, die andere zu dir. Das ist deine Ausgangsposition. Zieh dich beim Ausatmen hoch. Tipp: Konzentrier dich beim Arm mit der Handfläche nach oben darauf, die Bewegung mit der Rückenmuskulatur auszuführen. Der Ellbogen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Mixed_Grip_Chin',
   ),
 
   Exercise(
@@ -2889,6 +3208,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg ein Band um beide Knöchel und ein weiteres um beide Knie. Die Spannung sollte so sein, dass die Bänder bei schulterbreit stehenden Füßen straff sind. Mach kurze Schritte nach vorn, abwechselnd mit dem linken und rechten Fuß. Geh nach einigen Schritten genau umgekehrt rückwärts zurück zum Ausgangspunkt.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Monster_Walk',
   ),
 
   Exercise(
@@ -2898,6 +3218,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Ringe im falschen Griff (False Grip), der Handballen liegt oben auf den Ringen. Beginne einen Klimmzug, indem du die Ellbogen an die Seiten ziehst und beugst. Wenn du den höchsten Punkt des Klimmzugs erreichst, zieh die Ringe zu den Achseln, roll die Schultern nach vorn und lass die Ellbogen gerade nach hinten wandern. So kommst du in die richtige Position, um in den Dip überzugehen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Muscle_Up',
   ),
 
   Exercise(
@@ -2907,6 +3228,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lehn den Rücken an das Rückenpolster der Maschine und bring die Schultern unter die Schulterpolster. Stell die Füße enger als schulterbreit auf die Plattform, die Zehen zeigen leicht nach außen. Die Füße stehen etwa 8 cm oder weniger auseinander. Tipp: Halte den Kopf immer oben und den Rücken immer am Polster. Leg die Hände an...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Narrow_Stance_Hack_Squats',
   ),
 
   Exercise(
@@ -2916,6 +3238,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich in die Beinpresse und stell die Füße enger als schulterbreit auf die Plattform direkt vor dir, die Zehen zeigen leicht nach außen. Die Füße stehen etwa 8 cm oder weniger auseinander. Tipp: Halte den Kopf immer oben und den Rücken immer am Polster. Löse die Sicherungsbügel, die die Plattform halten, und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Narrow_Stance_Leg_Press',
   ),
 
   Exercise(
@@ -2925,6 +3248,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst in der Höhe in die Ablage, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Narrow_Stance_Squats',
   ),
 
   Exercise(
@@ -2934,6 +3258,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nutz das Beinpolster einer Latzugmaschine oder einer Scottbank: Die Knöchel sind unter den Polstern, die Knie auf dem Sitz, du schaust von der Maschine weg. Du bist aufrecht und hältst eine gute Haltung. Das ist deine Ausgangsposition. Senk dich kontrolliert ab, bis die Knie fast vollständig gestreckt sind. Bleib kontrolliert und richte dich wieder auf...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Natural_Glute_Ham_Raise',
   ),
 
   Exercise(
@@ -2943,6 +3268,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank. Greif die Stange mittelbreit (so, dass Unter- und Oberarm in der Mitte der Bewegung einen 90-Grad-Winkel bilden), heb sie aus der Ablage und halte sie mit gestreckten Armen senkrecht über deinem Hals. Das ist deine Ausgangsposition. Atme ein und senk die Stange langsam ab, bis du sie am Hals spürst. Halte eine Sekunde inne und bring die Stange zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Neck_Press',
   ),
 
   Exercise(
@@ -2952,6 +3278,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf den Boden und drück den unteren Rücken in den Boden. Leg für diese Übung eine Hand neben den Kopf und die andere seitlich auf den Boden. Die Füße liegen erhöht auf einer ebenen Fläche. Heb nun die Schulter auf der Seite an, deren Hand am Kopf liegt. Heb Schulter und Oberkörper einfach an, bis du das Knie berührst. Wenn du zum Beispiel...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Oblique_Crunches',
   ),
 
   Exercise(
@@ -2961,6 +3288,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf die rechte Seite, die Beine liegen übereinander. Die Knie sind leicht gebeugt. Leg die linke Hand hinter den Kopf. Bewege in dieser Position den linken Ellbogen nach oben wie bei einem normalen Crunch, nur dass der Schwerpunkt diesmal auf den schrägen Bauchmuskeln liegt. Roll dich so hoch wie möglich ein, halte die Spannung eine Sekunde und dann...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Oblique_Crunches_-_On_The_Floor',
   ),
 
   Exercise(
@@ -2970,6 +3298,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine Flachbank und leg auf jede Seite eine Kurzhantel. Leg das rechte Bein auf das Ende der Bank, beug den Oberkörper in der Hüfte nach vorn, bis er parallel zum Boden ist, und stütz dich mit der rechten Hand am anderen Ende der Bank ab. Nimm mit der linken Hand die Kurzhantel vom Boden auf und halte sie, der untere Rücken bleibt gerade. Die Handfläche...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/One-Arm_Dumbbell_Row',
   ),
 
   Exercise(
@@ -2979,6 +3308,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank, eine Kurzhantel liegt in einer Hand auf dem Oberschenkel. Die Hand mit der Kurzhantel ist im Neutralgriff. Nutz den Oberschenkel als Schwung und bring die Kurzhantel hoch, sodass du sie mit vollständig gestrecktem Arm vor dir hältst. Behalte bei dieser Übung den Neutralgriff bei. Die freie Hand sollte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/One-Arm_Flat_Bench_Dumbbell_Flye',
   ),
 
   Exercise(
@@ -2988,6 +3318,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige einen Standardgriff an einem Turm. Stell den Seilzug ganz nach oben. Stell dich seitlich zum Kabel. Greif den Griff mit einer Hand von unten im Untergriff. Zieh das Kabel nach unten, bis der Ellbogen die Seite berührt und der Griff neben der Schulter ist. Stell die Füße hüftbreit. Leg die freie Hand auf die Hüfte, um den Drehpunkt zu spüren. Halte den Arm ruhig. Spann die schrägen Bauchmuskeln an, um das Gewicht nach unten zu bringen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/One-Arm_High-Pulley_Cable_Side_Bends',
   ),
 
   Exercise(
@@ -2997,6 +3328,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit einer Kurzhantel in der Hand seitlich auf eine Schrägbank. Die Schulter drückt gegen die Bank, der untere Arm liegt quer über dem Körper, die Handfläche etwa am Bauchnabel. Halte die Kurzhantel im oberen Arm und streck ihn parallel zum Boden vor dir aus. Das ist deine Ausgangsposition. Halte die Kurzhantel die ganze Zeit parallel zum Boden...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/One-Arm_Incline_Lateral_Raise',
   ),
 
   Exercise(
@@ -3006,6 +3338,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell zwischen deine Füße. Schieb beim Hinunterbeugen zur Kettlebell das Gesäß nach hinten und schau nach vorn. Bring die Kettlebell per Clean an die Schulter, indem du Beine und Hüfte streckst, während du sie zur Schulter hebst. Dreh dabei das Handgelenk. Bring das Gewicht zurück in die Ausgangsposition.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Clean',
   ),
 
   Exercise(
@@ -3015,6 +3348,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Kettlebell am Griff. Bring sie per Clean an die Schulter, indem du Beine und Hüfte streckst, während du sie zur Schulter ziehst. Dreh dabei das Handgelenk, sodass die Handfläche nach vorn zeigt. Geh durch Beugen der Knie leicht in die Knie, der Oberkörper bleibt aufrecht. Kehre die Richtung sofort um und drück dich über die Fersen ab, im Grunde ein Sprung, um Schwung zu erzeugen. Dabei...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Clean_and_Jerk',
   ),
 
   Exercise(
@@ -3024,6 +3358,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden und halte eine Kettlebell in einer Hand; der Oberarm liegt auf dem Boden auf. Die Handfläche zeigt nach innen. Drück die Kettlebell gerade nach oben zur Decke und dreh dabei das Handgelenk. Senk die Kettlebell zurück in die Ausgangsposition und wiederhole.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Floor_Press',
   ),
 
   Exercise(
@@ -3033,6 +3368,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Kettlebell am Griff. Bring sie per Clean an die Schulter, indem du Beine und Hüfte streckst, während du sie zur Schulter ziehst. Dreh dabei das Handgelenk, sodass die Handfläche nach vorn zeigt. Das ist deine Ausgangsposition. Geh durch Beugen der Knie leicht in die Knie, der Oberkörper bleibt aufrecht. Kehre die Richtung sofort um und drück dich über die Fersen ab, im Grunde...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Jerk',
   ),
 
   Exercise(
@@ -3042,6 +3378,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring eine Kettlebell per Clean an die Schulter. Streck dafür Beine und Hüfte, während du sie zur Schulter ziehst, und dreh dabei das Handgelenk, sodass die Handfläche nach innen zeigt. Das ist deine Ausgangsposition. Schau zur Kettlebell und drück sie nach oben und außen, bis der Arm über dem Kopf gestreckt ist. Senk die Kettlebell kontrolliert zurück zur Schulter...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Military_Press_To_The_Side',
   ),
 
   Exercise(
@@ -3051,6 +3388,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring eine Kettlebell per Clean an die Schulter. Streck dafür Beine und Hüfte, während du sie zur Schulter ziehst, und dreh dabei das Handgelenk, sodass die Handfläche nach vorn zeigt. Das ist deine Ausgangsposition. Halte die Kettlebell mit seitlich abgespreiztem Ellbogen und drück sie nach oben und außen, bis der Arm über dem Kopf gestreckt ist. Senk die Kettlebell zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Para_Press',
   ),
 
   Exercise(
@@ -3060,6 +3398,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Kettlebell am Griff. Bring sie per Clean an die Schulter, indem du Beine und Hüfte streckst, während du sie zur Schulter ziehst. Dreh dabei das Handgelenk, sodass die Handfläche nach vorn zeigt. Das ist deine Ausgangsposition. Geh durch Beugen der Knie leicht in die Knie, der Oberkörper bleibt aufrecht. Kehre die Richtung sofort um und drück dich über die Fersen ab, im Grunde...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Push_Press',
   ),
 
   Exercise(
@@ -3069,6 +3408,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell vor deine Füße. Beug die Knie leicht und schieb das Gesäß so weit wie möglich nach hinten, während du dich für die Ausgangsposition nach vorn beugst. Greif die Kettlebell und zieh sie zum Bauch; zieh dabei das Schulterblatt zurück und beug den Ellbogen. Halte den Rücken gerade. Senk sie ab und wiederhole.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Row',
   ),
 
   Exercise(
@@ -3078,6 +3418,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell zwischen deine Füße. Beug die Knie und schieb das Gesäß nach hinten, um in die richtige Ausgangsposition zu kommen. Schau geradeaus und schwing die Kettlebell zwischen den Beinen nach hinten. Kehre die Richtung sofort um, streck Hüfte und Knie explosiv und beschleunige die Kettlebell nach oben. Wenn die Kettlebell die Schulter erreicht, dreh die Hand und stoß sie gerade nach oben; nutz dabei den Schwung, um...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Snatch',
   ),
 
   Exercise(
@@ -3087,6 +3428,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Kettlebell am Griff. Bring sie per Clean an die Schulter, indem du Beine und Hüfte streckst, während du sie zur Schulter ziehst. Dreh dabei das Handgelenk, sodass die Handfläche nach vorn zeigt. Das ist deine Ausgangsposition. Geh durch Beugen der Knie leicht in die Knie, der Oberkörper bleibt aufrecht. Kehre die Richtung sofort um und drück dich über die Fersen ab, im Grunde...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Split_Jerk',
   ),
 
   Exercise(
@@ -3096,6 +3438,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Kettlebell in einer Hand am Griff. Geh in die Hocke und kehre die Bewegung dann um: Streck Hüfte, Knie und schließlich die Sprunggelenke, um die Kettlebell über den Kopf zu bringen. Wenn der Körper vollständig gestreckt ist, geh in einen Ausfallschritt, ein Bein vorn, ein Bein hinten, um das Gewicht über dem Kopf aufzufangen. Streck die Hüfte explosiv und bring die Kettlebell in einer...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Split_Snatch',
   ),
 
   Exercise(
@@ -3103,6 +3446,7 @@ final kSeedExercises = <Exercise>[
     nameDe: 'Einarmiger Kettlebell-Swing',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/One-Arm_Kettlebell_Swings',
   ),
 
   Exercise(
@@ -3112,6 +3456,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steck eine Stange in eine Landmine oder stell sie in eine Ecke, damit sie nicht wegrutscht. Belade dein Ende mit einem passenden Gewicht. Stell dich neben die Stange und greif sie mit einer Hand nahe am Verschluss. Richte dich mit Hüfte und Beinen auf. Geh mit gebeugten Knien in Position, die Hüfte nach hinten, die Brust oben. Der Arm ist gestreckt. Das ist deine Ausgangsposition. Zieh das Gewicht zu deinem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/One-Arm_Long_Bar_Row',
   ),
 
   Exercise(
@@ -3121,6 +3466,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich in einen versetzten, athletischen Stand. Halte einen Medizinball in einer Hand, auf der Seite des hinteren Beins. Das ist deine Ausgangsposition. Hol mit dem Arm aus und heb den Medizinball über den Kopf. Streck dabei Hüfte, Knie und Sprunggelenke, um Spannung für den Wurf aufzubauen. Beug bei maximaler Streckung Schultern, Wirbelsäule und Hüfte, um den Ball kräftig...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/One-Arm_Medicine_Ball_Slam',
   ),
 
   Exercise(
@@ -3130,6 +3476,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell zwischen deine Füße. Greif den Griff mit einer Hand und heb die Kettlebell schnell an; lass sie umkippen, sodass die Kugel in deiner Handfläche landet. Wirf die Kettlebell vor dir nach vorn und fang den Griff mit einer Hand. Bring die Kettlebell zum Boden und wiederhole. Trainiere beide Arme.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/One-Arm_Open_Palm_Kettlebell_Clean',
   ),
 
   Exercise(
@@ -3139,6 +3486,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring eine Kettlebell mit einem Arm per Clean und Press über den Kopf. Für das Clean streckst du Beine und Hüfte, während du die Kettlebell zur Schulter ziehst, und drehst dabei das Handgelenk. Drück das Gewicht durch Strecken des Ellbogens über den Kopf. Das ist deine Ausgangsposition. Schau geradeaus, halte die Kettlebell mit gestrecktem Arm über dir, beug Knie und Hüfte und senk...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/One-Arm_Overhead_Kettlebell_Squats',
   ),
 
   Exercise(
@@ -3148,6 +3496,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich seitlich neben die Mitte einer Langhantel. Beug die Knie und senk den Körper ab, bis du die Stange erreichst. Greif die Stange wie einen Aktenkoffer (Handfläche zu dir, da die Stange seitlich liegt). Bei viel Gewicht brauchst du eventuell eine Zughilfe. Das ist deine Ausgangsposition. Heb die Langhantel beim Ausatmen mit Hilfe der Beine an. Deine Arme...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/One-Arm_Side_Deadlift',
   ),
 
   Exercise(
@@ -3157,6 +3506,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine Kurzhantel in eine Hand. Mit der freien Hand hältst du dich an etwas Stabilem fest, etwa einer Schrägbank. Lehn dich zum Arbeitsarm hin und von der Hand an der Bank weg, so hältst du das Gleichgewicht. Stell dich mit geradem Oberkörper hin, die Kurzhantel hängt mit gestrecktem Arm seitlich, die Handfläche zeigt zu dir. Das...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/One-Arm_Side_Laterals',
   ),
 
   Exercise(
@@ -3166,6 +3516,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Häng eine Fußmanschette an einen unteren Seilzug und leg sie um deinen Knöchel. Stell dich mit etwa 60 cm Abstand vor den Gewichtsblock und halte dich am Stahlrahmen fest. Halte Knie und Hüfte leicht gebeugt und den Bauch angespannt, spann das Gesäß an und „kick“ das Arbeitsbein beim Ausatmen langsam in einem Halbkreis so weit nach hinten, wie es angenehm geht. Tipp: In voller...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/One-Legged_Cable_Kickback',
   ),
 
   Exercise(
@@ -3175,6 +3526,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg für diese Übung ein Handtuch um eine Klimmzugstange. Greif die Stange mit der Handfläche zu dir. Eine Hand greift die Stange, die andere das Handtuch. Lehn den Oberkörper etwa 30 Grad zurück, mach ein leichtes Hohlkreuz und streck die Brust heraus. Das ist deine Ausgangsposition. Zieh den Oberkörper hoch, bis die Stange...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/One_Arm_Chin-Up',
   ),
 
   Exercise(
@@ -3184,6 +3536,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank, eine Kurzhantel liegt in einer Hand auf dem Oberschenkel. Nutz den Oberschenkel als Schwung und bring die Kurzhantel hoch, sodass du sie schulterbreit vor dir hältst. Mit der freien Hand hilfst du, die Kurzhantel richtig über dir zu positionieren. Dreh dann das Handgelenk nach vorn, sodass die Handfläche von dir weg...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/One_Arm_Dumbbell_Bench_Press',
   ),
 
   Exercise(
@@ -3193,6 +3546,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine Kurzhantel in die rechte Hand und leg den Oberarm auf eine Scottbank oder Schrägbank. Halte die Kurzhantel auf Schulterhöhe. Das ist deine Ausgangsposition. Senk die Kurzhantel beim Einatmen langsam ab, bis der Arm gestreckt und der Bizeps vollständig gedehnt ist. Curle das Gewicht beim Ausatmen mit dem Bizeps nach oben, bis er vollständig angespannt ist...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/One_Arm_Dumbbell_Preacher_Curl',
   ),
 
   Exercise(
@@ -3202,6 +3556,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine ebene Fläche, der Rücken liegt auf dem Boden oder einer Trainingsmatte. Die Knie sind gebeugt. Lass dir von einem Partner die Stange in eine Hand geben. Zu Beginn ist der Arm fast vollständig gestreckt, ähnlich wie beim Bankdrücken mit der Langhantel. Diesmal greifst du aber im Neutralgriff (Handfläche zum Oberkörper). Achte darauf, dass die Hand, die du nicht...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/One_Arm_Floor_Press',
   ),
 
   Exercise(
@@ -3211,6 +3566,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Wähle ein passendes Gewicht und stell das Kniepolster so ein, dass es dich unten hält. Greif den Griff im Obergriff. Das ist deine Ausgangsposition. Zieh den Griff nach unten, beug dabei den Ellbogen und führe ihn eng an die Seite. Halte am unteren Punkt inne und bring den Griff dann langsam zurück in die Ausgangsposition. Lass das Gewicht bei mehreren Wiederholungen nicht ganz zurück, damit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/One_Arm_Lat_Pulldown',
   ),
 
   Exercise(
@@ -3220,6 +3576,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf eine Bank und halte eine Kurzhantel mit gestrecktem Arm. Der Arm steht senkrecht zum Körper. Die Handfläche zeigt zu deinen Füßen, denn für diese Übung brauchst du den Obergriff. Leg die freie Hand zur Stütze auf den Bizeps. Senk die Kurzhantel beim Einatmen langsam ab. Heb die Kurzhantel dann wieder an, während du den...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/One_Arm_Pronated_Dumbbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -3229,6 +3586,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf eine Bank und halte eine Kurzhantel mit gestrecktem Arm. Der Arm steht senkrecht zum Körper. Die Handfläche zeigt zu deinem Gesicht, denn für diese Übung brauchst du den Untergriff. Leg die freie Hand zur Stütze auf den Bizeps. Senk die Kurzhantel beim Einatmen langsam ab. Heb die Kurzhantel dann wieder an, während du den...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/One_Arm_Supinated_Dumbbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -3238,6 +3596,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich etwa 60–90 cm vor eine Flachbank, mit dem Rücken zur Bank. Vor dir liegt eine Langhantel auf dem Boden. Tipp: Die Füße stehen schulterbreit. Beug die Knie, greif die Stange weiter als schulterbreit im Obergriff und heb sie an, bis sie auf deiner Brust liegt. Heb die Langhantel dann über...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/One_Leg_Barbell_Squat',
   ),
 
   Exercise(
@@ -3247,6 +3606,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell zwischen deine Füße. Bring sie per Clean hoch, indem du Beine und Hüfte streckst, während du sie zu den Schultern hebst. Lass die Kettlebell beim Hochkommen los und umkippen, sodass die Kugel in deinen Handflächen landet. Lass die Kettlebell vor dir los und fang den Griff mit beiden Händen. Senk die Kettlebell in die Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Open_Palm_Kettlebell_Clean',
   ),
 
   Exercise(
@@ -3256,6 +3616,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Fixiere die Füße und leg dich auf den Boden. Die Knie sind gebeugt. Halte ein Gewicht mit beiden Händen an der Brust. Das ist deine Ausgangsposition. Beug Hüfte und Wirbelsäule und heb den Oberkörper vom Boden. Drück das Gewicht dabei nach oben, sodass es am höchsten Punkt über deinem Kopf ist. Bring das Gewicht zurück zur Brust, während du den Sit-up umkehrst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Otis-Up',
   ),
 
   Exercise(
@@ -3265,6 +3626,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell auf beiden Seiten des Kabelzugs ein angenehmes Gewicht ein. Hinweis: Achte darauf, dass auf beiden Seiten das gleiche Gewicht eingestellt ist. Stell die Seilzüge auf beiden Seiten höher als deine Schultern ein. Stell dich in die Mitte zwischen beide Seiten und greif im Untergriff (Handflächen zur Decke)...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Overhead_Cable_Curl',
   ),
 
   Exercise(
@@ -3274,6 +3636,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige einen Standardgriff an einem Turm und stell den Seilzug, wenn möglich, auf Schulterhöhe. Sonst reicht auch ein unterer Seilzug. Stell dich seitlich zum Kabel, greif den Griff mit beiden Händen und tritt vom Turm weg. Du bist etwa eine Armlänge vom Seilzug entfernt, das Gewicht zieht am Kabel. Stell die Füße hüftbreit, beug die Knie leicht und halte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Pallof_Press',
   ),
 
   Exercise(
@@ -3283,6 +3646,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige einen Standardgriff an einem Turm und stell den Seilzug auf Schulterhöhe. Stell dich seitlich zum Kabel, greif den Griff mit einer Hand und tritt vom Turm weg. Du bist etwa eine Armlänge vom Seilzug entfernt, das Gewicht zieht am Kabel. Richte den ausgestreckten Arm am Kabel aus. Stell die Füße hüftbreit, zieh das Kabel zur Brust und greif den...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Pallof_Press_With_Rotation',
   ),
 
   Exercise(
@@ -3292,6 +3656,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg zwei Kurzhanteln auf eine Seite einer Flachbank. Knie dich auf beide Knie, mit Blick zur Bank. Greif beide Kurzhanteln im Obergriff (Handflächen nach unten) und leg die Unterarme auf die Bank. Die Handgelenke hängen über die Kante. Curle die Handgelenke nach oben und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench',
   ),
 
   Exercise(
@@ -3301,6 +3666,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine Langhantel auf eine Seite einer Flachbank. Knie dich auf beide Knie, mit Blick zur Bank. Greif die Langhantel im Obergriff (Handflächen nach unten) und leg die Unterarme auf die Bank. Die Handgelenke hängen über die Kante. Curle die Handgelenke beim Ausatmen nach oben. Senk deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Palms-Down_Wrist_Curl_Over_A_Bench',
   ),
 
   Exercise(
@@ -3310,6 +3676,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine Langhantel auf eine Seite einer Flachbank. Knie dich auf beide Knie, mit Blick zur Bank. Greif die Langhantel im Untergriff (Handflächen nach oben) und leg die Unterarme auf die Bank. Die Handgelenke hängen über die Kante. Curle die Handgelenke beim Ausatmen nach oben. Senk deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Palms-Up_Barbell_Wrist_Curl_Over_A_Bench',
   ),
 
   Exercise(
@@ -3319,6 +3686,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg zwei Kurzhanteln auf eine Seite einer Flachbank. Knie dich auf beide Knie, mit Blick zur Bank. Greif beide Kurzhanteln im Untergriff (Handflächen nach oben) und leg die Unterarme auf die Bank. Die Handgelenke hängen über die Kante. Curle die Handgelenke beim Ausatmen nach oben. Langsam...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench',
   ),
 
   Exercise(
@@ -3328,6 +3696,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich zwischen die Holme eines Barrens. Leg je eine Hand auf einen Holm und spring leicht hoch, um mit gestreckten Armen in die Ausgangsposition zu kommen. Beug die Ellbogen und senk den Körper ab, bis die Arme unter 90 Grad gebeugt sind. Vermeide Schwung und halte beim Absenken eine gute Haltung. Kehre die Bewegung durch Strecken der Ellbogen um und drück dich zurück in die Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Parallel_Bar_Dip',
   ),
 
   Exercise(
@@ -3337,6 +3706,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich so auf einen Ball, dass der obere Rücken auf dem Ball liegt und die Hüfte frei ist. Beide Füße stehen flach auf dem Boden, hüftbreit oder weiter. Das ist deine Ausgangsposition. Streck die Hüfte mit Gesäß und hinteren Oberschenkeln und heb sie in die Brücke. Halte oben kurz inne und kehre in die Ausgangsposition zurück.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Physioball_Hip_Bridge',
   ),
 
   Exercise(
@@ -3346,6 +3716,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh auf dem Boden in die Bauchlage und stütz dein Gewicht auf Zehen und Unterarmen ab. Die Arme sind gebeugt und direkt unter den Schultern. Halte den Körper die ganze Zeit gerade und halte diese Position so lange wie möglich. Für mehr Schwierigkeit kannst du einen Arm oder ein Bein anheben.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Plank',
   ),
 
   Exercise(
@@ -3355,6 +3726,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm zwei Hantelscheiben mit breitem Rand und leg sie mit den glatten Seiten nach außen aneinander. Greif mit den Fingern die eine Außenseite und mit dem Daumen die andere, sodass du beide Scheiben zusammenhältst. Das ist die Ausgangsposition. Drück die Scheiben mit Fingern und Daumen zusammen. Halte die Position so lange wie möglich. Wiederhole das für die in deinem Plan empfohlene Anzahl an Sätzen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Plate_Pinch',
   ),
 
   Exercise(
@@ -3364,6 +3736,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf den Boden oder eine Trainingsmatte, die Beine sind vollständig gestreckt, der Oberkörper aufrecht. Halte eine Hantelscheibe seitlich mit beiden Händen vor dem Bauch, die Arme leicht gebeugt. Kreuze die Beine an den Knöcheln und heb sie langsam vom Boden ab. Die Knie sind ebenfalls leicht gebeugt. Hinweis: Lehn den Oberkörper etwas zurück, um das Gleichgewicht zu halten...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Plate_Twist',
   ),
 
   Exercise(
@@ -3373,6 +3746,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du einen Holzboden oder einen ähnlich glatten Untergrund. Leg dich mit gestreckten Beinen auf den Rücken. Leg ein Handtuch oder ein leichtes Gewicht unter die Ferse. Das ist deine Ausgangsposition. Beug das Knie, das andere Bein bleibt gestreckt. Zieh die Ferse weiter zu dir heran und lass sie über den Boden gleiten. Kehre bei voller Kniebeugung die Bewegung um und kehre zurück in die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Platform_Hamstring_Slides',
   ),
 
   Exercise(
@@ -3382,6 +3756,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Kurzhantel mit beiden Händen am unteren Hantelkopf und stell dich aufrecht hin. Stell die Beine weiter als schulterbreit, die Knie leicht gebeugt. Die Zehen zeigen nach außen. Hinweis: Die Arme bleiben während der Übung ruhig. Das ist die Ausgangsposition. Beug langsam die Knie und senk dich ab, bis die Oberschenkel parallel zum Boden sind...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Plie_Dumbbell_Squat',
   ),
 
   Exercise(
@@ -3391,6 +3766,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kettlebell auf den Boden. Geh in die Liegestützposition auf den Zehen, eine Hand auf dem Boden, die andere auf der Kettlebell, die Ellbogen gestreckt. Das ist deine Ausgangsposition. Senk dich so tief wie möglich ab, der Rücken bleibt gerade. Kehre die Richtung schnell und kraftvoll um und drück dich auf die andere Seite der Kettlebell hinüber, wobei du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Plyo_Kettlebell_Pushups',
   ),
 
   Exercise(
@@ -3400,6 +3776,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit etwas mehr als schulterbreiten Füßen hin, die Zehen zeigen leicht nach außen. Geh in die Hocke und greif die Stange mit geschlossenem Obergriff. Die Hände sind etwas weiter als schulterbreit außerhalb der Knie, die Ellbogen vollständig gestreckt. Die Stange ist etwa 2–3 cm vor deinen Schienbeinen über den Fußballen. Der Rücken ist gerade oder leicht hohl, die Brust oben...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Power_Clean',
   ),
 
   Exercise(
@@ -3409,6 +3786,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel bei gestreckten Armen. Die Ellbogen sind nah am Oberkörper, die Handflächen zeigen zum Körper. Die Füße stehen etwa schulterbreit. Das ist deine Ausgangsposition. Halte die Arme gestreckt und den Oberkörper ruhig und heb die Gewichte seitlich an, bis sie etwa auf Schulterhöhe sind...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Power_Partials',
   ),
 
   Exercise(
@@ -3418,6 +3796,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du eine Scottbank und eine SZ-Stange. Greif die SZ-Stange am engen inneren Griff (am besten lässt du sie dir reichen oder nimmst sie aus der vorderen Ablage, die die meisten Scottbänke haben). Die Handflächen zeigen nach vorn und sind durch die Form der Stange leicht nach innen gedreht. Mit den Oberarmen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Preacher_Curl',
   ),
 
   Exercise(
@@ -3427,6 +3806,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg beide Oberarme auf die Scottbank und halte in jeder Hand eine Kurzhantel im Neutralgriff (Handflächen zueinander). Senk die Kurzhanteln beim Einatmen langsam ab, bis die Arme gestreckt sind und der Bizeps vollständig gedehnt ist. Curle das Gewicht beim Ausatmen mit dem Bizeps nach oben, bis er vollständig angespannt ist und die Kurzhanteln auf Schulterhöhe sind...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Preacher_Hammer_Dumbbell_Curl',
   ),
 
   Exercise(
@@ -3436,6 +3816,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Bank, eine Langhantel liegt auf deiner Brust. Fixiere die Beine sicher an der Verlängerung der Bauchbank. Das ist die Ausgangsposition. Spann beim Einatmen Bauch und Gesäß an. Roll den Oberkörper wie bei einem Sit-up ein und drück die Langhantel beim Ausatmen gleichzeitig über den Kopf. Tipp: Drück die Langhantel mit den Armen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Press_Sit-Up',
   ),
 
   Exercise(
@@ -3445,6 +3826,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du einen Partner. Leg dich mit gestreckten Beinen bäuchlings hin. Dein Partner legt seine Hand auf deine Ferse. Beug das Knie und curle das Bein nach oben. Dein Partner gibt Widerstand, erst leicht und gegen Ende der Bewegung stärker. Sprecht euch ab, damit der Widerstand passt. Halte oben inne und bring das Bein zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Prone_Manual_Hamstring',
   ),
 
   Exercise(
@@ -3454,6 +3836,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich ein Stück vor einen unteren Seilzug mit Seil oder Griff. Dreh der Maschine den Rücken zu, das Kabel ist zwischen deinen Beinen, die Füße stehen weit auseinander. Greif so weit wie möglich zwischen den Beinen hindurch und beug dich in der Hüfte. Halte die Knie leicht gebeugt. Halte die Arme gestreckt und streck die Hüfte, bis du aufrecht stehst. Zieh nicht mit den...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Pull_Through',
   ),
 
   Exercise(
@@ -3463,6 +3846,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Klimmzugstange mit dem vorgegebenen Griff, die Handflächen zeigen nach vorn. Hinweis zu den Griffen: Beim weiten Griff sind die Hände weiter als schulterbreit. Beim mittleren Griff sind sie schulterbreit, beim engen Griff enger als schulterbreit. Wenn du die Stange mit gestreckten Armen hältst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Pullups',
   ),
 
   Exercise(
@@ -3472,6 +3856,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz die Hände weit auseinander und stütz dich in der Plank-Position auf Zehen und Hände. Die Ellbogen sind gestreckt, der Körper gerade. Lass die Hüfte nicht durchhängen. Das ist deine Ausgangsposition. Beug die Ellbogen und senk die Brust beim Einatmen zum Boden. Drück den Oberkörper mit der Brustmuskulatur zurück in die Ausgangsposition, indem du die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Push-Up_Wide',
   ),
 
   Exercise(
@@ -3481,6 +3866,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden und setz die Hände enger als schulterbreit auf. Drück den Oberkörper mit gestreckten Armen hoch. Senk dich beim Einatmen ab, bis die Brust fast den Boden berührt. Drück den Oberkörper mit dem Trizeps und einem Teil der Brustmuskulatur zurück in die Ausgangsposition und spann die Brust an. Atme aus, während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Push-Ups_-_Close_Triceps_Position',
   ),
 
   Exercise(
@@ -3490,6 +3876,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden, setz die Hände etwa 90 cm auseinander und drück den Oberkörper mit gestreckten Armen hoch. Stell die Zehen auf eine Flachbank, sodass dein Körper erhöht ist. Hinweis: Je höher die Bank, desto schwerer die Übung. Senk dich beim Einatmen ab, bis die Brust fast den Boden berührt. Mit der Brustmuskulatur...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Push-Ups_With_Feet_Elevated',
   ),
 
   Exercise(
@@ -3499,6 +3886,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden, setz die Hände etwa 90 cm auseinander und drück den Oberkörper mit gestreckten Armen hoch. Leg die Zehen auf einen Gymnastikball, sodass dein Körper erhöht ist. Senk dich beim Einatmen ab, bis die Brust fast den Boden berührt. Drück den Oberkörper mit der Brustmuskulatur zurück in die Ausgangsposition und spann die Brust an. Atme...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Push-Ups_With_Feet_On_An_Exercise_Ball',
   ),
 
   Exercise(
@@ -3508,6 +3896,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh in die Liegestützposition auf den Zehen, die Hände knapp weiter als schulterbreit. Mach einen Liegestütz, indem du die Ellbogen beugst. Halte den Körper beim Absenken gerade. Verlagere nach einem Liegestütz beim Hochdrücken dein Gewicht auf die linke Körperseite, dreh dich zur Seite und streck den rechten Arm zur Decke in den Seitstütz. Bring den Arm zurück zum Boden für den nächsten Liegestütz und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Push_Up_to_Side_Plank',
   ),
 
   Exercise(
@@ -3517,6 +3906,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden, setz die Hände etwa 90 cm auseinander und drück den Oberkörper mit gestreckten Armen hoch. Senk dich beim Einatmen ab, bis die Brust fast den Boden berührt. Atme aus und drück den Oberkörper zurück in die Ausgangsposition, während du die Brust anspannst. Nach einer kurzen Pause oben in der Anspannung senkst du dich wieder ab...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Pushups',
   ),
 
   Exercise(
@@ -3526,6 +3916,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings mit geradem Körper auf den Boden, die Zehen auf dem Boden; die Hände sind für die weite Position weiter als schulterbreit, für die enge Position enger als schulterbreit. Drück den Oberkörper mit gestreckten Armen hoch. Senk dich beim Einatmen ab, bis die Brust fast den Boden berührt. Drück den Oberkörper mit der Brustmuskulatur zurück in die Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Pushups_Close_and_Wide_Hand_Positions',
   ),
 
   Exercise(
@@ -3535,6 +3926,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine Langhantel schulterbreit, die Ellbogen nah am Oberkörper. Die Handflächen zeigen nach unten (Obergriff). Das ist deine Ausgangsposition. Halte die Oberarme ruhig und curle die Gewichte nach oben, während du den Bizeps anspannst und ausatmest. Nur die Unterarme bewegen sich. Führe die Bewegung fort, bis der Bizeps vollständig...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Reverse_Barbell_Curl',
   ),
 
   Exercise(
@@ -3544,6 +3936,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine SZ-Stange schulterbreit im Obergriff (Handflächen nach unten). Leg beide Oberarme auf die Scottbank, die Arme sind gestreckt. Das ist deine Ausgangsposition. Curle das Gewicht beim Ausatmen mit dem Bizeps nach oben, bis er vollständig angespannt ist und die Stange auf Schulterhöhe ist. Spann den Bizeps oben eine Sekunde kräftig an...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Reverse_Barbell_Preacher_Curls',
   ),
 
   Exercise(
@@ -3553,6 +3946,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine Stange am unteren Seilzug schulterbreit im Obergriff (Handflächen nach unten). Halte die Ellbogen nah am Oberkörper. Das ist deine Ausgangsposition. Halte die Oberarme ruhig und curle die Gewichte nach oben, während du den Bizeps anspannst und ausatmest. Nur die Unterarme bewegen sich. Führe die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Reverse_Cable_Curl',
   ),
 
   Exercise(
@@ -3562,6 +3956,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit vollständig gestreckten Beinen auf den Boden, die Arme liegen neben dem Oberkörper, die Handflächen auf dem Boden. Die Arme bleiben während der gesamten Übung ruhig. Heb die Beine, bis die Oberschenkel senkrecht zum Boden sind und die geschlossenen Füße parallel zum Boden. Das ist die Ausgangsposition. Zieh die Beine beim Einatmen zum Oberkörper und roll dabei das Becken...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Reverse_Crunch',
   ),
 
   Exercise(
@@ -3571,6 +3966,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Schrägbank, Brust und Bauch liegen auf der Schräge. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander (Neutralgriff). Streck die Arme vor dir aus, sodass sie senkrecht zur Neigung der Bank sind. Die Beine bleiben ruhig und drücken über die Fußballen. Das ist die Ausgangsposition. Halte die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Reverse_Flyes',
   ),
 
   Exercise(
@@ -3580,6 +3976,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Schrägbank mit 30 Grad Neigung, Brust und Bauch liegen auf der Schräge. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zum Boden. Die Arme sind vor dir, senkrecht zur Neigung der Bank. Tipp: Die Ellbogen sind leicht gebeugt. Die Beine bleiben ruhig und drücken über die Fußballen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Reverse_Flyes_With_External_Rotation',
   ),
 
   Exercise(
@@ -3589,6 +3986,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine Langhantel im Untergriff (Handflächen nach oben). Beug die Knie leicht und neig den Oberkörper in der Hüfte nach vorn, bis er fast parallel zum Boden ist; der Rücken bleibt gerade. Tipp: Halte den Kopf oben. Die Langhantel hängt direkt vor dir, die Arme hängen senkrecht zu Boden und Oberkörper. Das ist deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Reverse_Grip_Bent-Over_Rows',
   ),
 
   Exercise(
@@ -3598,6 +3996,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige eine Stange (gerade oder SZ) an einem oberen Seilzug. Greif sie mit Blick zur Maschine schulterbreit im Untergriff (Handflächen nach oben). Zieh die Stange mit dem Latissimus nach unten, bis die Arme seitlich vollständig gestreckt sind. Tipp: Die Ellbogen liegen seitlich an, die Füße stehen schulterbreit. Das ist die Ausgangsposition. Langsam...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Reverse_Grip_Triceps_Pushdown',
   ),
 
   Exercise(
@@ -3607,6 +4006,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lade ein passendes Gewicht auf und stell die Füße zwischen die Polster. Leg dich auf das obere Polster, die Hüfte hängt hinten über, und halte dich an den Griffen fest. Beug die Hüfte und zieh die Beine nach vorn. Kehre die Bewegung um, streck die Hüfte und schwing das Bein nach hinten. Es ist sehr wichtig, die Hüfte bei dieser Übung nicht zu überstrecken; hör kurz vor deinem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Reverse_Hyperextension',
   ),
 
   Exercise(
@@ -3616,6 +4016,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Griffe ganz nach hinten. Wähle ein passendes Gewicht und stell den Sitz so ein, dass die Griffe auf Schulterhöhe sind. Greif die Griffe, die Hände zeigen nach innen. Das ist deine Ausgangsposition. Zieh die Hände in einem Halbkreis seitlich nach außen und hinten und spann dabei die hintere Schulter an. Halte die Arme während der gesamten Bewegung leicht gebeugt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Reverse_Machine_Flyes',
   ),
 
   Exercise(
@@ -3625,6 +4026,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine Hantelscheibe mit beiden Händen und vollständig gestreckten Armen. Greif im Obergriff (Handflächen nach unten); die Finger fassen die raue Seite der Scheibe, der Daumen die glatte Seite. Hinweis: Am besten greifst du die Scheibe in der 11-Uhr- und 1-Uhr-Position. Die Füße stehen schulterbreit und die Scheibe...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Reverse_Plate_Curls',
   ),
 
   Exercise(
@@ -3634,6 +4036,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank. Greif die Stange eng im Untergriff (etwa schulterbreit), heb sie aus der Ablage und halte sie mit gestreckten Armen senkrecht zum Boden über dir. Das ist deine Ausgangsposition. Atme ein und senk die Stange langsam ab, bis du sie an der mittleren Brust spürst. Tipp: Anders als beim normalen Bankdrücken...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Reverse_Triceps_Bench_Press',
   ),
 
   Exercise(
@@ -3643,6 +4046,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand einen Ring und spring leicht hoch, um mit gestreckten Armen in die Ausgangsposition zu kommen. Beug die Ellbogen und senk den Körper ab, bis die Arme unter 90 Grad gebeugt sind. Vermeide Schwung und halte beim Absenken eine gute Haltung. Kehre die Bewegung durch Strecken der Ellbogen um und drück dich zurück in die Ausgangsposition. Wiederhole das für die gewünschte Anzahl an...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Ring_Dips',
   ),
 
   Exercise(
@@ -3652,6 +4056,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst in der Höhe in die Ablage, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Rocking_Standing_Calf_Raise',
   ),
 
   Exercise(
@@ -3661,6 +4066,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Klimmzugstange weit, die Handflächen zeigen nach vorn. Halte die Stange mit gestreckten Armen in der gewählten Griffbreite, lehn den Oberkörper etwa 30 Grad zurück, mach ein leichtes Hohlkreuz und streck die Brust heraus. Das ist deine Ausgangsposition. Zieh den Oberkörper hoch, bis die Stange die obere Brust berührt, indem du Schultern und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Rocky_Pull-Ups_Pulldowns',
   ),
 
   Exercise(
@@ -3670,6 +4076,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine Langhantel vor dich auf den Boden und greif sie etwas weiter als schulterbreit im Obergriff (Handflächen nach unten). Tipp: Je nach Gewicht brauchst du Zughilfen und eventuell eine erhöhte Plattform für einen größeren Bewegungsumfang. Beug die Knie leicht, die Schienbeine bleiben senkrecht, die Hüfte ist hinten und der Rücken gerade. Das ist deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Romanian_Deadlift',
   ),
 
   Exercise(
@@ -3679,6 +4086,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif das Seil mit beiden Händen über dem Kopf. Zieh am Seil, während du leicht hochspringst. Wickel das Seil um ein Bein und klemm es mit den Füßen fest. Greif mit den Armen so hoch wie möglich und halte das Seil fest. Lös das Seil von den Füßen, zieh dich mit den Armen hoch und bring die Knie zur Brust. Klemm das Seil wieder mit den Füßen fest und richte dich dann auf, um...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Rope_Climb',
   ),
 
   Exercise(
@@ -3688,6 +4096,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Knie dich 30–60 cm vor einen Kabelzug mit Seilgriff. Wähle ein passendes Gewicht und greif das Seil mit beiden Händen über dem Kopf. Dein Oberkörper ist in der Ausgangsposition aufrecht. Roll die Wirbelsäule ein und versuche, den Brustkorb zu den Beinen zu bringen, während du das Kabel nach unten ziehst. Halte am unteren Punkt inne und kehre dann langsam in die Ausgangsposition zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Rope_Crunch',
   ),
 
   Exercise(
@@ -3697,6 +4106,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Seil an einem oberen Seilzug und wähle das Gewicht. Stell dich etwa 60 cm vom Seilzug entfernt mit versetzten Füßen hin und nimm das Seil mit beiden Händen. Lehn dich mit geradem Rücken aus der Hüfte nach vorn, die Arme sind vor dir nach oben gestreckt. Das ist deine Ausgangsposition. Halte die Arme gestreckt und zieh das Seil durch Strecken der Schulter zu den Oberschenkeln. Halte am...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Rope_Straight-Arm_Pulldown',
   ),
 
   Exercise(
@@ -3706,6 +4116,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden und hak die Füße unter etwas ein, das sich nicht bewegt, oder lass sie von einem Partner halten. Die Beine sind in den Knien gebeugt. Heb den Oberkörper an, sodass er mit den Oberschenkeln ein gedachtes V bildet. Die Arme sind vor dir vollständig gestreckt, senkrecht zum Oberkörper, die Hände gefaltet. Das ist die Ausgangsposition. Dreh den Oberkörper zur...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Russian_Twist',
   ),
 
   Exercise(
@@ -3715,6 +4126,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine Klimmzugstange im Obergriff. Heb dich aus dem Hang ein paar Zentimeter an, ohne die Arme zu benutzen. Dazu ziehst du den Schultergürtel nach unten, wie bei einem umgekehrten Shrug. Halte am Ende der Bewegung inne und kehre langsam in die Ausgangsposition zurück, bevor du weitere Wiederholungen machst.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Scapular_Pull-Up',
   ),
 
   Exercise(
@@ -3724,6 +4136,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Band nah am Boden und stell eine Bank etwa 60 cm davon entfernt auf. Setz dich auf die Bank und leg das Band hinter die Knöchel, die Beine sind zu Beginn gestreckt. Das ist deine Ausgangsposition. Beug die Knie und zieh die Füße zur Bank. Eventuell musst du dich etwas zurücklehnen, damit die Füße nicht auf den Boden stoßen. Halte am Ende der Bewegung inne und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Seated_Band_Hamstring_Curl',
   ),
 
   Exercise(
@@ -3733,6 +4146,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Schulterdrückbank, die Stange ist hinter deinem Kopf; lass sie dir von einem Partner reichen (schont die Rotatorenmanschette) oder nimm sie vorsichtig selbst im Obergriff (Handflächen nach vorn) auf. Tipp: Greif breiter als schulterbreit, sodass Unter- und Oberarm einen 90-Grad-Winkel bilden, wenn die Stange unten ist. Wenn du die Langhantel aufgenommen hast...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Seated_Barbell_Military_Press',
   ),
 
   Exercise(
@@ -3742,6 +4156,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich ans Ende einer Flachbank, eine Langhantel liegt auf deinen Oberschenkeln. Die Füße stehen schulterbreit. Greif die Stange im Obergriff, die Hände weiter als schulterbreit. Heb die Langhantel über den Kopf, bis die Arme vollständig gestreckt sind. Senk die Langhantel nun hinter dem Kopf ab, bis sie...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Seated_Barbell_Twist',
   ),
 
   Exercise(
@@ -3751,6 +4166,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich ans Ende einer Flachbank, in einer Hand eine Kurzhantel im Neutralgriff (Handfläche zu dir). Beug die Knie leicht und neig den Oberkörper in der Hüfte nach vorn, bis er fast parallel zum Boden ist; der Rücken bleibt gerade. Halte den Kopf oben. Der Oberarm mit der Kurzhantel ist nah am Oberkörper und in einer Linie mit ihm (angehoben...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -3760,6 +4176,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg zwei Kurzhanteln mit den Enden nach vorn vor eine Flachbank. Setz dich mit geschlossenen Beinen ans Ende der Bank, die Kurzhanteln liegen hinter deinen Waden. Beug dich mit geradem Rücken in der Hüfte nach vorn und nimm die Kurzhanteln auf. Die Handflächen zeigen dabei zueinander. Das ist deine Ausgangsposition. Halte den Oberkörper vorgebeugt und ruhig und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Seated_Bent-Over_Rear_Delt_Raise',
   ),
 
   Exercise(
@@ -3769,6 +4186,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich ans Ende einer Flachbank, in jeder Hand eine Kurzhantel im Neutralgriff (Handflächen zu dir). Beug die Knie leicht und neig den Oberkörper in der Hüfte nach vorn, bis er fast parallel zum Boden ist; der Rücken bleibt gerade. Halte den Kopf oben. Die Oberarme mit den Kurzhanteln sind nah am Oberkörper und in einer Linie mit ihm (angehoben...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Seated_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -3778,6 +4196,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du eine Rudermaschine mit unterem Seilzug und V-Griff. Hinweis: Mit dem V-Griff greifst du neutral, die Handflächen zeigen zueinander. Setz dich für die Ausgangsposition auf die Maschine und stell die Füße auf die vordere Plattform oder Querstrebe; die Knie sind leicht gebeugt, nicht durchgestreckt. Beug dich nach vorn und halte dabei die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Seated_Cable_Rows',
   ),
 
   Exercise(
@@ -3787,6 +4206,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell ein passendes Gewicht ein, setz dich hin und greif die Griffe. Die Oberarme stehen etwa 90 Grad vom Körper ab, Kopf und Brust sind oben. Die Ellbogen sind ebenfalls etwa 90 Grad gebeugt. Das ist deine Ausgangsposition. Streck die Ellbogen und drück die Griffe über dem Kopf zusammen. Halte oben kurz inne und bring die Griffe zurück in die Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Seated_Cable_Shoulder_Press',
   ),
 
   Exercise(
@@ -3796,6 +4216,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an die Maschine und stell die Zehen auf den unteren Teil der Plattform, die Fersen ragen darüber hinaus. Wähle die gewünschte Fußstellung (Zehen nach vorn, innen oder außen). Schieb die unteren Oberschenkel unter das Hebelpolster und stell es auf die Höhe deiner Oberschenkel ein. Leg die Hände auf das Hebelpolster, damit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Seated_Calf_Raise',
   ),
 
   Exercise(
@@ -3805,6 +4226,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Flachbank, vor dir zwischen den Beinen liegt eine Langhantel oder SZ-Stange. Die Beine sind gespreizt, die Knie gebeugt, die Füße stehen auf dem Boden. Nimm die Langhantel auf und leg die Rückseite der Oberarme auf die Innenseite der Oberschenkel (etwa 9 cm vor den Knien). Für diese Übung brauchst du einen Untergriff, der enger als schulterbreit ist...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_Close-Grip_Concentration_Barbell_Curl',
   ),
 
   Exercise(
@@ -3814,6 +4236,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Flachbank, in jeder Hand eine Kurzhantel bei gestreckten Armen. Die Ellbogen sind nah am Oberkörper. Dreh die Handflächen zum Oberkörper. Das ist deine Ausgangsposition. Halte den Oberarm ruhig, curle die Gewichte nach oben und beginne, die Handgelenke zu drehen, sobald die Kurzhanteln die Oberschenkel passiert haben, sodass die Handflächen am Ende nach vorn zeigen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_Dumbbell_Curl',
   ),
 
   Exercise(
@@ -3823,6 +4246,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich ans Ende einer Flachbank, in jeder Hand eine Kurzhantel bei gestreckten Armen. Die Ellbogen sind nah am Oberkörper. Dreh die Handflächen nach innen in den Neutralgriff. Das ist deine Ausgangsposition. Halte die Oberarme ruhig und curle die Kurzhanteln nach außen und oben; dreh dabei die Handflächen nach außen und halte die Unterarme in einer Linie mit deinen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_Dumbbell_Inner_Biceps_Curl',
   ),
 
   Exercise(
@@ -3832,6 +4256,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg zwei Kurzhanteln vor eine Flachbank auf den Boden. Setz dich auf die Kante der Bank, die Beine stehen etwa schulterbreit. Die Füße bleiben auf dem Boden. Nimm beide Kurzhanteln auf und leg die Unterarme mit den Handflächen nach unten auf die Oberschenkel. Die Handgelenke hängen über die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_Dumbbell_Palms-Down_Wrist_Curl',
   ),
 
   Exercise(
@@ -3841,6 +4266,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg zwei Kurzhanteln vor eine Flachbank auf den Boden. Setz dich auf die Kante der Bank, die Beine stehen etwa schulterbreit. Die Füße bleiben auf dem Boden. Nimm beide Kurzhanteln auf und leg die Unterarme mit den Handflächen nach oben auf die Oberschenkel. Die Handgelenke hängen über die Kante...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_Dumbbell_Palms-Up_Wrist_Curl',
   ),
 
   Exercise(
@@ -3850,6 +4276,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm zwei Kurzhanteln und setz dich auf eine Schulterdrückbank oder eine Bank mit Rückenlehne; stell die Kurzhanteln aufrecht auf die Oberschenkel. Bring die Kurzhanteln nacheinander mit Hilfe der Oberschenkel seitlich auf Schulterhöhe. Dreh die Handgelenke, sodass die Handflächen nach vorn zeigen. Das ist deine Ausgangsposition. Während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Seated_Dumbbell_Press',
   ),
 
   Exercise(
@@ -3859,6 +4286,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Bank, die Beine sind vor dir knapp unter der Parallelen gestreckt, die Hände halten sich seitlich an der Bank fest. Der Oberkörper ist etwa 45 Grad nach hinten geneigt. Das ist deine Ausgangsposition. Zieh die Knie zu dir heran und bring gleichzeitig den Oberkörper näher zu ihnen. Atme dabei aus. Nach einer Sekunde...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Seated_Flat_Bench_Leg_Pull-In',
   ),
 
   Exercise(
@@ -3868,6 +4296,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg ein Nackengeschirr am Ende einer Flachbank auf den Boden. Wenn du die Gewichte gewählt hast, setz dich ans Ende der Bank, die Füße stehen weiter als schulterbreit. Die Zehen zeigen nach außen. Beug den Oberkörper langsam nach vorn, bis er fast parallel zum Boden ist. Leg das Nackengeschirr mit beiden Händen sicher um deinen Kopf. Tipp: Achte darauf, dass die Gewichte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.fullBody],
+    imageUrl: 'catalogue/Seated_Head_Harness_Neck_Resistance',
   ),
 
   Exercise(
@@ -3877,6 +4306,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell den Hebel der Maschine auf deine Größe ein und setz dich mit dem Rücken an die Rückenlehne. Leg die Rückseite der Unterschenkel auf das gepolsterte Hebelpolster (ein paar Zentimeter unterhalb der Waden) und fixiere das Oberschenkelpolster knapp über den Knien. Greif die seitlichen Griffe der Maschine, die Zehen zeigen gerade nach vorn (oder du nutzt eine der anderen beiden Fußstellungen), und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Seated_Leg_Curl',
   ),
 
   Exercise(
@@ -3886,6 +4316,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Bank, die Beine sind vor dir knapp unter der Parallelen gestreckt, die Hände halten sich seitlich an der Bank fest. Der Oberkörper ist etwa 45 Grad nach hinten geneigt. Das ist deine Ausgangsposition. Zieh die Knie zu dir heran und bring gleichzeitig den Oberkörper näher zu ihnen. Atme dabei aus. Nach einer Sekunde...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Seated_Leg_Tucks',
   ),
 
   Exercise(
@@ -3895,6 +4326,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich mit einer Kurzhantel in der rechten Hand auf eine Flachbank. Stell die Füße flach auf den Boden, etwas weiter als schulterbreit. Beug dich nach vorn und leg den rechten Unterarm mit der Handfläche nach unten auf den rechten Oberschenkel. Tipp: Der Handrücken liegt über dem Knie. Das ist deine Ausgangsposition. Senk die Kurzhantel so weit wie möglich ab, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl',
   ),
 
   Exercise(
@@ -3904,6 +4336,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich mit einer Kurzhantel in der rechten Hand auf eine Flachbank. Stell die Füße flach auf den Boden, etwas weiter als schulterbreit. Beug dich nach vorn und leg den rechten Unterarm mit der Handfläche nach oben auf den rechten Oberschenkel. Tipp: Die Innenseite des Handgelenks liegt über dem Knie. Das ist deine Ausgangsposition. Senk die Kurzhantel so weit wie möglich ab, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_One-Arm_Dumbbell_Palms-Up_Wrist_Curl',
   ),
 
   Exercise(
@@ -3913,6 +4346,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich für die Ausgangsposition auf die Maschine und stell die Füße auf die vordere Plattform oder Querstrebe; die Knie sind leicht gebeugt, nicht durchgestreckt. Beug dich mit natürlich ausgerichtetem Rücken nach vorn und greif den Einhandgriff mit der linken Hand im Obergriff. Zieh dich mit gestrecktem Arm zurück, bis dein Oberkörper im 90-Grad-Winkel...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Seated_One-arm_Cable_Pulley_Rows',
   ),
 
   Exercise(
@@ -3922,6 +4356,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Langhantel mit beiden Händen, die Handflächen zeigen nach oben, die Hände sind etwa schulterbreit. Stell die Füße flach auf den Boden, etwas weiter als schulterbreit. Beug dich nach vorn und leg die Unterarme mit den Handflächen nach oben auf die Oberschenkel. Tipp: Die Innenseiten der Handgelenke liegen über den Knien. Das ist deine Ausgangsposition. Senk die Stange so...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_Palm-Up_Barbell_Wrist_Curl',
   ),
 
   Exercise(
@@ -3931,6 +4366,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Langhantel mit beiden Händen, die Handflächen zeigen nach unten, die Hände sind etwa schulterbreit. Stell die Füße flach auf den Boden, etwas weiter als schulterbreit. Beug dich nach vorn und leg die Unterarme mit den Handflächen nach unten auf die Oberschenkel. Tipp: Die Handrücken liegen über den Knien. Das ist deine Ausgangsposition. Senk die Stange...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_Palms-Down_Barbell_Wrist_Curl',
   ),
 
   Exercise(
@@ -3940,6 +4376,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm zwei Kurzhanteln und setz dich ans Ende einer Flachbank, die Füße stehen fest auf dem Boden. Halte die Kurzhanteln mit den Handflächen nach innen, die Arme hängen gestreckt seitlich herab. Das ist deine Ausgangsposition. Halte den Oberkörper ruhig (kein Schwung) und heb die Kurzhanteln mit leicht gebeugten Ellbogen seitlich an; die Hände sind dabei leicht nach vorn gekippt, als...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Seated_Side_Lateral_Raise',
   ),
 
   Exercise(
@@ -3949,6 +4386,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Bank mit Rückenlehne, greif eine Kurzhantel mit beiden Händen und halte sie mit gestreckten Armen über dem Kopf. Tipp: Besser ist es, sie dir reichen zu lassen, besonders wenn sie sehr schwer ist. Das Gewicht liegt in den Handflächen, die Daumen umschließen den Griff. Die Handflächen zeigen nach innen. Das ist deine Ausgangsposition. Halte die Oberarme nah...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Seated_Triceps_Press',
   ),
 
   Exercise(
@@ -3958,6 +4396,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Bank vor einen unteren Seilzug mit Langhantel- oder SZ-Aufsatz. Stell die Bank so weit weg, dass Spannung auf dem Kabel ist, wenn du den Griff auf die Oberschenkel bringst und der Gewichtsblock angehoben wird. Halte den Griff mit beiden Händen schulterbreit im Untergriff. Tritt zurück und setz dich auf die Bank, die Füße etwa schulterbreit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl',
   ),
 
   Exercise(
@@ -3967,6 +4406,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel und stell dich aufrecht hin. Bring die Kurzhanteln auf Brust- bzw. Schulterhöhe und dreh die Handgelenke, sodass die Handflächen zu dir zeigen, als wolltest du eine Arnold-Press ausführen. Das ist deine Ausgangsposition. Streck den linken Arm über den Kopf und dreh dabei das Handgelenk, sodass die Handfläche oben nach vorn zeigt. Dein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/See-Saw_Press_Alternating_Side_Press',
   ),
 
   Exercise(
@@ -3976,6 +4416,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige einen Einhandgriff an einem unteren Seilzug. Wähle das passende Gewicht und stell dich etwa 60 cm entfernt in eine weite Schrittstellung. Der Arm ist gestreckt, die Schulter nach vorn. Das ist deine Ausgangsposition. Zieh die Schulter zurück und beug den Ellbogen. Dreh beim Ziehen das Handgelenk nach außen, sodass die Handfläche nach oben zeigt. Kehre nach einer kurzen Pause zurück in die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Shotgun_Row',
   ),
 
   Exercise(
@@ -3985,6 +4426,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich so auf ein Trainingsband, dass bei gestreckten Armen Spannung entsteht. Greif die Griffe und heb sie seitlich auf Schulterhöhe. Dreh die Handgelenke, sodass die Handflächen nach vorn zeigen. Die Ellbogen sind gebeugt, Ober- und Unterarme in einer Linie mit dem Oberkörper. Das ist deine Ausgangsposition. Drück die Griffe beim Ausatmen nach oben, bis die Arme...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Shoulder_Press_-_With_Bands',
   ),
 
   Exercise(
@@ -3992,6 +4434,7 @@ final kSeedExercises = <Exercise>[
     nameDe: 'Seitstütz',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Side_Bridge',
   ),
 
   Exercise(
@@ -3999,6 +4442,7 @@ final kSeedExercises = <Exercise>[
     nameDe: 'Seitliches Klappmesser',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Side_Jackknife',
   ),
 
   Exercise(
@@ -4008,6 +4452,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm zwei Kurzhanteln und stell dich mit geradem Oberkörper hin, die Kurzhanteln hängen bei gestreckten Armen seitlich, die Handflächen zeigen zu dir. Das ist deine Ausgangsposition. Halte den Oberkörper ruhig (kein Schwung) und heb die Kurzhanteln mit leicht gebeugten Ellbogen seitlich an; die Hände sind dabei leicht nach vorn gekippt, als würdest du Wasser in ein Glas gießen. Heb sie weiter...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Side_Lateral_Raise',
   ),
 
   Exercise(
@@ -4017,6 +4462,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte im Stand ein Paar Kurzhanteln seitlich am Körper. Das ist deine Ausgangsposition. Halte die Ellbogen leicht gebeugt und heb die Gewichte direkt vor dir auf Schulterhöhe, ohne Schwung oder Ausweichbewegungen. Führe die Gewichte am höchsten Punkt mit gestreckten Armen vor dir nach außen. Senk die Gewichte kontrolliert ab. Bei der nächsten Wiederholung hebst du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Side_Laterals_to_Front_Raise',
   ),
 
   Exercise(
@@ -4026,6 +4472,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Klimmzugstange weit, die Handflächen zeigen nach vorn. Halte die Stange mit gestreckten Armen im weiten Griff, lehn den Oberkörper etwa 30 Grad zurück, mach ein leichtes Hohlkreuz und streck die Brust heraus. Das ist deine Ausgangsposition. Zieh den Oberkörper hoch und neig dich dabei nach links, bis die Stange fast die obere...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Side_To_Side_Chins',
   ),
 
   Exercise(
@@ -4035,6 +4482,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Seilzüge zunächst hoch, wähle den Widerstand und nimm in jede Hand einen Griff. Tritt vor beide Seilzüge, die Arme sind vor dir gestreckt, die Hände zusammen. Lehn dich mit erhobenem Kopf und Brust nach vorn, die Füße stehen versetzt. Das ist deine Ausgangsposition. Halte den linken Arm an Ort und Stelle und lass deinen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Single-Arm_Cable_Crossover',
   ),
 
   Exercise(
@@ -4044,6 +4492,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steck eine Stange in eine Landmine oder verankere sie sicher in einer Ecke. Belade die Stange mit einem passenden Gewicht. Heb die Stange vom Boden und bring sie mit einer oder beiden Händen an die Schultern. Stell dich breit hin. Das ist deine Ausgangsposition. Drück das Gewicht durch Strecken des Ellbogens nach oben. Beweg dich explosiv und streck Hüfte und Knie vollständig, um maximale Kraft zu erzeugen. Kehre zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Single-Arm_Linear_Jammer',
   ),
 
   Exercise(
@@ -4053,6 +4502,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden. Geh in eine Position, in der dein Gewicht auf den Zehen und einem Arm ruht. Der Arbeitsarm ist direkt unter der Schulter und vollständig gestreckt. Die Beine sind gestreckt; für diese Übung brauchst du eventuell eine breitere Basis, stell die Füße also weiter auseinander als beim normalen Liegestütz. Halte eine gute Haltung und leg die freie Hand auf den Rücken. Das...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Single-Arm_Push-Up',
   ),
 
   Exercise(
@@ -4062,6 +4512,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Box in ein Rack. Befestige ein Band oder Seil über der Box. Stell dich davor und steig auf die Box, bis du aufrecht stehst; das andere Bein hängt frei. Halte dich zur Balance am Band fest. Steig weiter mit demselben Bein auf und ab, bevor du die Seite wechselst.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Single-Leg_High_Box_Squat',
   ),
 
   Exercise(
@@ -4071,6 +4522,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich in die Maschine und stell sie so ein, dass du richtig sitzt. Das Polster liegt am unteren Schienbein, berührt aber nicht den Knöchel. Stell den Sitz so ein, dass der Drehpunkt auf Höhe deines Knies ist. Wähle ein Gewicht, das zu deinem Leistungsstand passt. Streck ein Bein mit guter Haltung vollständig und halte oben kurz inne. Kehre in die Ausgangsposition zurück...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Single-Leg_Leg_Extension',
   ),
 
   Exercise(
@@ -4080,6 +4532,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte im breiten Stand eine Kurzhantel mit beiden Händen am Hantelkopf statt am Griff. Die Arme sind gestreckt und hängen auf Hüfthöhe. Das ist deine Ausgangsposition. Heb das Gewicht mit gestreckten Armen über Schulterhöhe. Oberkörper und Hüfte bleiben während der Bewegung ruhig. Kehre in die Ausgangsposition zurück und wiederhole das für...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Single_Dumbbell_Raise',
   ),
 
   Exercise(
@@ -4089,6 +4542,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden, die Füße stehen flach, die Knie sind gebeugt. Heb ein Bein vom Boden und zieh das Knie zur Brust. Das ist deine Ausgangsposition. Drück dich über die Ferse ab, streck die Hüfte nach oben und heb das Gesäß vom Boden. Streck dich so weit wie möglich, halte kurz inne und kehre in die Ausgangsposition zurück.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Single_Leg_Glute_Bridge',
   ),
 
   Exercise(
@@ -4098,6 +4552,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden und hak die Füße unter etwas ein, das sich nicht bewegt, oder lass sie von einem Partner halten. Die Beine sind in den Knien gebeugt. Leg die Hände hinter den Kopf und verschränk die Finger. Das ist die Ausgangsposition. Heb den Oberkörper an, bis er mit den Oberschenkeln ein gedachtes V bildet. Atme bei diesem Teil der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Sit-Up',
   ),
 
   Exercise(
@@ -4107,6 +4562,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige zwei Griffe mit Seil oder Kette an einem Schlitten. Belade den Schlitten mit wenig Gewicht. Stell dich mit Blick zum Schlitten hin und geh rückwärts, bis das Seil leicht gespannt ist. Halte die Hände mit gestreckten Ellbogen direkt über dem Kopf. Das ist deine Ausgangsposition. Geh rückwärts und halte die Arme über dem Kopf. Vermeide ruckartige Bewegungen.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Sled_Overhead_Backward_Walk',
   ),
 
   Exercise(
@@ -4116,6 +4572,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige zwei Griffe mit Kette oder Seil an einem Schlitten. Belade den Schlitten mit passendem Gewicht. Dreh dem Schlitten den Rücken zu und geh weg, bis das Seil gespannt ist. Heb die Hände über den Kopf, halte sie zusammen, die Handflächen zeigen zueinander. Die Ellbogen zeigen nach oben und sind gebeugt. Das ist deine Ausgangsposition. Streck den Arm im Ellbogen. Achte darauf...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Sled_Overhead_Triceps_Extension',
   ),
 
   Exercise(
@@ -4125,6 +4582,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige zwei Griffe mit Seil oder Kette an einem Schlitten. Belade den Schlitten mit wenig Gewicht. Stell dich mit Blick zum Schlitten hin und geh rückwärts, bis das Seil leicht gespannt ist. Nimm beide Griffe mit gestreckten Armen etwa auf Hüfthöhe. Beug die Knie leicht, Brust und Kopf sind oben. Das ist deine Ausgangsposition. Zieh die Griffe, ohne die Ellbogen zu beugen, nach oben und auseinander wie bei einem Reverse Fly...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Sled_Reverse_Flye',
   ),
 
   Exercise(
@@ -4134,6 +4592,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige zwei Griffe mit Seil oder Kette an einem Schlitten. Belade den Schlitten mit passendem Gewicht. Stell dich mit Blick zum Schlitten hin und geh rückwärts, bis das Seil leicht gespannt ist. Nimm in jede Hand einen Griff, beug die Knie leicht, halte Kopf und Brust oben und beginne mit gestreckten Armen. Beug die Ellbogen, zieh die Schulterblätter zurück und zieh den Schlitten zu dir heran. Mach einen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Sled_Row',
   ),
 
   Exercise(
@@ -4143,6 +4602,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Schrägbank unter die Multipresse. Leg die Stange in eine Höhe, die du im Liegen mit fast gestreckten Armen erreichst. Wenn das Gewicht gewählt ist, leg dich auf die Schrägbank; die Schultern sind direkt unter der Stange. Greif schulterbreit im Obergriff (Handflächen nach vorn), heb die Stange aus der Ablage und halte sie senkrecht über...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Smith_Incline_Shoulder_Raise',
   ),
 
   Exercise(
@@ -4152,6 +4612,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Stange ist auf Oberschenkelhöhe; lade ein passendes Gewicht auf. Stell dich mit der Stange hinter dir hin, greif sie schulterbreit im Obergriff und hak das Gewicht aus. Du stehst aufrecht, Kopf und Brust sind oben, die Arme gestreckt. Das ist deine Ausgangsposition. Zieh die Schultern gerade nach oben. Beug während der Bewegung weder Arme noch Handgelenke...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Smith_Machine_Behind_the_Back_Shrug',
   ),
 
   Exercise(
@@ -4161,6 +4622,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Flachbank unter die Multipresse. Leg die Stange in eine Höhe, die du im Liegen mit fast gestreckten Armen erreichst. Wenn das Gewicht gewählt ist, leg dich auf die Flachbank. Greif die Stange weiter als schulterbreit im Obergriff, entriegle sie und halte sie mit gestreckten Armen senkrecht über dir. Das ist deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Smith_Machine_Bench_Press',
   ),
 
   Exercise(
@@ -4170,6 +4632,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Stange der Multipresse auf eine Höhe etwa 5 cm unterhalb deiner Knie ein. Beug die Knie leicht und neig den Oberkörper in der Hüfte nach vorn, bis er fast parallel zum Boden ist; der Rücken bleibt gerade. Tipp: Halte den Kopf oben. Greif die Stange im Obergriff und entriegle sie. Dann...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Smith_Machine_Bent_Over_Row',
   ),
 
   Exercise(
@@ -4179,6 +4642,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg einen Block oder eine Hantelscheibe unter die Stange der Multipresse. Stell die Stange auf die Höhe ein, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, stell dich mit den Fußballen auf die Scheiben und leg die Stange auf die Rückseite der Schultern. Greif die Stange mit beiden Händen, die Handflächen zeigen nach vorn. Dreh die Stange, um sie zu entriegeln. Das ist deine Ausgangsposition. Heb deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Smith_Machine_Calf_Raise',
   ),
 
   Exercise(
@@ -4188,6 +4652,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Flachbank unter die Multipresse. Leg die Stange in eine Höhe, die du im Liegen mit fast gestreckten Armen erreichst. Wenn das Gewicht gewählt ist, leg dich auf die Flachbank. Greif die Stange eng im Obergriff (Handflächen nach vorn), etwa schulterbreit, entriegle sie und halte sie mit gestreckten Armen senkrecht über dir. Das ist...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Smith_Machine_Close-Grip_Bench_Press',
   ),
 
   Exercise(
@@ -4197,6 +4662,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Negativbank so in die Multipresse, dass die Stange über deiner Brust ist. Lade ein passendes Gewicht auf und leg dich auf die Bank. Dreh die Stange, um sie aus der Ablage zu haken, und streck die Arme vollständig. Der Rücken ist leicht hohl, die Schulterblätter zurückgezogen. Das ist deine Ausgangsposition. Beug die Arme und senk die Stange zur Brust ab. Halte inne...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Smith_Machine_Decline_Press',
   ),
 
   Exercise(
@@ -4206,6 +4672,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Stange auf Kniehöhe und belade sie mit passendem Gewicht. Greif die Stange weiter als schulterbreit im Obergriff und hak sie aus. Die Arme sind vollständig gestreckt, Kopf und Brust oben. Die Ellbogen zeigen nach außen, die Schultern sind hinten und unten. Die Hüfte ist hinten, sodass die hinteren Oberschenkel unter Spannung stehen. Das ist deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Smith_Machine_Hang_Power_Clean',
   ),
 
   Exercise(
@@ -4215,6 +4682,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Bank in die Multipresse und belade die Stange mit passendem Gewicht. Leg dich auf die Bank, die Fußsohlen liegen an der Stange. Entriegle die Stange und streck die Beine. Eventuell musst du mit den Händen nachhelfen. Für mehr Stabilität halte dich seitlich an der Multipresse fest. Das ist deine Ausgangsposition. Kipp das Becken und roll die Wirbelsäule ein, um...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Smith_Machine_Hip_Raise',
   ),
 
   Exercise(
@@ -4224,6 +4692,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Schrägbank unter die Multipresse. Leg die Stange in eine Höhe, die du im Liegen mit fast gestreckten Armen erreichst. Wenn das Gewicht gewählt ist, leg dich auf die Schrägbank; die obere Brust ist auf einer Linie mit der Stange. Greif die Stange weiter als schulterbreit im Obergriff (Handflächen nach vorn), entriegle sie und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Smith_Machine_Incline_Bench_Press',
   ),
 
   Exercise(
@@ -4233,6 +4702,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Stange der Multipresse etwa 60 cm über den Boden. Achte darauf, dass sie auf den Sicherungen liegt. Belade die Stange mit passendem Gewicht und leg dich darunter. Setz die Fußmitten auf die Stange und zieh die Knie zur Brust. Das ist deine Ausgangsposition. Drück die Stange über die Füße nach oben, indem du Hüfte und Knie streckst. Nicht...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Smith_Machine_Leg_Press',
   ),
 
   Exercise(
@@ -4242,6 +4712,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Stange ist auf Oberschenkelhöhe; lade ein passendes Gewicht auf. Greif die Stange weit, hak das Gewicht aus und nimm die freie Hand von der Stange. Der Arm ist gestreckt, du stehst aufrecht, Kopf und Brust sind oben. Das ist deine Ausgangsposition. Beug den Ellbogen und heb den Oberarm an, der Ellbogen zeigt nach außen. Heb weiter, bis der Oberarm parallel zum...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Smith_Machine_One-Arm_Upright_Row',
   ),
 
   Exercise(
@@ -4251,6 +4722,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Flachbank (besser eine mit Rückenlehne) unter eine Multipresse. Stell die Stange so hoch ein, dass du sie im Sitzen nur mit fast gestreckten Armen erreichst. Setz dich dann leicht hinter die Stange, sodass eine gedachte gerade Linie von deiner Nasenspitze zur Stange führt. Deine Füße sollten...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Smith_Machine_Overhead_Shoulder_Press',
   ),
 
   Exercise(
@@ -4260,6 +4732,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Stange zunächst auf die Höhe ein, die am besten zu deiner Größe passt. Tritt darunter und leg sie quer über die Rückseite der Schultern. Greif die Stange mit den Handflächen nach vorn, entriegle sie und heb sie durch Strecken der Beine aus der Ablage. Stell einen Fuß etwa 30 cm vor die Stange. Streck das andere Bein vor dir aus und halte es über dem Boden. Schau die ganze Zeit nach vorn...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Smith_Machine_Pistol_Squat',
   ),
 
   Exercise(
@@ -4269,6 +4742,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Stange der Multipresse auf deine Größe ein und leg eine erhöhte Plattform direkt darunter. Stell dich mit den Fersen sicher auf die Plattform, die Fußballen ragen darüber hinaus. Die Zehen zeigen nach vorn, die Füße stehen schulterbreit. Bring nun die Schultern unter die Stange, behalte die beschriebene Fußstellung bei und drück die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Smith_Machine_Reverse_Calf_Raises',
   ),
 
   Exercise(
@@ -4278,6 +4752,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Stange zunächst auf die Höhe ein, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, tritt darunter und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest (Handflächen nach vorn), entriegle sie und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst und gleichzeitig den Oberkörper aufrichtest...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Smith_Machine_Squat',
   ),
 
   Exercise(
@@ -4287,6 +4762,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Stange der Multipresse etwa auf Höhe der Oberschenkelmitte ein. Wenn die Höhe passt und die Stange beladen ist, greif sie schulterbreit im Obergriff (Handflächen nach vorn). Bei viel Gewicht brauchst du eventuell Zughilfen. Heb die Stange an, indem du die Arme vollständig streckst; der Rücken bleibt gerade. Stell dich mit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Smith_Machine_Stiff-Legged_Deadlift',
   ),
 
   Exercise(
@@ -4296,6 +4772,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Stange der Multipresse etwa auf Höhe der Oberschenkelmitte ein. Wenn die Höhe passt und die Stange beladen ist, greif sie schulterbreit im Obergriff (Handflächen nach vorn). Bei viel Gewicht brauchst du eventuell Zughilfen. Heb die Stange an und streck die Arme vollständig, der Rücken bleibt gerade. Es sollte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Smith_Machine_Upright_Row',
   ),
 
   Exercise(
@@ -4305,6 +4782,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Flachbank 60–90 cm hinter die Multipresse. Stell die Stange dann auf die Höhe ein, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, tritt darunter und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest (Handflächen nach vorn), entriegle sie und heb sie aus der Ablage, indem du dich zunächst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Smith_Single-Leg_Split_Squat',
   ),
 
   Exercise(
@@ -4314,6 +4792,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Langhantel liegt nah an den Schienbeinen auf dem Boden; greif sie weit im Reißgriff. Senk die Hüfte, das Gewicht liegt auf den Fersen, der Rücken ist gerade, der Kopf schaut nach vorn, die Brust ist oben und die Schultern sind knapp vor der Stange. Das ist deine Ausgangsposition. Beginne den ersten Zug, indem du dich über die Fersen abdrückst und die Knie streckst. Der Rückenwinkel bleibt gleich, und die Arme bleiben...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Snatch_Pull',
   ),
 
   Exercise(
@@ -4323,6 +4802,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Verankere für diese Übung ein Band am Boden. Wir haben eine Schrägbank genutzt, das Band unten an ihr befestigt und uns über die Bank gestellt. Alternativ kannst du dich auch auf das Band stellen. Zieh das Band hinter den Kopf, halte es im Obergriff, die Ellbogen zeigen nach oben. Das ist deine Ausgangsposition. Streck den Ellbogen, um den...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Speed_Band_Overhead_Triceps',
   ),
 
   Exercise(
@@ -4332,6 +4812,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst in der Höhe in die Ablage, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Speed_Squats',
   ),
 
   Exercise(
@@ -4341,6 +4822,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte in jeder Hand eine Kurzhantel im Obergriff. Die Füße stehen breit, Hüfte und Knie sind gestreckt. Das ist deine Ausgangsposition. Zieh beide Kurzhanteln zu einer Seite neben die Hüfte und dreh dabei den Oberkörper. Halte die Arme gestreckt und die Kurzhanteln parallel zum Boden und dreh den Oberkörper, um die Gewichte auf die andere Seite zu schwingen. Fahre...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Spell_Caster',
   ),
 
   Exercise(
@@ -4350,6 +4832,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh auf dem Boden in die Bauchlage. Stütz dein Gewicht auf Händen und Zehen ab, die Füße sind geschlossen, der Körper ist gerade. Die Arme sind auf 90 Grad gebeugt. Das ist deine Ausgangsposition. Heb einen Fuß vom Boden ab. Dreh das Bein nach außen und führe das Knie so weit wie möglich nach vorn zum Ellbogen. Bring dieses Bein zurück in die Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Spider_Crawl',
   ),
 
   Exercise(
@@ -4359,6 +4842,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg die Stange auf den Teil der Scottbank, auf dem du normalerweise sitzt. Richte die Langhantel so aus, dass sie im Gleichgewicht ist und nicht herunterfällt. Geh auf die Vorderseite der Scottbank (wo sonst die Arme aufliegen) und leg dich im 45-Grad-Winkel mit Brust und Bauch gegen die Vorderseite der Scottbank...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Spider_Curl',
   ),
 
   Exercise(
@@ -4368,6 +4852,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich in eine Schrittstellung, der hintere Fuß ist erhöht, der vordere steht vorn. Halte in jeder Hand eine Kurzhantel seitlich am Körper. Das ist deine Ausgangsposition. Senk dich ab, indem du Knie und Hüfte beugst. Halte während der gesamten Bewegung eine gute Haltung. Das vordere Knie bleibt in einer Linie mit dem Fuß. Am tiefsten Punkt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Split_Squat_with_Dumbbells',
   ),
 
   Exercise(
@@ -4377,6 +4862,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Stange liegt vorn auf den Schultern; beginne mit dem Dip. Die Füße stehen direkt unter der Hüfte; beug die Knie, ohne die Hüfte nach hinten zu schieben. Geh nur ein wenig hinunter und kehre die Richtung so kraftvoll wie möglich um. Drück dich über die Fersen ab, erzeug so viel Tempo und Kraft wie möglich und nimm den Kopf aus dem Weg, wenn die Stange die Schultern verlässt. In diesem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Squat_Jerk',
   ),
 
   Exercise(
@@ -4386,6 +4872,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg die Stange zunächst knapp unter Schulterhöhe in die Ablage. Leg eine Hantelscheibe etwa 60 cm hinter dem Ständer auf den Boden. Wenn die Stange beladen ist, tritt darunter und leg sie auf die Rückseite der Schultern. Halte die Stange mit beiden Händen fest und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst und gleichzeitig den Oberkörper aufrichtest. Tritt vom Ständer weg und nimm...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Squat_with_Plate_Movers',
   ),
 
   Exercise(
@@ -4395,6 +4882,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Achte darauf, dass das Trainingsband gleichmäßig auf die linke und rechte Körperseite verteilt ist. Greif dazu beide Seiten des Bandes mit den Händen und stell beide Füße in die Mitte des Bandes. Die Füße stehen schulterbreit. Wenn du die Bänder hältst, sind sie auf beiden Seiten gleich hoch. Greif im Obergriff (Handflächen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Squats_-_With_Bands',
   ),
 
   Exercise(
@@ -4404,6 +4892,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin, in jeder Hand eine Kurzhantel. Heb die Kurzhanteln an die Schultern, die Handflächen zeigen nach vorn, die Ellbogen nach außen. Das ist deine Ausgangsposition. Streck einen Arm und drück die Kurzhantel gerade nach oben; die andere Hand bleibt an Ort und Stelle. Lehn dich nicht zur Seite und reiß das Gewicht nicht hoch. Bring das Gewicht nach einer kurzen Pause zurück in die Ausgangsposition. Wiederhole das auf der anderen Seite...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Alternating_Dumbbell_Press',
   ),
 
   Exercise(
@@ -4413,6 +4902,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst in der Höhe in die Ablage, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Barbell_Calf_Raise',
   ),
 
   Exercise(
@@ -4422,6 +4912,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du am besten in einem Kniebeugenständer aus, damit du die Stange leichter aufnehmen kannst. Leg die Stange zunächst in der Höhe in die Ablage, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest und heb sie aus der Ablage, indem du dich zunächst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Barbell_Press_Behind_Neck',
   ),
 
   Exercise(
@@ -4431,6 +4922,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine Kurzhantel in eine Hand, die Handfläche zeigt zum Oberkörper. Beug die Knie leicht und neig den Oberkörper in der Hüfte nach vorn, bis er fast parallel zum Boden ist; der Rücken bleibt gerade. Halte den Kopf oben. Der Oberarm ist nah am Oberkörper und parallel zum Boden, der Unterarm zeigt mit dem Gewicht in der Hand zum Boden...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -4440,6 +4932,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel, die Handflächen zeigen zum Oberkörper. Beug die Knie leicht und neig den Oberkörper in der Hüfte nach vorn, bis er fast parallel zum Boden ist; der Rücken bleibt gerade. Halte den Kopf oben. Die Oberarme sind nah am Oberkörper und parallel zum Boden, die Unterarme zeigen zum Boden, während die Hände die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -4449,6 +4942,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine Curlstange am unteren Seilzug. Greif die Stange schulterbreit und halte die Ellbogen nah am Oberkörper. Die Handflächen zeigen nach oben (Untergriff). Das ist deine Ausgangsposition. Halte die Oberarme ruhig und curle die Gewichte nach oben, während du den Bizeps anspannst und ausatmest. Nur die Unterarme...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Standing_Biceps_Cable_Curl',
   ),
 
   Exercise(
@@ -4458,6 +4952,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine beladene Stange auf Schulterhöhe in einen Ständer. Greif schulterbreit im Obergriff, die Stange liegt quer vorn auf den Schultern. Das ist deine Ausgangsposition. Drück die Stange durch Strecken der Ellbogen über den Kopf. Streck die Ellbogen nicht ganz durch, während du das Gewicht hinter den Kopf führst. Senk die Stange hinter den Kopf ab, bis die Ellbogen einen rechten...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Bradford_Press',
   ),
 
   Exercise(
@@ -4467,6 +4962,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell zwei Seilzüge auf Brusthöhe und wähle ein passendes Gewicht. Stell dich 30–60 cm vor die Kabel und nimm in jede Hand einen Griff. Für mehr Stabilität kannst du die Füße versetzt stellen. Die Oberarme stehen im 90-Grad-Winkel, die Schulterblätter sind zusammengezogen. Das ist deine Ausgangsposition. Halte den restlichen Körper ruhig und drück die Griffe durch Strecken der Ellbogen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Standing_Cable_Chest_Press',
   ),
 
   Exercise(
@@ -4476,6 +4972,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige einen Standardgriff an einem Turm und stell den Seilzug ganz nach unten. Stell dich seitlich zum Kabel, greif den Griff mit einer Hand und tritt vom Turm weg. Du bist etwa eine Armlänge vom Seilzug entfernt, das Gewicht zieht am Kabel. Der ausgestreckte Arm ist in einer Linie mit dem Kabel. Stell die Füße schulterbreit und geh in die Hocke...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Standing_Cable_Lift',
   ),
 
   Exercise(
@@ -4485,6 +4982,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige einen Standardgriff an einem Turm und stell den Seilzug ganz nach oben. Stell dich seitlich zum Kabel, greif den Griff mit einer Hand und tritt vom Turm weg. Du bist etwa eine Armlänge vom Seilzug entfernt, das Gewicht zieht am Kabel. Der ausgestreckte Arm ist in einer Linie mit dem Kabel. Stell die Füße schulterbreit und greif...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Standing_Cable_Wood_Chop',
   ),
 
   Exercise(
@@ -4494,6 +4992,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell den gepolsterten Hebel der Wadenmaschine auf deine Größe ein. Bring die Schultern unter die Polster und richte die Zehen nach vorn (oder nutz eine der beiden anderen Fußstellungen). Die Fußballen stehen sicher auf dem Wadenblock, die Fersen ragen darüber hinaus. Drück den Hebel durch Strecken von Hüfte und Knien nach oben, bis deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Calf_Raises',
   ),
 
   Exercise(
@@ -4503,6 +5002,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine Kurzhantel in die Arbeitshand und beug dich nach vorn. Lass den Arbeitsarm senkrecht zum Boden hängen, der Ellbogen zeigt nach außen. Das ist deine Ausgangsposition. Beug den Ellbogen und curle das Gewicht nach oben, der Oberarm bleibt ruhig. Spann am höchsten Punkt den Bizeps an und halte inne. Senk die Kurzhantel zurück in die Ausgangsposition. Wiederhole die Bewegung für die vorgegebene...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Standing_Concentration_Curl',
   ),
 
   Exercise(
@@ -4512,6 +5012,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel seitlich am Körper. Stell die Fußballen auf ein stabiles Holzbrett (etwa 5–8 cm hoch), die Fersen ragen darüber hinaus und berühren den Boden. Das ist deine Ausgangsposition. Mit den Zehen gerade nach vorn (alle Teile gleichmäßig), nach innen (Betonung des äußeren Kopfes) oder nach außen (Betonung des...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Dumbbell_Calf_Raise',
   ),
 
   Exercise(
@@ -4521,6 +5022,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit schulterbreiten Füßen hin und nimm in jede Hand eine Kurzhantel. Heb die Kurzhanteln auf Kopfhöhe, die Ellbogen zeigen nach außen und sind etwa 90 Grad gebeugt. Das ist deine Ausgangsposition. Halte die Technik sauber, ohne Schwung aus den Beinen und ohne dich zurückzulehnen, und drück die Gewichte durch Strecken der Ellbogen gemeinsam direkt über den Kopf. Halte inne und bring das Gewicht langsam zurück in die Ausgangsposition.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Dumbbell_Press',
   ),
 
   Exercise(
@@ -4530,6 +5032,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel im Obergriff (Handflächen nach unten). Die Arme sind vollständig gestreckt, die Füße stehen schulterbreit. Das ist die Ausgangsposition. Halte die Oberarme ruhig und curle die Gewichte nach oben, während du den Bizeps anspannst und ausatmest. Nur die Unterarme bewegen sich. Führe die Bewegung fort, bis dein Bizeps...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Standing_Dumbbell_Reverse_Curl',
   ),
 
   Exercise(
@@ -4539,6 +5042,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte die Kurzhanteln vor den Oberschenkeln, die Handflächen zeigen zu den Oberschenkeln. Halte die Arme gestreckt, mit leicht gebeugten, aber fixierten Ellbogen. Das ist deine Ausgangsposition. Heb die Kurzhanteln beim Ausatmen in einem Halbkreis, bis die Arme über dem Kopf gestreckt sind. Kehre beim Einatmen langsam auf demselben Weg in die Ausgangsposition zurück. Wiederhole das für die empfohlene Anzahl an Wiederholungen.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Dumbbell_Straight-Arm_Front_Delt_Raise_Above_Head',
   ),
 
   Exercise(
@@ -4548,6 +5052,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin und halte eine Kurzhantel mit beiden Händen. Die Füße stehen etwa schulterbreit. Greif die Kurzhantel langsam mit beiden Händen und heb sie über den Kopf, bis beide Arme vollständig gestreckt sind. Das Gewicht liegt in den Handflächen, die Daumen umschließen den Griff. Die Handflächen zeigen nach oben zur Decke. Das ist deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Standing_Dumbbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -4557,6 +5062,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif in jede Hand eine Kurzhantel im Obergriff (Handflächen nach vorn), etwas enger als schulterbreit. Die Kurzhanteln liegen auf den Oberschenkeln. Die Arme sind gestreckt, die Ellbogen leicht gebeugt, der Rücken gerade. Das ist deine Ausgangsposition. Heb die Kurzhanteln beim Ausatmen mit der seitlichen Schulter an. Die Kurzhanteln bleiben nah am...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Standing_Dumbbell_Upright_Row',
   ),
 
   Exercise(
@@ -4566,6 +5072,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, eine Langhantel in den Händen. Greif die Stange im Obergriff, enger als schulterbreit. Die Füße stehen schulterbreit. Die Ellbogen sind leicht gebeugt. Das ist die Ausgangsposition. Heb die Langhantel beim Ausatmen, bis sie direkt über deinem Kopf ist. Halte die Ellbogen dabei leicht...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Front_Barbell_Raise_Over_Head',
   ),
 
   Exercise(
@@ -4575,6 +5082,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin, in jeder Hand eine Kurzhantel bei gestreckten Armen. Die Ellbogen sind nah am Oberkörper. Die Beine stehen etwa schulterbreit. Dreh die Handflächen nach innen in den Neutralgriff. Das ist deine Ausgangsposition. Halte die Oberarme ruhig und curle die Gewichte nach außen, während du den Bizeps anspannst und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Standing_Inner-Biceps_Curl',
   ),
 
   Exercise(
@@ -4584,6 +5092,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell den Hebel der Maschine auf deine Größe ein und neig den Oberkörper in der Hüfte etwa 30–45 Grad nach vorn (eine schräge Position aktiviert die hinteren Oberschenkel besser); das Hebelpolster liegt auf der Rückseite des rechten Beins (ein paar Zentimeter unterhalb der Wade), die Vorderseite des rechten Beins liegt am Maschinenpolster. Halte den Oberkörper nach vorn geneigt und achte darauf, dass dein Bein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Leg_Curl',
   ),
 
   Exercise(
@@ -4593,6 +5102,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich rechts neben einen unteren Seilzug. Greif mit der linken Hand quer vor dem Körper einen Einhandgriff am unteren Seilzug im Obergriff (Handfläche nach unten). Lass den Arm vor dir ruhen. Halte dich mit der rechten Hand für mehr Halt und Gleichgewicht an der Maschine fest. Der Rücken ist aufrecht, die Füße stehen schulterbreit. Das ist die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Low-Pulley_Deltoid_Raise',
   ),
 
   Exercise(
@@ -4602,6 +5112,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif mit dem linken Arm einen Einhandgriff neben dem unteren Seilzug. Dreh dich von der Maschine weg, der Griff ist seitlich am Körper, der Arm vollständig gestreckt. Heb den Griff mit beiden Händen direkt über den Kopf, die Handfläche zeigt nach vorn. Halte den Oberarm vollständig senkrecht (senkrecht zum Boden) und leg die rechte Hand an den linken Ellbogen, um ihn...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Standing_Low-Pulley_One-Arm_Triceps_Extension',
   ),
 
   Exercise(
@@ -4611,6 +5122,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine Langhantel etwa auf Brusthöhe in einen Kniebeugenständer. Wenn du die Gewichte gewählt hast, greif die Langhantel im Obergriff (Handflächen nach vorn). Greif die Stange weiter als schulterbreit. Beug die Knie leicht und leg die Langhantel auf die Schlüsselbeine. Heb sie an, während sie auf der Brust liegt. Mach einen Schritt zurück und bring deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Military_Press',
   ),
 
   Exercise(
@@ -4620,6 +5132,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte in jeder Hand eine Hantelscheibe am Rand bei gestreckten Armen, im Neutralgriff (Handflächen nach innen). Die Füße stehen schulterbreit. Das ist deine Ausgangsposition. Senk die Scheiben ab, bis die Finger fast gestreckt sind, die Gewichte aber noch halten. Atme beim Absenken ein. Heb die Scheiben nun wieder in die Ausgangsposition, während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Standing_Olympic_Plate_Hand_Squeeze',
   ),
 
   Exercise(
@@ -4629,6 +5142,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif einen Einhandgriff neben dem unteren Seilzug. Steh weit genug von der Maschine weg, damit dein Arm das Gewicht trägt. Der Oberarm bleibt ruhig und senkrecht zum Boden, der Ellbogen eng, die Handfläche nach vorn. Die freie Hand liegt an der Taille. So hältst du das Gleichgewicht. Curle den Einhandgriff langsam...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Standing_One-Arm_Cable_Curl',
   ),
 
   Exercise(
@@ -4638,6 +5152,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hinter eine Schrägbank, als würdest du jemanden sichern. Halte eine Kurzhantel in einer Hand im Untergriff (Handfläche nach oben) und leg den Arm über die Schrägbank. Leg die freie Hand an die Ecke oder Seite der Schrägbank. Die Brust drückt gegen den oberen Teil der Lehne, die Füße stehen breit und fest auf dem Boden...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench',
   ),
 
   Exercise(
@@ -4647,6 +5162,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin und halte eine Kurzhantel in einer Hand. Die Füße stehen etwa schulterbreit. Streck den Arm mit der Kurzhantel vollständig über den Kopf. Tipp: Der kleine Finger zeigt zur Decke, die Handfläche nach vorn. Die Kurzhantel ist über deinem Kopf. Das ist deine Ausgangsposition. Halte den Oberarm nah...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Standing_One-Arm_Dumbbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -4656,6 +5172,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin und halte eine Langhantel oder SZ-Stange im Obergriff (Handflächen nach vorn), die Hände enger als schulterbreit. Die Füße stehen etwa schulterbreit. Heb die Langhantel über den Kopf, bis die Arme vollständig gestreckt sind. Halte die Ellbogen eng. Das ist deine Ausgangsposition. Halte die Oberarme nah am Kopf und die Ellbogen eng...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Standing_Overhead_Barbell_Triceps_Extension',
   ),
 
   Exercise(
@@ -4665,6 +5182,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Kurzhantel in einer Hand, der Arm ist seitlich vollständig gestreckt, Neutralgriff. Halte dich mit dem anderen Arm an einer Schrägbank fest, um das Gleichgewicht zu halten. Die Füße stehen schulterbreit. Heb die Kurzhantel langsam an, bis dein Arm einen 90-Grad-Winkel bildet. Hinweis: Der Unterarm steht senkrecht zum Boden. Behalte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Palm-In_One-Arm_Dumbbell_Press',
   ),
 
   Exercise(
@@ -4674,6 +5192,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte in jeder Hand eine Kurzhantel, die Arme sind seitlich vollständig gestreckt, Neutralgriff. Die Füße stehen schulterbreit. Heb die Kurzhanteln langsam an, bis deine Arme einen 90-Grad-Winkel bilden. Hinweis: Die Unterarme stehen senkrecht zum Boden. Das ist die Ausgangsposition. Behalte den Neutralgriff während der gesamten Übung bei...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Palms-In_Dumbbell_Press',
   ),
 
   Exercise(
@@ -4683,6 +5202,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine Langhantel mit gestreckten Armen hinter dem Gesäß; die Handflächen zeigen nach hinten, weg vom Gesäß, die Hände sind schulterbreit. Schau geradeaus, die Füße stehen schulterbreit. Das ist die Ausgangsposition. Heb die Langhantel beim Ausatmen langsam an, indem du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl',
   ),
 
   Exercise(
@@ -4692,6 +5212,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Seil an einem oberen Seilzug und wähle ein passendes Gewicht. Stell dich mit dem Rücken zum Kabelturm. Nimm das Seil mit beiden Händen über die Schultern und halte es an der oberen Brust. Das ist deine Ausgangsposition. Roll die Wirbelsäule ein und zieh das Gewicht so weit wie möglich nach unten. Halte die stärkste Anspannung kurz, bevor du in die Ausgangsposition zurückkehrst.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Standing_Rope_Crunch',
   ),
 
   Exercise(
@@ -4701,6 +5222,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin, beide Arme sind über dem Kopf vollständig gestreckt und halten ein Ende eines Handtuchs. Die Ellbogen sind eng, die Arme senkrecht zum Boden, die Handflächen zeigen zueinander, die Füße stehen schulterbreit. Das ist die Ausgangsposition. Sprich dich mit deinem Partner ab, damit er das andere Ende des Handtuchs greift und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Standing_Towel_Triceps_Extension',
   ),
 
   Exercise(
@@ -4710,6 +5232,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit geschlossenen Füßen vor eine Box oder Bank in passender Höhe. Das ist deine Ausgangsposition. Steig hinauf und setz den linken Fuß oben auf die Bank. Streck Hüfte und Knie des vorderen Beins, um auf der Box zu stehen. Während du mit dem linken Bein auf der Box stehst, beug rechtes Knie und rechte Hüfte und zieh das Knie so hoch wie möglich. Kehre diese...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Step-up_with_Knee_Raise',
   ),
 
   Exercise(
@@ -4719,6 +5242,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine Stange im Obergriff (Handflächen nach unten). Bei viel Gewicht brauchst du eventuell Zughilfen. Stell dich mit geradem Oberkörper hin, die Beine schulterbreit oder enger. Die Knie sind leicht gebeugt. Das ist deine Ausgangsposition. Halte die Knie ruhig und senk die Langhantel über die Füße ab, indem du dich in der Hüfte beugst, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Stiff-Legged_Barbell_Deadlift',
   ),
 
   Exercise(
@@ -4728,6 +5252,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif zwei Kurzhanteln und halte sie mit gestreckten Armen seitlich am Körper. Stell dich mit geradem Oberkörper hin, die Beine schulterbreit oder enger. Die Knie sind leicht gebeugt. Das ist deine Ausgangsposition. Halte die Knie ruhig und senk die Kurzhanteln über die Füße ab, indem du dich in der Hüfte beugst; der Rücken bleibt gerade. Beweg dich weiter nach vorn, als ob du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Stiff-Legged_Dumbbell_Deadlift',
   ),
 
   Exercise(
@@ -4737,6 +5262,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst in der Höhe in die Ablage, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Stiff_Leg_Barbell_Good_Morning',
   ),
 
   Exercise(
@@ -4746,6 +5272,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Kurzhantel aufrecht auf eine Flachbank. Achte darauf, dass sie sicher oben auf der Bank steht, und leg dich quer zur Bank (der Oberkörper bildet mit ihr ein Kreuz), sodass nur die Schultern aufliegen. Die Hüfte ist unterhalb der Bank, die Beine sind gebeugt und die Füße stehen fest auf dem Boden. Auch der Kopf liegt nicht auf der Bank. Greif die Kurzhantel mit beiden Händen und halte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Straight-Arm_Dumbbell_Pullover',
   ),
 
   Exercise(
@@ -4755,6 +5282,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die breite Stange am oberen Seilzug einer Latzugmaschine weiter als schulterbreit im Obergriff (Handflächen nach unten). Tritt etwa 60 cm zurück. Neig den Oberkörper in der Hüfte etwa 30 Grad nach vorn, die Arme sind vor dir vollständig gestreckt, die Ellbogen leicht gebeugt. Sind deine Arme nicht vollständig gestreckt, musst du noch etwas weiter zurücktreten...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Straight-Arm_Pulldown',
   ),
 
   Exercise(
@@ -4764,6 +5292,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine beladene Langhantel ans Ende einer Bank. Stell dich hinter der Stange auf die Bank und greif sie mittelbreit im Obergriff. Schieb die Hüfte nach hinten, die Brust ist oben, die Wirbelsäule neutral. Das ist deine Ausgangsposition. Rudere die Stange zum Oberkörper, indem du die Schulterblätter zurückziehst und die Ellbogen beugst. Beweg dich kontrolliert, ohne zu reißen. Bring die Stange nach einer kurzen Pause langsam zurück in die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Straight_Bar_Bench_Mid_Rows',
   ),
 
   Exercise(
@@ -4773,6 +5302,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine Stange hinter dem Kopfende einer Schrägbank auf den Boden. Leg dich bäuchlings auf die Bank. Heb die Langhantel im Obergriff mit gestreckten Armen vom Boden auf. Lass die Stange gerade nach unten hängen. Das ist deine Ausgangsposition. Heb die Langhantel mit gestreckten Armen vor deinem Kopf nach vorn. Kehre in die Ausgangsposition zurück.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Straight_Raises_on_Incline_Bench',
   ),
 
   Exercise(
@@ -4782,6 +5312,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Schlingen so ein, dass die Griffe in passender Höhe unterhalb der Hüfte sind. Stell dich hin und greif die Griffe. Lehn dich in die Schlingen, bis du in einer schrägen Liegestützposition bist. Das ist deine Ausgangsposition. Halte die Arme gestreckt und lehn dich weiter in die Schlingen, sodass dein Körper dem Boden näher kommt; lass dabei die Schultern strecken und führe die Arme nach oben und über...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Suspended_Fallout',
   ),
 
   Exercise(
@@ -4791,6 +5322,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige den Schlingentrainer sicher oben an einem Rack oder einem anderen Gegenstand. Lehn dich in die Schlingen, nimm in jede Hand einen Griff und geh in die Liegestützposition. Du bist so nah an der Parallelen zum Boden, wie du es schaffst, die Arme vollständig gestreckt und die Haltung gut. Halte den Oberkörper gerade und fest und senk dich langsam ab, indem du die Ellbogen beugst. Geh weiter, bis deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Suspended_Push-Up',
   ),
 
   Exercise(
@@ -4800,6 +5332,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige einen Schlingentrainer so, dass die Griffe etwa 30 cm über dem Boden hängen. Geh mit dem Rücken zum Rack in die Liegestützposition. Steck die Füße in die Griffe. Halte den Körper gerade und lass die Hüfte nicht durchhängen. Das ist deine Ausgangsposition. Beug Knie und Hüfte und zieh die Knie zum Oberkörper. Dabei...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Suspended_Reverse_Crunch',
   ),
 
   Exercise(
@@ -4809,6 +5342,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Häng die Schlingen etwa auf Brusthöhe auf. Nimm in jede Hand einen Griff und lehn dich zurück. Halte den Körper gerade, Kopf und Brust oben. Die Arme sind vollständig gestreckt. Das ist deine Ausgangsposition. Beug die Ellbogen, um die Bewegung zu beginnen. Zieh dabei die Schulterblätter zusammen. Halte am Ende der Bewegung inne und kehre dann in die Ausgangsposition zurück.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Suspended_Row',
   ),
 
   Exercise(
@@ -4818,6 +5352,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Häng die Schlingen so auf, dass die Griffe 45–75 cm über dem Boden sind. Dreh dem Aufbau den Rücken zu und setz den hinteren Fuß in den Griff hinter dir. Schau nach vorn, die Brust ist oben, das Knie leicht gebeugt. Das ist deine Ausgangsposition. Senk dich ab, indem du Knie und Hüfte beugst. Halte das Gewicht auf der Ferse und behalte deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Suspended_Split_Squat',
   ),
 
   Exercise(
@@ -4827,6 +5362,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin. Drück zwei leichte Hantelscheiben mit den Händen zusammen. Halte die Scheiben nah an der Brust zusammen, sodass in der Brustmuskulatur eine isometrische Spannung entsteht. Die Finger zeigen nach vorn. Das ist deine Ausgangsposition. Drück die Scheiben zwischen den Handflächen zusammen und streck die Arme kontrolliert gerade vor dir aus. Halte am Ende der...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Svend_Press',
   ),
 
   Exercise(
@@ -4836,6 +5372,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steck eine Stange in eine Landmine oder stell sie in eine Ecke, damit sie nicht wegrutscht. Belade dein Ende mit passendem Gewicht. Stell dich über die Stange und setz einen Doppel-D-Rudergriff neben dem Verschluss um die Stange. Richte dich mit Hüfte und Beinen auf. Stell dich breit hin, die Hüfte nach hinten, die Brust oben. Die Arme sind gestreckt. Das ist deine Ausgangsposition. Zieh das Gewicht...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/T-Bar_Row_with_Handle',
   ),
 
   Exercise(
@@ -4845,6 +5382,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank, in jeder Hand eine Kurzhantel auf den Oberschenkeln. Die Handflächen zeigen zueinander. Nutz die Oberschenkel als Schwung und bring die Kurzhanteln nacheinander hoch, bis du sie schulterbreit vor dir hältst. Hinweis: Wenn du die Kurzhanteln vor dir hältst, sind die Arme weiter als schulterbreit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Tate_Press',
   ),
 
   Exercise(
@@ -4854,6 +5392,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an die Abduktorenmaschine und wähle ein Gewicht, mit dem du gut zurechtkommst. Wenn die Beine richtig positioniert sind, greif die seitlichen Griffe. Dein ganzer Oberkörper (ab der Taille aufwärts) bleibt ruhig. Das ist die Ausgangsposition. Drück die Beine beim Ausatmen langsam gegen die Polster auseinander. Halte die Spannung eine Sekunde und beginne...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Thigh_Abductor',
   ),
 
   Exercise(
@@ -4863,6 +5402,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an die Adduktorenmaschine und wähle ein Gewicht, mit dem du gut zurechtkommst. Wenn die Beine richtig an den Polstern liegen, greif die seitlichen Griffe. Dein ganzer Oberkörper (ab der Taille aufwärts) bleibt ruhig. Das ist die Ausgangsposition. Drück die Beine beim Ausatmen langsam gegen die Polster zusammen. Halte die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Thigh_Adductor',
   ),
 
   Exercise(
@@ -4872,6 +5412,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Belade für diese Übung eine Trap Bar (auch Hex Bar genannt) mit passendem Gewicht; sie liegt auf dem Boden. Stell dich in die Mitte der Stange und greif beide Griffe. Senk die Hüfte, schau nach vorn und halte die Brust oben. Drück dich über die Fersen ab und streck Hüfte und Knie. Mach den Rücken nie rund. Am Ende der Bewegung senk...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Trap_Bar_Deadlift',
   ),
 
   Exercise(
@@ -4881,6 +5422,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel, die Handflächen zeigen zum Oberkörper. Halte den Rücken gerade, beug die Knie leicht und beug dich in der Hüfte nach vorn. Dein Oberkörper ist fast parallel zum Boden. Halte den Kopf oben. Die Oberarme sind nah am Oberkörper und parallel zum Boden. Die Unterarme zeigen mit den Gewichten zum Boden. Es sollte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Tricep_Dumbbell_Kickback',
   ),
 
   Exercise(
@@ -4890,6 +5432,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Seil an einem unteren Seilzug. Wähle ein passendes Gewicht, greif das Seil mit beiden Händen und dreh dem Kabel den Rücken zu. Halte die Hände hinter dem Kopf, die Ellbogen zeigen gerade nach oben. Die Ellbogen sind zu Beginn gebeugt; für mehr Stabilität kannst du die Füße versetzt stellen und dich leicht von der Maschine weglehnen. Das ist deine Ausgangsposition. Um die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Triceps_Overhead_Extension_with_Rope',
   ),
 
   Exercise(
@@ -4899,6 +5442,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige eine gerade oder gewinkelte Stange an einem oberen Seilzug und greif sie schulterbreit im Obergriff (Handflächen nach unten). Stell dich aufrecht hin, der Oberkörper ist gerade und nur ganz leicht nach vorn geneigt; bring die Oberarme nah an den Körper und senkrecht zum Boden. Die Unterarme zeigen mit der Stange nach oben zum Seilzug. Das ist deine Ausgangsposition. Mit dem Trizeps...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Triceps_Pushdown',
   ),
 
   Exercise(
@@ -4908,6 +5452,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige ein Seil an einem oberen Seilzug und greif es im Neutralgriff (Handflächen zueinander). Stell dich aufrecht hin, der Oberkörper ist gerade und nur ganz leicht nach vorn geneigt; bring die Oberarme nah an den Körper und senkrecht zum Boden. Die Unterarme zeigen nach oben zum Seilzug, die Hände halten das Seil, die Handflächen zueinander. Das ist deine Ausgangsposition. Mit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Triceps_Pushdown_-_Rope_Attachment',
   ),
 
   Exercise(
@@ -4917,6 +5462,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige einen V-Griff an einem oberen Seilzug und greif ihn schulterbreit im Obergriff (Handflächen nach unten). Stell dich aufrecht hin, der Oberkörper ist gerade und nur ganz leicht nach vorn geneigt; bring die Oberarme nah an den Körper und senkrecht zum Boden. Die Unterarme zeigen mit dem Griff nach oben zum Seilzug. Die Daumen sind höher als die kleinen Finger. Das ist deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Triceps_Pushdown_-_V-Bar_Attachment',
   ),
 
   Exercise(
@@ -4926,6 +5472,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden oder eine Trainingsmatte, der Rücken drückt gegen den Boden. Die Arme liegen seitlich, die Handflächen zeigen nach unten. Kreuze die Beine, indem du einen Knöchel um den anderen legst. Heb die Beine langsam an, bis die Oberschenkel senkrecht zum Boden sind, die Knie leicht gebeugt. Hinweis: Knie und Zehen sind parallel...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Tuck_Crunch',
   ),
 
   Exercise(
@@ -4935,6 +5482,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel und leg die Oberarme auf eine Scottbank oder Schrägbank. Halte die Kurzhanteln auf Schulterhöhe. Das ist deine Ausgangsposition. Senk die Kurzhanteln beim Einatmen langsam ab, bis die Arme gestreckt sind und der Bizeps vollständig gedehnt ist. Curle die Gewichte beim Ausatmen mit dem Bizeps nach oben, bis er vollständig angespannt ist und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Two-Arm_Dumbbell_Preacher_Curl',
   ),
 
   Exercise(
@@ -4944,6 +5492,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell zwei Kettlebells zwischen deine Füße. Für die Ausgangsposition schiebst du das Gesäß nach hinten und schaust geradeaus. Bring die Kettlebells per Clean an die Schultern, indem du Beine und Hüfte streckst, während du sie zu den Schultern hebst. Dreh dabei die Handgelenke. Senk die Kettlebells zurück in die Ausgangsposition und wiederhole.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Two-Arm_Kettlebell_Clean',
   ),
 
   Exercise(
@@ -4953,6 +5502,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring zwei Kettlebells per Clean an die Schultern. Streck dafür Beine und Hüfte, während du die Kettlebells zu den Schultern schwingst, und dreh dabei die Handgelenke, sodass die Handflächen nach vorn zeigen. Geh ein paar Zentimeter in die Knie und kehre die Bewegung schnell um, um beide Kettlebells über den Kopf zu treiben. Geh direkt nach dem ersten Stoß erneut in die Knie und unter die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Two-Arm_Kettlebell_Jerk',
   ),
 
   Exercise(
@@ -4962,6 +5512,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bring zwei Kettlebells per Clean an die Schultern. Streck dafür Beine und Hüfte, während du die Kettlebells zu den Schultern schwingst, und dreh dabei die Handgelenke, sodass die Handflächen nach vorn zeigen. Drück die Kettlebells nach oben und außen. Wenn die Kettlebells am Kopf vorbei sind, lehn dich in die Gewichte, sodass sie hinter dem Kopf liegen. Achte darauf...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Two-Arm_Kettlebell_Military_Press',
   ),
 
   Exercise(
@@ -4971,6 +5522,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell zwei Kettlebells vor deine Füße. Beug die Knie leicht und schieb das Gesäß so weit wie möglich nach hinten, während du dich für die Ausgangsposition nach vorn beugst. Greif beide Kettlebells und zieh sie zum Bauch; zieh dabei die Schulterblätter zurück und beug die Ellbogen. Halte den Rücken gerade. Senk sie ab und wiederhole.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Two-Arm_Kettlebell_Row',
   ),
 
   Exercise(
@@ -4980,6 +5532,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an eine Latzugmaschine mit breiter Stange am oberen Seilzug. Stell das Kniepolster passend zu deiner Größe ein. Die Polster verhindern, dass dich der Widerstand an der Stange nach oben zieht. Greif die Stange mit den Handflächen zum Oberkörper (Untergriff). Die Hände sind enger als schulterbreit. Wenn du die Stange mit gestreckten Armen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Underhand_Cable_Pulldowns',
   ),
 
   Exercise(
@@ -4989,6 +5542,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine Langhantel im Obergriff, etwas enger als schulterbreit. Die Stange liegt auf den Oberschenkeln, die Arme sind gestreckt, die Ellbogen leicht gebeugt. Der Rücken ist gerade. Das ist deine Ausgangsposition. Atme aus und heb die Stange mit der seitlichen Schulter an; heb dabei die Ellbogen nach oben und zur Seite. Halte die Stange nah am Körper...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Upright_Barbell_Row',
   ),
 
   Exercise(
@@ -4998,6 +5552,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine gerade Stange am unteren Seilzug im Obergriff (Handflächen zu den Oberschenkeln), etwas enger als schulterbreit. Die Stange liegt auf den Oberschenkeln. Die Arme sind gestreckt, die Ellbogen leicht gebeugt, der Rücken gerade. Das ist deine Ausgangsposition. Heb die Stange beim...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Upright_Cable_Row',
   ),
 
   Exercise(
@@ -5007,6 +5562,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich so auf ein Trainingsband, dass bei gestreckten Armen Spannung entsteht. Greif die Griffe im Obergriff (Handflächen zu den Oberschenkeln), etwas enger als schulterbreit. Die Griffe liegen auf den Oberschenkeln. Die Arme sind gestreckt, die Ellbogen leicht gebeugt, der Rücken gerade. Das ist deine Ausgangsposition. Heb mit der seitlichen Schulter...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Upright_Row_-_With_Bands',
   ),
 
   Exercise(
@@ -5016,6 +5572,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an eine Latzugmaschine mit V-Griff am oberen Seilzug. Stell das Kniepolster passend zu deiner Größe ein. Die Polster verhindern, dass dich der Widerstand nach oben zieht. Greif den V-Griff mit den Handflächen zueinander (Neutralgriff). Streck die Brust heraus und lehn dich leicht zurück (etwa 30 Grad), um den Latissimus besser zu aktivieren. Das...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/V-Bar_Pulldown',
   ),
 
   Exercise(
@@ -5025,6 +5582,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz die Mitte des V-Griffs mittig auf die Klimmzugstange (falls deine Klimmzugstation keine Neutralgriffe hat). Die Griffe des V-Griffs zeigen nach unten, sodass du dich an ihnen an die Stange hängen kannst. Wenn der V-Griff sicher sitzt, greif ihn auf beiden Seiten und häng dich daran. Streck die Brust heraus und lehn...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/V-Bar_Pullup',
   ),
 
   Exercise(
@@ -5034,6 +5592,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit dem Oberkörper auf einen Gymnastikball, parallel zum Boden. Die Fußballen drücken gegen den Boden, um das Gleichgewicht zu halten. Halte eine Hantelscheibe unter dem Kinn oder hinter dem Nacken. Das ist die Ausgangsposition. Heb den Oberkörper langsam an, indem du dich in Hüfte und unterem Rücken streckst. Atme während der Bewegung aus. Halte...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Weighted_Ball_Hyperextension',
   ),
 
   Exercise(
@@ -5043,6 +5602,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit der linken Körperseite (Taille, Hüfte und Schulter) auf einen Gymnastikball. Die Füße sind auf dem Boden, die Beine gekreuzt und hängen vom Ball herab. Halte eine Hantelscheibe mit der rechten Hand direkt an der rechten Kopfseite. Tipp: Die glatte Seite der Scheibe liegt am Kopf. Leg den linken Arm quer...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Weighted_Ball_Side_Bend',
   ),
 
   Exercise(
@@ -5052,6 +5612,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung stellst du eine Bank hinter deinen Rücken und eine weitere vor dich. Die Bänke stehen quer zu deinem Körper; halte dich mit den Händen nah am Körper schulterbreit an der Kante einer Bank fest. Die Arme sind vollständig gestreckt. Die Beine liegen gestreckt nach vorn auf der anderen Bank. Die Beine sind parallel zum Boden, während dein Oberkörper...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Weighted_Bench_Dip',
   ),
 
   Exercise(
@@ -5061,6 +5622,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf den Rücken, die Füße stehen flach auf dem Boden oder liegen bei 90 Grad gebeugten Knien auf einer Bank. Halte ein Gewicht an der Brust oder mit gestreckten Armen über dem Oberkörper. Das ist deine Ausgangsposition. Atme aus und roll die Schultern langsam vom Boden ab. Die Schultern heben sich etwa 10 cm vom Boden, während der untere Rücken auf dem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Weighted_Crunches',
   ),
 
   Exercise(
@@ -5070,6 +5632,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine leicht beladene Langhantel quer über die Rückseite der Schultern. Du kannst auch eine Gewichtsweste, einen Sandsack oder einen anderen Widerstand nutzen. Das Gewicht sollte so leicht sein, dass es dich nicht stark bremst. Die Füße stehen knapp weiter als schulterbreit, Kopf und Brust sind oben. Das ist deine Ausgangsposition. Geh mit einer Ausholbewegung teilweise in die Hocke...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Weighted_Jump_Squat',
   ),
 
   Exercise(
@@ -5079,6 +5642,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Häng ein Gewicht an einen Dipgürtel und leg ihn um die Taille. Greif die Klimmzugstange mit den Handflächen nach vorn. Beim mittleren Griff sind die Hände schulterbreit. Halte die Stange mit gestreckten Armen im gewählten Griff. Lehn den Oberkörper etwa 30 Grad zurück, mach ein leichtes Hohlkreuz und streck die Brust...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Weighted_Pull_Ups',
   ),
 
   Exercise(
@@ -5088,6 +5652,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, die Füße schulterbreit, die Zehen angehoben; halte dich mit einer Hand am Kniebeugenständer fest und halte mit dem anderen Arm eine Hantelscheibe auf der Brust. Das ist deine Ausgangsposition. Halte dich mit einem Arm fest, beug die Knie und senk den Oberkörper langsam Richtung Boden, indem du Becken und Knie nach vorn schiebst. Atme beim Absenken ein und stopp, wenn deine Oberschenkel...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Weighted_Sissy_Squat',
   ),
 
   Exercise(
@@ -5097,6 +5662,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige die Bänder am Fuß der Negativbank. Leg die Griffe auf die Innenseite der Bank, sodass du im Liegen beide erreichst. Fixiere die Beine in der Negativbank. Greif die Bänder mit beiden Händen. Greif die Griffe im Obergriff (Handflächen nach vorn). Halte sie nahe am Schlüssel...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Weighted_Sit-Ups_-_With_Bands',
   ),
 
   Exercise(
@@ -5106,6 +5672,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell zwei Flachbänke schulterbreit auseinander. Stell dich darauf und leg einen Gewichtsgürtel mit einem Gewicht, mit dem du gut zurechtkommst, um die Taille. Die Zehen zeigen nach außen. Wenn du aufrecht stehst und das Gewicht zwischen den Beinen hängt, streck die Arme seitlich am Körper vollständig aus. Das ist die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Weighted_Squat',
   ),
 
   Exercise(
@@ -5115,6 +5682,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank, die Füße stehen fest auf dem Boden. Greif die Stange weit im Obergriff (Handflächen nach vorn), pro Hand etwa 8 cm weiter als schulterbreit, heb sie aus der Ablage und halte sie mit gestreckten Armen senkrecht über dir. Die Stange ist rechtwinklig zu Oberkörper und Boden. Das ist deine Ausgangsposition. Atme ein und senk die Stange langsam ab, bis du sie...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Wide-Grip_Barbell_Bench_Press',
   ),
 
   Exercise(
@@ -5124,6 +5692,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Negativbank, die Füße sind vorn an der Bank sicher fixiert. Greif die Stange weit im Obergriff (Handflächen nach vorn), pro Hand etwa 8 cm weiter als schulterbreit, heb sie aus der Ablage und halte sie mit gestreckten Armen senkrecht über dir. Die Stange ist rechtwinklig zu Oberkörper und Boden. Das ist deine Ausgangsposition. Atme ein und senk die Stange...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Wide-Grip_Decline_Barbell_Bench_Press',
   ),
 
   Exercise(
@@ -5133,6 +5702,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Negativbank, beide Beine sind sicher fixiert. Greif die Langhantel hinter dem Kopf im Obergriff (Handflächen nach außen). Greif bei dieser Übung weiter als schulterbreit. Heb die Langhantel mit den Armen langsam vom Boden. In der richtigen Position sind die Arme vollständig gestreckt und stehen senkrecht zum Boden. Das ist die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Wide-Grip_Decline_Barbell_Pullover',
   ),
 
   Exercise(
@@ -5142,6 +5712,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an eine Latzugmaschine mit breiter Stange am oberen Seilzug. Stell das Kniepolster passend zu deiner Größe ein. Die Polster verhindern, dass dich der Widerstand an der Stange nach oben zieht. Greif die Stange mit dem vorgegebenen Griff, die Handflächen zeigen nach vorn. Hinweis zu den Griffen: Beim weiten Griff sind die Hände weiter als...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Wide-Grip_Lat_Pulldown',
   ),
 
   Exercise(
@@ -5151,6 +5722,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich an eine Latzugmaschine mit breiter Stange am oberen Seilzug. Stell das Kniepolster passend zu deiner Größe ein. Die Polster verhindern, dass dich der Widerstand an der Stange nach oben zieht. Greif die Stange mit dem vorgegebenen Griff, die Handflächen zeigen nach vorn. Hinweis zu den Griffen: Beim weiten Griff sind die Hände weiter als...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Wide-Grip_Pulldown_Behind_The_Neck',
   ),
 
   Exercise(
@@ -5160,6 +5732,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Klimmzugstange weit, die Handflächen zeigen nach vorn. Halte die Stange mit gestreckten Armen und bring Oberkörper und Kopf nach vorn, sodass eine gedachte Linie von der Stange zu deinem Nacken verläuft. Das ist deine Ausgangsposition. Zieh den Oberkörper hoch, bis die Stange nahe am Nacken ist. Zieh dazu Schultern und Oberarme nach unten...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Wide-Grip_Rear_Pull-Up',
   ),
 
   Exercise(
@@ -5169,6 +5742,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte eine Langhantel am weiten äußeren Griff. Die Handflächen zeigen nach vorn. Die Ellbogen sind nah am Oberkörper. Das ist deine Ausgangsposition. Halte die Oberarme ruhig und curle das Gewicht nach oben, während du den Bizeps anspannst und ausatmest. Tipp: Nur die Unterarme bewegen sich. Führe die Bewegung fort, bis dein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Wide-Grip_Standing_Barbell_Curl',
   ),
 
   Exercise(
@@ -5178,6 +5752,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst in der Höhe in die Ablage, die am besten zu deiner Größe passt. Wenn die Höhe passt und die Stange beladen ist, tritt unter die Stange und leg sie auf die Rückseite der Schultern (knapp unterhalb des Nackens). Halte die Stange mit beiden Händen seitlich fest und heb sie aus der Ablage, indem du dich zunächst mit den Beinen abdrückst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Wide_Stance_Barbell_Squat',
   ),
 
   Exercise(
@@ -5187,6 +5762,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Häng dich im Obergriff an eine Klimmzugstange. Arme und Beine sind gestreckt. Das ist deine Ausgangsposition. Zieh ein Knie schnell so hoch wie möglich. Schwing dabei nicht mit Körper oder Beinen. Kehre die Bewegung sofort um und bring das Bein zurück in die Ausgangsposition. Zieh gleichzeitig das andere Knie so hoch wie möglich. Wechsle die Beine weiter ab, bis die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Wind_Sprints',
   ),
 
   Exercise(
@@ -5196,6 +5772,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und greif einen Handgelenkroller im Obergriff (Handflächen nach unten). Die Füße stehen schulterbreit. Heb beide Arme langsam an, bis sie vor dir vollständig gestreckt und parallel zum Boden sind. Hinweis: Das Seil darf noch nicht um den Roller gewickelt sein. Der ganze Körper bleibt bis auf die Unterarme ruhig. Das ist die Ausgangsposition. Dreh eine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Wrist_Roller',
   ),
 
   Exercise(
@@ -5205,6 +5782,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine Langhantel mit beiden Händen, die Handflächen zeigen nach unten, die Hände sind etwa schulterbreit. Das ist deine Ausgangsposition. Streck abwechselnd mit jeder Hand das Handgelenk, als würdest du eine Zeitung aufrollen. Wechsle so lange hin und her, bis du nicht mehr kannst. Kehre die Bewegung um, indem du die Handgelenke beugst und in die andere Richtung rollst. Fahre...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Wrist_Rotations_with_Straight_Bar',
   ),
 
   Exercise(
@@ -5214,6 +5792,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung führst du aus Sicherheitsgründen am besten in einem Kniebeugenständer aus. Leg die Stange zunächst in der Höhe in die Ablage, die am besten zu deiner Größe passt. Die richtige Höhe liegt irgendwo oberhalb der Taille und unterhalb der Brust. Wenn die Höhe passt und die Stange beladen ist, verschränk die Hände und leg die Stange in die Armbeugen zwischen Unter- und Oberarm. Heb die Stange an, sodass...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Zercher_Squats',
   ),
 
   Exercise(
@@ -5223,6 +5802,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, in jeder Hand eine Kurzhantel bei gestreckten Armen. Die Ellbogen sind nah am Oberkörper. Die Handflächen zeigen zueinander. Das ist deine Ausgangsposition. Halte den Oberarm ruhig und curle die Gewichte nach oben, während du den Bizeps anspannst und ausatmest. Nur die Unterarme bewegen sich. Dreh dabei das Handgelenk, sodass du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Zottman_Curl',
   ),
 
   Exercise(
@@ -5232,6 +5812,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand eine Kurzhantel und leg die Oberarme auf eine Scottbank oder Schrägbank. Halte die Kurzhanteln auf Schulterhöhe, die Ellbogen sind gebeugt. Die Handflächen zeigen nach unten. Das ist deine Ausgangsposition. Senk die Kurzhanteln beim Einatmen langsam ab, die Handflächen bleiben unten, bis der Arm gestreckt ist und dein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Zottman_Preacher_Curl',
   ),
 
   // ── POWERLIFTING (38) ────────────────────────────────────────────────────────────
@@ -5243,6 +5824,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit leicht geöffneten Füßen auf ein Ende eines etwa 104 cm langen Bandes. Beug dich in der Hüfte und leg das andere Ende des Bandes hinter den Nacken. Das ist deine Ausgangsposition. Halte die Beine gestreckt und streck die Hüfte, bis du fast aufrecht stehst. Achte darauf, den Rücken nicht rund zu machen, wenn du zurück in die Ausgangsposition gehst.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Band_Good_Morning',
   ),
 
   Exercise(
@@ -5252,6 +5834,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg das Band um einen Pfosten. Stell dich ein Stück entfernt hin und leg das andere Ende um den Nacken. Mit den Händen kannst du das Band in Position halten. Beug dich in der Hüfte und schieb das Gesäß so weit wie möglich nach hinten. Halte den Rücken gerade und beug dich bis etwa 90 Grad nach vorn. Die Knie sind nur leicht gebeugt. Kehre in die Ausgangsposition zurück, indem du die Hüfte nach vorn schiebst, bis du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Band_Good_Morning_Pull_Through',
   ),
 
   Exercise(
@@ -5261,6 +5844,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf den Boden, eine beladene Langhantel liegt über deinen Beinen. Eine dicke Stange oder ein Polster auf der Stange macht die Übung deutlich angenehmer. Roll die Stange, bis sie direkt über deiner Hüfte liegt, und leg dich flach auf den Boden. Drück dich über die Fersen ab und streck die Hüfte senkrecht nach oben gegen die Stange. Dein Gewicht ruht dabei auf...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Glute_Bridge',
   ),
 
   Exercise(
@@ -5270,6 +5854,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf den Boden, direkt hinter dir steht eine Bank. Über deinen Beinen liegt eine beladene Langhantel. Eine dicke Stange oder ein Polster auf der Stange macht die Übung deutlich angenehmer. Roll die Stange, bis sie direkt über deiner Hüfte liegt, und lehn dich so an die Bank, dass die Schulterblätter nahe an ihrer Oberkante liegen. Drück dich über die Füße ab und streck...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Barbell_Hip_Thrust',
   ),
 
   Exercise(
@@ -5279,6 +5864,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf die Bank, der Kopf liegt nach Möglichkeit hinter der Stange. Zieh die Füße unter den Körper und mach ein Hohlkreuz. Stütz dein Gewicht mit Hilfe der Stange ab, heb die Schultern von der Bank und zieh sie zurück, sodass die Schulterblätter zusammengedrückt werden. Drück dich mit den Füßen ab, um den Trapezmuskel in die Bank zu pressen. Halte diese feste Körperspannung während der gesamten Bewegung. Wie breit du auch greifst, er...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Bench_Press_-_Powerlifting',
   ),
 
   Exercise(
@@ -5288,6 +5874,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Führungskette auf die gewünschte Länge ein. Häng die Ketten an die Hantelenden. Leg dich auf die Bank, der Kopf liegt nach Möglichkeit hinter der Stange. Zieh die Füße unter den Körper und mach ein Hohlkreuz. Stütz dein Gewicht mit Hilfe der Stange ab, heb die Schultern von der Bank und zieh sie zurück, sodass die Schulterblätter zusammengedrückt werden. Drück dich mit den Füßen ab, um den Trapezmuskel in die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Bench_Press_with_Chains',
   ),
 
   Exercise(
@@ -5297,6 +5884,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf die Bank, der Kopf liegt nach Möglichkeit hinter der Stange. Ein bis fünf zusammengeschraubte Bretter (etwa 5 × 15 cm) können von einem Trainingspartner gehalten, mit Bändern befestigt oder einfach unter das Shirt gesteckt werden. Zieh die Füße unter den Körper und mach ein Hohlkreuz. Stütz dein Gewicht mit Hilfe der Stange ab, heb die Schultern von der Bank und zieh sie zurück, sodass die Schulterblätter...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Board_Press',
   ),
 
   Exercise(
@@ -5306,6 +5894,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Mit der Box-Kniebeuge kannst du bis zur gewünschten Tiefe gehen und Explosivkraft in der Kniebeuge aufbauen. Stell dich in ein Power Rack, hinter dir steht eine Box in passender Höhe. Meist wählst du die Höhe so, dass du bis zur Parallelen gehst, du kannst aber auch höher oder tiefer trainieren. Tritt unter die Stange und leg sie quer über die Rückseite der Schultern. Spann deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Box_Squat',
   ),
 
   Exercise(
@@ -5315,6 +5904,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich in ein Power Rack, hinter dir steht eine Box in passender Höhe. Befestige die Bänder an den Hantelenden und verankere sie an Bandhaken, am Rack oder an Kurzhanteln, sodass die Spannung passt. Wenn du Kurzhanteln nutzt, sichere sie gegen Verrutschen. Achte außerdem darauf, dass die Kurzhanteln schwer genug für die verwendeten Bänder sind. Zusätzliche Scheiben können helfen, die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Box_Squat_with_Bands',
   ),
 
   Exercise(
@@ -5324,6 +5914,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du zwei Kabelgriffe, eine Flachbank und Ketten. Hak die Ketten in der Mitte an den Griffen ein und leg dich auf die Flachbank. Die Ellbogen zeigen senkrecht nach oben. Streck die Ellbogen, der Oberarm bleibt ruhig, die Handgelenke sind im Obergriff. Halte bei gestreckten Armen kurz inne und kehre die Bewegung zurück in die Ausgangsposition um...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Chain_Handle_Extension',
   ),
 
   Exercise(
@@ -5333,6 +5924,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige zunächst die Ketten an den Kabelgriffen. Leg dich so auf die Flachbank wie beim Kurzhanteldrücken. Die Handgelenke sind im Obergriff, die Arme stehen senkrecht zum Boden. Das ist deine Ausgangsposition. Senk die Ketten ab, indem du die Ellbogen beugst, sodass ein Teil der Kette auf dem Boden aufliegt. Geh weiter, bis der Ellbogen einen 90-Grad-Winkel bildet, und dann...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Chain_Press',
   ),
 
   Exercise(
@@ -5342,6 +5934,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für Kreuzheben mit kurzen Bändern legst du sie vor Beginn einfach über die Stange und stellst dich zum Aufbau hinein. Lange Bänder müssen an einer sicheren Basis verankert werden, etwa an schweren Kurzhanteln oder einem Rack. Wenn Füße und Griff stehen, atme tief ein, senk die Hüfte und beug die Knie, bis die Schienbeine die Stange berühren. Schau mit dem Kopf nach vorn, halte die Brust oben und den Rücken...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Deadlift_with_Bands',
   ),
 
   Exercise(
@@ -5351,6 +5944,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Du kannst die Ketten an den Hantelenden befestigen oder sie einfach mittig über die Stange hängen, sodass das Gewicht beim Heben stärker zunimmt. Tritt so an die Stange, dass sie mittig über deinen Füßen liegt. Die Füße stehen etwa hüftbreit. Beug dich in der Hüfte und greif die Stange schulterbreit; lass die Schulterblätter dabei nach vorn gleiten. Üblicherweise verwendest du einen Obergriff oder einen Kreuzgriff...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Deadlift_with_Chains',
   ),
 
   Exercise(
@@ -5360,6 +5954,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Du brauchst eine Plattform oder Hantelscheiben zum Draufstellen, meist 2–8 cm hoch. Tritt so an die Stange, dass sie mittig über deinen Füßen liegt. Die Füße stehen etwa hüftbreit. Beug dich in der Hüfte und greif die Stange schulterbreit; lass die Schulterblätter dabei nach vorn gleiten. Üblicherweise verwendest du einen Obergriff oder bei schwereren Sätzen einen Kreuzgriff. Wenn Füße und Griff...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Deficit_Deadlift',
   ),
 
   Exercise(
@@ -5369,6 +5964,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit Kurzhanteln in den Händen auf den Boden. Die Knie können gebeugt sein. Beginne mit vollständig nach oben gestreckten Gewichten. Senk die Gewichte ab, bis der Oberarm den Boden berührt. Halte die Ellbogen eng, um Trizepsmasse und -kraft zu betonen, oder führe die Arme seitlich, um die Brust stärker zu belasten. Halte unten kurz inne und führe die Gewichte oben zusammen, indem du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Dumbbell_Floor_Press',
   ),
 
   Exercise(
@@ -5378,6 +5974,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die J-Haken auf die passende Höhe zum Ablegen der Stange ein. Leg dich auf den Boden, der Kopf ist nahe am Ende eines Power Racks. Halte die Schulterblätter zusammengezogen und heb die Stange aus den Haken. Senk die Stange zur unteren Brust oder zum oberen Bauch ab, drück sie dabei fest und versuche, sie auseinanderzuziehen. Halte die Ellbogen während der gesamten...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Floor_Press',
   ),
 
   Exercise(
@@ -5387,6 +5984,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die J-Haken auf die passende Höhe zum Ablegen der Stange ein. Häng die Ketten für diese Übung direkt über die Enden der Stange und halte die Enden von den Scheiben fern. Leg dich auf den Boden, der Kopf ist nahe am Ende eines Power Racks. Halte die Schulterblätter zusammengezogen und heb die Stange aus den Haken. Senk die Stange zur unteren Brust oder zum oberen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Floor_Press_with_Chains',
   ),
 
   Exercise(
@@ -5396,6 +5994,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell das Gerät zunächst auf deinen Körper ein. Leg dich bäuchlings hin und stell die Füße zwischen den Rollen gegen die Fußplatte. Die Knie sind knapp hinter dem Polster. Beginne am unteren Punkt der Bewegung. Halte den Rücken leicht hohl und beug die Knie. Drück dabei die Zehen in die Fußplatte. Halte den Oberkörper gerade und mach weiter, bis dein Körper...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Glute_Ham_Raise',
   ),
 
   Exercise(
@@ -5405,6 +6004,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Stange liegt auf Schulterhöhe in einem Ständer. Leg sie wie bei der Powerlifting-Kniebeuge quer über die Rückseite der Schultern, nicht oben auf die Schultern. Halte den Rücken angespannt, die Schulterblätter zusammen und die Knie leicht gebeugt. Tritt vom Ständer zurück. Beug dich in der Hüfte, schieb sie nach hinten und neig dich nach vorn, bis du fast parallel zum Boden bist. Halte den Rücken leicht hohl und die Halswirbelsäule in...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Good_Morning',
   ),
 
   Exercise(
@@ -5414,6 +6014,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Stange liegt etwa auf Bauchhöhe in einem Ständer. Beug dich unter die Stange und leg sie wie bei der Powerlifting-Kniebeuge quer über die Rückseite der Schultern, nicht oben auf die Schultern. Bei richtiger Höhe bist du in der Beuge fast parallel zum Boden. Halte den Rücken angespannt, die Schulterblätter zusammen und die Knie leicht gebeugt. Halte den Rücken leicht hohl und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Good_Morning_off_Pins',
   ),
 
   Exercise(
@@ -5423,6 +6024,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Stange liegt etwa auf Bauchhöhe in einem Ständer. Häng die Stange an Ketten oder Schlingen auf. Beug dich unter die Stange und leg sie wie bei der Powerlifting-Kniebeuge quer über die Rückseite der Schultern, nicht oben auf den Trapezmuskel. Bei richtiger Höhe bist du in der Beuge fast parallel zum Boden. Halte den Rücken angespannt, die Schulterblätter zusammen und die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hanging_Bar_Good_Morning',
   ),
 
   Exercise(
@@ -5432,6 +6034,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Wähle ein passendes Band, befestige es auf beiden Seiten und leg dich in die Mitte des Racks. Hat dein Rack keine Bandhaken, kannst du das Band an schweren Kurzhanteln oder ähnlichen Gegenständen befestigen; achte nur darauf, dass sie nicht verrutschen. Richte dich so aus, dass das Band direkt über deiner Hüfte liegt. Beug die Knie und stell die Füße flach auf den Boden. Die Hände können auf dem Boden oder...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hip_Lift_with_Band',
   ),
 
   Exercise(
@@ -5441,6 +6044,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Stange im Power Rack auf die passende Höhe. Knie dich hinter die Stange; eine Matte unter den Knien kann hilfreich sein. Rutsch unter die Stange und leg sie quer über die Rückseite der Schultern. Die Schulterblätter sind zurückgezogen, die Stange liegt fest auf dem Rücken. Heb das Gewicht aus. Schau nach vorn und setz dich mit dem Gesäß zurück, bis du die Waden berührst. Kehre die Bewegung um...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Kneeling_Squat',
   ),
 
   Exercise(
@@ -5450,6 +6054,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beim Drücken aus den Sicherheitsablagen fällt die exzentrische Phase des Bankdrückens weg, so baust du Startkraft auf. Außerdem kannst du gezielt einen bestimmten Bewegungsbereich trainieren. Stell die Bank in ein Power Rack. Stell die Ablagen auf den gewünschten Punkt der Bewegung ein, ob nur für das Ausdrücken oder 2–3 cm über der Brust. Leg die Stange auf die Ablagen und bereite dich auf das Heben vor. Leg dich auf die Bank...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Pin_Presses',
   ),
 
   Exercise(
@@ -5459,6 +6064,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich in ein Power Rack, die Stange liegt auf den Sicherheitsablagen. Stell die Ablagen auf die gewünschte Höhe: knapp unter den Knien, knapp darüber oder auf Höhe der Oberschenkelmitte. Befestige Bänder unten am Rack oder sichere sie mit Kurzhanteln. Befestige das andere Ende an der Stange. Eventuell musst du die Bänder umschlingen, damit sie Spannung haben. Stell dich in der richtigen Kreuzhebeposition an die Stange. Deine Füße...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Rack_Pull_with_Bands',
   ),
 
   Exercise(
@@ -5468,6 +6074,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich in ein Power Rack, die Stange liegt auf den Sicherheitsablagen. Stell die Ablagen auf die gewünschte Höhe: knapp unter den Knien, knapp darüber oder auf Höhe der Oberschenkelmitte. Stell dich in der richtigen Kreuzhebeposition an die Stange. Die Füße stehen unter der Hüfte, der Griff ist schulterbreit, der Rücken leicht hohl und die Hüfte nach hinten geschoben, damit die hinteren Oberschenkel arbeiten. Da das Gewicht meist schwer ist, kannst du einen Kreuzgriff...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Rack_Pulls',
   ),
 
   Exercise(
@@ -5477,6 +6084,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Bank in ein Power Rack, die Stange in der richtigen Höhe. Verankere Bänder an Bandhaken oder oben am Rack. Achte darauf, dass du richtig unter den Bändern liegst. Befestige das andere Ende an der Langhantel. Leg dich auf die Bank, zieh die Füße unter den Körper und mach ein Hohlkreuz. Stütz dein Gewicht mit Hilfe der Stange ab, heb die Schultern von der Bank und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Reverse_Band_Bench_Press',
   ),
 
   Exercise(
@@ -5486,6 +6094,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich in ein Power Rack, hinter dir steht eine Box in passender Höhe. Befestige die Bänder an Bandhaken oder oben am Rack, sodass sie während der Kniebeuge direkt über der Stange sind. Befestige das andere Ende an der Stange. Tritt unter die Stange und leg sie quer über die Rückseite der Schultern. Zieh die Schulterblätter zusammen und dreh die Ellbogen nach vorn...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Reverse_Band_Box_Squat',
   ),
 
   Exercise(
@@ -5495,6 +6104,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg die Stange in ein Power Rack. Befestige Bänder oben am Rack, an Bandhaken oder am Rahmen selbst. Befestige das andere Ende der Bänder an der Stange. Tritt so an die Stange, dass sie mittig über deinen Füßen liegt. Die Füße stehen etwa hüftbreit. Beug dich in der Hüfte und greif die Stange schulterbreit; lass die Schulterblätter dabei nach vorn gleiten. Üblicherweise verwendest du einen Obergriff oder einen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Reverse_Band_Deadlift',
   ),
 
   Exercise(
@@ -5504,6 +6114,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich in ein Power Rack, Ablagen und Stange sind auf passender Höhe. Belade die Stange und befestige Bänder oben am Rack, an Haken oder am Rahmen selbst. Befestige das andere Ende der Bänder an der Stange. Tritt unter die Stange und leg sie quer über die Rückseite der Schultern. Zieh die Schulterblätter zusammen und dreh die Ellbogen nach vorn, als wolltest du die Stange biegen...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Reverse_Band_Power_Squat',
   ),
 
   Exercise(
@@ -5513,6 +6124,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die beladene Stange liegt im Power Rack auf dem Boden. Befestige Bänder oben am Rack, an Haken oder am Rahmen selbst. Befestige das andere Ende an der Langhantel. Tritt so an die Stange, dass sie die Mitte deiner Füße kreuzt. Die Füße stehen sehr weit, nahe an den Verschlüssen. Beug dich in der Hüfte und greif die Stange. Die Arme sind direkt unter den Schultern, innerhalb der Beine, und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Reverse_Band_Sumo_Deadlift',
   ),
 
   Exercise(
@@ -5522,6 +6134,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Box in ein Power Rack. Stell die Ablagen auf passende Höhe ein. Tritt unter die Stange und leg sie quer über die Rückseite der Schultern, nicht oben auf den Trapezmuskel. Zieh die Schulterblätter zusammen und dreh die Ellbogen nach vorn, als wolltest du die Stange über deinen Schultern biegen. Heb die Stange aus der Ablage und spann den unteren Rücken in einem festen Hohlkreuz an. Halte den Kopf...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Seated_Good_Mornings',
   ),
 
   Exercise(
@@ -5531,6 +6144,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige an der Stange Bänder, die nahe am Boden sicher verankert sind. Eventuell musst du die Bänder umschlingen, damit sie genug Spannung haben. Nutz für diese Übung eine Box in passender Höhe. Belade die Stange mit einem Gewicht, das dich noch fordert, aber nicht so schwer ist, dass du an Tempo verlierst. Meist sind das 50–70 % deines Maximalgewichts für eine Wiederholung. Leg die Stange auf den oberen Rücken, die Schulterblätter...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Speed_Box_Squat',
   ),
 
   Exercise(
@@ -5540,6 +6154,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige die Bänder an den Hantelenden und verankere sie an Bandhaken, am Rack oder an Kurzhanteln, sodass die Spannung passt. Tritt unter die Stange und leg sie quer über die Rückseite der Schultern. Zieh die Schulterblätter zusammen und dreh die Ellbogen nach vorn, als wolltest du die Stange über deinen Schultern biegen. Heb die Stange aus der Ablage, spann den unteren Rücken in einem festen Hohlkreuz an und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Squat_with_Bands',
   ),
 
   Exercise(
@@ -5549,6 +6164,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg zum Aufbau der Ketten zuerst die Führungskette über die Hantelenden. Die schwere Kette wird mit einem Karabinerhaken befestigt. Stell die Länge der Führungskette so ein, dass am höchsten Punkt der Bewegung noch einige Glieder auf dem Boden liegen. Tritt unter die Stange und leg sie quer über die Rückseite der Schultern. Zieh die Schulterblätter zusammen und dreh die Ellbogen nach vorn...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Squat_with_Chains',
   ),
 
   Exercise(
@@ -5558,6 +6174,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die beladene Stange liegt auf dem Boden. Tritt so an die Stange, dass sie die Mitte deiner Füße kreuzt. Die Füße stehen sehr weit, nahe an den Verschlüssen. Beug dich in der Hüfte und greif die Stange. Die Arme sind direkt unter den Schultern, innerhalb der Beine; du kannst im Obergriff, Kreuzgriff oder Hakengriff greifen. Lass die Schultern locker, so werden die Arme quasi länger. Atme ein und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Sumo_Deadlift',
   ),
 
   Exercise(
@@ -5567,6 +6184,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für Kreuzheben mit kurzen Bändern legst du sie vor Beginn einfach über die Stange und stellst dich zum Aufbau hinein. Achte darauf, dass sie unter der hinteren Fußhälfte liegen, genau dort, wo du dich vom Boden abdrückst. Die beladene Stange liegt auf dem Boden. Tritt so an die Stange, dass sie die Mitte deiner Füße kreuzt. Die Füße stehen sehr weit, nahe an den Verschlüssen. Beug dich in der Hüfte und greif die Stange...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Sumo_Deadlift_with_Bands',
   ),
 
   Exercise(
@@ -5576,6 +6194,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Du kannst die Ketten an den Hantelenden befestigen oder sie einfach mittig über die Stange hängen, sodass das Gewicht beim Heben stärker zunimmt. Halte die Kettenenden von den Scheiben fern, damit du sie beim Absenken nicht triffst. Die beladene Stange liegt auf dem Boden. Tritt so an die Stange, dass sie die Mitte deiner Füße kreuzt. Die Füße stehen sehr weit, nahe...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Sumo_Deadlift_with_Chains',
   ),
 
   // ── OLYMPIC WEIGHTLIFTING (35) ────────────────────────────────────────────────────────────
@@ -5587,6 +6206,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Langhantel liegt nah an den Schienbeinen auf dem Boden; greif sie im Obergriff (oder Hakengriff) knapp außerhalb der Beine. Senk die Hüfte, das Gewicht liegt auf den Fersen, der Rücken ist gerade, der Kopf schaut nach vorn, die Brust ist oben und die Schultern sind knapp vor der Stange. Das ist deine Ausgangsposition. Beginne den ersten Zug, indem du dich über die Fersen abdrückst und die Knie streckst. Der Rückenwinkel bleibt gleich...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Clean',
   ),
 
   Exercise(
@@ -5596,6 +6216,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich vor eine Langhantel, nah an den Schienbeinen. Die Füße stehen direkt unter der Hüfte und zeigen leicht nach außen. Greif die Stange etwa schulterbreit im doppelten Obergriff oder Hakengriff. Geh zur Stange in die Hocke. Die Wirbelsäule ist vollständig gestreckt; der Rückenwinkel bringt die Schultern vor die Stange, der Rücken ist so senkrecht wie möglich. Drück dich...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Clean_Deadlift',
   ),
 
   Exercise(
@@ -5605,6 +6226,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Langhantel liegt nah an den Schienbeinen auf dem Boden; greif sie im Obergriff oder Hakengriff knapp außerhalb der Beine. Senk die Hüfte, das Gewicht liegt auf den Fersen, der Rücken ist gerade, der Kopf schaut nach vorn, die Brust ist oben und die Schultern sind knapp vor der Stange. Das ist deine Ausgangsposition. Beginne den ersten Zug, indem du dich über die Fersen abdrückst und die Knie streckst. Der Rückenwinkel bleibt gleich und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Clean_Pull',
   ),
 
   Exercise(
@@ -5614,6 +6236,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Stange schulterbreit im doppelten Obergriff oder Hakengriff, sie hängt auf Höhe der Oberschenkelmitte. Der Rücken ist gerade und leicht nach vorn geneigt. Zieh die Schultern Richtung Ohren. Diese Übung kannst du meist mit mehr Gewicht als ein Clean ausführen, überlade sie aber nicht so sehr, dass die Ausführung langsamer wird.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Clean_Shrug',
   ),
 
   Exercise(
@@ -5623,6 +6246,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Langhantel liegt nah an den Schienbeinen auf dem Boden; greif sie im Obergriff oder Hakengriff knapp außerhalb der Beine. Senk die Hüfte, das Gewicht liegt auf den Fersen, der Rücken ist gerade, der Kopf schaut nach vorn, die Brust ist oben und die Schultern sind knapp vor der Stange. Das ist deine Ausgangsposition. Beginne den ersten Zug, indem du dich über die Fersen abdrückst und die Knie streckst. Der Rückenwinkel bleibt gleich und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Clean_and_Jerk',
   ),
 
   Exercise(
@@ -5632,6 +6256,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Langhantel liegt auf Boxen oder Ständern in der gewünschten Höhe; greif sie im Obergriff oder Hakengriff knapp außerhalb der Beine. Senk die Hüfte, das Gewicht liegt auf den Fersen, der Rücken ist gerade, der Kopf schaut nach vorn, die Brust ist oben und die Schultern sind knapp vor der Stange. Das ist deine Ausgangsposition. Beginne den ersten Zug, indem du dich über die Fersen abdrückst und die Knie streckst. Der Rückenwinkel bleibt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Clean_from_Blocks',
   ),
 
   Exercise(
@@ -5641,6 +6266,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung lehrt dich die richtige Position von Stange und Körper beim Umsetzen und bei der Frontkniebeuge. Leg die Langhantel vorn auf die Schultern, lös den Griff und streck die Arme vor dir aus. Schieb die Schultern nach vorn, sodass eine Ablage entsteht; die Stange berührt den Hals. Achte darauf, nur die Schulterblätter nach vorn zu schieben; runde nicht...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Frankenstein_Squat',
   ),
 
   Exercise(
@@ -5650,6 +6276,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Stange schulterbreit im doppelten Obergriff oder Hakengriff, sie hängt auf Höhe der Oberschenkelmitte. Der Rücken ist gerade und leicht nach vorn geneigt. Streck Hüfte, Knie und Sprunggelenke explosiv und treib das Gewicht nach oben. Zieh dabei die Schultern Richtung Ohren. Fang die Stange sofort auf, indem du dich über die Fersen abdrückst, den Oberkörper aufrecht hältst und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hang_Clean',
   ),
 
   Exercise(
@@ -5659,6 +6286,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Stange schulterbreit im doppelten Obergriff oder Hakengriff, sie hängt knapp unterhalb der Knie. Der Rücken ist gerade und leicht nach vorn geneigt. Streck Hüfte, Knie und Sprunggelenke explosiv und treib das Gewicht nach oben. Zieh dabei die Schultern Richtung Ohren. Bei voller Streckung gehst du in den dritten Zug über, indem du die Schultern explosiv hochziehst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hang_Clean_-_Below_the_Knees',
   ),
 
   Exercise(
@@ -5668,6 +6296,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Stange weit im Obergriff oder Hakengriff. Die Füße stehen direkt unter der Hüfte und zeigen nach außen. Die Knie sind leicht gebeugt, der Oberkörper ist nach vorn geneigt. Die Wirbelsäule ist vollständig gestreckt, der Kopf schaut nach vorn. Die Stange ist auf Hüfthöhe. Das ist deine Ausgangsposition. Streck Beine und Hüfte explosiv. Auf dem Höhepunkt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hang_Snatch',
   ),
 
   Exercise(
@@ -5677,6 +6306,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Stange weit im Obergriff oder Hakengriff. Die Füße stehen direkt unter der Hüfte und zeigen nach außen. Die Knie sind leicht gebeugt, der Oberkörper ist nach vorn geneigt. Die Wirbelsäule ist vollständig gestreckt, der Kopf schaut nach vorn. Die Stange ist knapp unterhalb der Knie. Das ist deine Ausgangsposition. Streck Beine und Hüfte explosiv. Auf dem Höhepunkt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hang_Snatch_-_Below_Knees',
   ),
 
   Exercise(
@@ -5686,6 +6316,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung hilft dir, das Reißen zu lernen. Halte ein leichtes Gewicht quer über der Rückseite der Schultern. Die Füße stehen etwas weiter als hüftbreit und zeigen nach außen, so wie bei einer Kniebeuge. Geh leicht in die Knie und federe wieder hoch, um die Stange kurz zu entlasten. Schieb dich unter die Stange und bring sie über den Kopf, während du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Heaving_Snatch_Balance',
   ),
 
   Exercise(
@@ -5695,6 +6326,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung hilft dir, beim Ausstoßen tief genug unter die Stange zu kommen, und korrigiert, wenn du dich dabei nach hinten bewegst. Die Stange liegt in der Ausstoßposition auf den Schultern, die Schultern sind vorn, der Oberkörper aufrecht, die Füße leicht versetzt. Beginne wie bei einem normalen Ausstoßen: Geh in die Knie, halte den Oberkörper senkrecht und drück dich kraftvoll nach oben, indem du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Jerk_Balance',
   ),
 
   Exercise(
@@ -5704,6 +6336,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung kräftigt die Absenkphase des Ausstoßens. Die Stange liegt in der Ausstoßposition auf den Schultern; die Schultern sind vorn und bilden eine Ablage, die Stange berührt leicht den Hals. Die Füße stehen direkt unter der Hüfte und zeigen so weit nach außen, wie es angenehm ist. Halte den Oberkörper senkrecht und geh in die Knie, sodass sie nach vorn wandern, ohne die Hüfte nach...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Jerk_Dip_Squat',
   ),
 
   Exercise(
@@ -5713,6 +6346,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Knie dich auf den Boden, eine Langhantel liegt quer auf der Rückseite der Schultern; du kannst die Übung auch mit dem eigenen Körpergewicht machen. In einem Power Rack fällt das Aus- und Einhängen leichter. Setz dich mit der Hüfte zurück, bis das Gesäß die Füße berührt; Kopf und Brust bleiben oben. Streck die Hüfte explosiv und erzeug genug Kraft, um mit den Füßen flach auf dem Boden zu landen. Fahre fort mit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Kneeling_Jump_Squat',
   ),
 
   Exercise(
@@ -5722,6 +6356,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte eine beladene Langhantel im weiten Griff auf Höhe der Oberschenkelmitte. Die Füße stehen direkt unter der Hüfte und zeigen bei Bedarf nach außen. Senk die Hüfte, die Brust ist oben, der Kopf schaut nach vorn. Die Schultern sind knapp vor der Stange. Das ist die Ausgangsposition. Beginne den Zug, indem du dich über den vorderen Teil der Fersen abdrückst und die Stange anhebst. Geh über in...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Muscle_Snatch',
   ),
 
   Exercise(
@@ -5731,6 +6366,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Langhantel liegt oben auf dem Trapezmuskel. Die Brust ist oben, der Kopf schaut nach vorn. Stell dich hüftbreit hin, die Füße zeigen bei Bedarf nach außen. Senk dich ab, indem du die Knie beugst, und schieb die Hüfte dabei möglichst wenig nach hinten. Dafür müssen die Knie nach vorn wandern; achte darauf, dass sie in einer Linie mit den Füßen bleiben. Ziel ist es, den Oberkörper so aufrecht wie möglich zu halten...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Olympic_Squat',
   ),
 
   Exercise(
@@ -5740,6 +6376,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Vor dir liegt eine Langhantel auf dem Boden. Die Füße stehen weiter als schulterbreit. Beug die Knie und greif die Langhantel im Obergriff. Die Hände sind vor dem Anheben weiter als schulterbreit. Heb die Stange in dieser Position an, bis sie auf deiner Brust liegt. Bring die Langhantel...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Overhead_Squat',
   ),
 
   Exercise(
@@ -5749,6 +6386,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Langhantel liegt auf Boxen in der gewünschten Höhe; greif sie knapp außerhalb der Beine. Senk die Hüfte, das Gewicht liegt auf den Fersen, der Rücken ist gerade, der Kopf schaut nach vorn, die Brust ist oben und die Schultern sind knapp vor der Stange. Das ist deine Ausgangsposition. Beginne den ersten Zug, indem du dich über die Fersen abdrückst und die Knie streckst. Der Rückenwinkel bleibt gleich, und die Arme...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Power_Clean_from_Blocks',
   ),
 
   Exercise(
@@ -5758,6 +6396,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Stange liegt vorn auf den Schultern; beginne mit dem Dip. Die Füße stehen direkt unter der Hüfte; beug die Knie, ohne die Hüfte nach hinten zu schieben. Geh nur ein wenig hinunter und kehre die Richtung so kraftvoll wie möglich um. Drück dich über die Fersen ab, erzeug so viel Tempo und Kraft wie möglich und nimm den Kopf aus dem Weg, wenn die Stange die Schultern verlässt. In diesem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Power_Jerk',
   ),
 
   Exercise(
@@ -5767,6 +6406,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die beladene Langhantel liegt auf dem Boden. Die Stange ist nah an den Schienbeinen oder berührt sie; greif sie weit. Die Füße stehen direkt unter der Hüfte und zeigen bei Bedarf nach außen. Senk die Hüfte, die Brust ist oben, der Kopf schaut nach vorn. Die Schultern sind knapp vor der Stange. Das ist die Ausgangsposition. Beginne den ersten Zug, indem du dich...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Power_Snatch',
   ),
 
   Exercise(
@@ -5776,6 +6416,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die beladene Langhantel liegt auf Boxen oder Ständern in der gewünschten Höhe. Greif die Stange weit. Die Füße stehen direkt unter der Hüfte und zeigen bei Bedarf nach außen. Senk die Hüfte, die Brust ist oben, der Kopf schaut nach vorn. Die Schultern sind knapp vor der Stange, die Ellbogen zeigen nach außen. Das ist die Ausgangsposition. Beginne den ersten Zug, indem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Power_Snatch_from_Blocks',
   ),
 
   Exercise(
@@ -5783,6 +6424,7 @@ final kSeedExercises = <Exercise>[
     nameDe: 'Push Press',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Push_Press',
   ),
 
   Exercise(
@@ -5792,6 +6434,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Stange liegt hinten auf den Schultern; beginne mit dem Dip. Die Füße stehen direkt unter der Hüfte; beug die Knie, ohne die Hüfte nach hinten zu schieben. Geh nur ein wenig hinunter und kehre die Richtung so kraftvoll wie möglich um. Drück dich über die Fersen ab, erzeug so viel Tempo und Kraft wie möglich und beweg die Stange senkrecht nach oben. Nutz den entstandenen Schwung und drück die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Push_Press_-_Behind_the_Neck',
   ),
 
   Exercise(
@@ -5801,6 +6444,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung lehrt dich, die Langhantel in die Ablageposition auf den Schultern zu bringen. Halte eine Stange in der Vogelscheuchen-Position: Oberarme parallel zum Boden, Unterarme hängen nach unten. Nutz den Hakengriff, die Finger umschließen die Daumen. Dreh die Ellbogen um die Stange und bring sie auf die Schultern. Lockere den Griff, während die Ellbogen nach vorn kommen. Die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Rack_Delivery',
   ),
 
   Exercise(
@@ -5810,6 +6454,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin und halte eine Stange mit gestreckten Armen vor dir. Für einen größeren Bewegungsumfang kannst du dich auf eine erhöhte Plattform stellen. Beug die Knie leicht und dann die Hüfte; schieb das Gesäß so weit wie möglich nach hinten und senk den Oberkörper so weit ab, wie es deine Beweglichkeit zulässt. Der Rücken bleibt die ganze Zeit vollständig gestreckt, und die Stange bleibt in Kontakt mit den...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Romanian_Deadlift_from_Deficit',
   ),
 
   Exercise(
@@ -5819,6 +6464,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Füße schulterbreit hin, die Langhantel liegt direkt über dem Übergang von den Zehen zum Mittelfuß. Beug die Knie, halte den Rücken gerade und greif die Stange im Obergriff weiter als schulterbreit. Senk die Hüfte, als wolltest du dich auf einen Stuhl setzen. Das ist deine Ausgangsposition...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Snatch',
   ),
 
   Exercise(
@@ -5828,6 +6474,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Füße stehen in der Zugposition, die Stange liegt quer auf der Rückseite der Schultern, die Hände sind im weiten Reißgriff. Federe die Stange mit einem kurzen Absenken und Strecken der Knie an, schieb dich explosiv unter die Stange und bring die Füße in die Fangposition. Fang die Stange mit gestreckten Armen über dem Kopf nahe am tiefsten Punkt der Kniebeuge. Der Oberkörper bleibt senkrecht, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Snatch_Balance',
   ),
 
   Exercise(
@@ -5837,6 +6484,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Das Reißkreuzheben kräftigt den ersten Zug beim Reißen. Greif die Langhantel auf der Plattform weit im Reißgriff. Die Füße stehen direkt unter der Hüfte und zeigen nach außen. Geh zur Stange in die Hocke; der Rücken bleibt vollständig gestreckt, der Kopf schaut nach vorn. Drück dich über die Fersen ab und heb die Hüfte. Der Rückenwinkel bleibt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Snatch_Deadlift',
   ),
 
   Exercise(
@@ -5846,6 +6494,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif die Stange weit, sie hängt auf Höhe der Oberschenkelmitte. Du kannst im Haken- oder Obergriff greifen. Der Rücken ist gerade und leicht nach vorn geneigt. Zieh die Schultern Richtung Ohren. Diese Übung kannst du meist mit mehr Gewicht als ein Reißen ausführen, überlade sie aber nicht so sehr, dass die Ausführung langsamer wird.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Snatch_Shrug',
   ),
 
   Exercise(
@@ -5855,6 +6504,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die beladene Langhantel liegt auf Boxen oder Ständern in der gewünschten Höhe. Greif die Stange weit. Die Füße stehen direkt unter der Hüfte und zeigen bei Bedarf nach außen. Senk die Hüfte, die Brust ist oben, der Kopf schaut nach vorn. Die Schultern sind knapp vor der Stange, die Ellbogen zeigen nach außen. Das ist die Ausgangsposition. Beginne den ersten Zug, indem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Snatch_from_Blocks',
   ),
 
   Exercise(
@@ -5864,6 +6514,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Langhantel liegt nah an den Schienbeinen auf dem Boden; greif sie im Obergriff knapp außerhalb der Beine. Senk die Hüfte, das Gewicht liegt auf den Fersen, der Rücken ist gerade, der Kopf schaut nach vorn, die Brust ist oben und die Schultern sind knapp vor der Stange. Das ist deine Ausgangsposition. Beginne den ersten Zug, indem du dich über die Fersen abdrückst und die Knie streckst. Der Rückenwinkel bleibt gleich, und deine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Split_Clean',
   ),
 
   Exercise(
@@ -5873,6 +6524,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Stange liegt vorn auf den Schultern; beginne mit dem Dip. Die Füße stehen direkt unter der Hüfte; beug die Knie, ohne die Hüfte nach hinten zu schieben. Geh nur ein wenig hinunter und kehre die Richtung so kraftvoll wie möglich um. Drück dich über die Fersen ab, erzeug so viel Tempo und Kraft wie möglich und nimm den Kopf aus dem Weg, wenn die Stange die Schultern verlässt. In diesem...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Split_Jerk',
   ),
 
   Exercise(
@@ -5882,6 +6534,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die beladene Langhantel liegt auf dem Boden. Die Stange ist nah an den Schienbeinen oder berührt sie; greif sie weit. Die Füße stehen direkt unter der Hüfte und zeigen bei Bedarf nach außen. Senk die Hüfte, die Brust ist oben, der Kopf schaut nach vorn. Die Schultern sind knapp vor der Stange. Das ist die Ausgangsposition. Beginne den ersten Zug, indem du dich...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Split_Snatch',
   ),
 
   Exercise(
@@ -5891,6 +6544,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die beladene Langhantel liegt auf dem Boden. Stell dich breit hin und beug dich in der Hüfte, um die Stange zu greifen. Die Hüfte ist so weit wie möglich hinten, die Beine sind fast gestreckt. Halte den Rücken gerade, Kopf und Brust oben. Das ist deine Ausgangsposition. Aktivier die Hüfte und schieb sie nach vorn, während die Arme gerade herunterhängen. Mach weiter, bis du...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Wide_Stance_Stiff_Legs',
   ),
 
   // ── STRONGMAN (21) ────────────────────────────────────────────────────────────
@@ -5902,6 +6556,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Dieser Trainer eignet sich, um Kraft für Atlas Stones aufzubauen, wenn du keine Steine zur Verfügung hast; er besteht meist aus Stangenenden oder einem schweren Rohr. Lade zunächst das gewünschte Gewicht auf die Stange. Stell dich breitbeinig über das Gewicht, umschließe es mit den Armen und beug dich in der Hüfte. Zieh das Gewicht über die Knie hoch und streck dabei die Hüfte. Sobald das Gewicht die Knie passiert hat...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Atlas_Stone_Trainer',
   ),
 
   Exercise(
@@ -5911,6 +6566,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beginne mit dem Atlas Stone zwischen deinen Füßen. Beug dich in der Hüfte und umschließe den Stein senkrecht mit den Armen; versuche, die Finger unter den Stein zu bekommen. Viele Steine haben unten eine kleine abgeflachte Stelle, die das Halten erleichtert. Zieh den Stein an den Oberkörper und drück dich über die hintere Fußhälfte ab, um ihn vom Boden zu heben. Sobald der Stein...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Atlas_Stones',
   ),
 
   Exercise(
@@ -5920,6 +6576,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Tritt so an die Stange, dass sie mittig über deinen Füßen liegt. Die Füße stehen etwa hüftbreit. Beug dich in der Hüfte und greif die Stange schulterbreit; lass die Schulterblätter dabei nach vorn gleiten. Üblicherweise verwendest du einen Kreuzgriff. Wenn Füße und Griff stehen, atme tief ein, senk die Hüfte und beug die Knie, bis die Schienbeine die Stange berühren. Schau mit dem Kopf nach vorn...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Axle_Deadlift',
   ),
 
   Exercise(
@@ -5929,6 +6586,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Belade einen Schlitten mit dem gewünschten Gewicht und befestige ein Seil oder Gurte daran, an denen du dich festhalten kannst. Geh nun eine vorgegebene Strecke rückwärts. Lehn dich nach hinten und streck die Beine bei kurzen Schritten, um dich so schnell wie möglich zu bewegen.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Backward_Drag',
   ),
 
   Exercise(
@@ -5938,6 +6596,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg ein Geschirr oder einen locker sitzenden Gewichtsgürtel an und befestige die Kette hinten, sodass du vom Schlitten wegschaust. Beug dich hinunter, bis deine Hände auf dem Boden sind. Der Rücken ist gerade, die Knie sind gebeugt. Das ist deine Ausgangsposition. Drück dich abwechselnd mit dem linken und rechten Bein ab. Nutz die Hände, um das Gleichgewicht zu halten und beim Ziehen zu helfen. Halte den Rücken möglichst gerade, während du dich über...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Bear_Crawl_Sled_Drags',
   ),
 
   Exercise(
@@ -5947,6 +6606,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Dieses Wettkampfgerät hat meist Griffe im Neutralgriff, manche haben aber auch eine gerade Stange, die du wie beim normalen Kreuzheben greifst. Es kann mit einem Fahrzeug oder anderen schweren Gegenständen wie Traktorreifen oder Fässern beladen werden. Stell dich mittig zwischen die Griffe, wenn du in der Kniebeuge stark bist, oder ein paar Zentimeter weiter hinten, wenn du im Kreuzheben stark bist. Die Füße stehen etwa hüftbreit...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Car_Deadlift',
   ),
 
   Exercise(
@@ -5956,6 +6616,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Die Circus Bell ist eine übergroße Kurzhantel mit dickem Griff. Die Hantel steht zwischen deinen Füßen; greif den Griff mit beiden Händen. Bring die Hantel per Clean an die gewünschte Schulter, indem du Hüfte und Knie streckst, und lass mit der zweiten Hand los. Achte darauf, dass ein Hantelkopf hinter der Schulter liegt, damit du nicht aus dem Gleichgewicht gerätst. Zum Hochdrücken...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Circus_Bell',
   ),
 
   Exercise(
@@ -5965,6 +6626,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Wenn das Gewicht beladen ist, nimm das Ende des Geräts im Zercher-Griff. Leg die Stange in die Armbeuge und halte dich am eigenen Handgelenk fest. Versuche, das Gewicht nicht auf den Unterarmen zu tragen. Heb das Gewicht vom Boden ab. Halte eine feste, aufrechte Haltung und geh mit kurzen, schnellen Schritten los. Schau beim Gehen im Kreis nach oben und in die Ferne. Halte während der Disziplin nicht die Luft an. Mach weiter...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Conans_Wheel',
   ),
 
   Exercise(
@@ -5974,6 +6636,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beim Crucifix hältst du Gewichte statisch seitlich ausgestreckt, so lange du kannst. Du kannst die Disziplin mit Kurzhanteln üben, am besten aber mit einem der Wettkampfgeräte wie Äxten oder Hämmern, da sie sich anders anfühlen. Stell dich hin und heb die Arme mit den Geräten seitlich an. Die Arme sind parallel zum Boden. Im Wettkampf werden Kampfrichter oder Sensoren eingesetzt, um...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Crucifix',
   ),
 
   Exercise(
@@ -5983,6 +6646,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für den Farmer\'s Walk gibt es verschiedene Geräte. Ohne diese kannst du ihn auch mit schweren Kurzhanteln oder kurzen Stangen ausführen. Stell dich zwischen die Geräte. Greif die Griffe und heb sie an, indem du dich über die Fersen abdrückst; halte den Rücken gerade und den Kopf oben. Geh mit kurzen, schnellen Schritten und vergiss nicht zu atmen. Geh für eine...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Farmers_Walk',
   ),
 
   Exercise(
@@ -5992,6 +6656,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Befestige eine Kette oder ein Seil mit zwei Griffen am Schlitten. Du schaust vom Schlitten weg und hältst in jeder Hand einen Griff. Mach einen Schritt nach vorn. Lehn dich nach vorn und streck Beine und Hüfte, um dich vorwärts zu bewegen; halte nach jedem Schritt an und drück die Hände durch Strecken der Ellbogen nach vorn. Mach einen Schritt nach vorn, bis du wieder in der Ausgangsposition bist und bereit zum Drücken.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Forward_Drag_with_Press',
   ),
 
   Exercise(
@@ -6001,6 +6666,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die gewünschte Anzahl Fässer in einiger Entfernung von der Ladeplattform auf, meist 9–15 m. Greif den nahen Griff des ersten Fasses und kipp es auf die Seite, um die gegenüberliegende Kante des Fassbodens zu greifen. Heb das Fass zur Brust. Je höher du das Fass hältst, desto schneller kommst du zur Plattform. Auf die Schulter nehmen ist meist nicht erlaubt. Achte darauf...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Keg_Load',
   ),
 
   Exercise(
@@ -6010,6 +6676,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hinter den Log (Baumstamm-Hantel). Greif die Griffe und beginne mit dem Umsetzen. Versuche dabei aus der vorgebeugten Position, den Log so hoch wie möglich zu bringen, und zieh ihn an die Brust. Streck Hüfte und Knie, um das Umsetzen abzuschließen. Nimm den Kopf zurück und schau nach oben, sodass auf deiner Brust eine Ablage für den Log entsteht. Beginne das Drücken, indem du in die Knie gehst...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Log_Lift',
   ),
 
   Exercise(
@@ -6019,6 +6686,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Bei den Power Stairs werden Gewichte eine Treppe hinaufbefördert. Für das Training kannst du einen Reifen oder eine Box nutzen. Nimm das Gerät mit beiden Händen. Stell die Füße breit, Kopf und Brust sind oben. Drück dich über die Fersen vom Boden ab und streck Knie und Hüfte, um das Gewicht anzuheben. Lehn dich zurück und versuche, das Gewicht auf die Stufen zu schwingen, die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Power_Stairs',
   ),
 
   Exercise(
@@ -6028,6 +6696,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell den Rahmen an den Startpunkt und belade ihn mit passendem Gewicht. Stell dich in die Mitte des Rahmens, greif die Griffe und drück dich über die Fersen ab, um den Rahmen anzuheben. Brust und Kopf sind oben, der Rücken gerade. Geh sofort zügig mit schnellen, kontrollierten Schritten los. Halte die Brust oben und den Kopf nach vorn und atme weiter...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Rickshaw_Carry',
   ),
 
   Exercise(
@@ -6037,6 +6706,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Belade den Rahmen mit dem gewünschten Gewicht. Stell dich mittig zwischen die Griffe. Die Füße stehen etwa hüftbreit. Beug dich in der Hüfte und greif die Griffe; lass die Schulterblätter dabei nach vorn gleiten. Wenn Füße und Griff stehen, atme tief ein, senk die Hüfte und beug die Knie. Schau nach vorn, halte die Brust oben und den Rücken leicht hohl und drück dich über die...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Rickshaw_Deadlift',
   ),
 
   Exercise(
@@ -6046,6 +6716,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Zum Laden von Sandsäcken oder anderen Gegenständen liegen diese in einiger Entfernung von der Ladeplattform, meist etwa 15 m. Heb den Sandsack an. Sandsäcke sind äußerst unhandlich, und wie du sie hebst, hängt vom jeweiligen Sack ab. Umfass ihn so weit wie möglich und streck Hüfte und Knie, um ihn hoch zu ziehen. Auf die Schulter nehmen ist meist nicht erlaubt...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Sandbag_Load',
   ),
 
   Exercise(
@@ -6055,6 +6726,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Belade den Schlitten mit dem gewünschten Gewicht und befestige den Zuggurt. Du kannst an Griffen ziehen, ein Geschirr nutzen oder den Zuggurt an einem Gewichtsgürtel befestigen. Ob du vorwärts oder rückwärts ziehst: Lehn dich in die Bewegungsrichtung und komm voran, indem du Hüfte und Knie streckst.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Sled_Drag_-_Harness',
   ),
 
   Exercise(
@@ -6064,6 +6736,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Belade deinen Schiebeschlitten mit dem gewünschten Gewicht. Nimm eine athletische Haltung ein, lehn dich mit vollständig gestreckten Armen gegen den Schlitten und greif die Griffe. Schieb den Schlitten so schnell wie möglich und konzentrier dich darauf, Hüfte und Knie zu strecken, um deine hintere Muskelkette zu kräftigen.',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Sled_Push',
   ),
 
   Exercise(
@@ -6073,6 +6746,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif den Reifen unten an der Lauffläche und stell die Füße etwas zurück. Deine Brust drückt gegen den Reifen. Streck zum Anheben Hüfte, Knie und Sprunggelenke und drück dich in den Reifen und nach oben. Wenn der Reifen einen Winkel von 45 Grad erreicht, mach einen Schritt nach vorn und stoß ein Knie gegen den Reifen. Greif dabei um auf den oberen Teil des Reifens und drück ihn nach vorn, während...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Tire_Flip',
   ),
 
   Exercise(
@@ -6082,6 +6756,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Der Yoke wird meist mit einem speziellen Joch-Gerät ausgeführt, manchmal aber auch mit Kühlschränken oder anderen schweren Gegenständen. Leg das Gerät quer über die Rückseite der Schultern. Schau nach vorn, halte den Rücken leicht hohl und heb den Yoke an, indem du dich über die Fersen abdrückst. Geh so schnell wie möglich mit kurzen, schnellen Schritten los. Du kannst dich an den seitlichen Pfosten festhalten, um den Yoke zu stabilisieren, und...',
     type: ExerciseType.strength,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Yoke_Walk',
   ),
 
   // ── PLYOMETRICS (61) ────────────────────────────────────────────────────────────
@@ -6093,6 +6768,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm einen bequemen Stand ein, ein Fuß steht etwas vor dem anderen. Drück dich mit dem vorderen Bein ab und treib das gegenüberliegende Knie vor der Landung so weit und hoch wie möglich nach vorn. Versuche, mit jedem Sprung möglichst viel Strecke zur Seite zu überwinden. Eine Linie auf dem Boden kann helfen, den seitlichen Abstand einzuschätzen. Wiederhole den Ablauf mit dem anderen Bein.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Alternate_Leg_Diagonal_Bound',
   ),
 
   Exercise(
@@ -6102,6 +6778,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung machst du am besten mit einem Partner. Ohne Partner kannst du den Ball werfen und wieder holen oder gegen eine Wand werfen. Stell dich ein paar Meter vor deinen Partner, beide schauen in dieselbe Richtung. Halte den Ball zwischen den Beinen. Geh in die Hocke, kehre die Bewegung dann kraftvoll um, streck dich vollständig und wirf den Ball über den Kopf zu deinem Partner. Dein Partner...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Backward_Medicine_Ball_Throw',
   ),
 
   Exercise(
@@ -6111,6 +6788,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Box oder Bank etwa 30–60 cm vor dich. Die Füße stehen schulterbreit. Das ist deine Ausgangsposition. Geh zur Vorbereitung auf den Sprung leicht in die Hocke und schwing die Arme nach hinten. Federe aus dieser Position ab und streck Hüfte, Knie und Sprunggelenke, um so hoch wie möglich zu springen. Schwing die Arme nach vorn und oben. Spring über die Bank und lande mit gebeugten Knien...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Bench_Jump',
   ),
 
   Exercise(
@@ -6120,6 +6798,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich auf den Boden, ein Fuß steht auf einer Bank oder Box, die Ferse nahe an der Kante. Drück dich mit dem Fuß auf der Bank ab und streck Hüfte und Knie. Lande mit dem anderen Fuß auf der Box, während der erste Fuß in die Ausgangsposition zurückkehrt. Wechsle die Füße fortlaufend ab, bis der Satz beendet ist.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Bench_Sprint',
   ),
 
   Exercise(
@@ -6129,6 +6808,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich locker etwa eine Armlänge vor die Box oder Plattform. Die Arme hängen seitlich, die Beine sind leicht gebeugt. Nutz die Arme für den Antrieb, spring nach oben und vorn und lande mit beiden Füßen gleichzeitig auf der Box oder Plattform. Lass dich sofort wieder an den Ausgangspunkt herunterfallen oder spring hinunter und wiederhole den Ablauf.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Box_Jump_Multiple_Response',
   ),
 
   Exercise(
@@ -6138,6 +6818,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Du brauchst mehrere Boxen, die im Abstand von etwa 2,5 m in einer Reihe stehen. Stell dich vor die erste Box, ein Bein etwas hinter dem anderen. Drück dich mit dem hinteren Bein ab und versuche, die Hüfte so hoch wie möglich zu bringen. Sobald du auf der Box landest, treib das andere Bein nach vorn und oben, um Höhe und Weite zu gewinnen, und spring von der Box ab. Lande zwischen den ersten beiden Boxen mit demselben Bein, das...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Box_Skip',
   ),
 
   Exercise(
@@ -6147,6 +6828,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die Füße ein paar Zentimeter auseinander, der linke Arm ist in einer lockeren, athletischen Haltung oben. Mach mit dem rechten Fuß einen schnellen Schritt nach hinten und zieh das Knie hoch. Schwing die Arme beim Hochziehen des rechten Knies nach oben und achte darauf, dass das Knie gerade nach oben und unten geht. Dreh die Füße während der Bewegung nicht ein und schau weiter nach vorn, während du dich seitlich bewegst.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Carioca_Quick_Step',
   ),
 
   Exercise(
@@ -6156,6 +6838,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich vor eine Wand oder einen Partner. Führ den Ball mit beiden Händen hinter den Kopf, streck dich dabei so weit wie möglich und wirf den Ball kraftvoll nach vorn. Führe den Wurf vollständig zu Ende und sei bereit, den zurückkommenden Ball zu fangen. Wenn du gegen eine Wand wirfst, stell dich nah genug davor, um den Abpraller zu fangen, und ziele...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Catch_and_Overhead_Throw',
   ),
 
   Exercise(
@@ -6165,6 +6848,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beginne im Dreipunktstand: in der Hocke, mit geradem Rücken und einer Hand auf dem Boden. Der Medizinball liegt direkt vor dir. Mach den ersten Schritt und zieh dabei den Ball zur Brust; bring beide Hände in Wurfposition. Stoß den Ball beim zweiten Schritt explosiv und so kräftig wie möglich nach vorn.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Chest_Push_from_3_point_stance',
   ),
 
   Exercise(
@@ -6174,6 +6858,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Knie dich vor eine Wand oder einen Partner. Halte den Ball mit beiden Händen fest an der Brust. Stoß den Ball, indem du die Hüfte explosiv nach vorn und außen streckst und den Ball so kräftig wie möglich wegdrückst. Lass dich nach dem Wurf nach vorn fallen und fang dich mit den Händen ab. Richte dich sofort wieder auf. Wiederhole das für die gewünschte Anzahl an Wiederholungen.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Chest_Push_multiple_response',
   ),
 
   Exercise(
@@ -6183,6 +6868,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Knie dich hin und halte den Medizinball mit beiden Händen fest an der Brust. Stoß den Ball, indem du die Hüfte explosiv nach vorn und außen streckst und den Ball so weit wie möglich wegdrückst. Lass dich nach dem Wurf nach vorn fallen und fang dich mit den Händen ab.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Chest_Push_single_response',
   ),
 
   Exercise(
@@ -6192,6 +6878,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm eine athletische Haltung ein: Knie gebeugt, Hüfte nach hinten, Rücken gerade. Halte den Medizinball nahe an den Beinen. Das ist deine Ausgangsposition. Zieh den Ball beim ersten Schritt zur Brust. Stoß den Ball beim zweiten Schritt explosiv nach vorn und sprinte direkt danach etwa 10 m. Wenn du richtig schnell bist, fängst du deinen eigenen Pass!',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Chest_Push_with_Run_Release',
   ),
 
   Exercise(
@@ -6201,6 +6888,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du zwei Boxen oder Bänke, eine etwa 30–40 cm hoch, die andere etwa 55–65 cm. Stell dich auf eine der beiden Boxen, die Arme hängen seitlich; die Füße sind geschlossen und stehen wie beim Tiefsprung leicht über die Kante. Stell die andere Box etwa 60–90 cm vor dich. Lass dich von der ersten Box fallen, lande und...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Depth_Jump_Leap',
   ),
 
   Exercise(
@@ -6210,6 +6898,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit leicht gebeugten Knien hin. Geh schnell ein Stück in die Hocke, indem du Hüfte und Knie beugst, und streck dich sofort, um so hoch wie möglich zu springen. Zieh beim Hochspringen die Fersen durch Beugen der Knie an und versuche, das Gesäß zu berühren. Lande mit nur leicht gebeugten Knien und fang den Aufprall mit den Beinen ab.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Double_Leg_Butt_Kick',
   ),
 
   Exercise(
@@ -6219,6 +6908,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell niedrige Boxen oder andere Plattformen etwa 60–90 cm auseinander. Geh zwischen ihnen in die Liegestützposition und stütz dich mit den Händen auf den Boxen ab. Lass dich mit guter Haltung von den Plattformen fallen, indem du dich hochdrückst und die Hände auf Schulterbreite bringst; fang die Landung mit den Armen ab.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Drop_Push',
   ),
 
   Exercise(
@@ -6228,6 +6918,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Box etwa 60 cm seitlich einer Bank auf. Halte eine Kurzhantel mit beiden Händen an der Brust und setz dich mit Blick zur Box auf die Bank. Das ist deine Ausgangsposition. Stell die Füße fest auf den Boden, lehn dich nach vorn und streck Hüfte und Knie, um nach oben und vorn zu springen. Lande mit beiden Füßen auf der Box und fang den Aufprall ab, indem du Hüfte und Knie beugst. Steig...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Dumbbell_Seated_Box_Jump',
   ),
 
   Exercise(
@@ -6237,6 +6928,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beginne in einer lockeren Haltung, ein Bein leicht vorn. Das ist deine Ausgangsposition. Hüpfe im Schritt-Hüpf-Muster: rechts-rechts-Schritt, links-links-Schritt und so weiter, immer im Wechsel. Für schnelles Skipping bleibst du nah am Boden, verkürzt die Flugphase und bewegst dich so schnell wie möglich.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Fast_Skipping',
   ),
 
   Exercise(
@@ -6246,6 +6938,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Box in passender Höhe etwa 30–60 cm vor dich. Die Füße stehen schulterbreit. Das ist deine Ausgangsposition. Geh zur Vorbereitung auf den Sprung leicht in die Hocke und schwing die Arme nach hinten. Federe aus dieser Position ab und streck Hüfte, Knie und Sprunggelenke, um so hoch wie möglich zu springen. Schwing die Arme nach vorn und oben. Lande auf der Box mit den Knien...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Front_Box_Jump',
   ),
 
   Exercise(
@@ -6255,6 +6948,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Reihe Hütchen oder andere kleine Hindernisse in einem Abstand von etwa einem Meter auf. Stell dich mit schulterbreiten Füßen vor das erste Hütchen. Das ist deine Ausgangsposition. Spring mit beiden Füßen über das erste Hütchen und schwing dabei beide Arme mit. Fang die Landung durch Beugen der Knie ab und spring aus dem ersten Sprung direkt über das nächste Hütchen. Mach weiter, bis...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Front_Cone_Hops_or_hurdle_hops',
   ),
 
   Exercise(
@@ -6264,6 +6958,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du einen schweren Boxsack. Stell dich aufrecht neben den Sack, die Füße stehen versetzt und recht weit auseinander. Leg die Hand etwa auf Brusthöhe an den Sack. Das ist deine Ausgangsposition. Dreh dich in der Hüfte und stoß den Sack so kräftig wie möglich nach vorn. Führe die Bewegung schnell aus und drück den Sack vom Körper weg. Fang den zurückschwingenden Sack ab, indem...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Heavy_Bag_Thrust',
   ),
 
   Exercise(
@@ -6273,6 +6968,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Reihe Hürden oder andere kleine Hindernisse in einem Abstand von etwa einem Meter auf. Stell dich mit schulterbreiten Füßen vor die erste Hürde. Das ist deine Ausgangsposition. Spring mit beiden Füßen über die erste Hürde und schwing dabei beide Arme mit. Fang die Landung durch Beugen der Knie ab und spring aus dem ersten Sprung direkt über die nächste Hürde...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hurdle_Hops',
   ),
 
   Exercise(
@@ -6282,6 +6978,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du eine etwa 30 cm hohe Box und zwei dicke Matten oder Aerobic-Steps. Leg die Steps knapp außerhalb deiner Schultern hin und stell die Füße auf die Box, sodass du in einer Liegestützposition mit erhöhten Füßen bist; die Hände sind knapp innerhalb der Steps. Das ist deine Ausgangsposition. Beug die Ellbogen, um den Körper abzusenken, und kehre die Bewegung schnell um, um dich explosiv...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Incline_Push-Up_Depth_Jump',
   ),
 
   Exercise(
@@ -6291,6 +6988,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beug im Sitzen oder Stehen die Arme im 90-Grad-Winkel und leg die Handflächen vor der Brust aneinander. Tipp: Die Hände sind offen, die Handflächen liegen aneinander, die Finger zeigen nach vorn (senkrecht zum Oberkörper). Drück beide Hände gegeneinander und spann dabei die Brust an. Beginne mit leichter Spannung und steigere sie langsam. Atme dabei normal weiter...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Isometric_Chest_Squeezes',
   ),
 
   Exercise(
@@ -6300,6 +6998,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich bequem mit leicht gebeugten Knien hin. Halte die Hände auf Brusthöhe vor dir, die Handflächen nach unten, die Fingerspitzen berühren sich. Das ist deine Ausgangsposition. Geh schnell in eine Viertelkniebeuge und spring sofort explosiv nach oben. Zieh die Knie zur Brust und versuche, damit die Handflächen zu berühren. Spring so hoch wie möglich und heb deine...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Knee_Tuck_Jump',
   ),
 
   Exercise(
@@ -6309,6 +7008,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung macht deinen Armeinsatz beim Laufen effizienter. Knie dich hin, der linke Fuß steht vorn, das rechte Knie ist am Boden. Drück über die vordere Ferse, damit Gesäß und hintere Oberschenkel aktiv bleiben. Schwing die Arme zunächst in langen, pendelartigen Bewegungen. Verkleinere dann den Armwinkel und schwing die Arme wie beim Joggen, steigere dich zum Laufen und schließlich zum Sprint. Sobald deine Hände die...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Kneeling_Arm_Drill',
   ),
 
   Exercise(
@@ -6318,6 +7018,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh in eine halbe Kniebeuge, quer (90 Grad) zur Bewegungsrichtung. Das ist deine Ausgangsposition. Lass das führende Bein eine Ausholbewegung nach innen machen, während du das Gewicht auf das äußere Bein verlagerst. Drück dich sofort ab, streck dich und versuche, so weit wie möglich zur Seite zu springen. Drück dich nach der Landung sofort in die Gegenrichtung ab und kehre zu deinem ursprünglichen Startpunkt zurück...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lateral_Bound',
   ),
 
   Exercise(
@@ -6327,6 +7028,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich bequem hin, neben dir steht eine niedrige Box. Das ist deine Ausgangsposition. Geh schnell in eine Viertelkniebeuge, um den Dehnreflex auszulösen, und kehre die Richtung sofort um, um nach oben und zur Seite zu springen. Zieh die Knie so hoch, dass die Füße sicher über die Box kommen. Lande in der Mitte der Box und fang den Aufprall mit den Beinen ab...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lateral_Box_Jump',
   ),
 
   Exercise(
@@ -6336,6 +7038,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell mehrere Hütchen im Abstand von etwa einem Meter in einer Reihe auf. Stell dich ans Ende der Reihe, quer (90 Grad) zur Bewegungsrichtung. Das ist deine Ausgangsposition. Geh leicht in die Knie, um den Dehnreflex auszulösen, und drück dich sofort vom Boden ab, um nach oben und seitlich über das Hütchen zu springen. Fang den Aufprall bei der Landung mit den Beinen ab und spring direkt...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lateral_Cone_Hops',
   ),
 
   Exercise(
@@ -6345,6 +7048,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung hilft dir, aus dem Stand so schnell wie möglich in einen Sprint zu beschleunigen. Eine Startlinie ist hilfreich. Stell beide Füße an die Linie. Setz den linken Fuß so, dass die Zehen neben dem rechten Knöchel sind. Setz den rechten Fuß 10–15 cm hinter den linken. Leg die rechte Hand auf die Linie und bring die Nase nah an das linke Knie. Geh in die Hocke und lehn dich nach vorn, der Kopf...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Linear_3-Part_Start_Technique',
   ),
 
   Exercise(
@@ -6354,6 +7058,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lehn dich etwa im 45-Grad-Winkel gegen eine Wand. Die Füße sind geschlossen, das Gesäß angespannt. Zieh das rechte Knie schnell hoch, halte kurz inne und stoß den Fuß dann gerade nach unten in den Boden. Wechsle das Bein, zieh das andere Knie hoch und stoß den Fuß ebenfalls gerade in den Boden. Wiederhole das noch einmal mit dem rechten Bein, und sobald der rechte Fuß den Boden trifft, wechsle die Beine schnell...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Linear_Acceleration_Wall_Drill',
   ),
 
   Exercise(
@@ -6363,6 +7068,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Du brauchst zwei Boxen oder Bänke mit etwa einem Meter Abstand zueinander. Stell dich auf eine Box mit Blick zur anderen Plattform. Lass dich sanft zwischen den Plattformen auf den Boden fallen und lass dabei Knie und Hüfte beugen. Kehre die Bewegung explosiv um und streck Hüfte, Knie und Sprunggelenke, um auf die andere Plattform zu springen. Lande weich und fang den...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Linear_Depth_Jump',
   ),
 
   Exercise(
@@ -6372,6 +7078,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du einen Partner. Ohne Partner kannst du die Bewegung gegen eine Wand ausführen. Stell dich deinem Partner gegenüber und halte den Medizinball mit beiden Händen vor dem Oberkörper. Zieh den Ball zur Brust und kehre die Bewegung durch Strecken der Ellbogen um. Für sportartspezifisches Training kannst du beim Wurf einen Schritt machen. Dein Partner fängt den Ball und wirft ihn zurück. Fang...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Medicine_Ball_Chest_Pass',
   ),
 
   Exercise(
@@ -6381,6 +7088,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du einen Medizinball und einen Partner. Stellt euch Rücken an Rücken mit etwa 60–90 cm Abstand hin. Das ist deine Ausgangsposition. Halte den Ball vor dem Rumpf. Öffne die Hüfte und dreh die Schultern gleichzeitig mit deinem Partner. Für eine volle Rotation dreht ihr euch beide in dieselbe Richtung, also gegen den Uhrzeigersinn. Gib den Ball an deinen Partner weiter...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Medicine_Ball_Full_Twist',
   ),
 
   Exercise(
@@ -6390,6 +7098,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh mit einem Medizinball in den Händen in eine halbe Hocke. Die Arme hängen so, dass der Ball nahe an den Füßen ist. Schieb die Hüfte nach vorn, streck die Beine und spring hoch. Schwing dabei die gestreckten Arme nach oben über den Kopf und lass den Ball am höchsten Punkt der Bewegung los. Ziel ist es, den Ball so weit wie möglich nach hinten zu werfen.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Medicine_Ball_Scoop_Throw',
   ),
 
   Exercise(
@@ -6399,6 +7108,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beginne in der Liegestützposition, dein Gewicht ruht auf Händen und Zehen. Beug Knie und Hüfte und zieh ein Bein an, bis das Knie etwa unter der Hüfte ist. Das ist deine Ausgangsposition. Wechsle die Beine explosiv: Streck das gebeugte Bein, bis es gerade ist und auf den Zehen steht, und zieh gleichzeitig das andere Bein mit gebeugter Hüfte und gebeugtem Knie an. Wiederhole das im...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Mountain_Climbers',
   ),
 
   Exercise(
@@ -6408,6 +7118,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung verbessert deinen Laufstil für schnellere Sprints. Beug beim Laufen das Knie und versuche, bei gestreckter Hüfte mit der Ferse das Gesäß zu treffen. Spann den Quadrizeps wieder an, wenn das Bein nach vorn schwingt, und setz den Fuß beim nächsten Schritt aktiv auf. Setz beim Laufen die Arme ein und stoß sie in einem schnellen Eins-zwei-Rhythmus durch.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Moving_Claw_Series',
   ),
 
   Exercise(
@@ -6417,6 +7128,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte einen Medizinball mit beiden Händen und stell dich mit schulterbreiten Füßen hin. Das ist deine Ausgangsposition. Hol aus, indem du den Ball über den Kopf hebst und den Körper vollständig streckst. Kehre die Bewegung um und schmettere den Ball so kräftig wie möglich direkt vor dir auf den Boden. Fang den Ball nach dem Abprall mit beiden Händen und wiederhole.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Overhead_Slam',
   ),
 
   Exercise(
@@ -6426,6 +7138,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh auf dem Boden in die Bauchlage und stütz dein Gewicht auf Händen und Zehen ab. Die Arme sind vollständig gestreckt, die Hände etwa schulterbreit. Halte den Körper während der gesamten Bewegung gerade. Das ist deine Ausgangsposition. Beug die Ellbogen und senk die Brust Richtung Boden. Kehre die Bewegung unten um und drück dich durch Strecken der Ellbogen...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Plyo_Push-up',
   ),
 
   Exercise(
@@ -6435,6 +7148,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du eine Box. Stell dich mit 30–60 cm Abstand vor die Box. Spring aus der Hüfte auf die Box und lande auf beiden Beinen. Achte darauf, mit gebeugten Beinen und flachen Füßen zu landen. Streck nach der Landung sofort den ganzen Körper, schwing die Arme über den Kopf und spring explosiv von der Box ab. Fang den Aufprall bei der Landung mit den Beinen ab.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Quick_Leap',
   ),
 
   Exercise(
@@ -6444,6 +7158,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du einen Partner. Beginne in einem athletischen Zwei- oder Dreipunktstand. Geh auf ein Signal in Position, um den Pass deines Partners anzunehmen. Fang den Medizinball mit beiden Händen und wirf ihn sofort zu deinem Partner zurück. Du kannst die Übung abwandeln, indem du unterschiedliche Laufwege nimmst.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Return_Push_from_Stance',
   ),
 
   Exercise(
@@ -6453,6 +7168,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich locker hin, die Füße schulterbreit, die Arme nah am Körper. Geh halb in die Hocke und spring explosiv so hoch wie möglich. Streck den ganzen Körper vollständig und greif mit den Armen so weit wie möglich nach oben. Fang den Aufprall bei der Landung mit den Beinen ab.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Rocket_Jump',
   ),
 
   Exercise(
@@ -6462,6 +7178,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh in einen Ausfallschritt, ein Fuß vorn mit gebeugtem Knie, das hintere Knie berührt fast den Boden. Achte darauf, dass das vordere Knie über der Mitte des Fußes ist. Streck beide Beine und spring so hoch wie möglich; schwing die Arme für mehr Auftrieb. Wechsle während des Sprungs die Beine: Das vordere Bein geht nach hinten, das hintere nach vorn...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Scissors_Jump',
   ),
 
   Exercise(
@@ -6471,6 +7188,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich seitlich neben ein Hütchen oder eine Hürde. Spring seitlich über das Hindernis und federe aus der Landung zurück an den Startpunkt. Spring so schnell wie möglich für die vorgegebene Anzahl an Wiederholungen und sprinte nach dem letzten Sprung eine kurze Strecke.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Side_Hop-Sprint',
   ),
 
   Exercise(
@@ -6480,6 +7198,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich in einer athletischen Haltung hin, die Füße hüftbreit. Kopf und Brust sind oben, Knie und Hüfte leicht gebeugt. Das ist deine Ausgangsposition. Lehn dich nach rechts und streck Hüfte, Knie und Sprunggelenke, um abzuspringen. Führe die Bewegung mit den Armen an und spring so weit wie möglich nach rechts. Lande mit Blick in dieselbe Richtung, die Füße hüftbreit...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Side_Standing_Long_Jump',
   ),
 
   Exercise(
@@ -6489,6 +7208,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich seitlich neben die Box, der linke Fuß steht auf ihrer Mitte. Spring hoch und auf die andere Seite der Box; lande mit dem rechten Fuß auf der Box und dem linken auf dem Boden. Schwing die Arme mit, um die Bewegung zu unterstützen. Wechsle so fortlaufend über die Box hin und her.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Side_to_Side_Box_Shuffle',
   ),
 
   Exercise(
@@ -6498,6 +7218,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung trainiert schnelle Fußarbeit. Du brauchst ein einzelnes Hütchen. Stell dich neben das Hütchen, ein Arm hinten, ein Arm vorn. Trippel mit den Füßen so schnell wie möglich und setz die Arme ein. Lauf mit hohen Knien und energischer Fußarbeit um das Hütchen. Pausiere nach drei Runden um das Hütchen.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Single-Cone_Sprint_Drill',
   ),
 
   Exercise(
@@ -6507,6 +7228,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell eine Reihe Hütchen vor dir auf. Stell dich locker auf ein Bein. Heb das Knie des anderen Beins an. Das ist deine Ausgangsposition. Spring nach vorn über das Hütchen und lande auf demselben Bein. Spring mit Ausholbewegung von Hütchen zu Hütchen. Dreh dich am Ende um und spring auf dem anderen Bein zurück.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Single-Leg_Hop_Progression',
   ),
 
   Exercise(
@@ -6516,6 +7238,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich seitlich neben ein Hütchen oder eine Hürde. Für die Ausgangsposition stellst du dich mit leicht gebeugtem Knie auf ein Bein. Spring mit Ausholbewegung seitlich über das Hütchen. Lande auf dem Sprungbein und federe sofort zurück in die Ausgangsposition. Spring weiter hin und her.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Single-Leg_Lateral_Hop',
   ),
 
   Exercise(
@@ -6525,6 +7248,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich seitlich neben eine Box, der innere Fuß steht oben nahe an der Kante. Schwing die Arme nach oben, drück dich mit dem oberen Bein ab und spring so hoch wie möglich. Versuche, das andere Knie nach oben zu treiben. Lande in derselben Position wie zu Beginn und bremse den Aufprall mit dem inneren Bein ab.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Single-Leg_Stride_Jump',
   ),
 
   Exercise(
@@ -6534,6 +7258,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich auf ein Bein, das gebeugte Knie des anderen ist angehoben. Das ist deine Ausgangsposition. Spring mit Ausholbewegung ab, indem du Hüfte, Knie und Sprunggelenk des Standbeins streckst. Beug sofort das Knie und versuche, mit der Ferse des Sprungbeins das Gesäß zu berühren. Bring das Bein leicht gebeugt wieder unter die Hüfte und lande. Das andere Bein bleibt...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Single_Leg_Butt_Kick',
   ),
 
   Exercise(
@@ -6543,6 +7268,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich auf den Boden, ein Fuß steht auf der Box, die Ferse nahe an der Kante. Drück dich mit dem Fuß auf der Box ab und versuche, durch Strecken von Hüfte und Knie so viel Höhe wie möglich zu gewinnen. Lande mit demselben Fuß auf der Box, der andere Fuß kehrt in die Ausgangsposition zurück.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Single_Leg_Push-off',
   ),
 
   Exercise(
@@ -6552,6 +7278,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Für diese Übung brauchst du einen Reifen und einen Vorschlaghammer. Stell dich mit versetzten Füßen etwa 60 cm vor den Reifen. Greif den Hammer. Als Rechtshänder ist die linke Hand am unteren Ende des Stiels, die rechte weiter oben nahe am Kopf. Beim Hochheben gleitet die rechte Hand zum Hammerkopf; beim Schlag nach unten gleitet die rechte...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Sledgehammer_Swings',
   ),
 
   Exercise(
@@ -6561,6 +7288,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh in einen Ausfallschritt, ein Fuß vorn mit gebeugtem Knie, das hintere Knie berührt fast den Boden. Achte darauf, dass das vordere Knie über der Mitte des Fußes ist. Streck beide Beine und spring so hoch wie möglich; schwing die Arme für mehr Auftrieb. Führe die Füße im Sprung zusammen und bring sie bei der Landung zurück in ihre Ausgangsposition. Fang den Aufprall ab, indem du...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Split_Jump',
   ),
 
   Exercise(
@@ -6570,6 +7298,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung machst du am besten in Sand oder auf einem anderen weichen Untergrund. Sorge dafür, dass du die Weite messen kannst. Stell dich mit schulterbreiten Füßen in eine leichte Hocke. Nutz einen großen Armschwung und eine Ausholbewegung der Beine und spring so weit wie möglich nach vorn. Versuche, mit den Füßen vor dir zu landen und mit den Beinen so weit wie möglich zu reichen. Miss die Weite von deiner Landung...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Long_Jump',
   ),
 
   Exercise(
@@ -6579,6 +7308,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit schulterbreiten Füßen hin und halte einen Medizinball mit beiden Händen. Führ den Medizinball weit hinter den Kopf, beug dabei die Knie leicht und lehn dich zurück. Wirf den Ball kraftvoll nach vorn, beug dabei die Hüfte und nutz den ganzen Körper für die Bewegung. Du kannst den Medizinball zu einem Partner oder gegen eine Wand werfen und ihn beim Abprall fangen.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Standing_Two-Arm_Overhead_Throw',
   ),
 
   Exercise(
@@ -6588,6 +7318,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich locker hin, die Füße schulterbreit, die Arme nah am Körper. Geh halb in die Hocke und spring explosiv so hoch wie möglich. Streck den ganzen Körper vollständig und spreiz Beine und Arme vom Körper weg. Bring Arme und Beine bei der Landung wieder an den Körper und fang den Aufprall mit den Beinen ab.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Star_Jump',
   ),
 
   Exercise(
@@ -6597,6 +7328,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich seitlich neben eine Box, der innere Fuß steht oben nahe an der Kante. Schwing die Arme nach oben, drück dich mit dem oberen Bein ab und spring so hoch wie möglich. Versuche, das andere Knie nach oben zu treiben. Lande in der umgekehrten Position auf der anderen Seite der Box. Der Fuß, der zuvor auf der Box stand, ist jetzt auf dem Boden, der andere Fuß...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Stride_Jump_Crossover',
   ),
 
   Exercise(
@@ -6606,6 +7338,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung eignet sich gut für Brustpässe, wenn du keinen Partner und keine ausreichend stabile Wand hast. Leg dich mit gebeugten Knien auf den Rücken. Der Ball liegt auf deiner Brust, du hältst ihn mit beiden Händen von unten. Streck die Ellbogen explosiv und wirf den Ball so hoch wie möglich senkrecht nach oben. Fang den Ball mit beiden Händen, wenn er herunterkommt.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Supine_Chest_Throw',
   ),
 
   Exercise(
@@ -6615,6 +7348,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit gebeugten Knien auf den Rücken. Halte den Ball mit einer Hand, der Arm ist hinter dem Kopf vollständig gestreckt. Das ist deine Ausgangsposition. Beginne die Bewegung aus der Schulter und wirf den Ball beim Aufsetzen gerade nach vorn, so weit wie möglich. Du kannst den Ball zu einem Partner werfen oder gegen eine Wand prallen lassen.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Supine_One-Arm_Overhead_Throw',
   ),
 
   Exercise(
@@ -6624,6 +7358,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit gebeugten Knien auf den Rücken. Halte den Ball mit beiden Händen, die Arme sind hinter dem Kopf vollständig gestreckt. Das ist deine Ausgangsposition. Beginne die Bewegung aus der Schulter und wirf den Ball beim Aufsetzen gerade nach vorn, so weit wie möglich. Du kannst den Ball zu einem Partner werfen oder gegen eine Wand prallen lassen.',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Supine_Two-Arm_Overhead_Throw',
   ),
 
   Exercise(
@@ -6633,6 +7368,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lass die Kurzhantel mit gestreckten Armen zwischen den Beinen hängen und halte sie mit beiden Händen. Halte den Rücken gerade und den Kopf oben. Schwing die Kurzhantel zwischen den Beinen durch, beug dabei die Hüfte und die Knie leicht. Kehre die Bewegung kraftvoll um, indem du Hüfte, Knie und Sprunggelenke streckst, dich nach oben katapultierst und die Kurzhantel über den Kopf schwingst. Fang die Landung ab über...',
     type: ExerciseType.calisthenics,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Vertical_Swing',
   ),
 
   // ── CARDIO (14) ────────────────────────────────────────────────────────────
@@ -6644,6 +7380,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich zunächst auf das Rad und stell den Sattel auf deine Größe ein.',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Bicycling',
   ),
 
   Exercise(
@@ -6653,6 +7390,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich zunächst auf das Rad und stell den Sattel auf deine Größe ein. Wähle im Menü die gewünschte Option. Eventuell musst du erst in die Pedale treten, um das Gerät einzuschalten. Du kannst die manuelle Einstellung nutzen oder ein Programm auswählen. Meist kannst du Alter und Gewicht eingeben, um die verbrannten Kalorien zu schätzen. Der Widerstand lässt sich während des Trainings ändern. Die...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Bicycling_Stationary',
   ),
 
   Exercise(
@@ -6662,6 +7400,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steig auf den Crosstrainer und wähle im Menü die gewünschte Option. Die meisten Crosstrainer haben eine manuelle Einstellung, oder du wählst ein Programm. Meist kannst du Alter und Gewicht eingeben, um die verbrannten Kalorien zu schätzen. Über die Steigung lässt sich die Intensität anpassen. Über die Griffe kannst du deine Herzfrequenz messen, um in einem...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Elliptical_Trainer',
   ),
 
   Exercise(
@@ -6671,6 +7410,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steig auf das Laufband und wähle im Menü die gewünschte Option. Die meisten Laufbänder haben eine manuelle Einstellung, oder du wählst ein Laufprogramm. Meist kannst du Alter und Gewicht eingeben, um die verbrannten Kalorien zu schätzen. Über die Steigung lässt sich die Intensität anpassen. Laufbänder sind bequem, gut für das Herz-Kreislauf-System und haben meist...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Jogging_Treadmill',
   ),
 
   Exercise(
@@ -6680,6 +7420,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell deinen Schlitten auf einen geeigneten Untergrund und belade ihn mit passendem Gewicht. Der Schlitten soll genug Widerstand bieten, um dich zu fordern, aber nicht so schwer sein, dass er dich stark bremst. Du kannst die hohen oder die niedrigen Griffe nutzen. Leg die Hände mit gestreckten Armen an die Griffe und lehn dich gegen den Schlitten. Drück dich mit guter Haltung abwechselnd...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Prowler_Sprint',
   ),
 
   Exercise(
@@ -6689,6 +7430,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich zunächst auf das Rad und stell den Sitz auf deine Größe ein. Wähle im Menü die gewünschte Option. Eventuell musst du erst in die Pedale treten, um das Gerät einzuschalten. Du kannst die manuelle Einstellung nutzen oder ein Programm auswählen. Meist kannst du Alter und Gewicht eingeben, um die verbrannten Kalorien zu schätzen. Der Widerstand lässt sich während des Trainings ändern. Die...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Recumbent_Bike',
   ),
 
   Exercise(
@@ -6698,6 +7440,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Nimm in jede Hand ein Ende des Seils. Das Seil liegt hinter dir auf dem Boden. Heb die Arme und schwing das Seil über den Kopf nach vorn nach unten. Wenn es den Boden erreicht, spring darüber. Finde ein Tempo, das du halten kannst. Mit verschiedenen Geschwindigkeiten und Techniken bringst du Abwechslung hinein. Seilspringen macht Spaß, fordert deine Koordination und erfordert...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Rope_Jumping',
   ),
 
   Exercise(
@@ -6707,6 +7450,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf das Rudergerät. Achte darauf, dass die Fersen bequem am unteren Ende der Fußstützen liegen und die Riemen fest sind. Wähle, falls vorhanden, das gewünschte Programm. Setz dich aufrecht hin und beug dich in der Hüfte nach vorn. Die Ruderbewegung hat drei Phasen. In der ersten Phase kommst du auf dem Rudergerät nach vorn. Die Knie sind gebeugt und...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Rowing_Stationary',
   ),
 
   Exercise(
@@ -6716,6 +7460,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steig auf das Laufband und wähle im Menü die gewünschte Option. Die meisten Laufbänder haben eine manuelle Einstellung, oder du wählst ein Laufprogramm. Meist kannst du Alter und Gewicht eingeben, um die verbrannten Kalorien zu schätzen. Über die Steigung lässt sich die Intensität anpassen. Laufbänder sind bequem, gut für das Herz-Kreislauf-System und haben meist...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Running_Treadmill',
   ),
 
   Exercise(
@@ -6725,6 +7470,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Rollschuhlaufen macht Spaß und kann die Ausdauer von Herz, Lunge und Muskulatur wirksam verbessern. Es erfordert ein recht gutes Gleichgewicht und gute Koordination. Lerne die Grundlagen wie Kurvenfahren und Bremsen und trag Schutzausrüstung, um Verletzungen zu vermeiden. Du kannst 30 Minuten am Stück in angenehmem Tempo fahren. Wenn du eine Ausdauer-Herausforderung willst...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Skating',
   ),
 
   Exercise(
@@ -6734,6 +7480,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steig auf den Stepper und wähle im Menü die gewünschte Option. Du kannst eine manuelle Einstellung oder ein Programm wählen. Meist kannst du Alter und Gewicht eingeben, um die verbrannten Kalorien zu schätzen. Beweg die Beine in einem gleichmäßigen Rhythmus auf und ab und drück die Pedale nach unten, aber nicht ganz bis zum Boden. Es wird empfohlen...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Stairmaster',
   ),
 
   Exercise(
@@ -6743,6 +7490,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steig auf den Treppensteiger und wähle im Menü die gewünschte Option. Du kannst eine manuelle Einstellung oder ein Programm wählen. Meist kannst du Alter und Gewicht eingeben, um die verbrannten Kalorien zu schätzen. Pass beim Steigen auf, dass du nicht stolperst. Es wird empfohlen, dich an den Griffen festzuhalten, damit du nicht stürzt...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Step_Mill',
   ),
 
   Exercise(
@@ -6752,6 +7500,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Laufen oder Wandern auf Trails bringt Kreislauf und Herz fast sofort in Schwung. Achte auf gute Schuhe. Während Waden- und Gesäßmuskulatur dich bergauf ziehen, fangen Knie, Gelenke und Sprunggelenke bergab den Großteil der Stöße ab. Mach bergab kleinere Schritte, halte die Knie gebeugt, um die Belastung zu verringern, und werde langsamer, um nicht zu stürzen...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Trail_Running_Walking',
   ),
 
   Exercise(
@@ -6761,6 +7510,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Steig auf das Laufband und wähle im Menü die gewünschte Option. Die meisten Laufbänder haben eine manuelle Einstellung, oder du wählst ein Programm. Meist kannst du Alter und Gewicht eingeben, um die verbrannten Kalorien zu schätzen. Über die Steigung lässt sich die Intensität anpassen. Laufbänder sind bequem, gut für das Herz-Kreislauf-System und haben meist...',
     type: ExerciseType.cardio,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Walking_Treadmill',
   ),
 
   // ── STRETCHING (123) ────────────────────────────────────────────────────────────
@@ -6772,6 +7522,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken und strecke ein Bein gerade aus. Beuge beim anderen Bein Hüfte und Knie auf 90 Grad. Bei Bedarf kannst du das Bein mit den Händen stützen. Das ist deine Ausgangsposition. Strecke das Bein gerade nach oben und halte oben kurz inne. Bring das Bein zurück in die Ausgangsposition. Wiederhole das 10–20 Mal und wechsle dann das Bein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/90_90_Hamstring',
   ),
 
   Exercise(
@@ -6781,6 +7532,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Bauch, ein Bein liegt auf einer Faszienrolle. Dreh das Bein so, dass die Rolle an der Innenseite des Oberschenkels anliegt. Verlagere so viel Gewicht auf die Rolle, wie es angenehm ist. Versuche, die Muskulatur an der Innenseite des Oberschenkels zu entspannen, und roll zwischen Hüfte und Knie hin und her. Halte Spannungspunkte jeweils 10–30 Sekunden. Wiederhole das mit dem anderen Bein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Adductor',
   ),
 
   Exercise(
@@ -6790,6 +7542,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken und streck die Füße zur Decke. Lass deinen Partner deine Füße oder Knöchel halten. Spreize die Beine so weit wie möglich. Das ist deine Ausgangsposition. Versuche 10 Sekunden oder länger, die Beine zusammenzudrücken, während dein Partner das verhindert. Entspann dann die Beinmuskulatur, während dein Partner deine Füße auseinanderdrückt, so weit es angenehm ist...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Adductor_Groin',
   ),
 
   Exercise(
@@ -6799,6 +7552,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beginne im Vierfüßlerstand. Heb ein Bein vom Boden ab und greif den Fuß mit der Hand. Halte Fuß oder Knöchel fest, das Knie bleibt vollständig gebeugt, sodass Quadrizeps und Hüftbeuger gedehnt werden. Konzentriere dich darauf, die Hüfte zu strecken und nach vorn Richtung Boden zu schieben. Halte die Dehnung 10–20 Sekunden und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/All_Fours_Quad_Stretch',
   ),
 
   Exercise(
@@ -6808,6 +7562,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Halte dich an einem stabilen Gegenstand fest, etwa einem Kniebeugenständer. Heb das rechte Bein an (nur etwa 5 cm über den Boden) und führe mit dem großen Zeh eine Kreisbewegung aus. Stell dir vor, du zeichnest damit einen großen Kreis. Tipp: Ein Kreis entspricht einer Wiederholung. Atme während der Bewegung normal weiter. Wenn du mit dem rechten Fuß fertig bist, wiederhole das mit dem linken Bein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Ankle_Circles',
   ),
 
   Exercise(
@@ -6817,6 +7572,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beug im Liegen die Knie, die Füße bleiben auf dem Boden. Leg den Knöchel eines Fußes auf das gegenüberliegende Knie. Greif den Oberschenkel oder das Knie des unteren Beins und zieh beide Beine zur Brust. Entspann Nacken und Schultern. Halte die Dehnung 10–20 Sekunden und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Ankle_On_The_Knee',
   ),
 
   Exercise(
@@ -6826,6 +7582,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich mit gebeugten Beinen auf den Boden, die Füße stehen auf. Übe mit einer Muskelrolle oder einem Nudelholz Druck auf die Muskeln an der Außenseite des Schienbeins aus. Arbeite dich von knapp unterhalb des Knies bis oberhalb des Knöchels und halte an Spannungspunkten 10–30 Sekunden inne. Wiederhole das am anderen Bein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Anterior_Tibialis-SMR',
   ),
 
   Exercise(
@@ -6835,6 +7592,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin und streck die Arme seitlich gerade aus. Die Arme sind parallel zum Boden und stehen senkrecht (90 Grad) zum Oberkörper. Das ist deine Ausgangsposition. Beginne langsam, mit jedem ausgestreckten Arm Kreise von etwa 30 cm Durchmesser zu beschreiben. Atme während der Bewegung normal weiter. Setz die Kreisbewegung etwa zehn Sekunden lang fort. Dann...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Arm_Circles',
   ),
 
   Exercise(
@@ -6844,6 +7602,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich aufrecht auf den Boden, dein Partner steht hinter dir. Leg die Hände hinter den Kopf und drück die Ellbogen so weit wie möglich nach hinten. Dein Partner hält deine Ellbogen fest. Das ist deine Ausgangsposition. Versuche 10 Sekunden oder länger, die Ellbogen sanft nach vorn zu ziehen, während die Hände hinter dem Kopf bleiben. Dein Partner verhindert, dass sich die Ellbogen bewegen. Entspann nun die Muskulatur und...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Behind_Head_Chest_Stretch',
   ),
 
   Exercise(
@@ -6853,6 +7612,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf die Seite, der Oberarm liegt auf der Faszienrolle. Der Oberarm ist mehr oder weniger in einer Linie mit dem Körper, die Außenseite des Bizeps drückt gegen die Rolle. Heb die Hüfte vom Boden ab, sodass dein Gewicht auf dem Arm und den Füßen ruht. Halte das 10–30 Sekunden und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Brachialis-SMR',
   ),
 
   Exercise(
@@ -6862,6 +7622,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit etwa 60 cm Abstand vor eine Wand. Lehn dich gegen die Wand und stütz dein Gewicht auf den Unterarmen ab. Versuche, die Fersen am Boden zu lassen. Halte die Dehnung 10–20 Sekunden. Je weiter du von der Wand weggehst, desto schwerer wird es; je näher, desto leichter.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Calf_Stretch_Elbows_Against_Wall',
   ),
 
   Exercise(
@@ -6871,6 +7632,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit etwa einem Meter Abstand vor eine Wand. Stell die Füße versetzt, ein Fuß vorn. Lehn dich nach vorn und stütz die Hände an der Wand ab; Ferse, Hüfte und Kopf bilden eine gerade Linie. Versuche, die Ferse am Boden zu lassen. Halte die Dehnung 10–20 Sekunden und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Calf_Stretch_Hands_Against_Wall',
   ),
 
   Exercise(
@@ -6880,6 +7642,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf den Boden. Leg eine Faszienrolle unter einen Unterschenkel. Das andere Bein kannst du darüberkreuzen oder auf den Boden stellen, um einen Teil des Gewichts abzustützen. Das ist deine Ausgangsposition. Stütz die Hände seitlich oder knapp hinter dir ab und drück dich hoch, sodass die Hüfte vom Boden abhebt und ein Großteil deines Gewichts auf der Wade liegt. Roll von unterhalb...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Calves-SMR',
   ),
 
   Exercise(
@@ -6889,6 +7652,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh auf dem Boden in den Vierfüßlerstand. Zieh den Bauch ein und runde Wirbelsäule, unteren Rücken, Schultern und Nacken; lass den Kopf hängen. Halte das 15 Sekunden.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Cat_Stretch',
   ),
 
   Exercise(
@@ -6898,6 +7662,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich aufrecht auf einen Stuhl und halte dich seitlich an der Sitzfläche fest. Heb ein Bein an, streck das Knie und zieh dabei die Fußspitze an. Führe das Bein langsam so weit wie möglich nach außen, dann zurück zur Mitte und nach unten. Wiederhole das mit dem anderen Bein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Chair_Leg_Extended_Stretch',
   ),
 
   Exercise(
@@ -6907,6 +7672,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich aufrecht auf einen Stuhl. Neig dich mit dem Arm über dem Kopf zur Seite. Mit der freien Hand kannst du dich am Stuhl festhalten. Halte die Dehnung 10 Sekunden und wiederhole das auf der anderen Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Chair_Lower_Back_Stretch',
   ),
 
   Exercise(
@@ -6916,6 +7682,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf die Kante eines Stuhls und halte dich an der Lehne fest. Streck die Arme, halte den Rücken gerade und zieh den Oberkörper nach vorn, bis du eine Dehnung spürst. Halte die Dehnung 20–30 Sekunden.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Chair_Upper_Body_Stretch',
   ),
 
   Exercise(
@@ -6925,6 +7692,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit geschlossenen Beinen hin und halte eine Gymnastikstange oder einen Besenstiel. Greif die Stange etwas weiter als schulterbreit und halte sie vor dir, die Handflächen zeigen nach unten. Heb die Stange vorsichtig nach oben und hinter den Kopf.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Chest_And_Front_Of_Shoulder_Stretch',
   ),
 
   Exercise(
@@ -6934,6 +7702,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh neben einem Gymnastikball in den Vierfüßlerstand. Leg den Ellbogen auf den Ball, der Arm zeigt zur Seite. Das ist deine Ausgangsposition. Senk den Oberkörper Richtung Boden, der Ellbogen bleibt auf dem Ball. Halte die Dehnung 20–30 Sekunden und wiederhole sie mit dem anderen Arm.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Chest_Stretch_on_Stability_Ball',
   ),
 
   Exercise(
@@ -6943,6 +7712,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh in den Vierfüßlerstand und wandere mit den Händen nach vorn. Senk das Gesäß ab, bis du auf den Fersen sitzt. Lass die Arme beim Zurücksetzen über den Boden gleiten, um die gesamte Wirbelsäule zu dehnen. Wenn du auf den Fersen sitzt, leg die Hände neben die Füße und entspann dich. Atme bewusst in den Rücken. Leg die Stirn auf den Boden. Verzichte auf diese Position, wenn du Knieprobleme hast.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Childs_Pose',
   ),
 
   Exercise(
@@ -6952,6 +7722,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf den Boden. Leg beide Hände an den Hinterkopf, die Finger verschränkt, die Daumen zeigen nach unten, die Ellbogen nach vorn. Zieh den Kopf langsam zur Brust. Halte die Dehnung 20–30 Sekunden.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.fullBody],
+    imageUrl: 'catalogue/Chin_To_Chest_Stretch',
   ),
 
   Exercise(
@@ -6961,6 +7732,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit schulterbreiten Füßen hin. Das ist deine Ausgangsposition. Mach einen Ausfallschritt nach hinten, indem du mit einem Fuß zurücktrittst und Hüfte und vorderes Knie beugst. Dreh dabei den Oberkörper über das vordere Bein. Kehre nach einer kurzen Pause in die Ausgangsposition zurück und wiederhole das auf der anderen Seite, immer im Wechsel.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Crossover_Reverse_Lunge',
   ),
 
   Exercise(
@@ -6970,6 +7742,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich aufrecht auf den Boden. Schlag das rechte Bein mit gebeugtem Knie über das linke. Das linke Bein liegt gestreckt auf dem Boden. Leg den linken Arm an das rechte Bein und die rechte Hand auf den Boden. Dreh den Oberkörper nach rechts und halte die Dehnung 10–20 Sekunden. Wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Dancers_Stretch',
   ),
 
   Exercise(
@@ -6979,6 +7752,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit schulterbreiten Füßen hin. Das ist deine Ausgangsposition. Schwing die gestreckten Arme 5–10 Mal vor dir gerade nach oben und vergrößere den Bewegungsumfang jedes Mal, bis die Arme über dem Kopf sind.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Dynamic_Back_Stretch',
   ),
 
   Exercise(
@@ -6988,6 +7762,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin, die Hände zusammen, die Arme gerade vor dir ausgestreckt. Das ist deine Ausgangsposition. Führ die gestreckten Arme schnell so weit wie möglich nach hinten und wieder nach vorn, ähnlich einem übertriebenen Klatschen. Wiederhole das 5–10 Mal und steigere dabei das Tempo.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Dynamic_Chest_Stretch',
   ),
 
   Exercise(
@@ -6997,6 +7772,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz oder stell dich mit leicht geöffneten Füßen hin. Leg die Hände auf die Schultern, die Ellbogen sind auf Schulterhöhe und zeigen nach außen. Beschreib mit den Ellbogen langsam einen Kreis. Atme zu Beginn des Kreises aus und am Ende ein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Elbow_Circles',
   ),
 
   Exercise(
@@ -7006,6 +7782,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin. Leg beide Hände auf den unteren Rücken, die Finger zeigen nach unten, die Ellbogen nach außen. Zieh die Ellbogen dann sanft nach hinten, als wolltest du sie zusammenbringen.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.chest],
+    imageUrl: 'catalogue/Elbows_Back',
   ),
 
   Exercise(
@@ -7015,6 +7792,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Übung dehnt die Faszien der Fußmuskulatur. Setz dich hin und zieh die Schuhe aus. Leg den Fuß mit dem Fußgewölbe quer auf eine Fußrolle oder etwas Ähnliches, etwa ein kurzes Stück PVC-Rohr. Das ist deine Ausgangsposition. Drück fest nach unten und roll über das Fußgewölbe. Halte das 10–30 Sekunden und wechsle dann den Fuß.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Foot-SMR',
   ),
 
   Exercise(
@@ -7024,6 +7802,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich hin, die Hände hinter dem Kopf, und geh in die Hocke; der Oberkörper bleibt aufrecht, der Kopf oben. Das ist deine Ausgangsposition. Spring ein gutes Stück nach vorn, ohne unnötig hoch zu springen. Wenn die Füße den Boden berühren, fang den Aufprall mit den Beinen ab und spring erneut. Wiederhole das 5–10 Mal.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Frog_Hops',
   ),
 
   Exercise(
@@ -7033,6 +7812,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich neben einen Stuhl oder eine andere Stütze und halte dich mit einer Hand fest. Schwing das gestreckte Bein nach vorn. Schwing es anschließend nach unten und so weit nach hinten, wie es deine Beweglichkeit zulässt. Wiederhole das 5–10 Mal und wechsle dann das Bein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Front_Leg_Raises',
   ),
 
   Exercise(
@@ -7042,6 +7822,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich mit gebeugten Knien auf den Boden, die Fußsohlen liegen aneinander. Verschränk die Finger hinter dem Kopf. Das ist deine Ausgangsposition. Roll dich nach unten ein und führe die Ellbogen an die Innenseiten der Oberschenkel. Kehre nach einer kurzen Pause mit erhobenem Kopf und geradem Rücken in die Ausgangsposition zurück. Wiederhole das 10–20 Mal.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Groin_and_Back_Stretch',
   ),
 
   Exercise(
@@ -7051,6 +7832,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh auf dem Boden in die Liegestützposition. Das ist deine Ausgangsposition. Spring mit beiden Beinen nach vorn und lande mit den Füßen neben den Händen. Halte dabei den Kopf oben. Kehre in die Ausgangsposition zurück und wiederhole die Bewegung sofort, insgesamt 10–20 Mal.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Groiners',
   ),
 
   Exercise(
@@ -7060,6 +7842,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich hin und leg die gestreckten Beine so über eine Faszienrolle, dass sie an der Rückseite der Oberschenkel liegt. Stütz dich mit den Händen seitlich oder hinter dir ab. Das ist deine Ausgangsposition. Heb die Hüfte mit Hilfe der Hände vom Boden ab und verlagere dein Gewicht auf der Rolle auf ein Bein. Entspann die hintere Oberschenkelmuskulatur des Beins, das du dehnst. Roll über die Rolle vom...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hamstring-SMR',
   ),
 
   Exercise(
@@ -7069,6 +7852,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken und streck ein Bein nach oben, die Hüfte ist im 90-Grad-Winkel gebeugt. Das andere Bein liegt flach auf dem Boden. Leg einen Gürtel, ein Band oder ein Seil um den Fußballen. Das ist deine Ausgangsposition. Zieh am Gürtel, um Spannung in Wade und hinterem Oberschenkel zu erzeugen. Halte die Dehnung 10–30 Sekunden und wiederhole sie mit dem anderen Bein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hamstring_Stretch',
   ),
 
   Exercise(
@@ -7078,6 +7862,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh auf dem Boden in den Vierfüßlerstand. Halte eine gute Haltung und heb ein gebeugtes Knie vom Boden ab. Das ist deine Ausgangsposition. Lass das Knie gebeugt und dreh den Oberschenkel in einem Bogen, als wolltest du mit dem Knie einen großen Kreis zeichnen. Führe das langsam für mehrere Wiederholungen aus und wiederhole es auf der anderen Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Hip_Circles_prone',
   ),
 
   Exercise(
@@ -7087,6 +7872,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf den Boden. Nimm einen Gymnastikball zwischen die Beine und senk die Hüfte Richtung Boden. Umarm den Ball, um deinen Körper zu stützen. Richte die Beine so aus, dass die Füße flach auf dem Boden stehen und die Knie über den Knöcheln sind. Halte den Ball gut fest, damit er nicht wegrollt und du auf dem Gesäß landest.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Hug_A_Ball',
   ),
 
   Exercise(
@@ -7096,6 +7882,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken und zieh beide Knie zur Brust. Greif mit den Armen unter die Knie, nicht darüber (das würde die Kniegelenke zu stark belasten). Zieh die Knie langsam Richtung Schultern. Dabei wird auch die Gesäßmuskulatur gedehnt.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Hug_Knees_To_Chest',
   ),
 
   Exercise(
@@ -7105,6 +7892,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg einen Gürtel, ein Seil oder ein Band um einen Fuß und schwing dieses Bein im Liegen über den Körper auf die andere Seite; das Bein bleibt gestreckt. Das ist deine Ausgangsposition. Halte den Fuß über dem Boden und zieh am Gürtel, um die Zehen mit der Spannung zu dir zu ziehen. Halte die Dehnung 10–20 Sekunden und wiederhole sie auf der anderen Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/IT_Band_and_Glute_Stretch',
   ),
 
   Exercise(
@@ -7114,6 +7902,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf die Seite, das untere Bein liegt zwischen Hüfte und Knie auf einer Faszienrolle. Das andere Bein kannst du vor dir überkreuzen. Leg so viel Gewicht auf das untere Bein, wie es angenehm ist; das untere Bein muss den Boden nicht berühren. Entspann die Muskulatur des Beins, das du dehnst. Roll das Bein von der Hüfte bis zum Knie über die Rolle und halte...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Iliotibial_Tract-SMR',
   ),
 
   Exercise(
@@ -7123,6 +7912,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit eng beieinanderstehenden Füßen hin. Halte die Beine gestreckt, beug dich nach unten und setz die Hände direkt vor dir auf den Boden. Das ist deine Ausgangsposition. Wandere mit den Händen langsam abwechselnd links und rechts nach vorn. Beug dich dabei nur in der Hüfte, die Beine bleiben gestreckt. Mach weiter, bis dein Körper in der Liegestützposition parallel zum Boden ist. Nun...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Inchworm',
   ),
 
   Exercise(
@@ -7132,6 +7922,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit gestreckten Beinen auf den Rücken. Leg einen Gürtel, ein Seil oder ein Band um einen Fuß und schwing dieses Bein so weit wie möglich zur Seite. Das ist deine Ausgangsposition. Zieh sanft am Gürtel, um Spannung in Leiste und hinterem Oberschenkel zu erzeugen. Halte die Dehnung 10–20 Sekunden und wiederhole sie auf der anderen Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Intermediate_Groin_Stretch',
   ),
 
   Exercise(
@@ -7141,6 +7932,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden, ein Seil, ein Gürtel oder ein Band liegt um einen Fuß. Beug das Knie und streck die Hüfte des zu dehnenden Beins, indem du mit beiden Händen am Gürtel ziehst. Knie und Hüfte heben vom Boden ab, sodass Spannung in Hüftbeuger und Quadrizeps entsteht. Halte die Dehnung 10–20 Sekunden und wiederhole sie mit dem anderen Bein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Intermediate_Hip_Flexor_and_Quad_Stretch',
   ),
 
   Exercise(
@@ -7150,6 +7942,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden, die Arme seitlich ausgestreckt, die Handflächen auf den Boden gedrückt. Das ist deine Ausgangsposition. Beug ein Knie und führ das Bein hinter dem Körper zur anderen Seite; versuche, mit dem Fuß den Boden nahe der gegenüberliegenden Hand zu berühren. Bring das Bein zügig in die Ausgangsposition zurück und wiederhole das schnell mit dem anderen Bein. Wechsle 10–20 Mal ab.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Iron_Crosses_stretch',
   ),
 
   Exercise(
@@ -7159,6 +7952,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden, das rechte Bein ist gestreckt. Beug das linke Bein und führ es über den Körper; drück das Knie mit der rechten Hand Richtung Boden. (Wenn du unbeweglich bist, muss das Knie den Boden nicht berühren.) Leg den linken Arm bequem neben dich und dreh den Kopf nach links. Stell dir vor, an deinem Steißbein hängt ein Gewicht. Lass das Steißbein Richtung Boden sinken, während dein...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Knee_Across_The_Body',
   ),
 
   Exercise(
@@ -7168,6 +7962,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit geschlossenen Beinen hin, die Hände an der Taille. Beweg die Knie in einer Kreisbewegung und atme dabei normal weiter. Wiederhole das für die empfohlene Anzahl an Wiederholungen.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Knee_Circles',
   ),
 
   Exercise(
@@ -7177,6 +7972,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Knie dich auf eine Matte, die Handflächen liegen flach auf, die Finger zeigen nach hinten zu den Knien. Lehn dich langsam zurück, die Handflächen bleiben flach auf dem Boden, bis du eine Dehnung in Handgelenken und Unterarmen spürst. Halte die Dehnung 20–30 Sekunden.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Kneeling_Forearm_Stretch',
   ),
 
   Exercise(
@@ -7186,6 +7982,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Knie dich auf eine Matte, stell den rechten Fuß vor dir auf den Boden und streck das linke Bein hinter dir aus, sodass der Fußrücken auf dem Boden liegt. Verlagere dein Gewicht nach vorn, bis du eine Dehnung in der Hüfte spürst. Halte die Dehnung 15 Sekunden und wiederhole sie dann auf der anderen Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Kneeling_Hip_Flexor',
   ),
 
   Exercise(
@@ -7195,6 +7992,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden und platziere eine Faszienrolle seitlich unter dem Rücken, knapp hinter der Achsel. Das ist deine Ausgangsposition. Halte den Arm der zu dehnenden Seite hinter und neben dir, verlagere dein Gewicht auf den Latissimus und halte den Oberkörper vom Boden fern. Halte das 10–30 Sekunden und wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Latissimus_Dorsi-SMR',
   ),
 
   Exercise(
@@ -7204,6 +8002,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich flach auf den Rücken, beug ein Knie und stell diesen Fuß flach auf den Boden, um die Wirbelsäule zu stabilisieren. Streck das andere Bein nach oben. Bist du unbeweglich, kannst du es nicht ganz strecken. Das ist in Ordnung. Streck das Knie so, dass die Fußsohle des angehobenen Fußes zur Decke zeigt (oder so nah wie möglich daran). Streck die Beine langsam so weit wie möglich und zieh das Bein dann Richtung Nase. Wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Leg-Up_Hamstring_Stretch',
   ),
 
   Exercise(
@@ -7213,6 +8012,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Knie dich auf den Boden und halte deine Fersen mit beiden Händen. Schieb das Gesäß nach oben und vorn und nimm den Kopf zurück, um zur Decke zu schauen, sodass dein Rücken einen Bogen bildet.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Looking_At_Ceiling',
   ),
 
   Exercise(
@@ -7222,6 +8022,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich hin und leg eine Faszienrolle unter den unteren Rücken. Verschränk die Arme vor dir und schieb die Schultern nach vorn. Das ist deine Ausgangsposition. Heb die Hüfte vom Boden ab und lehn dich zurück, sodass dein Gewicht auf dem unteren Rücken liegt. Verlagere das Gewicht leicht zu einer Seite, weg von der Wirbelsäule auf die Muskeln daneben. Roll über den unteren Rücken...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Lower_Back-SMR',
   ),
 
   Exercise(
@@ -7231,6 +8032,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Bauch, die Arme liegen seitlich. Das ist deine Ausgangsposition. Streck die Wirbelsäule mit der unteren Rückenmuskulatur und heb die Brust vom Boden ab. Drück dich nicht mit den Armen hoch. Halte den Kopf während der Bewegung oben. Wiederhole das 10–20 Mal.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Lower_Back_Curl',
   ),
 
   Exercise(
@@ -7240,6 +8042,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken, die Knie sind gebeugt, die Fußsohlen liegen aneinander. Lass deinen Partner deine Knie halten. Das ist deine Ausgangsposition. Versuche, die Knie zusammenzudrücken, während dein Partner jede Bewegung verhindert. Entspann die Muskulatur nach 10–20 Sekunden, während dein Partner deine Knie sanft Richtung Boden drückt. Sag deinem Partner Bescheid, wenn die Dehnung...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lying_Bent_Leg_Groin',
   ),
 
   Exercise(
@@ -7249,6 +8052,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit gestreckten Beinen auf den Rücken. Führ ein Bein mit gebeugtem Knie über den Körper und versuche, mit dem Knie den Boden zu berühren. Dein Partner kniet neben dir, hält mit einer Hand deine Schulter am Boden und führt mit der anderen das übergeschlagene Bein. Das ist deine Ausgangsposition. Versuche, das gebeugte Knie vom Boden zu heben, während dein Partner jede Bewegung verhindert. Nach...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lying_Crossover',
   ),
 
   Exercise(
@@ -7258,6 +8062,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken, dein Partner kniet neben dir. Beug ein Bein in der Hüfte und heb es vom Boden ab. Dreh das Bein so, dass der Fuß über der gegenüberliegenden Hüfte ist und der Unterschenkel quer zum Körper liegt. Dein Partner hält Knie und Knöchel in Position. Das ist deine Ausgangsposition. Versuche, das Bein gegen deinen Partner zu drücken, der jede Bewegung verhindert...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lying_Glute',
   ),
 
   Exercise(
@@ -7267,6 +8072,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit gestreckten Beinen auf den Rücken. Dein Partner kniet neben dir. Heb ein Bein Richtung Decke und lass deinen Partner den Knöchel halten. Bei Bedarf kann er dein Bein mit der Schulter abstützen. Das ist deine Ausgangsposition. Während dein Partner das Bein festhält, versuche 10–20 Sekunden lang, das Knie zu beugen und die hinteren Oberschenkel anzuspannen. Entspann dann deine...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lying_Hamstring',
   ),
 
   Exercise(
@@ -7276,6 +8082,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden, dein Partner kniet neben dir. Beug ein Knie und heb das Bein vom Boden; versuche, mit dem Fuß das Gesäß zu berühren. Dein Partner hält Knie und Knöchel. Das ist deine Ausgangsposition. Versuche, das Knie zu strecken, während dein Partner jede Bewegung verhindert. Entspann die Muskulatur nach 10–20 Sekunden, während dein Partner den...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Lying_Prone_Quadriceps',
   ),
 
   Exercise(
@@ -7285,6 +8092,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit schulterbreiten Füßen hin, die Hände liegen auf den Hüften. Dreh dich in der Taille, bis du eine Dehnung spürst. Halte die Dehnung 10–15 Sekunden und dreh dich dann zur anderen Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Middle_Back_Stretch',
   ),
 
   Exercise(
@@ -7294,6 +8102,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg eine Muskelrolle oder ein Nudelholz hinter den Kopf an den Nacken. Achte darauf, die Rolle nicht direkt auf die Wirbelsäule zu legen, sondern leicht gedreht, sodass sie auf die Muskeln neben der Wirbelsäule drückt. Das ist deine Ausgangsposition. Beginne oben am Nacken und roll langsam über die Nackenmuskulatur nach unten; halte an...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.fullBody],
+    imageUrl: 'catalogue/Neck-SMR',
   ),
 
   Exercise(
@@ -7303,6 +8112,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf eine Flachbank oder einen Step und lass ein Bein und einen Arm seitlich herunterhängen. Beug das Knie und halte den Fußrücken. Achte dabei darauf, kein Hohlkreuz zu machen. Zieh den Bauchnabel zur Wirbelsäule, um neutral zu bleiben. Drück den Fuß nach unten in die Hand. Für eine zusätzliche Hüftdehnung heb die Hüfte des gehaltenen Beins zur Decke. Wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/On-Your-Back_Quad_Stretch',
   ),
 
   Exercise(
@@ -7312,6 +8122,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf die rechte Seite, das rechte Knie ist im 90-Grad-Winkel gebeugt und liegt vor dir auf dem Boden (das stabilisiert den Oberkörper). Beug das linke Knie nach hinten und halte den linken Fuß mit der linken Hand. Um den Hüftbeuger zu dehnen, schieb die linke Hüfte nach vorn und drück den linken Fuß nach hinten in die Hand. Wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/On_Your_Side_Quad_Stretch',
   ),
 
   Exercise(
@@ -7321,6 +8132,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg im Stand einen gebeugten Arm an eine Wand oder einen Türrahmen. Lehn dich langsam in Richtung Arm, bis du eine Dehnung im Latissimus spürst.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/One_Arm_Against_Wall',
   ),
 
   Exercise(
@@ -7330,6 +8142,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden. Leg die linke Hand unter den linken Hüftknochen, um Hüfte und Schambein abzupolstern. Beug das rechte Knie, sodass du den Fuß mit der rechten Hand halten kannst. Heb den Fuß an und löse gleichzeitig die Schultern vom Boden. Dabei werden auch der rechte Hüftbeuger, die Brust und die Schultern gedehnt. Wechsle die Seite. Wenn dein Rücken es zulässt, kannst du es auch mit beiden Armen und...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/One_Half_Locust',
   ),
 
   Exercise(
@@ -7339,6 +8152,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Greif eine Klimmzugstange mit einer Hand im Obergriff. Die Füße bleiben auf dem Boden oder einer Stufe. Lass den Großteil deines Gewichts an dieser Hand hängen, die Füße bleiben am Boden. Halte das 10–20 Sekunden und wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/One_Handed_Hang',
   ),
 
   Exercise(
@@ -7348,6 +8162,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden. Streck ein Bein und zieh das andere Knie zur Brust. Greif unterhalb des Kniegelenks, um die Kniescheibe zu schonen. Zieh das Knie sanft Richtung Nase. Wechsle die Seite. So dehnst du Gesäß und unteren Rücken auf der Seite des gebeugten Beins und den Hüftbeuger des gestreckten Beins.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/One_Knee_To_Chest',
   ),
 
   Exercise(
@@ -7357,6 +8172,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich aufrecht auf den Boden, dein Partner steht hinter dir. Streck einen Arm gerade nach oben und beug den Ellbogen; versuche, mit der Hand den Rücken zu berühren. Dein Partner hält Trizeps und Handgelenk. Das ist deine Ausgangsposition. Versuche, den Oberarm an die Seite zu ziehen, während dein Partner das verhindert. Entspann den Arm nach 10–20 Sekunden und lass deinen Partner...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Overhead_Lat',
   ),
 
   Exercise(
@@ -7366,6 +8182,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, verschränk die Finger und dreh die Handflächen zur Decke. Halte die Schultern unten, während du die Arme nach oben streckst. Für eine Dehnung des ganzen Rumpfes zieh dabei das Steißbein nach unten und stabilisiere den Oberkörper. Dehne die Muskeln an Vorder- und Rückseite des Rumpfes.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Overhead_Stretch',
   ),
 
   Exercise(
@@ -7375,6 +8192,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich aufrecht auf den Boden, dein Partner steht hinter dir. Streck einen Arm gerade nach oben und beug den Ellbogen; versuche, mit der Hand den Rücken zu berühren. Dein Partner hält Ellbogen und Handgelenk. Das ist deine Ausgangsposition. Versuche, den Arm gerade nach oben zu strecken, während dein Partner das verhindert. Entspann den Arm nach 10–20 Sekunden und lass deinen Partner...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Overhead_Triceps',
   ),
 
   Exercise(
@@ -7384,6 +8202,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich hin, die Füße stehen auf dem Boden, die Fersen direkt unter den Knien. Heb nur das Steißbein Richtung Decke, um den unteren Rücken zu dehnen. (Heb noch nicht die ganze Wirbelsäule an.) Zieh den Bauch ein. Für die Brücke hebst du die ganze Wirbelsäule außer dem Nacken an.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Pelvic_Tilt_Into_Bridge',
   ),
 
   Exercise(
@@ -7393,6 +8212,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf die Seite, dein Gewicht ruht auf dem Unterarm und auf einer Faszienrolle an der Außenseite des Unterschenkels. Das obere Bein kann auf dem unteren liegen oder vor dir gekreuzt sein. Das ist deine Ausgangsposition. Heb die Hüfte vom Boden ab und roll an der Außenseite des Beins von unterhalb des Knies bis oberhalb des Knöchels; halte an Spannungspunkten...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Peroneals-SMR',
   ),
 
   Exercise(
@@ -7402,6 +8222,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg im Sitzen einen Gürtel, ein Seil oder ein Band um einen Fuß. Das ist deine Ausgangsposition. Halte das Bein gestreckt, die Ferse über dem Boden, und zieh am Gürtel, sodass der Fuß nach innen kippt und die Innenseite des Fußes zu dir gezogen wird. Halte die Dehnung 10–20 Sekunden und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Peroneals_Stretch',
   ),
 
   Exercise(
@@ -7411,6 +8232,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich mit dem Gesäß auf eine Faszienrolle. Beug die Knie und schlag ein Bein über, sodass der Knöchel über dem anderen Knie liegt. Das ist deine Ausgangsposition. Verlagere dein Gewicht zur Seite des übergeschlagenen Beins und roll über das Gesäß, bis du Spannung im oberen Gesäß spürst. Du kannst die Dehnung verstärken, indem du das gebeugte Knie mit einer Hand zur Brust ziehst. Halte diese Position 10–30...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Piriformis-SMR',
   ),
 
   Exercise(
@@ -7420,6 +8242,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg im Sitzen einen Gürtel, ein Seil oder ein Band um einen Fuß. Das ist deine Ausgangsposition. Halte das Bein gestreckt, die Ferse über dem Boden, und zieh am Gürtel, sodass der Fuß nach außen kippt und die Außenseite des Fußes zu dir gezogen wird. Halte die Dehnung 10–20 Sekunden und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Posterior_Tibialis_Stretch',
   ),
 
   Exercise(
@@ -7429,6 +8252,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Roll den Oberkörper nach vorn auf den Ball, sodass die Hüfte oben auf dem Ball liegt und der höchste Punkt deines Körpers ist. Stütz Hände und Füße auf dem Boden ab. Arme und Beine können leicht gebeugt oder gestreckt sein, je nach Ballgröße, Beweglichkeit und Länge deiner Gliedmaßen. Das kräftigt auch die stabilisierende Muskulatur von Rumpf und Schultern.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Pyramid',
   ),
 
   Exercise(
@@ -7438,6 +8262,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf die Seite. Leg einen Gürtel, ein Seil oder ein Band um den oberen Fuß. Beug das Knie und streck die Hüfte; versuche, mit dem Fuß das Gesäß zu berühren, und halte den Gürtel mit den Händen. Das ist deine Ausgangsposition. Halte den Gürtel über der Schulter oder über dem Kopf und zieh sanft, um die Dehnung im Quadrizeps zu verstärken. Halte die Dehnung 10–20 Sekunden und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Quad_Stretch',
   ),
 
   Exercise(
@@ -7447,6 +8272,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich bäuchlings auf den Boden, dein Gewicht ruht auf Händen oder Unterarmen. Leg eine Faszienrolle unter den Quadrizeps eines Beins und halte den Fuß über dem Boden. Entspann das Bein so weit wie möglich. Das ist deine Ausgangsposition. Verlagere so viel Gewicht auf das zu dehnende Bein, wie es angenehm ist, und roll von oberhalb des Knies bis unterhalb der Hüfte; halte an Spannungspunkten...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Quadriceps-SMR',
   ),
 
   Exercise(
@@ -7456,6 +8282,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Geh auf einer Trainingsmatte in den Vierfüßlerstand. Der Blick geht nach vorn, die Knie sind so gebeugt, dass Ober- und Unterschenkel einen 90-Grad-Winkel bilden. Das ist deine Ausgangsposition. Streck ein Bein nach oben und hinten. Knie und Hüfte strecken sich dabei. Wiederhole das 5–10 Mal und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Rear_Leg_Raises',
   ),
 
   Exercise(
@@ -7465,6 +8292,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit dem Rücken auf den Boden. Leg eine Faszienrolle unter den oberen Rücken, verschränk die Arme vor dir und schieb die Schultern nach vorn. Das ist deine Ausgangsposition. Heb die Hüfte vom Boden ab, sodass dein Gewicht auf der Rolle liegt. Verlagere das Gewicht abwechselnd auf eine Seite und roll über den mittleren und oberen Rücken. Halte an Spannungspunkten 10–30 Sekunden inne.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Rhomboids-SMR',
   ),
 
   Exercise(
@@ -7474,6 +8302,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit geschlossenen Beinen aufrecht hin und halte eine Gymnastikstange oder einen Besenstiel. Halte die Stange hinter der Hüfte, weiter als schulterbreit gegriffen. Die Handflächen zeigen nach unten, die Daumen nach außen. Heb die Arme langsam hinter dem Kopf nach oben. Erzwing nichts, wenn es schwer wird, weiter anzuheben.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Round_The_World_Shoulder_Stretch',
   ),
 
   Exercise(
@@ -7483,6 +8312,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Am einfachsten kommst du in diese Dehnung, wenn du im Stand ein Bein nach hinten stellst und den Oberkörper langsam zum Boden absenkst. Lass die vordere Ferse auf dem Boden (wenn sie sich hebt, schieb das hintere Bein weiter zurück). Stütz die Hände links und rechts vom vorderen Bein ab. Um die Dehnung zu verstärken, schieb das Gesäß Richtung Decke und senk es dann allmählich wieder Richtung Boden...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Runners_Stretch',
   ),
 
   Exercise(
@@ -7492,6 +8322,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich mit dem Rücken auf den Boden oder eine Trainingsmatte. Die Arme sind seitlich vollständig gestreckt, die Handflächen zeigen nach unten. Hinweis: Die Arme bleiben die ganze Zeit ruhig. Heb die Beine mit leicht gebeugten Knien an, bis die Fersen etwa 15 cm über dem Boden sind. Das ist die Ausgangsposition. Heb nun das linke Bein auf etwa 45...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Scissor_Kick',
   ),
 
   Exercise(
@@ -7501,6 +8332,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich mit gebeugten Knien auf den Boden, dein Partner steht hinter dir. Streck die Arme gerade nach hinten, die Handflächen zeigen zueinander. Dein Partner hält deine Handgelenke. Das ist die Ausgangsposition. Versuche, die Ellbogen zu beugen, während dein Partner jede Bewegung verhindert. Entspann die Arme nach 10–20 Sekunden, während dein Partner deine Handgelenke sanft nach oben zieht, um...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Seated_Biceps',
   ),
 
   Exercise(
@@ -7510,6 +8342,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich aufrecht auf eine Trainingsmatte. Beug ein Knie und stell diesen Fuß auf den Boden, um den Oberkörper zu stabilisieren. Streck das andere Bein und zieh die Fußspitze an. Zieh die Zehen mit einem Band, einem Handtuch oder, wenn du sie erreichst, mit der Hand zu dir. Halte die Dehnung 10–20 Sekunden und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Seated_Calf_Stretch',
   ),
 
   Exercise(
@@ -7519,6 +8352,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich auf eine Matte, das rechte Bein ist vor dir gestreckt, das linke gebeugt, der Fuß liegt an der Innenseite des rechten Oberschenkels. Beug dich aus der Hüfte nach vorn und greif nach dem Knöchel, bis du eine Dehnung im hinteren Oberschenkel spürst. Halte die Dehnung 15 Sekunden und wiederhole sie auf der anderen Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Seated_Floor_Hamstring_Stretch',
   ),
 
   Exercise(
@@ -7528,6 +8362,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich mit gebeugten Beinen aufrecht auf den Boden, dein Partner steht hinter dir. Streck die Arme seitlich gerade aus, die Handflächen zeigen zum Boden. Versuche, sie so weit wie möglich nach hinten zu bringen, während dein Partner deine Handgelenke hält. Das ist deine Ausgangsposition. Halte die Ellbogen gestreckt und versuche, die Arme nach vorn zu bewegen, während dein Partner dich sanft zurückhält, um...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Seated_Front_Deltoid',
   ),
 
   Exercise(
@@ -7537,6 +8372,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Schlag im Sitzen mit gebeugten Knien einen Knöchel über das andere Knie. Dein Partner steht hinter dir. Lehn dich nach vorn, während dein Partner deine Schultern mit den Händen abstützt. Das ist deine Ausgangsposition. Versuche 10–20 Sekunden lang, den Oberkörper nach hinten zu drücken, während dein Partner jede Bewegung verhindert. Entspann nun die Muskulatur, während dein Partner die...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Seated_Glute',
   ),
 
   Exercise(
@@ -7546,6 +8382,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich mit gestreckten Beinen hin, dein Partner steht hinter dir. Lehn dich nach vorn, während dein Partner deine Schultern mit den Händen abstützt. Das ist deine Ausgangsposition. Versuche 10–20 Sekunden lang, den Oberkörper nach hinten zu drücken, während dein Partner jede Bewegung verhindert. Entspann nun die Muskulatur, während dein Partner die Dehnung verstärkt, indem er deinen Oberkörper sanft...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Seated_Hamstring',
   ),
 
   Exercise(
@@ -7555,6 +8392,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg einen Gürtel, ein Seil oder ein Band um einen Fuß. Setz dich mit beiden Beinen gestreckt hin. Das ist deine Ausgangsposition. Lehn dich leicht nach vorn und zieh am Gürtel, um die Zehen zurückzuziehen. Halte die Position 10–20 Sekunden und wiederhole sie mit dem anderen Bein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Seated_Hamstring_and_Calf_Stretch',
   ),
 
   Exercise(
@@ -7564,6 +8402,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich aufrecht auf eine Trainingsmatte. Leg die Fußsohlen aneinander, die Füße sind 15–20 cm vor der Hüfte. Leg eine Hand neben dir auf den Boden und die andere hinter den Kopf. Heb den Ellbogen zur Decke und neig den Oberkörper zur anderen Seite. Halte die Dehnung 10–20 Sekunden und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Seated_Overhead_Stretch',
   ),
 
   Exercise(
@@ -7573,6 +8412,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lass die Schultern locker und die Arme entspannt an den Seiten hängen (oder im Schoß liegen, wenn du sitzt), und roll die Schultern sanft nach vorn, oben, hinten und unten. Wechsle dann die Richtung. Du kannst die Schultern abwechselnd oder beide gleichzeitig kreisen.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Shoulder_Circles',
   ),
 
   Exercise(
@@ -7582,6 +8422,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lass die Arme locker an den Seiten hängen und zieh die Schultern Richtung Ohren, dann wieder nach unten.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Shoulder_Raise',
   ),
 
   Exercise(
@@ -7591,6 +8432,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Führ den linken Arm quer vor den Körper und halte ihn gestreckt.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Shoulder_Stretch',
   ),
 
   Exercise(
@@ -7600,6 +8442,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf die linke Seite und beug das linke Knie vor dir, um den Oberkörper zu stabilisieren (halte dich auch mit der Bauchmuskulatur aufrecht). Streck das rechte Bein und setz den rechten Fuß hinter dem linken auf den Boden. Streck den rechten Arm über den Kopf und zieh sanft am rechten Handgelenk, um die ganze rechte Körperseite zu dehnen. Wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Side-Lying_Floor_Stretch',
   ),
 
   Exercise(
@@ -7609,6 +8452,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich neben einen Stuhl, an dem du dich festhalten kannst. Stell dich auf ein Bein. Das ist deine Ausgangsposition. Heb das gestreckte Bein so weit wie möglich zur Seite und schwing es wieder nach unten, sodass es vor dem anderen Bein kreuzt. Wiederhole das Schwingen 5–10 Mal und vergrößere dabei den Bewegungsumfang.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Side_Leg_Raises',
   ),
 
   Exercise(
@@ -7618,6 +8462,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf die rechte Seite und beug das rechte Knie vor dir, um den Oberkörper zu stabilisieren. Leg den Kopf auf die rechte Hand oder die Schulter. Heb das linke Bein an und halte es an der Kniekehle (leichter) oder am Fuß (schwerer). Zieh das linke Knie Richtung linke Schulter und drück gleichzeitig Fuß oder Knie Richtung Boden. Um die Dehnung zu verstärken, streck...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Side_Lying_Groin_Stretch',
   ),
 
   Exercise(
@@ -7627,6 +8472,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Lass die Schultern locker und neig den Kopf sanft zur Schulter. Unterstütze die Dehnung mit leichtem Zug an der Kopfseite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.fullBody],
+    imageUrl: 'catalogue/Side_Neck_Stretch',
   ),
 
   Exercise(
@@ -7636,6 +8482,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Dehnung funktioniert am besten im Stehen. Führ den linken Arm über die Körpermitte und halte das linke Handgelenk auf Hüfthöhe mit der rechten Hand. Beginne mit gebeugtem linken Arm. Streck ihn langsam, zieh daran und heb ihn bis auf Schulterhöhe. Die Dehnung sollte im Rücken entstehen, nicht in den Schultern; zieh nicht zu stark am Schultergelenk. Wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Side_Wrist_Pull',
   ),
 
   Exercise(
@@ -7645,6 +8492,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit schulterbreiten Füßen hin. Das ist deine Ausgangsposition. Beug Knie und Hüfte und schieb die Hüfte nach hinten. Geh ein Stück hinunter, aber nicht tiefer als bis zur Parallelen, und kehre die Bewegung dann zügig um, bis du wieder in der Ausgangsposition bist. Wiederhole das 5–10 Mal.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Sit_Squats',
   ),
 
   Exercise(
@@ -7654,6 +8502,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich mit geradem Rücken auf einen Stuhl, die Füße stehen fest auf dem Boden. Verschränk die Finger hinter dem Kopf, die Ellbogen zeigen nach außen, das Kinn ist gesenkt. Dreh den Oberkörper etwa dreimal so weit wie möglich zu einer Seite. Beug dich dann nach vorn und dreh den Oberkörper so, dass der Ellbogen innen am Knie Richtung Boden reicht. Richte dich wieder auf und wiederhole das auf der anderen Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Spinal_Stretch',
   ),
 
   Exercise(
@@ -7663,6 +8512,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin. Spring in eine Schrittstellung, ein Bein vorn, ein Bein hinten, und beug dabei die Knie und senk die Hüfte leicht ab. Kehre beim Absenken sofort die Richtung um, richte dich auf und spring; wechsle dabei die Beine. Wiederhole das 5–10 Mal pro Bein.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Split_Squats',
   ),
 
   Exercise(
@@ -7672,6 +8522,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Verschränk die Hände hinter dem Rücken, die Handflächen liegen aneinander; streck die Arme und dreh sie, sodass die Handflächen nach unten zeigen. Heb die Arme an, bis du eine Dehnung im Bizeps spürst, und halte sie.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Standing_Biceps_Stretch',
   ),
 
   Exercise(
@@ -7681,6 +8532,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit dem Rücken etwa 60–90 cm vor eine Bank oder einen Step. Heb ein Bein nach hinten und leg den Fuß auf den Step, je nachdem, was angenehmer ist, mit dem Fußrücken oder dem Fußballen. Halte das Standbein leicht gebeugt und lass das Knie nicht über die Zehen hinausgehen. Wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Elevated_Quad_Stretch',
   ),
 
   Exercise(
@@ -7690,6 +8542,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell die rechte Ferse mit gestrecktem Knie auf eine Stufe und beug dich nach vorn, um die rechten Zehen mit der rechten Hand zu greifen. Das linke Knie ist leicht gebeugt, der Rücken gerade. Stütz dein Gewicht auf das linke Bein und leg die linke Hand auf den linken Oberschenkel. Zieh die rechten Zehen Richtung Knie, bis du eine Dehnung in der Wade spürst.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Gastrocnemius_Calf_Stretch',
   ),
 
   Exercise(
@@ -7699,6 +8552,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg einen Gürtel, ein Band oder ein Seil um einen Fuß. Stell diesen Fuß im Stand nach vorn. Beug das hintere Bein, das vordere bleibt gestreckt. Heb nun die Zehen des vorderen Fußes vom Boden und beug dich nach vorn. Zieh mit dem Gürtel am Fußrücken, um die Dehnung in der Wade zu verstärken. Halte die Dehnung 10–20 Sekunden und wiederhole sie mit dem anderen Fuß.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Hamstring_and_Calf_Stretch',
   ),
 
   Exercise(
@@ -7708,6 +8562,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich auf ein Bein und halte dich an einer senkrechten Stütze fest. Heb das freie Knie auf 90 Grad an. Das ist deine Ausgangsposition. Öffne die Hüfte so weit wie möglich und versuche, mit dem Knie einen großen Kreis zu zeichnen. Führe die Bewegung langsam für mehrere Wiederholungen aus und wiederhole sie auf der anderen Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Hip_Circles',
   ),
 
   Exercise(
@@ -7717,6 +8572,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit senkrechter Wirbelsäule aufrecht hin, der linke Fuß steht etwas vor dem rechten. Beug beide Knie und heb die hintere Ferse vom Boden, während du die rechte Hüfte nach vorn schiebst. In dieser Position gelingt allerdings keine tiefe, gründliche Dehnung, weil es schwer ist, den Hüftbeuger zu entspannen und gleichzeitig darauf zu stehen. Wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Hip_Flexors',
   ),
 
   Exercise(
@@ -7726,6 +8582,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich etwas weiter als hüftbreit hin, die Knie leicht gebeugt. Leg die rechte Hand auf die rechte Hüfte, um die Wirbelsäule zu stützen. Heb den linken Arm senkrecht an und leg die linke Hand hinter den Kopf. Lass sie dort, während du den Oberkörper nach rechts neigst. Verteil dein Gewicht gleichmäßig auf beide Beine (lehn dich nicht in die linke Hüfte). Wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Standing_Lateral_Stretch',
   ),
 
   Exercise(
@@ -7735,6 +8592,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit hüftbreiten Füßen hin. Beug die Knie leicht, damit sie locker und federnd bleiben. Du kannst das Becken ein paar Mal nach vorn und hinten bewegen, bevor du das Steißbein in dieser Dehnung nach vorn hältst.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Standing_Pelvic_Tilt',
   ),
 
   Exercise(
@@ -7744,6 +8602,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich mit hüftbreiten Füßen hin, ein Fuß steht etwas vor dem anderen. Beug beide Knie, die hintere Ferse bleibt auf dem Boden. Wechsle die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Soleus_And_Achilles_Stretch',
   ),
 
   Exercise(
@@ -7753,6 +8612,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich so hin, dass vor und hinter dir etwas Platz ist. Beug dich mit gestreckten Beinen in der Hüfte nach vorn, bis du den Oberkörper entspannt vor dir hängen lassen kannst. Lass Arme und Hände locker hängen. Halte das 10–20 Sekunden.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Standing_Toe_Touches',
   ),
 
   Exercise(
@@ -7762,6 +8622,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, die Füße schulterbreit. Leg die Hände auf die Hüften. Das ist die Ausgangsposition. Atme langsam so viel Luft wie möglich ein, atme dann so weit wie möglich aus, zieh dabei den Bauch so weit wie möglich ein und halte diese Position. Stell dir vor, dein Bauchnabel berührt die Wirbelsäule. Eine isometrische Anspannung dauert etwa 20...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Stomach_Vacuum',
   ),
 
   Exercise(
@@ -7771,6 +8632,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich gestreckt bäuchlings auf den Boden oder eine Trainingsmatte. Die Arme sind vor dir vollständig gestreckt. Das ist die Ausgangsposition. Heb Arme, Beine und Brust gleichzeitig vom Boden ab und halte die Spannung 2 Sekunden. Tipp: Spann den unteren Rücken an, um die beste Wirkung zu erzielen. Atme während der Bewegung aus. Hinweis: Wenn du die...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Superman',
   ),
 
   Exercise(
@@ -7780,6 +8642,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Setz dich aufrecht hin. Streck die Beine in einem V vor dir aus. Leg die Hände auf den Boden und beug dich so weit wie möglich nach vorn. Halte das 10–20 Sekunden.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/The_Straddle',
   ),
 
   Exercise(
@@ -7789,6 +8652,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Boden oder eine Trainingsmatte, der Rücken drückt gegen den Boden. Die Arme liegen seitlich, die Handflächen zeigen nach unten. Die Beine berühren sich. Heb die Beine langsam an, bis sie fast senkrecht zum Boden sind, die Knie leicht gebeugt. Die Füße sind parallel zum Boden. Führ die Arme so, dass sie...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Toe_Touchers',
   ),
 
   Exercise(
@@ -7798,6 +8662,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin und halte einen Gymnastikball mit beiden Händen. Streck die Arme, sodass der Ball gerade vor dir ist. Das ist deine Ausgangsposition. Dreh den Oberkörper zu einer Seite und behalte den Ball dabei im Blick. Dreh dich dann zur anderen Seite. Wiederhole das 10–20 Mal.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.abs],
+    imageUrl: 'catalogue/Torso_Rotation',
   ),
 
   Exercise(
@@ -7807,6 +8672,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Führ den rechten Arm quer über den Körper und über die linke Schulter und halte den Ellbogen mit der linken Hand, bis du eine Dehnung im Trizeps spürst. Wiederhole das dann mit dem anderen Arm.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Tricep_Side_Stretch',
   ),
 
   Exercise(
@@ -7816,6 +8682,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Führ eine Hand hinter den Kopf, greif mit der anderen den Ellbogen und zieh sanft. Halte die Dehnung 10–20 Sekunden und wechsle dann die Seite.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.triceps],
+    imageUrl: 'catalogue/Triceps_Stretch',
   ),
 
   Exercise(
@@ -7825,6 +8692,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Beug dich im Sitzen nach vorn und umarm mit beiden Armen die Oberschenkel von unten. Halte die Knie zusammen und die Beine ausgestreckt, während du die Brust zu den Knien bringst. Du kannst auch den mittleren Rücken dehnen, indem du ihn von den Knien wegziehst, während du die Beine umarmst.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Upper_Back-Leg_Grab',
   ),
 
   Exercise(
@@ -7834,6 +8702,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Verschränk die Finger, die Daumen zeigen nach unten, und runde die Schultern, während du die Hände nach vorn streckst.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.back],
+    imageUrl: 'catalogue/Upper_Back_Stretch',
   ),
 
   Exercise(
@@ -7843,6 +8712,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Streck beide Hände gerade über den Kopf, die Handflächen berühren sich. Schieb die Hände langsam nach oben und hinten, der Rücken bleibt gerade.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.shoulders],
+    imageUrl: 'catalogue/Upward_Stretch',
   ),
 
   Exercise(
@@ -7852,6 +8722,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Leg dich auf den Rücken, die Arme sind seitlich ausgestreckt, die Beine gerade. Das ist deine Ausgangsposition. Heb ein Bein und führ es schnell über den Körper; versuche, den Boden nahe der gegenüberliegenden Hand zu berühren. Kehre in die Ausgangsposition zurück und wiederhole das mit dem anderen Bein. Wechsle 10–20 Mal ab.',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Windmills',
   ),
 
   Exercise(
@@ -7861,6 +8732,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Diese Dehnung hat drei Teile. Mach einen Ausfallschritt nach vorn, der vordere Fuß steht flach auf dem Boden, der hintere auf den Zehen. Geh mit gebeugten Knien tiefer, bis das hintere Knie fast den Boden berührt. Halte den Oberkörper aufrecht und die Position 10–20 Sekunden. Setz nun die Hand auf der Seite des vorderen Beins auf den Boden, der Ellbogen ist neben dem Fuß. Deine andere Hand...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.legs],
+    imageUrl: 'catalogue/Worlds_Greatest_Stretch',
   ),
 
   Exercise(
@@ -7870,6 +8742,7 @@ final kSeedExercises = <Exercise>[
     descriptionDe: 'Stell dich aufrecht hin, die Füße schulterbreit. Heb die Arme seitlich an, bis sie vollständig gestreckt und auf Schulterhöhe parallel zum Boden sind. Tipp: Oberkörper und Arme bilden ein „T“. Die Handflächen zeigen nach unten. Das ist die Ausgangsposition. Halte den ganzen Körper ruhig, bis auf...',
     type: ExerciseType.flexibility,
     targetMuscleGroups: [MuscleGroup.biceps],
+    imageUrl: 'catalogue/Wrist_Circles',
   ),
 
 ];

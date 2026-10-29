@@ -9186,6 +9186,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{weeks, plural, =1{Plan extended by 1 week} other{Plan extended by {weeks} weeks}}'**
   String planExtendedBy(int weeks);
+
+  /// No description provided for @exerciseImageStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start position'**
+  String get exerciseImageStart;
+
+  /// No description provided for @exerciseImageEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End position'**
+  String get exerciseImageEnd;
 }
 
 class _AppLocalizationsDelegate
