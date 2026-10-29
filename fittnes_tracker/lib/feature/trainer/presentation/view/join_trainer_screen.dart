@@ -13,6 +13,11 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/form_pane.dart';
 
+/// An invite link's code (`forgeform://join-trainer?code=…`), held until the
+/// trainee app is on screen to open it: the link can arrive before sign-in or
+/// before profile setup, and `HomeScreen` is the first place it can go.
+final pendingInviteCode = ValueNotifier<String?>(null);
+
 /// Where a trainee redeems the code their trainer gave them.
 class JoinTrainerScreen extends StatefulWidget {
   /// Injectable for tests; defaults to the real repository.
@@ -22,7 +27,19 @@ class JoinTrainerScreen extends StatefulWidget {
   /// Overridable so widget tests don't reach the network.
   final Future<void> Function(BuildContext context)? onJoined;
 
-  const JoinTrainerScreen({super.key, this.repository, this.onJoined});
+  /// Filled in from an invite link.
+  final String? initialCode;
+
+  /// Invite codes are 12 hex characters (48 bits from a CSPRNG). Checking the
+  /// shape locally saves a round trip on an obvious typo.
+  static final codePattern = RegExp(r'^[0-9A-F]{12}$');
+
+  const JoinTrainerScreen({
+    super.key,
+    this.repository,
+    this.onJoined,
+    this.initialCode,
+  });
 
   @override
   State<JoinTrainerScreen> createState() => _JoinTrainerScreenState();
@@ -38,15 +55,11 @@ class _JoinTrainerScreenState extends State<JoinTrainerScreen> {
   String? _fieldError;
   String? _serverError;
 
-  /// Invite codes are 12 hex characters (48 bits from a CSPRNG). Checking the
-  /// shape locally saves a round trip on an obvious typo.
-  static final _codePattern = RegExp(r'^[0-9A-F]{12}$');
-
   @override
   void initState() {
     super.initState();
     _repository = widget.repository ?? TrainerLicenceRepository();
-    _code = TextEditingController();
+    _code = TextEditingController(text: widget.initialCode);
     _focusNode = FocusNode();
     _focusNode.addListener(_validateCode);
   }
@@ -195,7 +208,7 @@ class _JoinTrainerScreenState extends State<JoinTrainerScreen> {
   String? _codeError(AppLocalizations l10n) {
     final value = _code.text.trim().toUpperCase();
     if (value.isEmpty) return l10n.joinTrainerCodeMissing;
-    if (!_codePattern.hasMatch(value)) return l10n.joinTrainerCodeMalformed;
+    if (!JoinTrainerScreen.codePattern.hasMatch(value)) return l10n.joinTrainerCodeMalformed;
     return null;
   }
 

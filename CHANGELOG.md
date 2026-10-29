@@ -10,6 +10,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Invite links. The console's invite sheet has **Copy link** beside **Copy code**. The link (`GET api/TrainerClient/join-link/{code}`, anonymous) is a small page on the API: on Android its button is an `intent:` URL that opens the app if installed and the Play Store if not; elsewhere it is `forgeform://join-trainer?code=…`; the code is always shown to type. The page reads nothing (no lookup, so no way to probe codes) and 404s anything not shaped like a code, since the code is written into its HTML. The app takes the link through `_handleDeepLink` into `pendingInviteCode`, which `HomeScreen` opens as `JoinTrainerScreen(initialCode:)` once the user is signed in and through the gates, so a link tapped before sign-up still lands. The consent tick is still the client's own. No App Store button (no listing yet) and no deferred deep link (a client who installs taps the link again). New `InviteLinkTests` and two widget tests. See `docs/trainer-invite-links.md`.
+
 ## 1.0.2+37
 
 - Fixed the web app not seeing Pro bought on Android, and "Upgrade" there saying "No plans available". The web build can't reach RevenueCat (its script is blocked by the page's CSP), but the API already records store purchases from RevenueCat's webhook; `GET api/TrainerClient/status` now returns them as `proFromStore`, kept apart from `proFromLicence`, and `AccessProvider.hasPremiumAccess` includes it. Where Pro can't be bought (web, desktop), "Upgrade" now explains that Pro is sold in the Android app and unlocks on the same account, and "Restore purchases" re-reads the status from the server. Pro is still not sold on the web: that makes ForgeForm the seller to consumers and needs legal texts that don't exist yet. API: two new tests in `TrainerClientServiceTests`; app: one in `access_provider_test.dart`. See `docs/revenuecat-self-managed-pins.md`, last section.

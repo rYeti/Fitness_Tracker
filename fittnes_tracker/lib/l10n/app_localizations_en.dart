@@ -2988,7 +2988,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteSheetBody =>
-      'Share the code with your client. They enter it under \"Join a trainer\" in their app.';
+      'Send your client the link: it opens their app with the code filled in, or the store if they don\'t have the app yet. They can also enter the code under \"Join a trainer\".';
 
   @override
   String get createInviteCode => 'Create invite code';
@@ -3001,6 +3001,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteCodeCopied => 'Invite code copied';
+
+  @override
+  String get copyInviteLink => 'Copy link';
+
+  @override
+  String get inviteLinkCopied => 'Invite link copied';
 
   @override
   String inviteCodeSemantics(String code) {

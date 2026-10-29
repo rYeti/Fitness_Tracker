@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Your coach can send you an invite link: tap it to open the app with their code already filled in.
+
 ## 1.0.2+37
 
 - Weight progress no longer shows made-up numbers before you set a goal.

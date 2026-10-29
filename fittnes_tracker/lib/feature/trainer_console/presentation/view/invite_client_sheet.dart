@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_licence.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
@@ -10,8 +11,8 @@ import 'package:ForgeForm/core/widgets/app_widgets.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/seat_meter.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
-/// How a trainer adds a client: mint a code, share it, and the client enters it
-/// in their own app.
+/// How a trainer adds a client: mint a code and share it as a link, which opens
+/// the client's app with the code filled in, or as the code itself to type.
 ///
 /// A code holds a seat from the moment it's created, so outstanding invites are
 /// listed here with a way to withdraw them — a trainer at their limit needs to
@@ -243,19 +244,25 @@ class _InviteCodeCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            height: 44,
-            child: OutlinedButton.icon(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: code));
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(l10n.inviteCodeCopied)),
-                );
-              },
-              icon: const Icon(Icons.copy, size: 18),
-              label: Text(l10n.copyCode),
-            ),
+          // Wraps rather than shrinks the labels on a narrow phone.
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _CopyButton(
+                text: _inviteLink(code),
+                icon: Icons.link,
+                label: l10n.copyInviteLink,
+                copied: l10n.inviteLinkCopied,
+              ),
+              _CopyButton(
+                text: code,
+                icon: Icons.copy,
+                label: l10n.copyCode,
+                copied: l10n.inviteCodeCopied,
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
@@ -267,6 +274,44 @@ class _InviteCodeCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The page behind this opens the app on the join screen, or the store
+/// (`TrainerClientController.JoinLink`).
+String _inviteLink(String code) => Uri.parse(
+  serverUrlDefault,
+).resolve('api/TrainerClient/join-link/$code').toString();
+
+class _CopyButton extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final String label;
+  final String copied;
+
+  const _CopyButton({
+    required this.text,
+    required this.icon,
+    required this.label,
+    required this.copied,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 44,
+      child: OutlinedButton.icon(
+        onPressed: () async {
+          await Clipboard.setData(ClipboardData(text: text));
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(copied)));
+        },
+        icon: Icon(icon, size: 18),
+        label: Text(label),
       ),
     );
   }
