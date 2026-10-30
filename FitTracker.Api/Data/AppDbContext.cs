@@ -120,6 +120,7 @@ public class AppDbContext : DbContext
     /// <summary>Clients' weekly check-ins. Online-only — see
     /// docs/trainer-weekly-check-in.md.</summary>
     public DbSet<WeeklyCheckIn> WeeklyCheckIns { get; set; }
+    public DbSet<TrainerCheckInForm> TrainerCheckInForms { get; set; }
 
     /// <summary>Which nutrients a user with no trainer has pinned to track for
     /// themselves — the self-service counterpart to <see cref="TrainerNutrientPins"/>.</summary>
@@ -551,6 +552,15 @@ public class AppDbContext : DbContext
             entity.HasIndex(c => new { c.TrainerId, c.ClientId, c.WeekEnding }).IsUnique();
             // The dashboard's "to review" count.
             entity.HasIndex(c => new { c.TrainerId, c.ReviewedAt });
+        });
+
+        modelBuilder.Entity<TrainerCheckInForm>(entity =>
+        {
+            entity.HasKey(f => f.TrainerId);
+            entity.HasOne(f => f.Trainer)
+                  .WithMany()
+                  .HasForeignKey(f => f.TrainerId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<TrainerNutrientPin>(entity =>

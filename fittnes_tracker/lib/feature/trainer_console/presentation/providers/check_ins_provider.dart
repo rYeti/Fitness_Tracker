@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
@@ -64,6 +65,30 @@ class CheckInsProvider extends ChangeNotifier {
       if (read.isLoad) _error = ConsoleError.loadCheckIns;
     }
     _notify();
+  }
+
+  /// The trainer's standard check-in questions. Read by the questions sheet
+  /// each time it opens; throws on failure.
+  Future<List<CheckInQuestion>> loadStandardQuestions() =>
+      _repository.getCheckInQuestions();
+
+  /// Saves the trainer's standard questions. Returns the set as stored, or
+  /// why it wasn't.
+  Future<(List<CheckInQuestion>?, ConsoleError?)> saveStandardQuestions(
+    List<CheckInQuestion> questions,
+  ) async {
+    try {
+      return (await _repository.setCheckInQuestions(questions), null);
+    } catch (e, stackTrace) {
+      _logger.e('Saving check-in questions failed', error: e, stackTrace: stackTrace);
+      // A lapsed licence makes the console read-only; retrying won't help.
+      return (
+        null,
+        e is DioException && e.response?.statusCode == 402
+            ? ConsoleError.licenceLapsed
+            : ConsoleError.saveCheckInQuestions,
+      );
+    }
   }
 
   void _notify() {

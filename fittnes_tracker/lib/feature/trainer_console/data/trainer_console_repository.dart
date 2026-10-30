@@ -110,6 +110,26 @@ class TrainerConsoleRepository {
     required CheckInMacro macro,
   }) => _api.setClientCheckInSettings(clientId, day: day, macro: macro.name);
 
+  /// The trainer's standard check-in questions: what a client without their
+  /// own set is asked.
+  Future<List<CheckInQuestion>> getCheckInQuestions() async =>
+      CheckInQuestion.listFromJson(await _api.fetchCheckInQuestions());
+
+  Future<List<CheckInQuestion>> setCheckInQuestions(
+    List<CheckInQuestion> questions,
+  ) async => CheckInQuestion.listFromJson(
+    await _api.setCheckInQuestions([for (final q in questions) q.toJson()]),
+  );
+
+  /// [questions] null puts the client back on the standard set.
+  Future<void> setClientCheckInQuestions(
+    String clientId,
+    List<CheckInQuestion>? questions,
+  ) => _api.setClientCheckInQuestions(
+    clientId,
+    questions == null ? null : [for (final q in questions) q.toJson()],
+  );
+
   Future<TrainerCheckIn> markCheckInReviewed(
     String clientId,
     DateTime weekEnding,

@@ -5,6 +5,7 @@ import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../sync/fakes.dart' show FakeApiClient;
 import 'fakes.dart';
 
 /// The weekly check-in on the trainee's side: what it asks the server, when it
@@ -165,14 +166,12 @@ void main() {
       await provider.load(reminder);
 
       final error = await provider.submit(
-        energy: 4,
-        sleep: 3,
-        note: 'Knee better',
+        answers: builtInAnswers(note: 'Knee better'),
         reminder: reminder,
       );
 
       expect(error, isNull);
-      expect(api.submitted.single, (energy: 4, sleep: 3, note: 'Knee better'));
+      expect(answerValues(api.submitted.single), {'energy': 4, 'sleep': 3, 'note': 'Knee better'});
       expect(provider.current!.status, CheckInStatus.submitted);
       expect(notifications.armed.first, DateTime(2026, 8, 30, 18));
     });
@@ -182,8 +181,8 @@ void main() {
       final gate = Completer<void>();
       api.submitGate = gate.future;
 
-      final first = provider.submit(energy: 4, sleep: 3, reminder: reminder);
-      final second = provider.submit(energy: 4, sleep: 3, reminder: reminder);
+      final first = provider.submit(answers: builtInAnswers(), reminder: reminder);
+      final second = provider.submit(answers: builtInAnswers(), reminder: reminder);
       gate.complete();
       await Future.wait([first, second]);
 
@@ -195,7 +194,7 @@ void main() {
       api.submitError = CheckInSubmitError.weekClosed;
       api.current = fakeCheckIn(status: CheckInStatus.submitted);
 
-      final error = await provider.submit(energy: 4, sleep: 3, reminder: reminder);
+      final error = await provider.submit(answers: builtInAnswers(), reminder: reminder);
       await Future<void>.delayed(Duration.zero);
 
       expect(error, CheckInSubmitError.weekClosed);
@@ -206,7 +205,7 @@ void main() {
       await provider.load(reminder);
       api.submitError = CheckInSubmitError.failed;
 
-      final error = await provider.submit(energy: 4, sleep: 3, reminder: reminder);
+      final error = await provider.submit(answers: builtInAnswers(), reminder: reminder);
 
       expect(error, CheckInSubmitError.failed);
       expect(provider.current!.status, CheckInStatus.due);
@@ -234,6 +233,25 @@ void main() {
     test('an unknown status reads as not scheduled instead of throwing', () {
       expect(CheckInStatus.parse('somethingNew'), CheckInStatus.notScheduled);
       expect(CheckInStatus.parse('reviewed'), CheckInStatus.reviewed);
+    });
+
+    test('a 409 is "questions changed" only when the server says so', () async {
+      final client = FakeApiClient()
+        ..postStatuses['api/CheckIn'] = 409
+        ..postErrorBodies['api/CheckIn'] = {'error': 'questions_changed'};
+      final api = CheckInApi(client: client);
+      Future<Object?> refusal() => api
+          .submit(weekEnding: DateTime(2026, 8, 23), answers: builtInAnswers())
+          .then<Object?>((_) => null, onError: (Object e) => e);
+
+      expect(await refusal(), CheckInSubmitError.questionsChanged);
+      client.postErrorBodies['api/CheckIn'] = {'error': 'already_submitted'};
+      expect(await refusal(), CheckInSubmitError.alreadySubmitted);
+      expect(client.posts.last.data['answers'], [
+        {'questionId': 'energy', 'rating': 4, 'yes': null, 'text': null},
+        {'questionId': 'sleep', 'rating': 3, 'yes': null, 'text': null},
+        {'questionId': 'note', 'rating': null, 'yes': null, 'text': null},
+      ]);
     });
 
     test('a macro with no target stays null instead of becoming zero days', () {

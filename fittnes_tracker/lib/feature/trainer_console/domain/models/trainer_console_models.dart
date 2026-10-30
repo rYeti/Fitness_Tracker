@@ -1152,6 +1152,11 @@ class TrainerCheckIn {
   final DateTime? previousWeekEnding;
   final DateTime? nextWeekEnding;
   final CheckInWeekStats? stats;
+
+  /// What the client is asked now: their own set, or the trainer's standard
+  /// one when [hasCustomQuestions] is false.
+  final List<CheckInQuestion> questions;
+  final bool hasCustomQuestions;
   final CheckInSubmission? submission;
 
   const TrainerCheckIn({
@@ -1162,6 +1167,8 @@ class TrainerCheckIn {
     this.previousWeekEnding,
     this.nextWeekEnding,
     this.stats,
+    this.questions = const [],
+    this.hasCustomQuestions = false,
     this.submission,
   });
 
@@ -1175,6 +1182,8 @@ class TrainerCheckIn {
     stats: json['stats'] is Map<String, dynamic>
         ? CheckInWeekStats.fromJson(json['stats'] as Map<String, dynamic>)
         : null,
+    questions: CheckInQuestion.listFromJson(json['questions']),
+    hasCustomQuestions: json['hasCustomQuestions'] as bool? ?? false,
     submission: json['submission'] is Map<String, dynamic>
         ? CheckInSubmission.fromJson(json['submission'] as Map<String, dynamic>)
         : null,

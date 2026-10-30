@@ -233,6 +233,18 @@ class ClientDetailProvider extends ChangeNotifier {
     return saved;
   }
 
+  /// Gives the client their own check-in questions, or with null puts them
+  /// back on the trainer's standard set, then reads the week on screen again.
+  Future<bool> saveCheckInQuestions(List<CheckInQuestion>? questions) async {
+    if (_savingCheckIn) return false;
+    final saved = await _writeCheckIn(
+      () => _repository.setClientCheckInQuestions(clientId, questions),
+      ConsoleError.saveCheckInQuestions,
+    );
+    if (saved) await loadCheckIn(keepShown: true, keepWeek: true);
+    return saved;
+  }
+
   Future<bool> _writeCheckIn(
     Future<void> Function() body,
     ConsoleError failure,

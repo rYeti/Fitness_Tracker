@@ -424,3 +424,151 @@ tests opened weeks the server's date was in. Nothing asked one side's answer of
 the other. The regression tests added here (`WeeklyCheckInTests`, from
 `AWeekAClientAheadOfUtcAnsweredCanBeOpenedAndReviewed` on) each write as the
 client and then read as the trainer.
+
+## 14. Questions the coach writes
+
+The first version asked every client the same three things: energy, sleep and a
+note. A coach who wants to know about a knee, a step count or how work went had
+to ask in chat, where the answer can't sit beside the week it belongs to. Now a
+coach writes their own questions. Three kinds of answer are on offer:
+
+- a **rating** from 1 to 5,
+- a **yes or no**,
+- **text**.
+
+There are two levels. A trainer has one **standard set**, and any client can
+instead have a **set of their own**. The trainer edits the standard set from the
+Check-ins section ("Questions") and gives a client their own set from that
+client's check-in settings ("Standard" or "Custom").
+
+| What the client is asked | Stored in | When |
+|---|---|---|
+| Their own set | `TrainerClient.CheckInQuestionsJson` | the trainer chose Custom for them |
+| The trainer's standard set | `TrainerCheckInForm.QuestionsJson` (one row per trainer) | no set of their own |
+| The built-in three | nowhere | the trainer never saved a standard set |
+
+`CheckInQuestions.Resolve` is the only place that applies that order. A trainer
+who never opens the editor asks exactly what was asked before.
+
+Like `StatsJson`, each set is a JSON column. The server reads it and replaces it
+whole and never queries into it.
+
+### 14.1 A built-in question is a key, not a sentence
+
+The obvious way to make the defaults editable is to store them as the trainer's
+text: "How was your energy this week?". That breaks German. The app worded the
+three questions in the reader's language, and a stored English sentence would be
+shown to a German client in English, for ever, without anyone having changed
+anything.
+
+So a built-in question is stored as `{builtIn: "energy"}` with no text, and the
+app words it at the moment it is drawn (`CheckInQuestionLabels.prompt`). The
+editor shows it in the coach's own language. If the coach changes the wording,
+it becomes an ordinary question in the coach's words: the editor sends it
+without the key (`_Row.question`). Leaving it untouched keeps it built-in.
+
+### 14.2 An id names the wording
+
+A client opens the check-in on Sunday morning. The coach rewords a question at
+noon. The client sends their answers at 18:00. Which question did they answer?
+
+If an id stayed with the "slot" across edits, the server would store the 18:00
+answer beside the noon wording. A coach who changed "How was your sleep?" to
+"How stressed were you?" would read a client's sleep rating as a stress rating,
+and nothing would look wrong.
+
+So **the server mints every id** (`CheckInQuestions.AssignIds`). A question
+keeps its id only if a question the server already holds has that id with the
+same kind and the same text. The known questions are:
+
+- the stored set itself;
+- for a client's set, also the trainer's standard set, because a client's set
+  starts as a copy of it;
+- the built-ins, whose ids are their keys.
+
+Anything new or changed gets a fresh id, and the client never chooses one. That
+makes "the same id" mean "the same question" everywhere ids are compared, and
+the comparison that matters is in `SubmitAsync`. The client sends one answer per
+question id it was shown. If that set of ids isn't the set the client is asked
+*now*, the answer is **409 `questions_changed`**. The app reloads, shows the new
+questions and says the coach changed them (`CheckInSubmitError.questionsChanged`,
+told apart from `already_submitted`, also a 409, by the error code).
+
+The rejected alternative was a version number on the set. It works, but it is a
+second piece of state that has to be bumped on every write path. With ids that
+name the wording, the version is implied by the ids already being compared.
+
+### 14.3 Answers are frozen with their question
+
+§4 froze the figures when the client submitted, so a meal logged on Monday can't
+change a week already answered. Questions get the same treatment for the same
+reason. `WeeklyCheckIn.AnswersJson` stores each answer next to the question as
+it was asked: kind, built-in key, text. A coach who rewords a question next
+month still reads March's answers against March's wording.
+
+Check-ins stored before this change keep their answers in `Energy`, `Sleep` and
+`Note`. Those columns are now nullable, and new rows leave them empty.
+`SubmissionOf` reads such a row as answers to the built-in three
+(`CheckInQuestions.Legacy`), so every reader sees one shape. The test
+`ACheckInStoredBeforeCustomQuestionsReadsBackAsTheBuiltInThree` seeds a row the
+way the old code wrote it.
+
+### 14.4 Builds already installed
+
+Two kinds of shipped build talk to this API, and each could have gone wrong
+silently.
+
+**A shipped phone** shows the built-in three whatever the coach has set, and
+sends `{energy, sleep, note}` with no `answers`. Refusing it would show the
+client "the week has closed", which is a lie. So the server accepts it and
+freezes it as answers to the built-in three, because that is what that phone
+actually asked. The coach sees energy and sleep where they expected their own
+questions. That is the true record of an un-updated phone, and it clears up
+when the phone updates.
+
+**A shipped console** saves a client's settings with `PUT check-in-settings`,
+body `{day, macro}`. If the questions had been added to that body, every save
+from a shipped console would arrive without them. The server would then either
+read the missing field as "no questions", wiping the client's set, or need a
+rule to tell "absent" from "null". Instead, questions have their own endpoint
+(`PUT {clientId}/check-in-questions`, where `null` means "use the standard
+set"), and the settings body is unchanged. This is the rule
+`docs/trainer-nutrition-targets.md` states for any whole-row write: a value a
+build doesn't know about never travels in a body that build sends.
+
+A shipped console still reads `CheckInSubmissionDto.Energy`, `Sleep` and `Note`.
+The server fills them from the answers to the built-in questions when there are
+any. For a set without them they are null, and a shipped console's `?? 0` shows
+"0/5". Nothing on the server can do better for a build that predates the field.
+
+### 14.5 What the compiler and the tests could not see
+
+| What would have gone wrong | Why nothing complained |
+|---|---|
+| A reworded question's old answers shown under the new wording | an id that survives an edit is still a valid id |
+| German clients asked English defaults | a stored sentence is a valid string in every locale |
+| A shipped console's settings save wiping a client's questions | a missing JSON field binds as null, which is a valid value |
+| A shipped phone's check-in refused as "week closed" | the request was well-formed for the API it was written against |
+| The test fake's settings save dropping a client's questions | the fake rebuilt the row from the fields it knew about, the way a real whole-row write would |
+
+The last row happened while this was being written. The console test fake's
+`setClientCheckInSettings` built a new `TrainerCheckIn` from the day and the
+macro. The new fields fell back to their defaults, and the "back to Standard"
+test failed for a reason the real server doesn't have. It is the shipped-console
+problem from §14.4 in miniature: a writer that rebuilds a row from what it
+knows about drops what it doesn't.
+
+### 14.6 Limits, and what this does not do
+
+- **Limits:** 1 to 10 questions, each with 1 to 200 characters of text, and each
+  built-in at most once. They live in `CheckInQuestions` and are mirrored in
+  `CheckInLimits`. A text answer is optional and at most 1,000 characters. A
+  rating and a yes/no must be answered.
+- **No required/optional switch per question.** Text is always optional, and
+  ratings and yes/no are always required, as they were.
+- **No library of question sets.** There is one standard set per trainer.
+- **No confirmation before a question sheet throws away edits** when it is swiped
+  away. The settings sheet it sits beside never had one either.
+- **The browser pass at 360 px is still owed** (see §11). The widget tests cover
+  German at 360 dp for the client's screen with all three kinds and for the
+  editor in the settings sheet.

@@ -8,6 +8,7 @@ import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/plan_schedule.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
+import '../check_in/fakes.dart' show builtInAnswers, builtInQuestions;
 
 /// Stands in for the network layer so each screen's states can be driven
 /// deterministically. Shared across the console's tests so a repository change
@@ -301,6 +302,14 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
   /// Holds a check-in write open until completed.
   Completer<void>? checkInWriteGate;
 
+  /// Every client question save (null: back on the standard set), newest last.
+  final List<({String clientId, List<CheckInQuestion>? questions})> savedClientQuestions = [];
+
+  /// The trainer's standard questions, and every save of them.
+  List<CheckInQuestion> standardQuestions = const [];
+  final List<List<CheckInQuestion>> savedStandardQuestions = [];
+  bool throwOnStandardQuestions = false;
+
   /// Every settings save and every review, newest last.
   final List<({String clientId, int? day, CheckInMacro macro})> savedCheckInSettings = [];
   final List<({String clientId, DateTime weekEnding})> reviewedCheckIns = [];
@@ -345,7 +354,47 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
       status: day == null ? CheckInStatus.notScheduled : CheckInStatus.due,
       weekEnding: day == null ? null : current.weekEnding ?? DateTime(2026, 8, 23),
       stats: day == null ? null : current.stats,
+      questions: current.questions,
+      hasCustomQuestions: current.hasCustomQuestions,
     );
+  }
+
+  @override
+  Future<void> setClientCheckInQuestions(String clientId, List<CheckInQuestion>? questions) async {
+    _record('setClientCheckInQuestions');
+    if (checkInWriteGate != null) await checkInWriteGate!.future;
+    final failure = checkInWriteFailure;
+    checkInWriteFailure = null;
+    if (failure != null) throw failure;
+    savedClientQuestions.add((clientId: clientId, questions: questions));
+    final current = checkIns[clientId] ?? const TrainerCheckIn();
+    checkIns[clientId] = TrainerCheckIn(
+      checkInDay: current.checkInDay,
+      macro: current.macro,
+      status: current.status,
+      weekEnding: current.weekEnding,
+      stats: current.stats,
+      questions: questions ?? standardQuestions,
+      hasCustomQuestions: questions != null,
+      submission: current.submission,
+    );
+  }
+
+  @override
+  Future<List<CheckInQuestion>> getCheckInQuestions() async {
+    _record('checkInQuestions');
+    if (throwOnStandardQuestions) throw Exception('boom');
+    return standardQuestions;
+  }
+
+  @override
+  Future<List<CheckInQuestion>> setCheckInQuestions(List<CheckInQuestion> questions) async {
+    _record('setCheckInQuestions');
+    final failure = checkInWriteFailure;
+    checkInWriteFailure = null;
+    if (failure != null) throw failure;
+    savedStandardQuestions.add(questions);
+    return standardQuestions = questions;
   }
 
   @override
@@ -366,10 +415,10 @@ class FakeTrainerConsoleRepository implements TrainerConsoleRepository {
       previousWeekEnding: current.previousWeekEnding,
       nextWeekEnding: current.nextWeekEnding,
       stats: current.stats,
+      questions: current.questions,
+      hasCustomQuestions: current.hasCustomQuestions,
       submission: CheckInSubmission(
-        energy: submission.energy,
-        sleep: submission.sleep,
-        note: submission.note,
+        answers: submission.answers,
         submittedAt: submission.submittedAt,
         reviewedAt: DateTime(2026, 8, 24, 9),
       ),
@@ -912,6 +961,7 @@ TrainerCheckIn fakeTrainerCheckIn({
     weekEnding: week,
     previousWeekEnding: previous,
     nextWeekEnding: next,
+    questions: builtInQuestions,
     stats: stats ??
         CheckInWeekStats(
           firstDay: DateTime(week.year, week.month, week.day - 6),
@@ -928,9 +978,7 @@ TrainerCheckIn fakeTrainerCheckIn({
     submission: submission ??
         (status.isAnswered
             ? CheckInSubmission(
-                energy: 4,
-                sleep: 3,
-                note: 'Knee felt better on Thursday.',
+                answers: builtInAnswers(note: 'Knee felt better on Thursday.'),
                 submittedAt: DateTime.utc(2026, 8, 23, 19),
               )
             : null),

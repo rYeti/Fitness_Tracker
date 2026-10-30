@@ -26,4 +26,12 @@ public interface IWeeklyCheckInRepository
     /// <see cref="WeeklyCheckIn.SubmittedAt"/>, so a review is never earlier than the
     /// submission it reviews.</remarks>
     Task<WeeklyCheckIn?> MarkReviewedAsync(Guid trainerId, Guid clientId, DateOnly weekEnding, DateTime reviewedAt);
+
+    /// <summary>The trainer's standard check-in questions as stored; null when they never
+    /// saved any, which asks the built-in three.</summary>
+    Task<string?> GetStandardQuestionsJsonAsync(Guid trainerId);
+
+    /// <summary>Replaces the trainer's standard questions; null goes back to the built-in
+    /// three.</summary>
+    Task SetStandardQuestionsJsonAsync(Guid trainerId, string? questionsJson);
 }

@@ -5476,4 +5476,86 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get exerciseImageEnd => 'Endposition';
+
+  @override
+  String get checkInYes => 'Ja';
+
+  @override
+  String get checkInNo => 'Nein';
+
+  @override
+  String get checkInPickYesNo => 'Wähle Ja oder Nein';
+
+  @override
+  String get checkInQuestionsChanged =>
+      'Dein Coach hat die Fragen geändert. Prüf sie und sende erneut.';
+
+  @override
+  String get checkInKindLabel => 'Antwort';
+
+  @override
+  String get checkInKindRating => 'Bewertung 1–5';
+
+  @override
+  String get checkInKindYesNo => 'Ja oder Nein';
+
+  @override
+  String get checkInKindText => 'Text';
+
+  @override
+  String checkInQuestionLabel(int number) {
+    return 'Frage $number';
+  }
+
+  @override
+  String get checkInQuestionEmpty => 'Frage eingeben';
+
+  @override
+  String get checkInMoveQuestionUp => 'Frage nach oben';
+
+  @override
+  String get checkInMoveQuestionDown => 'Frage nach unten';
+
+  @override
+  String get checkInRemoveQuestion => 'Frage entfernen';
+
+  @override
+  String get checkInAddQuestion => 'Frage hinzufügen';
+
+  @override
+  String checkInQuestionsMax(int max) {
+    return 'Bis zu $max Fragen';
+  }
+
+  @override
+  String get checkInQuestionsLabel => 'Fragen';
+
+  @override
+  String get checkInQuestionsStandard => 'Standard';
+
+  @override
+  String get checkInQuestionsCustom => 'Eigene';
+
+  @override
+  String get checkInQuestionsTitle => 'Check-in-Fragen';
+
+  @override
+  String get checkInQuestionsStandardBody =>
+      'Das fragst du alle Kunden ohne eigene Fragen.';
+
+  @override
+  String checkInQuestionsUsesStandard(String name) {
+    return '$name bekommt deine Standardfragen aus den Check-ins.';
+  }
+
+  @override
+  String get checkInQuestionsLoading => 'Check-in-Fragen werden geladen';
+
+  @override
+  String get errorLoadCheckInQuestions =>
+      'Check-in-Fragen konnten nicht geladen werden.';
+
+  @override
+  String get errorSaveCheckInQuestions =>
+      'Fragen konnten nicht gespeichert werden. Versuch es erneut.';
 }

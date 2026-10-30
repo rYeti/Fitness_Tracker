@@ -27,6 +27,17 @@ public enum CheckInOutcome
 
     /// <summary>A settings body with an unknown macro or weekday.</summary>
     InvalidSettings,
+
+    /// <summary>A question set that isn't one a trainer may save.</summary>
+    InvalidQuestions,
+
+    /// <summary>Answers to questions other than the ones the client is asked now: the
+    /// trainer changed them after the client loaded the week.</summary>
+    QuestionsChanged,
+
+    /// <summary>A rating or yes/no question left unanswered, or answered with the wrong
+    /// kind of answer.</summary>
+    InvalidAnswers,
 }
 
 /// <summary>The weekly check-in: the client's half and the trainer's half. See
@@ -50,6 +61,18 @@ public interface ICheckInService
 
     /// <summary>Replaces the client's check-in day and macro.</summary>
     Task<(CheckInOutcome Outcome, CheckInSettingsDto? Settings)> SetSettingsAsync(Guid trainerId, Guid clientId, CheckInSettingsDto settings);
+
+    /// <summary>The trainer's standard questions: what a client without their own set is
+    /// asked.</summary>
+    Task<CheckInQuestionsDto> GetStandardQuestionsAsync(Guid trainerId);
+
+    /// <summary>Replaces the trainer's standard questions; null goes back to the built-in
+    /// three. Answers with the set as stored, ids included.</summary>
+    Task<(CheckInOutcome Outcome, CheckInQuestionsDto? Questions)> SetStandardQuestionsAsync(Guid trainerId, List<CheckInQuestionDto>? questions);
+
+    /// <summary>Gives a client their own questions, or with null puts them back on the
+    /// trainer's standard set. Answers with the client's check-in as it now stands.</summary>
+    Task<(CheckInOutcome Outcome, TrainerCheckInDetailDto? Detail)> SetClientQuestionsAsync(Guid trainerId, Guid clientId, List<CheckInQuestionDto>? questions);
 
     /// <summary>Marks a week reviewed.</summary>
     Task<(CheckInOutcome Outcome, TrainerCheckInDetailDto? Detail)> MarkReviewedAsync(Guid trainerId, Guid clientId, DateOnly weekEnding);

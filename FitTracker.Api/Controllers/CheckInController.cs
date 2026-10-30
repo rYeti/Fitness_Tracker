@@ -45,6 +45,8 @@ public class CheckInController(ICheckInService service) : ControllerBase
             CheckInOutcome.NotScheduled => BadRequest(new { error = "check_ins_off", message = "Your coach hasn't set a check-in day." }),
             CheckInOutcome.WeekNotOpen => BadRequest(new { error = "week_not_open", message = "That week isn't open for a check-in." }),
             CheckInOutcome.AlreadySubmitted => Conflict(new { error = "already_submitted", message = "This week's check-in was already sent." }),
+            CheckInOutcome.QuestionsChanged => Conflict(new { error = "questions_changed", message = "Your coach changed this week's questions." }),
+            CheckInOutcome.InvalidAnswers => BadRequest(new { error = "invalid_answers", message = "Every rating and yes/no question needs an answer." }),
             _ => NotFound(),
         };
     }

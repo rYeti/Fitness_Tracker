@@ -7,6 +7,7 @@ import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_labels.
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/check_ins_provider.dart';
+import 'package:ForgeForm/feature/trainer_console/presentation/widgets/check_in_questions_sheet.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/widgets/refresh_failed_notice.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -37,15 +38,27 @@ class CheckInsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.consoleNavCheckIns,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontWeight: FontWeight.w800,
-                  fontSize: isDesktop ? 26 : 20,
-                  letterSpacing: -0.3,
-                  color: colors.onSurface,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.consoleNavCheckIns,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontWeight: FontWeight.w800,
+                        fontSize: isDesktop ? 26 : 20,
+                        letterSpacing: -0.3,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                    icon: const Icon(Icons.edit_note_rounded),
+                    label: Text(l10n.checkInQuestionsLabel),
+                    onPressed: () => showCheckInQuestionsSheet(context, provider: inbox),
+                  ),
+                ],
               ),
               Text(
                 l10n.checkInInboxSubtitle,

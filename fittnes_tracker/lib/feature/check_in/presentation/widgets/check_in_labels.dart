@@ -54,3 +54,31 @@ class CheckInStatusBadge extends StatelessWidget {
     );
   }
 }
+
+/// How a question reads: a built-in one in the reader's language, one the
+/// trainer wrote in the trainer's words.
+extension CheckInQuestionLabels on CheckInQuestion {
+  /// The question as the client is asked it.
+  String prompt(AppLocalizations l10n) => switch (builtIn) {
+    'energy' => l10n.checkInEnergyQuestion,
+    'sleep' => l10n.checkInSleepQuestion,
+    'note' => l10n.checkInNoteQuestion,
+    _ => text ?? '',
+  };
+
+  /// The short label beside its answer.
+  String label(AppLocalizations l10n) => switch (builtIn) {
+    'energy' => l10n.checkInEnergy,
+    'sleep' => l10n.checkInSleep,
+    'note' => l10n.checkInNote,
+    _ => text ?? '',
+  };
+}
+
+extension CheckInQuestionKindLabels on CheckInQuestionKind {
+  String label(AppLocalizations l10n) => switch (this) {
+    CheckInQuestionKind.rating => l10n.checkInKindRating,
+    CheckInQuestionKind.yesNo => l10n.checkInKindYesNo,
+    CheckInQuestionKind.text => l10n.checkInKindText,
+  };
+}

@@ -9216,6 +9216,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End position'**
   String get exerciseImageEnd;
+
+  /// No description provided for @checkInYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get checkInYes;
+
+  /// No description provided for @checkInNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get checkInNo;
+
+  /// No description provided for @checkInPickYesNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose yes or no'**
+  String get checkInPickYesNo;
+
+  /// No description provided for @checkInQuestionsChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach changed the questions. Check them and send again.'**
+  String get checkInQuestionsChanged;
+
+  /// No description provided for @checkInKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get checkInKindLabel;
+
+  /// No description provided for @checkInKindRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating 1–5'**
+  String get checkInKindRating;
+
+  /// No description provided for @checkInKindYesNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes or no'**
+  String get checkInKindYesNo;
+
+  /// No description provided for @checkInKindText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get checkInKindText;
+
+  /// No description provided for @checkInQuestionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {number}'**
+  String checkInQuestionLabel(int number);
+
+  /// No description provided for @checkInQuestionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the question'**
+  String get checkInQuestionEmpty;
+
+  /// No description provided for @checkInMoveQuestionUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move question up'**
+  String get checkInMoveQuestionUp;
+
+  /// No description provided for @checkInMoveQuestionDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move question down'**
+  String get checkInMoveQuestionDown;
+
+  /// No description provided for @checkInRemoveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove question'**
+  String get checkInRemoveQuestion;
+
+  /// No description provided for @checkInAddQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Add question'**
+  String get checkInAddQuestion;
+
+  /// No description provided for @checkInQuestionsMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max} questions'**
+  String checkInQuestionsMax(int max);
+
+  /// No description provided for @checkInQuestionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions'**
+  String get checkInQuestionsLabel;
+
+  /// No description provided for @checkInQuestionsStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get checkInQuestionsStandard;
+
+  /// No description provided for @checkInQuestionsCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get checkInQuestionsCustom;
+
+  /// No description provided for @checkInQuestionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in questions'**
+  String get checkInQuestionsTitle;
+
+  /// No description provided for @checkInQuestionsStandardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every client without their own questions is asked these.'**
+  String get checkInQuestionsStandardBody;
+
+  /// No description provided for @checkInQuestionsUsesStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is asked your standard questions, set under Check-ins.'**
+  String checkInQuestionsUsesStandard(String name);
+
+  /// No description provided for @checkInQuestionsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading check-in questions'**
+  String get checkInQuestionsLoading;
+
+  /// No description provided for @errorLoadCheckInQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your check-in questions.'**
+  String get errorLoadCheckInQuestions;
+
+  /// No description provided for @errorSaveCheckInQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the questions. Try again.'**
+  String get errorSaveCheckInQuestions;
 }
 
 class _AppLocalizationsDelegate

@@ -26,6 +26,7 @@ See `docs/android-release.md`.
 
 - Your coach can send you an invite link: tap it to open the app with their code already filled in.
 - The Premium screen now lists the adaptive calorie target.
+- Weekly check-ins can now ask the questions your coach writes: ratings, yes/no and text.
 
 ## 1.0.2+37
 

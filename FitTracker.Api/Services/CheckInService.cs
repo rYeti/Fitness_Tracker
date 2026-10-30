@@ -58,17 +58,19 @@ public class CheckInService(
             return (CheckInOutcome.AlreadySubmitted, null);
         }
 
+        var (answered, answers) = await AnswersOfAsync(relationship, request);
+        if (answered != CheckInOutcome.Ok) return (answered, null);
+
         // Frozen now, so the trainer reviews the week the client answered against: a meal
-        // logged afterwards, or a different macro chosen later, doesn't change it.
+        // logged afterwards, or a different macro chosen later, doesn't change it. The
+        // questions are frozen with the answers for the same reason.
         var stats = await _calculator.ComputeAsync(clientId, weekEnding, relationship.CheckInMacro);
         var stored = await _checkIns.AddAsync(new WeeklyCheckIn
         {
             TrainerId = relationship.TrainerId,
             ClientId = clientId,
             WeekEnding = weekEnding,
-            Energy = request.Energy,
-            Sleep = request.Sleep,
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
+            AnswersJson = CheckInQuestions.Serialize(answers),
             StatsJson = JsonSerializer.Serialize(stats, Json),
             SubmittedAt = _clock.GetUtcNow().UtcDateTime,
         });
@@ -160,6 +162,39 @@ public class CheckInService(
     }
 
     /// <inheritdoc/>
+    public async Task<CheckInQuestionsDto> GetStandardQuestionsAsync(Guid trainerId) =>
+        new() { Questions = CheckInQuestions.Resolve(null, await _checkIns.GetStandardQuestionsJsonAsync(trainerId)) };
+
+    /// <inheritdoc/>
+    public async Task<(CheckInOutcome Outcome, CheckInQuestionsDto? Questions)> SetStandardQuestionsAsync(
+        Guid trainerId, List<CheckInQuestionDto>? questions)
+    {
+        if (questions is not null && !CheckInQuestions.IsValid(questions)) return (CheckInOutcome.InvalidQuestions, null);
+        var known = CheckInQuestions.Parse(await _checkIns.GetStandardQuestionsJsonAsync(trainerId)) ?? [];
+        var stored = questions is null ? null : CheckInQuestions.AssignIds(questions, known);
+        await _checkIns.SetStandardQuestionsJsonAsync(trainerId, stored is null ? null : CheckInQuestions.Serialize(stored));
+        return (CheckInOutcome.Ok, new CheckInQuestionsDto { Questions = stored ?? CheckInQuestions.BuiltIns() });
+    }
+
+    /// <inheritdoc/>
+    public async Task<(CheckInOutcome Outcome, TrainerCheckInDetailDto? Detail)> SetClientQuestionsAsync(
+        Guid trainerId, Guid clientId, List<CheckInQuestionDto>? questions)
+    {
+        if (questions is not null && !CheckInQuestions.IsValid(questions)) return (CheckInOutcome.InvalidQuestions, null);
+        var relationship = await _relationships.GetActiveRelationshipAsync(trainerId, clientId);
+        if (relationship is null) return (CheckInOutcome.NotFound, null);
+
+        // A client's set usually starts as a copy of the standard one, so a question carried
+        // over unchanged keeps its id there too.
+        var known = (CheckInQuestions.Parse(relationship.CheckInQuestionsJson) ?? [])
+            .Concat(CheckInQuestions.Parse(await _checkIns.GetStandardQuestionsJsonAsync(trainerId)) ?? []);
+        var stored = questions is null ? null : CheckInQuestions.Serialize(CheckInQuestions.AssignIds(questions, known));
+        var updated = await _relationships.SetCheckInQuestionsAsync(trainerId, clientId, stored);
+        if (updated is null) return (CheckInOutcome.NotFound, null);
+        return await BuildDetailAsync(updated, null);
+    }
+
+    /// <inheritdoc/>
     public async Task<(CheckInOutcome Outcome, TrainerCheckInDetailDto? Detail)> MarkReviewedAsync(
         Guid trainerId, Guid clientId, DateOnly weekEnding)
     {
@@ -183,6 +218,7 @@ public class CheckInService(
         };
         if (relationship.CheckInDay is not int day) return mine;
 
+        mine.Questions = await QuestionsOfAsync(relationship);
         var weekEnding = CheckInWeeks.WeekEndingOnOrBefore(today, day);
         mine.WeekEnding = weekEnding;
         mine.NextCheckIn = weekEnding.AddDays(7);
@@ -211,6 +247,8 @@ public class CheckInService(
         {
             CheckInDay = relationship.CheckInDay,
             Macro = relationship.CheckInMacro,
+            Questions = await QuestionsOfAsync(relationship),
+            HasCustomQuestions = relationship.CheckInQuestionsJson is not null,
         };
         var clientId = relationship.ClientId!.Value;
         var day = relationship.CheckInDay;
@@ -271,16 +309,53 @@ public class CheckInService(
         null => CheckInStatuses.Due,
     };
 
-    private static CheckInSubmissionDto? SubmissionOf(WeeklyCheckIn? checkIn) => checkIn is null
-        ? null
-        : new CheckInSubmissionDto
+    /// <summary>The questions the client is asked now.</summary>
+    private async Task<List<CheckInQuestionDto>> QuestionsOfAsync(TrainerClient relationship) =>
+        relationship.CheckInQuestionsJson is not null
+            ? CheckInQuestions.Resolve(relationship.CheckInQuestionsJson, null)
+            : CheckInQuestions.Resolve(null, await _checkIns.GetStandardQuestionsJsonAsync(relationship.TrainerId));
+
+    /// <summary>The request's answers, each frozen beside its question.</summary>
+    private async Task<(CheckInOutcome, List<CheckInAnswerDto>)> AnswersOfAsync(
+        TrainerClient relationship, SubmitCheckInRequestDto request)
+    {
+        // An app from before custom questions asked the built-in three, whatever the trainer
+        // has set since, so that is what its answers are stored against.
+        if (request.Answers is not { } given)
         {
-            Energy = checkIn.Energy,
-            Sleep = checkIn.Sleep,
-            Note = checkIn.Note,
+            return request.Energy is null || request.Sleep is null
+                ? (CheckInOutcome.InvalidAnswers, [])
+                : (CheckInOutcome.Ok, CheckInQuestions.Legacy(request.Energy, request.Sleep, request.Note));
+        }
+
+        var byId = given.GroupBy(a => a.QuestionId).ToDictionary(g => g.Key, g => g.ToList());
+        if (byId.Values.Any(g => g.Count > 1)) return (CheckInOutcome.InvalidAnswers, []);
+        var questions = await QuestionsOfAsync(relationship);
+        if (!questions.Select(q => q.Id!).ToHashSet().SetEquals(byId.Keys)) return (CheckInOutcome.QuestionsChanged, []);
+
+        var answers = questions.Select(q => CheckInQuestions.Answer(q, byId[q.Id!][0])).ToList();
+        return answers.Any(a => a is null)
+            ? (CheckInOutcome.InvalidAnswers, [])
+            : (CheckInOutcome.Ok, answers.Select(a => a!).ToList());
+    }
+
+    private static CheckInSubmissionDto? SubmissionOf(WeeklyCheckIn? checkIn)
+    {
+        if (checkIn is null) return null;
+        var answers = checkIn.AnswersJson is null
+            ? CheckInQuestions.Legacy(checkIn.Energy, checkIn.Sleep, checkIn.Note)
+            : JsonSerializer.Deserialize<List<CheckInAnswerDto>>(checkIn.AnswersJson, Json) ?? [];
+        CheckInAnswerDto? BuiltIn(string key) => answers.FirstOrDefault(a => a.Question.BuiltIn == key);
+        return new CheckInSubmissionDto
+        {
+            Answers = answers,
+            Energy = BuiltIn(CheckInQuestions.Energy)?.Rating,
+            Sleep = BuiltIn(CheckInQuestions.Sleep)?.Rating,
+            Note = BuiltIn(CheckInQuestions.Note)?.Text,
             SubmittedAt = checkIn.SubmittedAt,
             ReviewedAt = checkIn.ReviewedAt,
         };
+    }
 
     private static CheckInWeekStatsDto StatsOf(WeeklyCheckIn checkIn) =>
         JsonSerializer.Deserialize<CheckInWeekStatsDto>(checkIn.StatsJson, Json) ?? new CheckInWeekStatsDto();
