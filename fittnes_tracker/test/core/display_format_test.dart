@@ -114,11 +114,14 @@ void main() {
     });
   });
 
-  test('compact drops a ".0" a shown weight doesn\'t have, and keeps one '
-      'decimal otherwise', () {
+  test('compact drops a ".0" a shown weight doesn\'t have, and keeps up to '
+      'two decimals otherwise', () {
     expect(de.compact(80), '80');
     expect(de.compact(82.5), '82,5');
     expect(en.compact(82.5), '82.5');
     expect(de.compact(1250), '1.250');
+    expect(de.compact(13.75), '13,75');
+    expect(en.compact(13.75), '13.75');
+    expect(en.compact(0.1 + 0.2), '0.3');
   });
 }
