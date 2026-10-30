@@ -9,7 +9,8 @@ The script:
   1. Extracts existing German translations from the current seed file (by name).
   2. Parses all 873 exercises from the CSV.
   3. Writes a fresh seed_exercises_data.dart preserving any German translations
-     we already have and leaving nameDe null for the rest.
+     we already have and leaving nameDe null for the rest. Each exercise's
+     imageUrl is its picture key, `catalogue/<csv id>`.
   4. Bumps kExerciseSeedVersion so existing installs re-run the seed once.
 
 Only the *data* is generated. The seeding logic lives in the hand-written
@@ -132,7 +133,7 @@ HEADER_TEMPLATE = """\
 //
 // Data only. The seeding *logic* lives in seed_exercises.dart, which is
 // hand-written and must never be regenerated.
-import 'package:ForgeForm/feature/workout_planning/data/models/exercise.dart';
+import 'package:ForgeForm/core/models/exercise.dart';
 
 /// Bumped by the generator on every regeneration. seed_exercises.dart uses it
 /// to decide whether a launch has any seeding work to do at all.
@@ -184,6 +185,9 @@ def generate(rows: list, translations: dict, version: int) -> str:
                 lines.append(f"    descriptionDe: '{esc(desc_de)}',")
             lines.append(f"    type: {dart_type},")
             lines.append(f"    targetMuscleGroups: [{', '.join(muscles)}],")
+            # A key, never a URL: the app adds the host and the frame
+            # (docs/built-in-exercise-images.md §3).
+            lines.append(f"    imageUrl: 'catalogue/{row['id'].strip()}',")
             lines.append('  ),')
             parts.append('\n'.join(lines) + '\n')
 

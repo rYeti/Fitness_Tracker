@@ -2503,5 +2503,7 @@
   "planEndReminderBody": "\"{planName}\" hat in {days} Tagen die letzte Einheit. Öffne die App, um ihn zu verlängern.",
   "yourPlanEndsIn": "{days, plural, =0{Dein Plan endet heute} =1{Dein Plan endet morgen} other{Dein Plan endet in {days} Tagen}}",
   "yourPlanEnded": "Dein Plan ist beendet",
-  "planExtendedBy": "{weeks, plural, =1{Plan um 1 Woche verlängert} other{Plan um {weeks} Wochen verlängert}}"
+  "planExtendedBy": "{weeks, plural, =1{Plan um 1 Woche verlängert} other{Plan um {weeks} Wochen verlängert}}",
+  "exerciseImageStart": "Startposition",
+  "exerciseImageEnd": "Endposition"
 }

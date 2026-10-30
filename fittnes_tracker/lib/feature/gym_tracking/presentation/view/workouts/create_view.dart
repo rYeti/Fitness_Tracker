@@ -11,6 +11,7 @@ import 'package:ForgeForm/core/models/workout.dart';
 import 'package:ForgeForm/core/models/exercise.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_selection_modal.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/expandable_description.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_images.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -1669,6 +1670,8 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    ExerciseImages(imageKey: widget.exercise.imageUrl),
+
                     // Exercise description
                     if (widget.exercise.description != null &&
                         widget.exercise.description!.isNotEmpty) ...[
