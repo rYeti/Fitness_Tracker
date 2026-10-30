@@ -16,9 +16,8 @@ final _jpeg = base64Decode(
 );
 
 class _Bucket implements HttpClientAdapter {
-  _Bucket(this.body, {this.status = 200});
+  _Bucket(this.body);
   Uint8List body;
-  int status;
   final requests = <Uri>[];
 
   @override
@@ -28,11 +27,21 @@ class _Bucket implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options.uri);
-    return ResponseBody.fromBytes(body, status);
+    return ResponseBody.fromBytes(body, 200);
   }
 
   @override
   void close({bool force = false}) {}
+}
+
+/// Answers every load at once, so a widget test needs no real time: waiting
+/// a fixed time for the fake download is what made these flaky.
+class _Answering extends CatalogueImages {
+  _Answering(this._answer) : super(baseUrl: 'https://media.example');
+  final Future<Uint8List> Function() _answer;
+
+  @override
+  Future<Uint8List> load(Uri url) => _answer();
 }
 
 void main() {
@@ -126,17 +135,14 @@ void main() {
 
     testWidgets('shows both positions, each labelled', (tester) async {
       final semantics = tester.ensureSemantics();
-      await tester.runAsync(() async {
-        await tester.pumpWidget(
-          host(
-            ExerciseImages(
-              imageKey: 'catalogue/Barbell_Squat',
-              images: images(_Bucket(_jpeg)),
-            ),
+      await tester.pumpWidget(
+        host(
+          ExerciseImages(
+            imageKey: 'catalogue/Barbell_Squat',
+            images: _Answering(() async => _jpeg),
           ),
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      });
+        ),
+      );
       await tester.pump();
 
       expect(find.bySemanticsLabel('Start position'), findsOneWidget);
@@ -147,19 +153,16 @@ void main() {
     testWidgets('a picture that cannot load leaves nothing behind', (
       tester,
     ) async {
-      await tester.runAsync(() async {
-        await tester.pumpWidget(
-          host(
-            ExerciseImages(
-              imageKey: 'catalogue/Barbell_Squat',
-              images: images(_Bucket(Uint8List(0), status: 404)),
-            ),
+      await tester.pumpWidget(
+        host(
+          ExerciseImages(
+            imageKey: 'catalogue/Barbell_Squat',
+            images: _Answering(() async => throw Exception('offline')),
           ),
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      });
-      await tester.pump();
-      await tester.pump();
+        ),
+      );
+      await tester.pump(); // the failed load reaches the builder
+      await tester.pump(); // and the collapse it scheduled is drawn
 
       expect(find.byType(Image), findsNothing);
       expect(tester.getSize(find.byType(ExerciseImages)), Size.zero);
