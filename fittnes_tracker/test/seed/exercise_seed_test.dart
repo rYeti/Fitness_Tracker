@@ -77,10 +77,14 @@ void main() {
     final backfilled = all.firstWhere((e) => e.name == seed.name);
     expect(backfilled.nameDe, seed.nameDe);
     expect(backfilled.description, seed.description);
+    // Seed v3: an install from before the pictures gets their keys too.
+    expect(seed.imageUrl, 'catalogue/3_4_Sit-Up');
+    expect(backfilled.imageUrl, seed.imageUrl);
 
     final custom = all.firstWhere((e) => e.name == 'Yeti Curl');
     expect(custom.isCustom, isTrue);
     expect(custom.nameDe, null);
+    expect(custom.imageUrl, null);
   });
 
   test('a new seed version replaces the German an older seed left behind', () async {

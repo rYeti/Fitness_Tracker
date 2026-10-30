@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/models/exercise.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_images.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// Bottom sheet for creating a new custom exercise or editing an existing one.
@@ -268,6 +269,8 @@ class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      ExerciseImages(imageKey: widget.exercise?.imageUrl),
+
                       // ── Name ─────────────────────────────────────────────
                       TextFormField(
                         controller: _nameController,

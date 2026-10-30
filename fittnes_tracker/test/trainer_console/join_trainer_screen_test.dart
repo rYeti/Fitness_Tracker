@@ -12,7 +12,11 @@ import 'licence_fakes.dart';
 /// Redeeming an invite code. Until now `_submit` was an empty method body and
 /// nothing in the app navigated here, so none of this existed.
 void main() {
-  Future<void> pump(WidgetTester tester, FakeTrainerLicenceRepository repo) {
+  Future<void> pump(
+    WidgetTester tester,
+    FakeTrainerLicenceRepository repo, {
+    String? initialCode,
+  }) {
     return tester.pumpWidget(
       ChangeNotifierProvider<AccessProvider>(
         create: (_) => AccessProvider.withState(),
@@ -23,6 +27,7 @@ void main() {
             repository: repo,
             // The real one re-checks entitlements over the network.
             onJoined: (_) async {},
+            initialCode: initialCode,
           ),
         ),
       ),
@@ -52,6 +57,21 @@ void main() {
     await enter(tester, code);
     await agree(tester);
   }
+
+  testWidgets('an invite link fills the code in; consent is still asked',
+      (tester) async {
+    final repo = FakeTrainerLicenceRepository();
+    await pump(tester, repo, initialCode: 'A3F2B891C7E4');
+
+    await tapJoin(tester);
+    await tester.pump();
+    expect(repo.joinedCodes, isEmpty);
+
+    await agree(tester);
+    await tapJoin(tester);
+    await tester.pumpAndSettle();
+    expect(repo.joinedCodes, ['A3F2B891C7E4']);
+  });
 
   group('validation', () {
     testWidgets('refuses an empty code without calling the server',

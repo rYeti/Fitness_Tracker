@@ -222,7 +222,7 @@ anything. That means from the registration screen, not only from Settings
 |---|---|---|---|
 | Google Cloud Run | everything the API handles | `deploy.yml:13` | Frankfurt |
 | Postgres host | everything stored | `deploy.yml:101` (secret) | **unknown** |
-| Cloudflare R2 | chat attachments, progress photos, demo videos | `R2ChatAttachmentStore.cs:31-35` | EU jurisdiction |
+| Cloudflare R2 | chat attachments, progress photos, demo videos; once switched on, built-in exercise pictures from a separate public bucket (viewer's IP only, after sign-in; `docs/built-in-exercise-images.md` §6) | `R2ChatAttachmentStore.cs:31-35`, `catalogue_images.dart` | EU jurisdiction |
 | Google Firebase (FCM) | device token; sender name in plain text; encrypted chat body | `PushNotificationService.cs:52-71` | US |
 | Google (Gmail API) | recipient email for password resets | `GmailApiEmailService.cs` | US |
 | Stripe | trainer billing (Stripe collects card and address itself) | `TrainerLicenceService.cs` | US/IE |

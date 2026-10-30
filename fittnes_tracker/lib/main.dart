@@ -64,6 +64,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'feature/auth/presentation/view/reset_password_screen.dart';
+import 'feature/trainer/presentation/view/join_trainer_screen.dart';
 import 'feature/onboarding/profile_setup_prefs.dart';
 import 'feature/onboarding/profile_setup_screen.dart';
 import 'core/providers/access_provider.dart';
@@ -555,7 +556,15 @@ class _MyAppState extends State<MyApp> {
   }
 
   void _handleDeepLink(Uri uri) {
-    if (uri.scheme != 'forgeform' || uri.host != 'reset-password') return;
+    if (uri.scheme != 'forgeform') return;
+    if (uri.host == 'join-trainer') {
+      final code = uri.queryParameters['code']?.toUpperCase();
+      if (code != null && JoinTrainerScreen.codePattern.hasMatch(code)) {
+        pendingInviteCode.value = code;
+      }
+      return;
+    }
+    if (uri.host != 'reset-password') return;
     final token = uri.queryParameters['token'];
     if (token == null || token.isEmpty) return;
 
@@ -835,10 +844,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // trainee app's own equivalent of what `trainer_console_home.dart` already
     // does for the trainer side.
     unawaited(ChatKeyStore().ensureRegistered().catchError((Object _) {}));
+
+    // An invite link opened before this screen existed waits here.
+    pendingInviteCode.addListener(_openPendingInvite);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingInvite());
+  }
+
+  void _openPendingInvite() {
+    final code = pendingInviteCode.value;
+    if (code == null || !mounted) return;
+    pendingInviteCode.value = null;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => JoinTrainerScreen(initialCode: code),
+      ),
+    );
   }
 
   @override
   void dispose() {
+    pendingInviteCode.removeListener(_openPendingInvite);
     WidgetsBinding.instance.removeObserver(this);
     _syncScheduler.stop();
     unawaited(_syncRequests?.cancel() ?? Future<void>.value());

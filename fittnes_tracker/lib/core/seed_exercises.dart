@@ -83,8 +83,9 @@ Future<void> _insert(AppDatabase db, List<Exercise> exercises) async {
   });
 }
 
-/// Brings every pre-existing built-in exercise's text up to the bundled seed,
-/// matched by English name. Custom exercises are never touched.
+/// Brings every pre-existing built-in exercise's text and picture key up to
+/// the bundled seed, matched by English name. Custom exercises are never
+/// touched. Seed v3 added the keys (docs/built-in-exercise-images.md §4).
 ///
 /// This used to fill in only what was *missing* (a null `nameDe`,
 /// `descriptionDe` or `description`), which was right while the only thing a
@@ -115,7 +116,8 @@ Future<void> _refreshTranslations(
         if (seedByName[row.name] case final seed?
             when row.nameDe != seed.nameDe ||
                 row.descriptionDe != seed.descriptionDe ||
-                row.description != seed.description)
+                row.description != seed.description ||
+                row.imageUrl != seed.imageUrl)
           (id: row.id, seed: seed),
   ];
   if (stale.isEmpty) return;
@@ -128,6 +130,7 @@ Future<void> _refreshTranslations(
           nameDe: Value(seed.nameDe),
           descriptionDe: Value(seed.descriptionDe),
           description: Value(seed.description),
+          imageUrl: Value(seed.imageUrl),
         ),
         where: (e) => e.id.equals(id),
       );

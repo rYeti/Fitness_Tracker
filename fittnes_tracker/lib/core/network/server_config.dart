@@ -26,3 +26,9 @@ const serverUrlDefault = String.fromEnvironment(
   'FORGE_API_URL',
   defaultValue: 'https://fittracker-api-soav3zyeaa-ey.a.run.app/',
 );
+
+/// Where the built-in exercises' pictures are: a public bucket of their own,
+/// never the attachment bucket (a public domain exposes a whole bucket, and
+/// that one holds progress photos). Empty shows no pictures, which is every
+/// build until the bucket exists. docs/built-in-exercise-images.md §2.
+const catalogueMediaUrl = String.fromEnvironment('FORGE_MEDIA_URL');

@@ -5314,7 +5314,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'Share the code with your client. They enter it under \"Join a trainer\" in their app.'**
+  /// **'Send your client the link: it opens their app with the code filled in, or the store if they don\'t have the app yet. They can also enter the code under \"Join a trainer\".'**
   String get inviteSheetBody;
 
   /// No description provided for @createInviteCode.
@@ -5340,6 +5340,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invite code copied'**
   String get inviteCodeCopied;
+
+  /// No description provided for @copyInviteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyInviteLink;
+
+  /// No description provided for @inviteLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link copied'**
+  String get inviteLinkCopied;
 
   /// No description provided for @inviteCodeSemantics.
   ///
@@ -7759,6 +7771,12 @@ abstract class AppLocalizations {
   /// **'Body measurements — waist, hips, chest, arm, thigh and body fat'**
   String get paywallFeatureMeasurements;
 
+  /// No description provided for @paywallFeatureAdaptiveTdee.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive calorie target — estimated from your weight and food logs'**
+  String get paywallFeatureAdaptiveTdee;
+
   /// No description provided for @consoleMeasurementsLockedTitle.
   ///
   /// In en, this message translates to:
@@ -9186,6 +9204,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{weeks, plural, =1{Plan extended by 1 week} other{Plan extended by {weeks} weeks}}'**
   String planExtendedBy(int weeks);
+
+  /// No description provided for @exerciseImageStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start position'**
+  String get exerciseImageStart;
+
+  /// No description provided for @exerciseImageEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End position'**
+  String get exerciseImageEnd;
 
   /// No description provided for @checkInYes.
   ///
