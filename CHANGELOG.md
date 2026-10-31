@@ -10,7 +10,7 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+38
 
 - Fixed shown weights losing their second decimal: the active workout's "Last Time" read "13.8 kg" for a 13.75 kg set (a 1.25 kg plate step). `DisplayFormat.compact` kept at most one decimal; it now keeps up to two and still drops trailing zeros ("80", "82.5", "13.75"). The same formatter fixes Session Review, personal bests and the workout edit view; chart axes are unchanged, since their ticks are never finer than 0.1.
 - Invite links. The console's invite sheet has **Copy link** beside **Copy code**. The link (`GET api/TrainerClient/join-link/{code}`, anonymous) is a small page on the API: on Android its button is an `intent:` URL that opens the app if installed and the Play Store if not; elsewhere it is `forgeform://join-trainer?code=…`; the code is always shown to type. The page reads nothing (no lookup, so no way to probe codes) and 404s anything not shaped like a code, since the code is written into its HTML. The app takes the link through `_handleDeepLink` into `pendingInviteCode`, which `HomeScreen` opens as `JoinTrainerScreen(initialCode:)` once the user is signed in and through the gates, so a link tapped before sign-up still lands. The consent tick is still the client's own. No App Store button (no listing yet) and no deferred deep link (a client who installs taps the link again). New `InviteLinkTests` and two widget tests. See `docs/trainer-invite-links.md`.
