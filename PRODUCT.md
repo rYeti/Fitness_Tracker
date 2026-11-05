@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Static HTML/CSS for the marketing website: one self-contained folder, no build step, deployed to Netlify. Fonts and images are self-hosted. The apps themselves are Flutter (mobile, desktop, web) with an ASP.NET Core API; nothing about the website changes that.
+Static HTML/CSS for the marketing website: one self-contained folder, no build step, served by nginx on Dokploy at forgeform.de. Fonts and images are self-hosted. The apps themselves are Flutter (mobile, desktop, web) with an ASP.NET Core API; nothing about the website changes that.
 
 ## Users
 
