@@ -230,7 +230,7 @@ anything. That means from the registration screen, not only from Settings
 | Google Play / Apple | purchases; Apple/Google are the sellers | — | US/IE |
 | Open Food Facts | IP, search terms, scanned barcodes, sent by the app directly | `nutrition_repository.dart:45-46,79,109` | France |
 | Google ML Kit | barcode scanning on Android (may send usage data) | `mobile_scanner` | US |
-| Netlify | website visitors | — | US |
+| Hosting provider of the Dokploy server (website and web console; Netlify only redirects the old address) | website and console visitors | `website/nginx.conf`, `fittnes_tracker/nginx.conf`, `docs/web-hosting-dokploy.md` | [provider and location to confirm] |
 | The client's trainer | see §7 | `TrainerConsoleController.cs` | — |
 
 For the US entries, the safeguard is the EU–US Data Privacy Framework where
@@ -781,9 +781,10 @@ server rule.
 | Headers | `UseSecurityHeaders()` writes HSTS, `nosniff`, `Referrer-Policy` and `frame-ancestors 'none'` on every API answer; `nginx.conf` does the same for the bundle | `UseHsts()` would have sent **nothing**: it only acts on requests it sees as HTTPS, and behind Cloud Run the container listens on plain HTTP with no forwarded-headers middleware. In nginx, any `add_header` inside a `location` discards the server-level ones, so the cache rules moved into a `map` and the file has no `add_header` in a location |
 | Android backup | `android:allowBackup="false"` | The database is unencrypted health data and the server already holds it |
 
-`nginx.conf` is not what serves production: no workflow deploys that image, and the
-docs name Netlify. Whatever host is chosen must send the same four headers, as it
-must rewrite unknown paths to `/index.html`; there is no `_headers` file yet.
+`nginx.conf` is what serves production since November 2026: `web.yml` packs the
+tested bundle into that image and Dokploy runs it at `app.forgeform.de`
+(`docs/web-hosting-dokploy.md`). Any later host must send the same four headers and
+rewrite unknown paths to `/index.html`.
 Items 6 and 7 of §10 (forwarded headers for the rate limiter, the progress-photo
 note in the policy) are untouched.
 

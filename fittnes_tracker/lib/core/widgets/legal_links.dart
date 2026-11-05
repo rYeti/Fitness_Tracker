@@ -8,14 +8,10 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 /// without signing in (§5 DDG, Art. 13 GDPR); see
 /// docs/legal-compliance-eu-de.md §5, §6 and §19.
 abstract final class LegalLinks {
-  static final imprint = Uri.parse('https://forgefrom.netlify.app/impressum');
-  static final privacy = Uri.parse(
-    'https://forgefrom.netlify.app/privacy-policy',
-  );
-  static final terms = Uri.parse('https://forgefrom.netlify.app/terms');
-  static final withdrawal = Uri.parse(
-    'https://forgefrom.netlify.app/terms#withdrawal',
-  );
+  static final imprint = Uri.parse('https://forgeform.de/impressum');
+  static final privacy = Uri.parse('https://forgeform.de/privacy-policy');
+  static final terms = Uri.parse('https://forgeform.de/terms');
+  static final withdrawal = Uri.parse('https://forgeform.de/terms#withdrawal');
 }
 
 /// The row of legal links shown on every screen a visitor meets before or

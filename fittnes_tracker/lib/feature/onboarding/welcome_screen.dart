@@ -165,9 +165,9 @@ class _WelcomeBody extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           GestureDetector(
-            onTap: () => launchUrl(Uri.parse('https://forgefrom.netlify.app/')),
+            onTap: () => launchUrl(Uri.parse('https://forgeform.de/')),
             child: Text(
-              'forgefrom.netlify.app',
+              'forgeform.de',
               style: TextStyle(
                 fontFamily: 'Exo 2',
                 fontSize: 13,

@@ -1,0 +1,5 @@
+# Only the pages and their assets are served, not the review tools or the image's own files.
+tools/
+Dockerfile
+nginx.conf
+.dockerignore

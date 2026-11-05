@@ -1,11 +1,4 @@
-build/
-.dart_tool/
-android/
-ios/
-macos/
-windows/
-linux/
-test/
-build-diagnostics/
-*.iml
-.idea/
+# The image only needs the built bundle and the nginx config (see Dockerfile).
+*
+!build/web
+!nginx.conf
