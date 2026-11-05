@@ -10,12 +10,14 @@ public class RevenueCatService(
     IRevenueCatSubscriptionRepository repository,
     IUserRepository userRepository,
     RevenueCatStateMachine stateMachine,
+    IHttpClientFactory httpClients,
     IConfiguration configuration,
     ILogger<RevenueCatService> logger) : IRevenueCatService
 {
     private readonly IRevenueCatSubscriptionRepository _repository = repository;
     private readonly IUserRepository _userRepository = userRepository;
     private readonly RevenueCatStateMachine _stateMachine = stateMachine;
+    private readonly IHttpClientFactory _httpClients = httpClients;
     private readonly IConfiguration _configuration = configuration;
     private readonly ILogger<RevenueCatService> _logger = logger;
 
@@ -59,6 +61,75 @@ public class RevenueCatService(
 
     /// <inheritdoc/>
     public async Task<bool> IsEntitledAsync(Guid userId) => await _repository.IsEntitledAsync(userId);
+
+    /// <inheritdoc/>
+    public async Task<bool> RefreshFromStoreAsync(Guid userId)
+    {
+        var key = _configuration["RevenueCat:SecretApiKey"];
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            _logger.LogWarning("RevenueCat:SecretApiKey is not set; can't look up account {UserId}.", userId);
+            return false;
+        }
+
+        RevenueCatSnapshot snapshot;
+        try
+        {
+            // Shorter than the app's own 10 s, so it hears this answer rather than its timeout.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            // shortcut: asks by user id only, so a username-keyed customer never aliased to it
+            // (no sign-in since 1.0.2+23) isn't found; an event or re-grant still heals them. Asking
+            // by username too would create a RevenueCat customer named after it, because this GET
+            // creates an unknown id.
+            using var request = new HttpRequestMessage(HttpMethod.Get,
+                $"https://api.revenuecat.com/v1/subscribers/{userId}");
+            request.Headers.Authorization = new("Bearer", key);
+            using var response = await _httpClients.CreateClient().SendAsync(request, timeout.Token);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("RevenueCat answered {Status} looking up account {UserId}.",
+                    (int)response.StatusCode, userId);
+                return false;
+            }
+
+            await using var body = await response.Content.ReadAsStreamAsync(timeout.Token);
+            using var doc = await JsonDocument.ParseAsync(body, cancellationToken: timeout.Token);
+            var entitlements = doc.RootElement.GetProperty("subscriber").GetProperty("entitlements");
+
+            // Nothing to write, and not a reason to clear a row: only events take Pro away, so a
+            // lookup can't revoke it by mistake.
+            if (!entitlements.TryGetProperty(EntitlementId, out var entitlement)) return true;
+
+            snapshot = new RevenueCatSnapshot(userId, ExpiryOf(entitlement), DateTime.UtcNow);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException
+            or JsonException or FormatException or KeyNotFoundException or InvalidOperationException)
+        {
+            _logger.LogWarning(ex, "Could not read RevenueCat's answer for account {UserId}.", userId);
+            return false;
+        }
+
+        var subscription = await _repository.GetOrCreateAsync(userId);
+        if (_stateMachine.Apply(subscription, snapshot))
+        {
+            await _repository.SaveAsync(subscription);
+        }
+        return true;
+    }
+
+    /// <summary>When an entitlement in a customer lookup ends. No <c>expires_date</c> means it
+    /// never does (a lifetime purchase or grant); a billing grace period runs past it.</summary>
+    private static DateTime? ExpiryOf(JsonElement entitlement)
+    {
+        var expires = DateOf(entitlement, "expires_date");
+        var grace = DateOf(entitlement, "grace_period_expires_date");
+        return expires == null || grace == null || expires > grace ? expires : grace;
+    }
+
+    private static DateTime? DateOf(JsonElement obj, string property) =>
+        obj.TryGetProperty(property, out var value) && value.ValueKind != JsonValueKind.Null
+            ? value.GetDateTimeOffset().UtcDateTime
+            : null;
 
     /// <summary>Extracts the fields we act on, or null for a payload we don't
     /// handle — a customer id that resolves to no known user, an event

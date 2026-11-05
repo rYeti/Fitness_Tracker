@@ -10,6 +10,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Fixed "Restore purchases" on the web and desktop telling a paying customer "No active purchases found" when the server had missed their RevenueCat webhook events (they had no `RevenueCatSubscription` row, so they also saw "Go Premium" until their next event). Restore now calls the new `POST api/revenuecat/refresh`, where the API asks RevenueCat directly (`RevenueCatService.RefreshFromStoreAsync`, rate-limited per user) and records the answer through the same state machine as a webhook. It runs only on that button, never on a status read, because the lookup creates a RevenueCat customer for an unknown id; it needs `RevenueCat:SecretApiKey`. If RevenueCat can't be asked, the user now reads "Couldn't check your purchases. Try again." instead of a false "no". The Android and iOS path is unchanged. API: new `RevenueCatRefreshTests`; app: two tests in `access_provider_test.dart`. See `docs/revenuecat-self-managed-pins.md`, last section.
+
 ## 1.0.2+38
 
 - Fixed shown weights losing their second decimal: the active workout's "Last Time" read "13.8 kg" for a 13.75 kg set (a 1.25 kg plate step). `DisplayFormat.compact` kept at most one decimal; it now keeps up to two and still drops trailing zeros ("80", "82.5", "13.75"). The same formatter fixes Session Review, personal bests and the workout edit view; chart axes are unchanged, since their ticks are never finer than 0.1.

@@ -204,6 +204,7 @@ public class BodyMeasurementTests : IDisposable
     {
         public Task HandleWebhookAsync(string payload, string? authHeader) => throw new NotSupportedException();
         public Task<bool> IsEntitledAsync(Guid userId) => Task.FromResult(entitled);
+        public Task<bool> RefreshFromStoreAsync(Guid userId) => throw new NotSupportedException();
     }
 
     /// <summary>The real relationship service, so what "entitled" means is the production

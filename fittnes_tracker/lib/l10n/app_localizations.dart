@@ -4435,6 +4435,12 @@ abstract class AppLocalizations {
   /// **'Restore complete'**
   String get restoreComplete;
 
+  /// No description provided for @restoreCouldNotCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check your purchases. Try again.'**
+  String get restoreCouldNotCheck;
+
   /// No description provided for @restoreFailed.
   ///
   /// In en, this message translates to:

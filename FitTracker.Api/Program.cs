@@ -150,6 +150,18 @@ builder.Services.AddRateLimiter(options =>
     // policy rather than shared: that one's partition key is hardcoded to
     // "stripe-webhook", and reusing it would silently pool RevenueCat's
     // traffic into Stripe's bucket.
+    // Each call makes a request to RevenueCat. Per user, not per IP: everyone
+    // in one gym shares an address, and this runs after authentication.
+    options.AddPolicy("store-refresh", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.TryGetUserId(out var userId) ? userId.ToString() : "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
     options.AddPolicy("revenuecat-webhook", _ =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: "revenuecat-webhook",

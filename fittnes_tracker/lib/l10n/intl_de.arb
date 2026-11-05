@@ -1400,6 +1400,7 @@
   "restoreFromServer": "Vom Server wiederherstellen",
   "restoreFromServerSubtitle": "Serverdaten auf dieses Gerät herunterladen",
   "restoreComplete": "Wiederherstellung abgeschlossen",
+  "restoreCouldNotCheck": "Käufe konnten nicht geprüft werden. Versuch es noch einmal.",
   "restoreFailed": "Wiederherstellung fehlgeschlagen: {error}",
   "@restoreFailed": {
     "placeholders": {

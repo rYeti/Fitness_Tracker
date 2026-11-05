@@ -1442,6 +1442,7 @@
   "restoreFromServer": "Restore from server",
   "restoreFromServerSubtitle": "Download server data to this device",
   "restoreComplete": "Restore complete",
+  "restoreCouldNotCheck": "Couldn't check your purchases. Try again.",
   "restoreFailed": "Restore failed: {error}",
   "@restoreFailed": {
     "placeholders": {

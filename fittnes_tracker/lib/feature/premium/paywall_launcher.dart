@@ -56,8 +56,8 @@ Future<void> _showBuyInTheApp(BuildContext context) {
 
 /// Manually restores previously purchased entitlements onto this account
 /// (e.g. reinstalled app, new device, or the store purchase didn't sync).
-/// Shows a snackbar with the outcome. Where the store can't be asked, asks the
-/// server instead, which hears of a purchase made on another device.
+/// Shows a snackbar with the outcome. Where the store can't be asked, the server
+/// asks RevenueCat instead, which heals a purchase whose webhook events were missed.
 Future<void> restorePurchases(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
   final access = context.read<AccessProvider>();
@@ -67,9 +67,22 @@ Future<void> restorePurchases(BuildContext context) async {
       isPremium = await access.restorePurchases();
     } else {
       final container = ProviderScope.containerOf(context);
+      final serverBaseUrl = container.read(serverUrlProvider);
+      final bearerToken = container.read(authProvider).user?.token ?? '';
+      final asked = await access.recheckStoreOnServer(
+        serverBaseUrl: serverBaseUrl,
+        bearerToken: bearerToken,
+      );
+      if (!asked) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.restoreCouldNotCheck)),
+        );
+        return;
+      }
       await access.refresh(
-        serverBaseUrl: container.read(serverUrlProvider),
-        bearerToken: container.read(authProvider).user?.token ?? '',
+        serverBaseUrl: serverBaseUrl,
+        bearerToken: bearerToken,
       );
       isPremium = access.hasPremiumAccess;
     }

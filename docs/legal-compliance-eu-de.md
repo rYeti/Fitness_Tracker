@@ -226,7 +226,7 @@ anything. That means from the registration screen, not only from Settings
 | Google Firebase (FCM) | device token; sender name in plain text; encrypted chat body | `PushNotificationService.cs:52-71` | US |
 | Google (Gmail API) | recipient email for password resets | `GmailApiEmailService.cs` | US |
 | Stripe | trainer billing (Stripe collects card and address itself) | `TrainerLicenceService.cs` | US/IE |
-| RevenueCat | user id, purchase and entitlement data | `access_provider.dart:265-268` | US |
+| RevenueCat | user id, purchase and entitlement data; a web or desktop user who presses "Restore purchases" has their user id sent by the API, which creates an empty customer if there was none (removed on account deletion, §8d; never sent from the browser) | `access_provider.dart:265-268`, `RevenueCatService.RefreshFromStoreAsync` | US |
 | Google Play / Apple | purchases; Apple/Google are the sellers | — | US/IE |
 | Open Food Facts | IP, search terms, scanned barcodes, sent by the app directly | `nutrition_repository.dart:45-46,79,109` | France |
 | Google ML Kit | barcode scanning on Android (may send usage data) | `mobile_scanner` | US |

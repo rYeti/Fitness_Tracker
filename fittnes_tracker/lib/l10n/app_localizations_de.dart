@@ -2524,6 +2524,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get restoreComplete => 'Wiederherstellung abgeschlossen';
 
   @override
+  String get restoreCouldNotCheck =>
+      'Käufe konnten nicht geprüft werden. Versuch es noch einmal.';
+
+  @override
   String restoreFailed(Object error) {
     return 'Wiederherstellung fehlgeschlagen: $error';
   }

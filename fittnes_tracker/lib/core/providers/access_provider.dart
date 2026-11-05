@@ -365,6 +365,25 @@ class AccessProvider extends ChangeNotifier {
     return _isPremium;
   }
 
+  /// Asks the server to re-read this user's store entitlement from RevenueCat, for
+  /// where the store can't be asked from here. False means it couldn't be asked,
+  /// which is not a "no": [refresh] swallows its failures, so this is the only
+  /// thing that can tell the two apart.
+  Future<bool> recheckStoreOnServer({
+    required String serverBaseUrl,
+    required String bearerToken,
+  }) async {
+    try {
+      await _statusClient(serverBaseUrl).post(
+        'api/revenuecat/refresh',
+        options: Options(headers: {'Authorization': 'Bearer $bearerToken'}),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Applies one `api/TrainerClient/status` response.
   ///
   /// Split out from the request so the parsing can be tested without standing up

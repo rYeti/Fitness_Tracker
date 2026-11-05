@@ -2507,6 +2507,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreComplete => 'Restore complete';
 
   @override
+  String get restoreCouldNotCheck =>
+      'Couldn\'t check your purchases. Try again.';
+
+  @override
   String restoreFailed(Object error) {
     return 'Restore failed: $error';
   }
