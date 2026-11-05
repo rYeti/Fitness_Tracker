@@ -12,6 +12,7 @@ it is what those users have, and nothing new belongs in it. See
 
 ## Unreleased
 
+- Fixed the Progress screen's two calorie averages disagreeing: the Weekly Averages rows divided a week's calories by every day in it, while "Avg Calories" above them divided by the days with food logged, so a week with two logged days read about a third of what was eaten. Every average on the screen now goes through one `loggedAverage`; a week with nothing logged shows "—" instead of "0 kcal/day". Two tests in `days_on_target_test.dart`. See `docs/progress-charts.md` §7.
 - Fixed "Restore purchases" on the web and desktop telling a paying customer "No active purchases found" when the server had missed their RevenueCat webhook events (they had no `RevenueCatSubscription` row, so they also saw "Go Premium" until their next event). Restore now calls the new `POST api/revenuecat/refresh`, where the API asks RevenueCat directly (`RevenueCatService.RefreshFromStoreAsync`, rate-limited per user) and records the answer through the same state machine as a webhook. It runs only on that button, never on a status read, because the lookup creates a RevenueCat customer for an unknown id; it needs `RevenueCat:SecretApiKey`. If RevenueCat can't be asked, the user now reads "Couldn't check your purchases. Try again." instead of a false "no". The Android and iOS path is unchanged. API: new `RevenueCatRefreshTests`; app: two tests in `access_provider_test.dart`. See `docs/revenuecat-self-managed-pins.md`, last section.
 
 ## 1.0.2+38
