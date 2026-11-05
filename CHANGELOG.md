@@ -13,6 +13,7 @@ it is what those users have, and nothing new belongs in it. See
 ## Unreleased
 
 - Fixed "Restore purchases" on the web and desktop telling a paying customer "No active purchases found" when the server had missed their RevenueCat webhook events (they had no `RevenueCatSubscription` row, so they also saw "Go Premium" until their next event). Restore now calls the new `POST api/revenuecat/refresh`, where the API asks RevenueCat directly (`RevenueCatService.RefreshFromStoreAsync`, rate-limited per user) and records the answer through the same state machine as a webhook. It runs only on that button, never on a status read, because the lookup creates a RevenueCat customer for an unknown id; it needs `RevenueCat:SecretApiKey`. If RevenueCat can't be asked, the user now reads "Couldn't check your purchases. Try again." instead of a false "no". The Android and iOS path is unchanged. API: new `RevenueCatRefreshTests`; app: two tests in `access_provider_test.dart`. See `docs/revenuecat-self-managed-pins.md`, last section.
+- Fixed the console's roster grid cards being read as plain text by screen readers (founder pack D8). A tappable `AppCard` now carries the button role (`Semantics(container: true, button: true)`, the same shape as Material's buttons), so every tappable card gets it, not only the roster's. New `app_card_semantics_test.dart`. Not run: `flutter analyze`, `flutter test` (no Flutter SDK in the session).
 
 ## 1.0.2+38
 
