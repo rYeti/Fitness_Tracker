@@ -1428,7 +1428,7 @@
   },
   "backToLogin": "Back to Login",
   "syncNow": "Sync now",
-  "syncNowSubtitle": "Push all pending local changes to the server",
+  "syncNowSubtitle": "Send your changes and fetch what changed elsewhere",
   "syncComplete": "Sync complete",
   "syncAlreadyRunning": "A sync is already running. Try again in a moment.",
   "syncFailed": "Sync failed: {error}",

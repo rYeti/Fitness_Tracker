@@ -4396,7 +4396,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncNowSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Push all pending local changes to the server'**
+  /// **'Send your changes and fetch what changed elsewhere'**
   String get syncNowSubtitle;
 
   /// No description provided for @syncComplete.

@@ -492,3 +492,72 @@ The lesson is about **test data and its source**. When a feature reads a collect
 that its own tests also populate through the same path, the tests prove the plumbing
 and nothing about whether a user can ever fill the collection. Ask, for every list a
 screen shows: where does a user of *this* screen put the first row?
+
+## 11. An app left open, with no push to wake it
+
+The October feature check (founder pack, defect D6) set a client's targets in the
+console while the client's app was open in another browser window. Five minutes
+later the app still showed the old goal, and pressing **Sync now** in Settings
+didn't change that. Signing out and in again did. Everything in the sections above
+was working: the server stamped the settings row, the changes feed named it, and
+`_pullUserSettings` wrote the targets the moment a pull asked. Nothing asked.
+
+An open app pulls on three triggers, and in that test none of them fired:
+
+| Trigger | Why it didn't fire |
+|---|---|
+| Launch | The app was already running. |
+| Resume (`didChangeAppLifecycleState`) | The window never left the screen. A browser reports `resumed` only when a hidden tab comes back, and a window beside the focused one is merely `inactive`. |
+| `sync_requested` push (`docs/sync-architecture.md` part four) | `PushService.init` returns at once on the web: web push needs a service worker and a VAPID key, and FCM in the browser would contact Google before consent (`docs/legal-compliance-eu-de.md`). So the web client never gets one. Nor does a dev build without `google-services.json`, which is what "not configured locally" meant. |
+
+And **Sync now** was never a pull. It called `syncAll()`, which only pushes: the
+pull moved out of it when the changes feed came in (`syncAll`'s own comment says
+so). Its subtitle said "Push all pending local changes to the server", which is
+accurate, and which nobody reads when they're waiting for their coach's change.
+
+### What changed
+
+**A poll where push can't reach.** `HomeScreen` starts a one-minute timer. On each
+tick it asks `PushService.isAvailable` (asked every tick, because push is started
+off the startup path and may come up after the screen does). If push is available,
+it does nothing: the `sync_requested` will come. If not, and the app is `resumed`
+or `inactive`, it calls the same `_pull()` a resume does. That pull keeps
+`ForegroundPull`'s two-minute interval, so a client left open sees a trainer's
+change within about three minutes, and a pull that finds nothing costs one small
+`GET api/Sync/changes` against the cursor.
+
+The tick is one minute, not two, on purpose. `ForegroundPull` stamps the last pull
+when it *ends*, so a two-minute timer would land a second short of the interval
+each time and skip every other tick, making four minutes the real period.
+
+**Sync now goes both ways.** `_runSync` pushes, then calls `pullAll()` (the
+incremental one, not Restore's `everything: true`), then shows what arrived through
+`_showPulled`, which Restore from server now uses too. `_showPulled` awaits the
+goals' reload before the Food tab reloads, because the Food tab asks the goals
+whether today is a training day; Restore used to reload the Food tab first, which
+could show yesterday's kind of target until the next reload. The subtitle now says
+what the button does, in both languages.
+
+### What was rejected
+
+- **Web push.** It would mean Firebase in the web bundle, which the CSP and
+  `app-boot.spec.ts` refuse by design, and a consent step before it.
+- **A SignalR socket for the trainee.** The console gets `ClientDataChanged` on
+  its chat socket, but the trainee app holds a socket only while a chat screen is
+  open, so that chat doesn't cost a permanent connection. Holding one for this
+  would undo that for every client.
+- **Polling everywhere.** A phone with push needs no timer, and a timer there
+  would spend mobile data on empty answers (`docs/mobile-data-usage.md`).
+
+### Why nothing caught it
+
+Every test of the targets started from a pull, and a pull does the right thing.
+The bug was that no pull ran, and "nothing happened" can't fail an assertion. Each
+trigger was tested on its own, and none of those tests asked whether, on a given
+platform, at least one of them would fire. The push path was the one meant to
+cover an open app, and it can't run on the web, which is where a test in a real
+browser would run it.
+
+The lesson: **for each platform, list what actually triggers a refresh.** If a
+platform has no trigger, that refresh never happens there. A "Sync" button only
+covers the gap if it does what the user expects it to.

@@ -2483,7 +2483,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncNow => 'Sync now';
 
   @override
-  String get syncNowSubtitle => 'Push all pending local changes to the server';
+  String get syncNowSubtitle =>
+      'Send your changes and fetch what changed elsewhere';
 
   @override
   String get syncComplete => 'Sync complete';
