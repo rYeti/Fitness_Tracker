@@ -45,14 +45,22 @@ class AppCard extends StatelessWidget {
     );
 
     if (onTap == null) return decorated;
-    // Ink effects need to clip to the same radius or they bleed past the card.
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(radius),
-      child: InkWell(
+    // An InkWell gives a tap action but not the button role, so a screen
+    // reader announced a tappable card as plain text. Same node shape as
+    // Material's own buttons.
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: true,
+      // Ink effects need to clip to the same radius or they bleed past the card.
+      child: Material(
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(radius),
-        onTap: onTap,
-        child: decorated,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(radius),
+          onTap: onTap,
+          child: decorated,
+        ),
       ),
     );
   }
