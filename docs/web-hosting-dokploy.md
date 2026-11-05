@@ -207,8 +207,13 @@ address (`invite_client_sheet.dart:284`), which works and could later move to
    turn on two-factor sign-in. Let the firewall allow only 22, 80 and 443.
 2. **DNS.** A (and AAAA) records for `forgeform.de`, `www`, `app` and the panel's
    name, all pointing at the server.
-3. **`website` app.** Source: this GitHub repository, branch `main`, build type
-   Dockerfile, build path `website`. Domains: `forgeform.de` and
+3. **`website` app.** Source: this GitHub repository, branch `main`, build path
+   `/website`, build type Dockerfile with **Docker File** `Dockerfile` and
+   **Docker Context Path** `website`. Dokploy reads the Dockerfile path relative to
+   the build path but the context path relative to the repository root, so a
+   context of `.` hands Docker the whole repository: `COPY .` would publish all of
+   it, and only the missing `nginx.conf` (it is in `website/`) stopped the first
+   build. Domains: `forgeform.de` and
    `www.forgeform.de`, HTTPS on, container port 80. Auto-deploy on push, limited
    to `website/**` if your Dokploy version offers watch paths.
 4. **`console` app.** Source: Docker image
