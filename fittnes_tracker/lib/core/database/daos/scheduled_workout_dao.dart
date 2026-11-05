@@ -29,12 +29,19 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
   /// Whether [day] (local) is a training day, for the nutrition targets a
   /// trainer can set separately for training and rest days. One day of
   /// [trainingDaysIn].
-  Future<bool> isTrainingDay(DateTime day) async {
-    final start = DateTime(day.year, day.month, day.day);
-    return (await trainingDaysIn(
-      start,
+  Future<bool> isTrainingDay(DateTime day) async =>
+      (await trainingSessionIdsOn(day)).isNotEmpty;
+
+  /// The sessions on [day] (local) that make it a training day, by
+  /// [trainingDaysIn]'s rule. Anything that shows today's session beside a
+  /// training/rest-day label picks from these, so the two can't disagree
+  /// (docs/trainer-nutrition-targets.md §11).
+  Future<Set<int>> trainingSessionIdsOn(DateTime day) async {
+    final rows = await _trainingSessions(
+      DateTime(day.year, day.month, day.day),
       DateTime(day.year, day.month, day.day + 1),
-    )).contains(start);
+    );
+    return {for (final row in rows) row.read<int>('id')};
   }
 
   /// The local days in `[from, to)` that are training days.
@@ -61,10 +68,24 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
   /// a dangling reference, which the server's `WorkoutPlan.IsActive` would not
   /// count. See docs/trainer-nutrition-targets.md.
   Future<Set<DateTime>> trainingDaysIn(DateTime from, DateTime to) async {
-    final rows =
-        await customSelect(
+    final rows = await _trainingSessions(from, to);
+    return {
+      for (final row in rows)
+        // A session's date can carry a time of day; the day is what counts.
+        DateTime(
+          row.read<DateTime>('scheduled_date').year,
+          row.read<DateTime>('scheduled_date').month,
+          row.read<DateTime>('scheduled_date').day,
+        ),
+    };
+  }
+
+  /// The sessions in `[from, to)` that count as training, per
+  /// [trainingDaysIn]. The one place the rule is written on this side.
+  Future<List<QueryRow>> _trainingSessions(DateTime from, DateTime to) =>
+      customSelect(
           '''
-      SELECT DISTINCT sw.scheduled_date FROM scheduled_workout_table sw
+      SELECT sw.id, sw.scheduled_date FROM scheduled_workout_table sw
       LEFT JOIN workout_plan_table wp ON wp.id = sw.workout_plan_id
       WHERE sw.scheduled_date >= ? AND sw.scheduled_date < ?
         AND sw.sync_status != 3
@@ -86,16 +107,6 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
             attachedDatabase.scheduledWorkoutExerciseTable,
           },
         ).get();
-    return {
-      for (final row in rows)
-        // A session's date can carry a time of day; the day is what counts.
-        DateTime(
-          row.read<DateTime>('scheduled_date').year,
-          row.read<DateTime>('scheduled_date').month,
-          row.read<DateTime>('scheduled_date').day,
-        ),
-    };
-  }
 
   Stream<List<ScheduledWorkoutTableData>> watchForDate(DateTime date) {
     return (select(scheduledWorkoutTable)..where(
