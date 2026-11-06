@@ -161,11 +161,18 @@ In RevenueCat (all in the project that already holds the Android app):
 
 In GitHub: variables `REVENUECAT_WEB_PURCHASE_LINK` (the production template)
 and `REVENUECAT_PROJECT_ID`, secret `REVENUECAT_V2_SECRET_API_KEY`; then run
-`deploy.yml`. Test first with the sandbox template in the variable: buy with a
-Stripe test card in the web app, check that Pro unlocks there and on an Android
-phone signed in to the same account, then delete that test account and check in
-RevenueCat's dashboard that its subscription shows as cancelled. Only then put the
-production template in.
+`deploy.yml`.
+
+**Never put the sandbox template in the production variable.** The webhook
+handler doesn't read RevenueCat's `environment` field, so a sandbox purchase
+grants real Pro, and with the sandbox link live every visitor could subscribe
+with Stripe's test card. Test the sandbox link against an API running on your own
+machine instead (`dotnet run` with `RevenueCat__WebPurchaseLink` set to the
+sandbox template, and the web app built with `--dart-define=FORGE_API_URL=` pointing
+at it, as `docs/e2e-playwright.md` describes): buy with a Stripe test card, check
+that Pro unlocks, delete that test account and check in RevenueCat's dashboard
+that its subscription shows as cancelled. The project id and the v2 key can go
+into GitHub before that: without the link they change nothing.
 
 ## 6. Before the first real sale (launch blockers)
 
