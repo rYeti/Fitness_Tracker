@@ -273,3 +273,43 @@ The same check found that every "Invite your first client" button linked to
 invisible until someone clicks it: the page renders and nothing tests where an
 `href` points. The landing page was written before the domain was bought, with
 a guess.
+
+## 12. The console as a desktop app, and why there is no download yet
+
+The question was whether to offer a desktop app. The cheapest real one already
+existed: Chrome and Edge install any site with a web manifest as an app with its
+own window and a taskbar icon, and it is always the version `web.yml` last
+deployed. `fittnes_tracker/web/manifest.json` was there from the start. What it
+named was not: its four icons (`web/icons/Icon-192.png`, `-512`, and the two
+maskable ones) had never been committed, and `web/favicon.png` was still
+Flutter's logo. Every request for an icon answered 404.
+
+Nothing reported it, for three reasons worth knowing. The web build copies `web/`
+as it is and doesn't check what the manifest points at. The browser doesn't
+refuse: current Chrome installs a site with broken icons and draws a stand-in,
+so the install "works" and only looks wrong (Chromium's own installability check
+returned no errors with and without the icons, which is why this section doesn't
+claim the install was blocked). And the E2E suite asserted the hosting contract,
+deep links and asset 404s, but never asked for an icon.
+
+The icons are now generated from `assets/icon/app_icon.png`, the same source
+`flutter_launcher_icons.yaml` uses for Android and Windows: the plain ones are the
+rounded tile with transparent corners; the maskable ones fill the square with the
+tile's own colour and keep the artwork inside the central circle Android may crop
+to. The manifest also lost `"orientation": "portrait-primary"`, a phone setting
+that has no business on a console window. `app-boot.spec.ts` now reads the
+manifest and fails on any icon that isn't served as an image; with the icons
+removed it fails on `Icon-192.png` with a 404. The website's FAQ ("Do I need to
+install anything?") says where Install is.
+
+**A native download is parked, not rejected.** If trainers ask for one, the
+free route on Windows is the Microsoft Store: Microsoft signs the MSIX packages it
+distributes (so no "unknown publisher" warning), updates them itself, and allows
+non-game apps their own payments, so Stripe-billed licences would stay as they
+are. Individual developer registration was reported free in 2025; check Partner
+Center before planning on it. Linux needs no signing (AppImage, or Flathub). The
+costs that don't show up front: a Windows build job in CI, a test pass of every
+plugin on Windows (chat encryption, secure storage, notifications), Store review,
+and from then on desktop builds in the field that the API must keep serving, a
+burden the always-current web app never has. The macOS app icon is still
+Flutter's default (`macos/Runner/Assets.xcassets`); fix it before any Mac build.
