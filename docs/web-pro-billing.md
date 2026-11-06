@@ -180,12 +180,14 @@ None of these is code in this change, and each is a legal duty, not a nicety:
 
 | Duty | Rule | State |
 |---|---|---|
-| Terms (AGB) and withdrawal notice with model form, published at the `LegalLinks` addresses | §305, §312g, §355 BGB, Art. 246a EGBGB | `forgeform.de/terms` doesn't exist yet |
+| Terms (AGB) and withdrawal notice with model form, published at the `LegalLinks` addresses | §305, §312g, §355 BGB, Art. 246a EGBGB | drafted: `website/de/agb.html` (binding) and `website/terms.html` (`/terms#withdrawal` is the notice the app links to). The withdrawal notice and form are the statutory model texts word for word, which keeps their legal presumption of correctness. Not in force: the provider's name and address, the VAT sentence and the cancellation page's address are placeholders, and a lawyer has to review them |
+| A withdrawal function in the checkout | Directive (EU) 2023/2673, applying since 19 June 2026 (from memory: verify, and check the German provision) | for contracts concluded online the consumer must be able to withdraw through a function in the same interface, not only by letter or email; check whether RevenueCat's checkout or customer portal provides one |
 | Consent to start at once and acknowledgment that the withdrawal right then lapses | §356(5) BGB | check whether RevenueCat's checkout can carry it; if not, the 14-day withdrawal right stays open for every web purchase |
 | Order button reading "zahlungspflichtig bestellen" or equal, in German | §312j(3) BGB | the button is on RevenueCat's checkout: check its German wording before launch |
 | "Verträge hier kündigen" cancellation button, reachable without signing in | §312k BGB | RevenueCat's customer portal is reached through a link in its emails, which is not that; the website needs the button and the confirmation page it leads to |
 | VAT for each EU consumer's country (OSS) and invoices | UStG, §8c | Stripe Tax on the RevenueCat Billing config |
 | Privacy policy names RevenueCat and Stripe as processors of payment data | Art. 13 GDPR | to add |
+| No link to the EU online dispute resolution platform | Regulation (EU) 2024/3228 closed it on 20 July 2025 (from memory: verify) | the terms carry only the consumer-arbitration statement; don't add the old ODR link |
 | The website's `/app` page and the "buy it in the Android app" text stop saying Pro can't be bought in a browser | §5 UWG | change both when the link goes live |
 
 ## 7. The lesson
