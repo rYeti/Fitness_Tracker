@@ -243,6 +243,8 @@ public class ConsentAndSecurityTests : IDisposable
 
     private sealed class CapturingEmail : IEmailService
     {
+        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
+
         public string? Link { get; private set; }
 
         public Task SendPasswordResetEmailAsync(string toEmail, string resetLink)

@@ -3569,6 +3569,7 @@
   "legalPrivacy": "Privacy",
   "legalTerms": "Terms",
   "legalWithdrawal": "Right of withdrawal",
+  "legalCancel": "Cancel contracts here",
   "paywallContinueToPurchase": "Continue to purchase · {price}",
   "@paywallContinueToPurchase": {"description": "The paywall's buy button. Says the next step is the store's order sheet, where the order is placed (§312j BGB).", "placeholders": {"price": {"type": "String"}}},
   "paywallContinueToTrial": "Continue to {duration} trial",

@@ -569,6 +569,7 @@ public sealed class ExerciseMediaTests : IDisposable
     private sealed class NoopEmail : IEmailService
     {
         public Task SendPasswordResetEmailAsync(string toEmail, string resetLink) => Task.CompletedTask;
+        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
     }
 
     private static Microsoft.AspNetCore.Mvc.ControllerContext ControllerFor(Guid userId) => new()

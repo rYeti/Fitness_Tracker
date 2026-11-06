@@ -9,4 +9,10 @@ public class ConsoleEmailService : IEmailService
         Console.WriteLine($"[PASSWORD RESET] To: {toEmail} | Link: {resetLink}");
         return Task.CompletedTask;
     }
+
+    public Task SendTextAsync(string toEmail, string subject, string body)
+    {
+        Console.WriteLine($"[EMAIL] To: {toEmail} | {subject}\n{body}");
+        return Task.CompletedTask;
+    }
 }

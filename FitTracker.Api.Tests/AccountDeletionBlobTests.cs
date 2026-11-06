@@ -85,5 +85,6 @@ public class AccountDeletionBlobTests
     private sealed class NoopEmail : IEmailService
     {
         public Task SendPasswordResetEmailAsync(string toEmail, string resetLink) => Task.CompletedTask;
+        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
     }
 }

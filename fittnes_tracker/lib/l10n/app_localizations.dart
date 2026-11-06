@@ -8941,6 +8941,12 @@ abstract class AppLocalizations {
   /// **'Right of withdrawal'**
   String get legalWithdrawal;
 
+  /// No description provided for @legalCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel contracts here'**
+  String get legalCancel;
+
   /// The paywall's buy button. Says the next step is the store's order sheet, where the order is placed (§312j BGB).
   ///
   /// In en, this message translates to:
