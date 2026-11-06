@@ -225,7 +225,7 @@ anything. That means from the registration screen, not only from Settings
 | Cloudflare R2 | chat attachments, progress photos, demo videos; once switched on, built-in exercise pictures from a separate public bucket (viewer's IP only, after sign-in; `docs/built-in-exercise-images.md` §6) | `R2ChatAttachmentStore.cs:31-35`, `catalogue_images.dart` | EU jurisdiction |
 | Google Firebase (FCM) | device token; sender name in plain text; encrypted chat body | `PushNotificationService.cs:52-71` | US |
 | Google (Gmail API) | recipient email for password resets | `GmailApiEmailService.cs` | US |
-| Stripe | trainer billing (Stripe collects card and address itself) | `TrainerLicenceService.cs` | US/IE |
+| Stripe | trainer billing, and Pro bought in the web app through RevenueCat Billing (Stripe collects card and address itself) | `TrainerLicenceService.cs`, `docs/web-pro-billing.md` | US/IE |
 | RevenueCat | user id, purchase and entitlement data; a web or desktop user who presses "Restore purchases" has their user id sent by the API, which creates an empty customer if there was none (removed on account deletion, §8d; never sent from the browser) | `access_provider.dart:265-268`, `RevenueCatService.RefreshFromStoreAsync` | US |
 | Google Play / Apple | purchases; Apple/Google are the sellers | — | US/IE |
 | Open Food Facts | IP, search terms, scanned barcodes, sent by the app directly | `nutrition_repository.dart:45-46,79,109` | France |

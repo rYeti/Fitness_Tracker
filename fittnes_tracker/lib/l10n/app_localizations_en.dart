@@ -5246,6 +5246,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sold by ForgeForm. Google Play takes the payment.';
 
   @override
+  String get paywallWebTitle => 'Get ForgeForm Pro';
+
+  @override
+  String get paywallWebBody =>
+      'On the next page you choose a plan and pay. It is run by our payment provider RevenueCat and shows the price with its billing period before you order. Pro then unlocks here and in the Android app.';
+
+  @override
+  String get paywallWebContinue => 'Continue to checkout';
+
+  @override
+  String get paywallSellerWeb =>
+      'Sold by ForgeForm. RevenueCat and Stripe handle the payment.';
+
+  @override
   String get deleteAccountSubscriptionError =>
       'Your subscription couldn\'t be cancelled, so nothing was deleted. Please try again later.';
 
