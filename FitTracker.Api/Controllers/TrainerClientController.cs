@@ -17,7 +17,8 @@ namespace FitTracker.Api.Controllers;
 public class TrainerClientController(
     ITrainerClientService service,
     IUserRepository users,
-    LiveUpdateNotifier liveUpdates) : ControllerBase
+    LiveUpdateNotifier liveUpdates,
+    IConfiguration configuration) : ControllerBase
 {
     private readonly ITrainerClientService _service = service;
     private readonly IUserRepository _users = users;
@@ -168,22 +169,34 @@ public class TrainerClientController(
         var code = inviteCode.ToUpperInvariant();
         if (!System.Text.RegularExpressions.Regex.IsMatch(code, "^[0-9A-F]{12}$")) return NotFound();
 
-        var appLink = $"forgeform://join-trainer?code={code}";
-        // Chrome opens the app if it is installed and the fallback (the store) if not.
-        // shortcut: no App Store button, because there is no listing yet; add one when there is.
-        var openLink = Request.Headers.UserAgent.ToString().Contains("Android")
+        var android = Request.Headers.UserAgent.ToString().Contains("Android");
+        // Off Android (an iPhone, which has no app yet, or a computer) the client joins in
+        // the web app, which reads ?invite= at startup. Its address is the first allowed
+        // origin, as for Stripe's return. Unset, the old app link is all there is.
+        // docs/trainer-invite-links.md section 8.
+        var webApp = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()?.FirstOrDefault()?.TrimEnd('/');
+        var inBrowser = !android && !string.IsNullOrEmpty(webApp);
+        // On Android, Chrome opens the app if it is installed and the fallback (the store) if not.
+        var openLink = android
             ? $"intent://join-trainer?code={code}#Intent;scheme=forgeform;package=com.forgeform.app;" +
               $"S.browser_fallback_url={Uri.EscapeDataString(PlayStoreUrl)};end"
-            : appLink;
+            : inBrowser ? $"{webApp}/?invite={code}" : $"forgeform://join-trainer?code={code}";
 
         var de = Request.Headers.AcceptLanguage.ToString().StartsWith("de", StringComparison.OrdinalIgnoreCase);
         var (lang, title, open, store, again, typeIt) = de
-            ? ("de", "Deinem Trainer auf ForgeForm beitreten", "In ForgeForm öffnen", "ForgeForm bei Google Play laden",
+            ? ("de", "Deinem Trainer auf ForgeForm beitreten",
+               inBrowser ? "ForgeForm im Browser öffnen" : "In ForgeForm öffnen", "ForgeForm bei Google Play laden",
                "Nach der Installation öffne diesen Link noch einmal.",
                "Oder gib diesen Code in der App unter Einstellungen → Trainer beitreten ein:")
-            : ("en", "Join your trainer on ForgeForm", "Open in ForgeForm", "Get ForgeForm on Google Play",
+            : ("en", "Join your trainer on ForgeForm",
+               inBrowser ? "Open ForgeForm in your browser" : "Open in ForgeForm", "Get ForgeForm on Google Play",
                "Once it's installed, open this link again.",
                "Or enter this code in the app under Settings → Join a trainer:");
+        // The store and "open it again" only mean something where the app can be installed.
+        var storePart = inBrowser ? "" : $"""
+            <a class="store" href="{PlayStoreUrl}">{store}</a>
+            <p>{again}</p>
+            """;
 
         var html = $$"""
             <!doctype html>
@@ -205,8 +218,7 @@ public class TrainerClientController(
             <body><main>
             <h1>{{title}}</h1>
             <a class="open" href="{{openLink}}">{{open}}</a>
-            <a class="store" href="{{PlayStoreUrl}}">{{store}}</a>
-            <p>{{again}}</p>
+            {{storePart}}
             <p>{{typeIt}}<code>{{code}}</code></p>
             </main></body>
             </html>
