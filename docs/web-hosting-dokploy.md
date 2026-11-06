@@ -242,3 +242,34 @@ that 404s on a phone nobody is testing.
 
 The way to catch an absence is to list what the old host did before turning it
 off, and then ask the new one for each item by name, as §8 does.
+
+## 11. Why `forgeform.de` doesn't forward signed-in users to the app
+
+The obvious wish once both sites were live: someone who already has an account
+types `forgeform.de` and lands in the console. The site can't know they have
+one. The app keeps its session in the browser storage of `app.forgeform.de`, and
+a browser never shows one origin's storage to another, so the website, a
+different origin, sees nothing. The website is also built to run no tracking
+script and set no cookie, and its privacy policy says so.
+
+Making it work would take a marker cookie the app sets for the whole of
+`forgeform.de` after sign-in, read by the website's nginx to forward `/`. It was
+rejected for two reasons. A cookie that only saves a click is probably not
+"strictly necessary" under §25 TDDDG, so it would need consent, and the privacy
+policy would stop being true. And a signed-in trainer who wants the pricing or
+the Impressum would be bounced away from it.
+
+What was built instead is a **Sign in** link in the landing pages' header
+(`website/index.html`, `website/de/index.html`). Unlike the section links, it is
+shown at every width, because a returning trainer on a phone needs it too. At
+360 px the German "Anmelden", the language switch and the logo's name don't fit
+in one row (the name pushed the link 13 px into the side margin), so under 400 px
+the logo shows only its icon (`.brand__name` in `site.css`), with the link's
+`aria-label` still naming it. Returning users who want no website at all
+bookmark `app.forgeform.de`.
+
+The same check found that every "Invite your first client" button linked to
+`app.forgeform.com`, a domain ForgeForm doesn't own. A wrong domain in a link is
+invisible until someone clicks it: the page renders and nothing tests where an
+`href` points. The landing page was written before the domain was bought, with
+a guess.
