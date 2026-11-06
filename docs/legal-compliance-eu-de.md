@@ -1040,9 +1040,8 @@ was built from them and the rules it leaves.
 
 The Impressum (`website/impressum.html`, `website/de/impressum.html`) now names the
 provider, the street, an email and a phone number, the "second fast way to make
-contact" §5 DDG wants beside the email. The postcode and city are still a
-placeholder, and without them the address is not one legal papers can be served at,
-so the page says it is incomplete. The register and VAT lines were removed rather
+contact" §5 DDG wants beside the email, and the full postal address (86150
+Augsburg), the address legal papers are served at. The register and VAT lines were removed rather
 than left as placeholders: an Impressum shows them only once they exist, and a VAT
 ID goes back in the day there is one.
 
@@ -1053,8 +1052,7 @@ the formal "Sie" while the rest of the German says "du": used unchanged, the mod
 text carries a legal presumption that it is correct, and any rewording gives that
 up. And the trainer section says plans are sold only to businesses (§14 BGB), the
 B2B route §8b recommends, which takes trainer plans out of the withdrawal right
-and §312k. What is still a placeholder: the postcode and city, and the VAT
-sentence. Neither page is in force until those are filled in and a lawyer has
+and §312k. What is still a placeholder: the VAT sentence. Neither page is in force until those are filled in and a lawyer has
 read it.
 
 ### 20b. "Verträge hier kündigen" (§312k BGB)
