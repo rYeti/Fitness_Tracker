@@ -138,7 +138,7 @@ new pages answering 200 through the site's real `nginx.conf`.
 
 | Topic | Why | What the page says |
 |---|---|---|
-| Buying Pro | Pro is sold through Google Play only; the web app has no store and no web billing (`docs/legal-compliance-eu-de.md` covers what web billing would add: withdrawal right, VAT) | Pro comes from the Android app, or from a trainer's plan |
+| Buying Pro | Until `docs/web-pro-billing.md` goes live, Pro is sold through Google Play only; the web app has no store and no web billing (`docs/legal-compliance-eu-de.md` covers what web billing would add: withdrawal right, VAT) | Pro comes from the Android app, or from a trainer's plan |
 | Notifications | The app's reminders and rest-timer alerts are local notifications, which don't exist on the web; iPhone web push needs Home Screen install *and* a web push implementation the app doesn't have | Keep ForgeForm open while resting |
 | Staying signed in | Safari clears a site's storage after 7 days without a visit unless it is on the Home Screen. Logged data is on the server, so the cost is a sign-in | Add it to the Home Screen |
 | First load | The web build downloads several megabytes before it starts; cached afterwards | Nothing |
