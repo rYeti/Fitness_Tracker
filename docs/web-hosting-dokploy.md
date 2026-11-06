@@ -207,8 +207,13 @@ address (`invite_client_sheet.dart:284`), which works and could later move to
    turn on two-factor sign-in. Let the firewall allow only 22, 80 and 443.
 2. **DNS.** A (and AAAA) records for `forgeform.de`, `www`, `app` and the panel's
    name, all pointing at the server.
-3. **`website` app.** Source: this GitHub repository, branch `main`, build type
-   Dockerfile, build path `website`. Domains: `forgeform.de` and
+3. **`website` app.** Source: this GitHub repository, branch `main`, build path
+   `/website`, build type Dockerfile with **Docker File** `Dockerfile` and
+   **Docker Context Path** `website`. Dokploy reads the Dockerfile path relative to
+   the build path but the context path relative to the repository root, so a
+   context of `.` hands Docker the whole repository: `COPY .` would publish all of
+   it, and only the missing `nginx.conf` (it is in `website/`) stopped the first
+   build. Domains: `forgeform.de` and
    `www.forgeform.de`, HTTPS on, container port 80. Auto-deploy on push, limited
    to `website/**` if your Dokploy version offers watch paths.
 4. **`console` app.** Source: Docker image
@@ -237,3 +242,74 @@ that 404s on a phone nobody is testing.
 
 The way to catch an absence is to list what the old host did before turning it
 off, and then ask the new one for each item by name, as §8 does.
+
+## 11. Why `forgeform.de` doesn't forward signed-in users to the app
+
+The obvious wish once both sites were live: someone who already has an account
+types `forgeform.de` and lands in the console. The site can't know they have
+one. The app keeps its session in the browser storage of `app.forgeform.de`, and
+a browser never shows one origin's storage to another, so the website, a
+different origin, sees nothing. The website is also built to run no tracking
+script and set no cookie, and its privacy policy says so.
+
+Making it work would take a marker cookie the app sets for the whole of
+`forgeform.de` after sign-in, read by the website's nginx to forward `/`. It was
+rejected for two reasons. A cookie that only saves a click is probably not
+"strictly necessary" under §25 TDDDG, so it would need consent, and the privacy
+policy would stop being true. And a signed-in trainer who wants the pricing or
+the Impressum would be bounced away from it.
+
+What was built instead is a **Sign in** link in the landing pages' header
+(`website/index.html`, `website/de/index.html`). Unlike the section links, it is
+shown at every width, because a returning trainer on a phone needs it too. At
+360 px the German "Anmelden", the language switch and the logo's name don't fit
+in one row (the name pushed the link 13 px into the side margin), so under 400 px
+the logo shows only its icon (`.brand__name` in `site.css`), with the link's
+`aria-label` still naming it. Returning users who want no website at all
+bookmark `app.forgeform.de`.
+
+The same check found that every "Invite your first client" button linked to
+`app.forgeform.com`, a domain ForgeForm doesn't own. A wrong domain in a link is
+invisible until someone clicks it: the page renders and nothing tests where an
+`href` points. The landing page was written before the domain was bought, with
+a guess.
+
+## 12. The console as a desktop app, and why there is no download yet
+
+The question was whether to offer a desktop app. The cheapest real one already
+existed: Chrome and Edge install any site with a web manifest as an app with its
+own window and a taskbar icon, and it is always the version `web.yml` last
+deployed. `fittnes_tracker/web/manifest.json` was there from the start. What it
+named was not: its four icons (`web/icons/Icon-192.png`, `-512`, and the two
+maskable ones) had never been committed, and `web/favicon.png` was still
+Flutter's logo. Every request for an icon answered 404.
+
+Nothing reported it, for three reasons worth knowing. The web build copies `web/`
+as it is and doesn't check what the manifest points at. The browser doesn't
+refuse: current Chrome installs a site with broken icons and draws a stand-in,
+so the install "works" and only looks wrong (Chromium's own installability check
+returned no errors with and without the icons, which is why this section doesn't
+claim the install was blocked). And the E2E suite asserted the hosting contract,
+deep links and asset 404s, but never asked for an icon.
+
+The icons are now generated from `assets/icon/app_icon.png`, the same source
+`flutter_launcher_icons.yaml` uses for Android and Windows: the plain ones are the
+rounded tile with transparent corners; the maskable ones fill the square with the
+tile's own colour and keep the artwork inside the central circle Android may crop
+to. The manifest also lost `"orientation": "portrait-primary"`, a phone setting
+that has no business on a console window. `app-boot.spec.ts` now reads the
+manifest and fails on any icon that isn't served as an image; with the icons
+removed it fails on `Icon-192.png` with a 404. The website's FAQ ("Do I need to
+install anything?") says where Install is.
+
+**A native download is parked, not rejected.** If trainers ask for one, the
+free route on Windows is the Microsoft Store: Microsoft signs the MSIX packages it
+distributes (so no "unknown publisher" warning), updates them itself, and allows
+non-game apps their own payments, so Stripe-billed licences would stay as they
+are. Individual developer registration was reported free in 2025; check Partner
+Center before planning on it. Linux needs no signing (AppImage, or Flathub). The
+costs that don't show up front: a Windows build job in CI, a test pass of every
+plugin on Windows (chat encryption, secure storage, notifications), Store review,
+and from then on desktop builds in the field that the API must keep serving, a
+burden the always-current web app never has. The macOS app icon is still
+Flutter's default (`macos/Runner/Assets.xcassets`); fix it before any Mac build.
