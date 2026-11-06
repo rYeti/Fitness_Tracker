@@ -8989,6 +8989,30 @@ abstract class AppLocalizations {
   /// **'Sold by ForgeForm. Google Play takes the payment.'**
   String get paywallSellerGooglePlay;
 
+  /// No description provided for @paywallWebTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get ForgeForm Pro'**
+  String get paywallWebTitle;
+
+  /// No description provided for @paywallWebBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On the next page you choose a plan and pay. It is run by our payment provider RevenueCat and shows the price with its billing period before you order. Pro then unlocks here and in the Android app.'**
+  String get paywallWebBody;
+
+  /// No description provided for @paywallWebContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to checkout'**
+  String get paywallWebContinue;
+
+  /// No description provided for @paywallSellerWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold by ForgeForm. RevenueCat and Stripe handle the payment.'**
+  String get paywallSellerWeb;
+
   /// No description provided for @deleteAccountSubscriptionError.
   ///
   /// In en, this message translates to:

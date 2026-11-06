@@ -14,9 +14,25 @@ namespace FitTracker.Api.Controllers;
 [ApiController]
 [Route("api/revenuecat")]
 [Authorize]
-public class RevenueCatEntitlementController(IRevenueCatService service) : ControllerBase
+public class RevenueCatEntitlementController(IRevenueCatService service, IConfiguration configuration) : ControllerBase
 {
     private readonly IRevenueCatService _service = service;
+
+    /// <summary>The caller's own web purchase link: RevenueCat's hosted checkout, where Pro is
+    /// bought in a browser (RevenueCat Billing, paid through Stripe). The link must carry the
+    /// same app user id the Android app logs in with, the account's id, or the purchase lands on
+    /// another RevenueCat customer; so it is built here from the token, never by the app.
+    /// 404 while the web sells nothing (<c>RevenueCat:WebPurchaseLink</c> unset), which is how
+    /// the app knows to point to the Android app instead. docs/web-pro-billing.md.</summary>
+    [HttpGet("web-purchase-link")]
+    public IActionResult WebPurchaseLink()
+    {
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
+
+        var template = configuration["RevenueCat:WebPurchaseLink"];
+        if (string.IsNullOrWhiteSpace(template)) return NotFound();
+        return Ok(new { url = $"{template.TrimEnd('/')}/{Uri.EscapeDataString(userId.ToString())}" });
+    }
 
     /// <summary>204 once RevenueCat has answered, whatever it said; the status endpoint
     /// reports the result. 503 means it couldn't be asked, which is not a "no".</summary>

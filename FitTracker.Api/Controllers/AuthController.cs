@@ -162,10 +162,10 @@ public class AuthController : ControllerBase
         {
             success = await _authService.DeleteAccountAsync(userId, request.Password);
         }
-        catch (Stripe.StripeException ex)
+        catch (Exception ex) when (ex is Stripe.StripeException or SubscriptionNotCancelledException)
         {
             // Nothing was deleted: the account stays until its subscription is cancelled.
-            _logger.LogError(ex, "Could not cancel the Stripe subscription of account {UserId}; nothing was deleted.", userId);
+            _logger.LogError(ex, "Could not cancel a subscription of account {UserId}; nothing was deleted.", userId);
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new
             {
                 error = "subscription_not_cancelled",
