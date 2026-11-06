@@ -110,6 +110,10 @@ jobs:
           REVENUECAT_WEB_PURCHASE_LINK: ${{ vars.REVENUECAT_WEB_PURCHASE_LINK }}
           REVENUECAT_PROJECT_ID: ${{ vars.REVENUECAT_PROJECT_ID }}
           REVENUECAT_V2_SECRET_API_KEY: ${{ secrets.REVENUECAT_V2_SECRET_API_KEY }}
+          # Where the website's "Verträge hier kündigen" declarations are recorded (§312k BGB).
+          # Optional: without it they go to the Gmail sender address (GMAIL_FROM).
+          # See docs/legal-compliance-eu-de.md §20.
+          CANCELLATION_NOTIFY_EMAIL: ${{ vars.CANCELLATION_NOTIFY_EMAIL }}
         run: |
           set -euo pipefail
 
@@ -208,6 +212,9 @@ jobs:
             if [ -z "${REVENUECAT_PROJECT_ID:-}" ] || [ -z "${REVENUECAT_V2_SECRET_API_KEY:-}" ]; then
               echo "::warning::Pro is sold on the web but REVENUECAT_PROJECT_ID or REVENUECAT_V2_SECRET_API_KEY is not set — every account deletion will answer 503 until it is. See docs/web-pro-billing.md."
             fi
+          fi
+          if [ -n "${CANCELLATION_NOTIFY_EMAIL:-}" ]; then
+            env_vars="$env_vars,Cancellation__NotifyEmail=$CANCELLATION_NOTIFY_EMAIL"
           fi
           if [ -n "${REVENUECAT_PROJECT_ID:-}" ]; then
             env_vars="$env_vars,RevenueCat__ProjectId=$REVENUECAT_PROJECT_ID"

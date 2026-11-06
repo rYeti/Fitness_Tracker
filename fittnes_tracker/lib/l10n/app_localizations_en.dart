@@ -5207,6 +5207,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legalWithdrawal => 'Right of withdrawal';
 
   @override
+  String get legalCancel => 'Cancel contracts here';
+
+  @override
   String paywallContinueToPurchase(String price) {
     return 'Continue to purchase · $price';
   }

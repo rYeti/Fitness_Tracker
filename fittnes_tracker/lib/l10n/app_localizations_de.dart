@@ -5268,6 +5268,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get legalWithdrawal => 'Widerrufsrecht';
 
   @override
+  String get legalCancel => 'Verträge hier kündigen';
+
+  @override
   String paywallContinueToPurchase(String price) {
     return 'Weiter zum Kauf · $price';
   }

@@ -260,6 +260,22 @@ p { margin: 0; }
 .doc p, .doc li { margin-top: 12px; color: var(--muted); }
 .draft { margin-top: 24px; padding: 16px; border-radius: var(--r-sm); background: var(--accent-tint); color: var(--text); }
 
+/* The cancellation form (§312k BGB): one column, labels above, every control at least 44px. */
+.form { margin-top: 32px; display: grid; gap: 24px; }
+.form fieldset { border: 0; padding: 0; margin: 0; }
+.form label, .form legend { display: block; font-weight: 600; color: var(--text); }
+.form .hint { margin-top: 4px; font-size: 0.9375rem; color: var(--muted); }
+.form input[type="text"], .form input[type="email"], .form input[type="date"], .form textarea {
+  display: block; width: 100%; margin-top: 8px; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text);
+  font: 1rem/1.4 var(--font-body);
+}
+.form textarea { min-height: 96px; resize: vertical; }
+.form .choice { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 4px; font-weight: 400; }
+.form input[type="radio"] { width: 20px; height: 20px; margin: 0; accent-color: var(--orange-fill); }
+.form :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.form .btn { justify-self: start; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
 }

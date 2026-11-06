@@ -1026,3 +1026,89 @@ places where it went wrong before were both "the rule exists, once": the calorie
 in one of two code paths, the age check in one of two programs. When a rule matters,
 search for its siblings before trusting the one you found.
 
+
+---
+
+## 20. The legal pages and the cancellation button
+
+§15's first step, "texts", had been waiting on §3's answers. Some arrived: the
+provider is a natural person, Robert Stertz, not yet registered as a business; VAT
+is undecided; trainer plans are for businesses only. This section records what
+was built from them and the rules it leaves.
+
+### 20a. Impressum and terms
+
+The Impressum (`website/impressum.html`, `website/de/impressum.html`) now names the
+provider, the street, an email and a phone number, the "second fast way to make
+contact" §5 DDG wants beside the email. The postcode and city are still a
+placeholder, and without them the address is not one legal papers can be served at,
+so the page says it is incomplete. The register and VAT lines were removed rather
+than left as placeholders: an Impressum shows them only once they exist, and a VAT
+ID goes back in the day there is one.
+
+The terms are drafted at `/de/agb` (binding) and `/terms` (translation), linked
+from every footer. Two choices in them are deliberate. The withdrawal notice and
+its model form are the statutory texts of Anlage 1 and 2 EGBGB word for word, in
+the formal "Sie" while the rest of the German says "du": used unchanged, the model
+text carries a legal presumption that it is correct, and any rewording gives that
+up. And the trainer section says plans are sold only to businesses (§14 BGB), the
+B2B route §8b recommends, which takes trainer plans out of the withdrawal right
+and §312k. What is still a placeholder: the postcode and city, and the VAT
+sentence. Neither page is in force until those are filled in and a lawyer has
+read it.
+
+### 20b. "Verträge hier kündigen" (§312k BGB)
+
+A consumer who can conclude a subscription through a website must be able to end
+it there too: a button labelled "Verträge hier kündigen" (or as unambiguous) that
+is always reachable without signing in, leading to a confirmation page that asks
+for the type of cancellation and, for an extraordinary one, the reason; who the
+consumer is; which contract; when it should end; and an address for the
+confirmation; finished by a button reading "jetzt kündigen" or the like. The
+trader must then confirm receipt at once, in text form, with the date and time.
+
+The pieces:
+
+| Piece | Where | Why it is built that way |
+|---|---|---|
+| The button | every footer: "Verträge hier kündigen" / "Cancel contracts here" | the footer is on every page that sells or describes selling, and needs no sign-in |
+| The confirmation page | `website/de/kuendigen.html`, `website/cancel.html` | a plain HTML form, no script: the site's CSP allows none, and a form needs none |
+| Posting it | `form-action` names the API in that page's meta policy and in `website/nginx.conf`'s header | the two policies apply together, so every other page's meta `form-action 'none'` still holds |
+| Receiving it | `POST api/cancellation`, `CancellationController` | anonymous, rate-limited like sign-in, answers HTML; not an `[ApiController]`, whose automatic 400 is JSON |
+| Recording it | an email to `Cancellation:NotifyEmail` (else `Gmail:From`) **before** anything else | if that fails the page says nothing arrived (503); a page that confirms a declaration nobody holds is the worst outcome |
+| Confirming it | an email to the address the consumer gave, with the declaration and the time in Berlin and in UTC | §312k(4)'s text form; if only this email fails, the declaration still arrived, and the page shows it in full and asks the consumer to save it |
+
+It cancels nothing by itself. The page is public by law, so anyone who knows a
+customer's email address could submit it; acting on it automatically would let a
+stranger end someone's subscription. The operator reads the recorded email and
+cancels in RevenueCat (`docs/web-pro-billing.md` §4 shows where). The page covers
+Pro bought on the web; it tells Google Play subscribers to cancel in Play, where
+that contract was made, and trainers to use the billing portal.
+
+`CancellationTests` covers the order (the operator's copy first; no confirmation
+for a declaration that wasn't recorded; no notify address is a 503), the failed
+confirmation, every required field, the reason an extraordinary cancellation
+needs, a chosen end date, and that what the consumer typed is escaped on the page.
+The form itself was submitted in Chromium against the real `nginx.conf`, with the
+API answered by the test: the policy let it post, and it sent exactly the fields the
+controller reads.
+
+### 20c. The app opens the texts in its own language
+
+`LegalLinks` returned one English address per text. It now takes the locale the
+app is shown in: German pages for German, English for every other language, and
+the app's language follows the browser or phone unless the user picked one. A
+selling screen (`LegalLinksRow(sale: true)`, the paywalls) also links the
+cancellation page. `test/core/legal_links_test.dart` pins both. Builds already
+shipped keep their English links, which still work.
+
+### 20d. The lesson
+
+A legal duty usually arrives as a sentence ("the consumer must be able to cancel
+here") and leaves as a chain: a button, a page, a policy that lets the page post,
+an endpoint, an email, another email, a person who acts on it. Each link fails
+silently on its own. The CSP that refused the form, the email that didn't send,
+and the confirmation page that said "received" for a message nobody kept would
+each have looked fine from where it sat. Building it meant testing the chain end to end,
+and ordering the steps so that the one failure that can't be undone, telling a
+consumer their cancellation arrived when it didn't, can't happen.
