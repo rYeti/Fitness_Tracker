@@ -730,15 +730,8 @@ class _ProgressScreenState extends State<ProgressScreen>
     ThemeData theme,
     int Function(DateTime) goalOn,
   ) {
-    // Averages are over days the user actually logged. Including untouched
-    // days as 0 kcal answered a question nobody asked ("what if you ate
-    // nothing on the days you forgot to log") and pulled every average well
-    // below real intake.
-    final loggedDays = _dailyData.where((d) => d.logged).toList();
     double average(int Function(DailyNutritionData) field) =>
-        loggedDays.isEmpty
-            ? 0
-            : loggedDays.map(field).reduce((a, b) => a + b) / loggedDays.length;
+        loggedAverage(_dailyData, field) ?? 0;
 
     final avgCalories = average((d) => d.calories);
     final avgProtein = average((d) => d.protein);
@@ -841,13 +834,8 @@ class _ProgressScreenState extends State<ProgressScreen>
       final sortedKeys = byWeek.keys.toList()..sort();
       points = sortedKeys.map((k) {
         final days = byWeek[k]!;
-        // Average the days that were logged; a week with three logged days
-        // averaged over seven reported less than half of what was eaten.
+        final avg = loggedAverage(days, (d) => d.calories) ?? 0.0;
         final logged = days.where((d) => d.logged).toList();
-        final avg = logged.isEmpty
-            ? 0.0
-            : logged.map((d) => d.calories).reduce((a, b) => a + b) /
-                logged.length;
         final label = DisplayFormat.of(context).numericDayMonth(days.first.date);
         // Against the mean of the goals of the days the average is of.
         final goalDays = logged.isEmpty ? days : logged;
@@ -1258,9 +1246,7 @@ class _ProgressScreenState extends State<ProgressScreen>
 
             ...weeklyData.entries.map((entry) {
               final weekData = entry.value;
-              final avgCal =
-                  weekData.map((d) => d.calories).reduce((a, b) => a + b) /
-                  weekData.length;
+              final avgCal = loggedAverage(weekData, (d) => d.calories);
 
               final firstDay = weekData.first.date;
               final lastDay = weekData.last.date;
@@ -1278,7 +1264,9 @@ class _ProgressScreenState extends State<ProgressScreen>
                     ),
                     Expanded(
                       child: Text(
-                        '${DisplayFormat.of(context).decimal(avgCal, digits: 0)} ${AppLocalizations.of(context)!.calPerDay}',
+                        avgCal == null
+                            ? '—'
+                            : '${DisplayFormat.of(context).decimal(avgCal, digits: 0)} ${AppLocalizations.of(context)!.calPerDay}',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.primary,
@@ -1628,6 +1616,23 @@ class ExerciseSessionData {
     required this.setCount,
     required this.reps,
   });
+}
+
+/// The mean of [field] over the days the user logged, or null if none were.
+///
+/// Every average on the Progress screen goes through this. A day nobody logged
+/// is not a 0 kcal day: averaging it in pulled a week with three logged days
+/// to under half of what was eaten, and the weekly rows did that while the
+/// summary card beside them didn't, so the two disagreed.
+@visibleForTesting
+double? loggedAverage(
+  List<DailyNutritionData> days,
+  int Function(DailyNutritionData) field,
+) {
+  final logged = days.where((d) => d.logged);
+  return logged.isEmpty
+      ? null
+      : logged.map(field).reduce((a, b) => a + b) / logged.length;
 }
 
 /// How many logged days came within 10% of their own day's goal.

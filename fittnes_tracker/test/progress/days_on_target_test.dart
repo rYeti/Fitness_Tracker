@@ -39,4 +39,20 @@ void main() {
   test('a day nobody logged is never on target', () {
     expect(daysOnTarget([day(18, 0, logged: false)], goalOn), 0);
   });
+
+  // The summary card's "Avg Calories" and the weekly "kcal/day" rows once
+  // disagreed: one skipped unlogged days, the other averaged them in as 0.
+  test('an average skips days nobody logged', () {
+    final week = [
+      day(17, 2400),
+      day(18, 0, logged: false),
+      day(19, 2000),
+      day(20, 0, logged: false),
+    ];
+    expect(loggedAverage(week, (d) => d.calories), 2200);
+  });
+
+  test('an average of a range with nothing logged is null, not zero', () {
+    expect(loggedAverage([day(18, 0, logged: false)], (d) => d.calories), isNull);
+  });
 }
