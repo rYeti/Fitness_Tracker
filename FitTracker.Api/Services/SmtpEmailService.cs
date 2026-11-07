@@ -20,19 +20,7 @@ public class SmtpEmailService : IEmailService
     /// <inheritdoc/>
     public async Task SendPasswordResetEmailAsync(string toEmail, string resetLink)
     {
-        var host     = _config["Smtp:Host"]     ?? throw new InvalidOperationException("Smtp:Host is not configured.");
-        var port     = int.Parse(_config["Smtp:Port"] ?? "587");
-        var user     = _config["Smtp:Username"] ?? throw new InvalidOperationException("Smtp:Username is not configured.");
-        var password = _config["Smtp:Password"] ?? throw new InvalidOperationException("Smtp:Password is not configured.");
-        var from     = _config["Smtp:From"]     ?? user;
-        var fromName = _config["Smtp:FromName"] ?? "ForgeForm";
-
-        var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(fromName, from));
-        message.To.Add(MailboxAddress.Parse(toEmail));
-        message.Subject = "Reset your ForgeForm password";
-
-        message.Body = new TextPart("html")
+        await SendAsync(toEmail, "Reset your ForgeForm password", new TextPart("html")
         {
             Text = $"""
                 <div style="font-family:sans-serif;max-width:480px;margin:auto">
@@ -52,14 +40,34 @@ public class SmtpEmailService : IEmailService
                   </p>
                 </div>
                 """
-        };
+        });
+
+        _logger.LogInformation("Password reset email sent.");
+    }
+
+    /// <inheritdoc/>
+    public Task SendTextAsync(string toEmail, string subject, string body) =>
+        SendAsync(toEmail, subject, new TextPart("plain") { Text = body });
+
+    private async Task SendAsync(string toEmail, string subject, TextPart body)
+    {
+        var host     = _config["Smtp:Host"]     ?? throw new InvalidOperationException("Smtp:Host is not configured.");
+        var port     = int.Parse(_config["Smtp:Port"] ?? "587");
+        var user     = _config["Smtp:Username"] ?? throw new InvalidOperationException("Smtp:Username is not configured.");
+        var password = _config["Smtp:Password"] ?? throw new InvalidOperationException("Smtp:Password is not configured.");
+        var from     = _config["Smtp:From"]     ?? user;
+        var fromName = _config["Smtp:FromName"] ?? "ForgeForm";
+
+        var message = new MimeMessage();
+        message.From.Add(new MailboxAddress(fromName, from));
+        message.To.Add(MailboxAddress.Parse(toEmail));
+        message.Subject = subject;
+        message.Body = body;
 
         using var client = new SmtpClient();
         await client.ConnectAsync(host, port, SecureSocketOptions.StartTls);
         await client.AuthenticateAsync(user, password);
         await client.SendAsync(message);
         await client.DisconnectAsync(true);
-
-        _logger.LogInformation("Password reset email sent.");
     }
 }

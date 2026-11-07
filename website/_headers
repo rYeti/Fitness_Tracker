@@ -1,9 +1,0 @@
-# Netlify response headers. frame-ancestors only works as a header, not in the page's meta CSP.
-/*
-  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
-# Font files never change under the same name; CSS and JS do, so they keep the default caching.
-/assets/fonts/*
-  Cache-Control: public, max-age=31536000, immutable

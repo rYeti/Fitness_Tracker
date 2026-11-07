@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Sync now also fetches changes from the server, so a target your coach just set shows up straight away.
+
 ## 1.0.2+38
 
 - Your coach can send you an invite link: tap it to open the app with their code already filled in.

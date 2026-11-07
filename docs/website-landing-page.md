@@ -8,7 +8,7 @@ compiler or test in this repository would have caught, and the rules it leaves
 for whoever edits it next.
 
 It is not part of the Flutter app or the API. It is a folder of static files,
-written by hand, deployed to Netlify on its own. Nothing in `fittnes_tracker/`
+written by hand, deployed on its own (as an nginx image on Dokploy at `forgeform.de`, see `docs/web-hosting-dokploy.md`). Nothing in `fittnes_tracker/`
 or `FitTracker.Api/` imports it, and nothing in it imports them.
 
 ## 1. What the page is for
@@ -202,8 +202,9 @@ classes in `site.css`. A script may still set custom properties, because CSSOM
 writes from an allowed script are not inline styles.
 
 `frame-ancestors` is the other half of that lesson: browsers ignore it in a
-`<meta>` policy, so it lives in `website/_headers`, which Netlify serves as a
-real header.
+`<meta>` policy, so it is sent as a real header: first from `website/_headers`
+on Netlify, now from `website/nginx.conf` on Dokploy
+(`docs/web-hosting-dokploy.md`).
 
 ### "No third-party requests" has to be tested, not assumed
 

@@ -2483,7 +2483,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncNow => 'Sync now';
 
   @override
-  String get syncNowSubtitle => 'Push all pending local changes to the server';
+  String get syncNowSubtitle =>
+      'Send your changes and fetch what changed elsewhere';
 
   @override
   String get syncComplete => 'Sync complete';
@@ -5207,6 +5208,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legalWithdrawal => 'Right of withdrawal';
 
   @override
+  String get legalCancel => 'Cancel contracts here';
+
+  @override
   String paywallContinueToPurchase(String price) {
     return 'Continue to purchase · $price';
   }
@@ -5244,6 +5248,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get paywallSellerGooglePlay =>
       'Sold by ForgeForm. Google Play takes the payment.';
+
+  @override
+  String get paywallWebTitle => 'Get ForgeForm Pro';
+
+  @override
+  String get paywallWebBody =>
+      'On the next page you choose a plan and pay. It is run by our payment provider RevenueCat and shows the price with its billing period before you order. Pro then unlocks here and in the Android app.';
+
+  @override
+  String get paywallWebContinue => 'Continue to checkout';
+
+  @override
+  String get paywallSellerWeb =>
+      'Sold by ForgeForm. RevenueCat and Stripe handle the payment.';
 
   @override
   String get deleteAccountSubscriptionError =>

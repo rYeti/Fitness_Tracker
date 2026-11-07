@@ -194,3 +194,19 @@ can only open once the user is signed in and through the gates. Holding the
 value in one place and letting the first screen that can use it pick it up
 handles every order those two can come in, where pushing on arrival handles
 only the order you tested.
+
+## 8. Off Android, the web app (added later)
+
+The table in §1 had a row that did nothing useful: an iPhone without the app,
+and a desktop, got the `forgeform://` button, and there is no App Store app for
+an iPhone to have. Since the web app found a host (`app.forgeform.de`), the
+page's button off Android opens it instead, at `/?invite=CODE`, and drops the
+Play Store button and "open this link again", since nothing needs installing.
+The web app reads the code from its own address in `_MyAppState.initState` and
+puts it in `pendingInviteCode` through the same shape check as the deep link, so
+§4 holds unchanged: the code waits for `HomeScreen`, and the consent is still
+asked. The page's address for the web app is the first `Cors:AllowedOrigins`
+entry, as for Stripe's return; with none configured the page keeps the old link.
+`InviteLinkTests` covers the iPhone branch and that Android is unchanged. The
+full story, including why the link must point at `/`, is in
+`docs/iphone-web-app.md` §2.

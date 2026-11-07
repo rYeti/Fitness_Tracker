@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cancel contracts here: ForgeForm</title>
+<meta name="robots" content="noindex">
+<!-- form-action names the API: the one page whose form leaves this site (§312k BGB). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'self'; form-action https://fittracker-api-soav3zyeaa-ey.a.run.app">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap nav__inner">
+  <a class="brand" href="./"><img src="assets/img/icon-64.png" width="32" height="32" alt="">ForgeForm</a>
+  <nav class="lang" aria-label="Language"><a href="cancel" aria-current="true">EN</a><a href="de/kuendigen" hreflang="de" lang="de">DE</a></nav>
+</div></header>
+<main class="wrap doc">
+<h1>Cancel contracts here</h1>
+<p>Cancel ForgeForm Pro that you bought on the web. You don't need to sign in.</p>
+<p>A subscription from Google Play is cancelled in Google Play under "Subscriptions". Trainer plans are cancelled in the Trainer Console under "Manage billing".</p>
+
+<form class="form" method="post" action="https://fittracker-api-soav3zyeaa-ey.a.run.app/api/cancellation">
+  <input type="hidden" name="lang" value="en">
+
+  <div>
+    <p class="hint">Contract</p>
+    <p><strong>ForgeForm Pro, bought on the web</strong></p>
+  </div>
+
+  <fieldset>
+    <legend>Type of cancellation</legend>
+    <label class="choice"><input type="radio" name="kind" value="ordinary" checked> Ordinary cancellation</label>
+    <label class="choice"><input type="radio" name="kind" value="extraordinary"> Extraordinary cancellation (without notice)</label>
+  </fieldset>
+
+  <div>
+    <label for="reason">Reason for an extraordinary cancellation</label>
+    <p class="hint" id="reason-hint">Only needed for an extraordinary cancellation.</p>
+    <textarea id="reason" name="reason" maxlength="2000" aria-describedby="reason-hint"></textarea>
+  </div>
+
+  <div>
+    <label for="effective">End on</label>
+    <p class="hint" id="effective-hint">Leave empty to cancel at the earliest possible date.</p>
+    <input type="date" id="effective" name="effective" aria-describedby="effective-hint">
+  </div>
+
+  <div>
+    <label for="name">Your name</label>
+    <input type="text" id="name" name="name" required maxlength="200" autocomplete="name">
+  </div>
+
+  <div>
+    <label for="account">Email address or username of your ForgeForm account</label>
+    <input type="text" id="account" name="account" required maxlength="200" autocomplete="username">
+  </div>
+
+  <div>
+    <label for="email">Email address for the confirmation</label>
+    <p class="hint" id="email-hint">We send a confirmation of your cancellation here straight away.</p>
+    <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" aria-describedby="email-hint">
+  </div>
+
+  <button class="btn" type="submit">Cancel now</button>
+</form>
+
+<p><a class="link" href="./">Back to ForgeForm</a></p>
+</main>
+</body>
+</html>

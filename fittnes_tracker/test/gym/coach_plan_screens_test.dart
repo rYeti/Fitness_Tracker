@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -45,14 +46,16 @@ void main() {
 
   Future<void> pump(WidgetTester tester, Widget screen, {bool premium = false}) async {
     await tester.pumpWidget(
-      MultiProvider(
+      // The app's root has one; the paywall reads the server and the session from it.
+      ProviderScope(
+        child: MultiProvider(
         providers: [
           Provider<AppDatabase>.value(value: db),
           ChangeNotifierProvider(
             create: (_) => WorkoutProvider(dao: db.workoutDao, planDao: db.workoutPlanDao),
           ),
           ChangeNotifierProvider<AccessProvider>.value(
-            value: AccessProvider.withState(isPremium: premium),
+            value: _NoWebSales(isPremium: premium),
           ),
         ],
         child: MaterialApp(
@@ -66,6 +69,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: screen,
         ),
+      ),
       ),
     );
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
@@ -170,4 +174,16 @@ void main() {
       expect(find.text('Premium — upgrade to create unlimited plans'), findsOneWidget);
     });
   });
+}
+
+/// The paywall asks the server for a web purchase link off a phone; these tests
+/// are about the plan editor, so the answer is "the web sells nothing".
+class _NoWebSales extends AccessProvider {
+  _NoWebSales({required super.isPremium}) : super.withState();
+
+  @override
+  Future<Uri?> webPurchaseLink({
+    required String serverBaseUrl,
+    required String bearerToken,
+  }) async => null;
 }
