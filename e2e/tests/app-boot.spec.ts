@@ -100,6 +100,21 @@ test.describe('hosting contract', () => {
     await expect(page.locator('flutter-view')).toBeAttached({ timeout: 60_000 });
   });
 
+  test('serves every icon the web manifest names', async ({ page }) => {
+    // The manifest once named four icons that were never in the repo: an installed
+    // console got a stand-in icon and nothing failed. docs/web-hosting-dokploy.md §12.
+    const manifest = await page.request.get('/manifest.json');
+    expect(manifest.status()).toBe(200);
+    const { icons } = await manifest.json();
+    expect(icons.length).toBeGreaterThan(0);
+    for (const icon of icons) {
+      const response = await page.request.get(`/${icon.src}`);
+      expect(response.status(), icon.src).toBe(200);
+      // The deep-link rewrite answers a miss with index.html and a 200; the type tells them apart.
+      expect(response.headers()['content-type'], icon.src).toMatch(/^image\//);
+    }
+  });
+
   test('still 404s a missing asset', async ({ page }) => {
     // The rewrite must not swallow asset misses — a font URL that silently
     // returns HTML fails somewhere far from the cause.

@@ -362,7 +362,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         DateTime.now().millisecondsSinceEpoch,
       );
       // Both ways: someone pressing Sync is usually waiting for something a
-      // trainer just changed (docs/trainer-nutrition-targets.md §11).
+      // trainer just changed (docs/trainer-nutrition-targets.md §12).
       await syncService.pullAll();
       await prefs.setInt(
         lastPullPrefsKey,
@@ -1408,10 +1408,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: GestureDetector(
                     onTap:
                         () => launchUrl(
-                          Uri.parse('https://forgefrom.netlify.app/'),
+                          Uri.parse('https://forgeform.de/'),
                         ),
                     child: Text(
-                      'forgefrom.netlify.app',
+                      'forgeform.de',
                       style: TextStyle(
                         fontFamily: 'Exo 2',
                         fontSize: 13,

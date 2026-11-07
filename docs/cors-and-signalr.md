@@ -41,12 +41,14 @@ these are public URLs):
 
 | Variable | Example |
 | --- | --- |
-| `WEB_ORIGIN` | `https://forgefrom.netlify.app` |
-| `WEB_ORIGIN_ALT` | `https://app.forgeform.com` (optional) |
+| `WEB_ORIGIN` | `https://app.forgeform.de` |
+| `WEB_ORIGIN_ALT` | (optional, a second origin) |
 
 They become `Cors__AllowedOrigins__0` and `__1`. One indexed key each, because
 `gcloud run deploy --set-env-vars` splits on commas — a comma-separated list
-would be parsed as separate variables.
+would be parsed as separate variables. Order matters: Stripe's checkout and
+portal return to the *first* origin (`TrainerLicenceService.WebOrigin`), so
+`WEB_ORIGIN` is the console's own address (`docs/web-hosting-dokploy.md`).
 
 **Local development.** With no configuration, `http://localhost:5000` and
 `http://127.0.0.1:5000` are allowed automatically. `flutter run -d chrome`

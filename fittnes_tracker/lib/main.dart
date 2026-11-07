@@ -545,8 +545,22 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    // On the web an invite arrives as the page's own address, `?invite=CODE`:
+    // the API's invite page sends iPhones (no app yet) and computers here.
+    // shortcut: the query stays in the address bar, so a reload offers the join
+    // screen again (a second join is refused); strip it if anyone trips over it.
+    if (kIsWeb) _holdInvite(Uri.base.queryParameters['invite']);
     _handleInitialLink();
     _linkSub = AppLinks().uriLinkStream.listen(_handleDeepLink);
+  }
+
+  /// Holds a well-formed invite code until `HomeScreen` can open the join
+  /// screen with it (docs/trainer-invite-links.md §4).
+  void _holdInvite(String? raw) {
+    final code = raw?.toUpperCase();
+    if (code != null && JoinTrainerScreen.codePattern.hasMatch(code)) {
+      pendingInviteCode.value = code;
+    }
   }
 
   Future<void> _handleInitialLink() async {
@@ -558,10 +572,7 @@ class _MyAppState extends State<MyApp> {
   void _handleDeepLink(Uri uri) {
     if (uri.scheme != 'forgeform') return;
     if (uri.host == 'join-trainer') {
-      final code = uri.queryParameters['code']?.toUpperCase();
-      if (code != null && JoinTrainerScreen.codePattern.hasMatch(code)) {
-        pendingInviteCode.value = code;
-      }
+      _holdInvite(uri.queryParameters['code']);
       return;
     }
     if (uri.host != 'reset-password') return;
@@ -805,7 +816,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// what brings a trainer's change to an app left open: a pull every minute
   /// or so, as often as [ForegroundPull.interval] allows. With push it never
   /// pulls; the `sync_requested` does instead.
-  /// docs/trainer-nutrition-targets.md §11.
+  /// docs/trainer-nutrition-targets.md §12.
   Timer? _pollWithoutPush;
 
   // Builders rather than widgets: LazyIndexedStack mounts a tab the first time

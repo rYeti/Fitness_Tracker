@@ -215,5 +215,6 @@ public class TrainerProvisioningTests : IDisposable
     {
         public Task SendPasswordResetEmailAsync(string toEmail, string resetLink) =>
             Task.CompletedTask;
+        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
     }
 }

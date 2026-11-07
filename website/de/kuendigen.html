@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verträge hier kündigen: ForgeForm</title>
+<meta name="robots" content="noindex">
+<!-- form-action names the API: the one page whose form leaves this site (§312k BGB). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'self'; form-action https://fittracker-api-soav3zyeaa-ey.a.run.app">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap nav__inner">
+  <a class="brand" href="./"><img src="../assets/img/icon-64.png" width="32" height="32" alt="">ForgeForm</a>
+  <nav class="lang" aria-label="Sprache"><a href="../cancel" hreflang="en" lang="en">EN</a><a href="kuendigen" aria-current="true">DE</a></nav>
+</div></header>
+<main class="wrap doc">
+<h1>Verträge hier kündigen</h1>
+<p>Hier kündigst du ForgeForm Pro, das du im Web gekauft hast. Du musst dich dafür nicht anmelden.</p>
+<p>Ein Abo über Google Play kündigst du in Google Play unter „Abos“. Trainer-Tarife kündigst du in der Trainer-Konsole unter „Abrechnung verwalten“.</p>
+
+<form class="form" method="post" action="https://fittracker-api-soav3zyeaa-ey.a.run.app/api/cancellation">
+  <input type="hidden" name="lang" value="de">
+
+  <div>
+    <p class="hint">Vertrag</p>
+    <p><strong>ForgeForm Pro, im Web gekauft</strong></p>
+  </div>
+
+  <fieldset>
+    <legend>Art der Kündigung</legend>
+    <label class="choice"><input type="radio" name="kind" value="ordinary" checked> Ordentliche Kündigung</label>
+    <label class="choice"><input type="radio" name="kind" value="extraordinary"> Außerordentliche Kündigung (fristlos)</label>
+  </fieldset>
+
+  <div>
+    <label for="reason">Grund der außerordentlichen Kündigung</label>
+    <p class="hint" id="reason-hint">Nur bei außerordentlicher Kündigung nötig.</p>
+    <textarea id="reason" name="reason" maxlength="2000" aria-describedby="reason-hint"></textarea>
+  </div>
+
+  <div>
+    <label for="effective">Beenden zum</label>
+    <p class="hint" id="effective-hint">Leer lassen, um zum nächstmöglichen Zeitpunkt zu kündigen.</p>
+    <input type="date" id="effective" name="effective" aria-describedby="effective-hint">
+  </div>
+
+  <div>
+    <label for="name">Dein Name</label>
+    <input type="text" id="name" name="name" required maxlength="200" autocomplete="name">
+  </div>
+
+  <div>
+    <label for="account">E-Mail-Adresse oder Benutzername deines ForgeForm-Kontos</label>
+    <input type="text" id="account" name="account" required maxlength="200" autocomplete="username">
+  </div>
+
+  <div>
+    <label for="email">E-Mail-Adresse für die Bestätigung</label>
+    <p class="hint" id="email-hint">Hierhin schicken wir dir sofort eine Bestätigung deiner Kündigung.</p>
+    <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" aria-describedby="email-hint">
+  </div>
+
+  <button class="btn" type="submit">Jetzt kündigen</button>
+</form>
+
+<p><a class="link" href="./">Zurück zu ForgeForm</a></p>
+</main>
+</body>
+</html>

@@ -99,18 +99,24 @@ p { margin: 0; }
 .nav__inner { display: flex; align-items: center; gap: 24px; min-height: 64px; }
 .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 1.125rem/1 var(--font-head); letter-spacing: -0.01em; }
 .brand img { width: 32px; height: 32px; }
+/* Under 400px the name, the language switch and Sign in don't fit in one row; the link keeps its aria-label. */
+@media (max-width: 399px) { .brand__name { display: none; } }
 .nav__links { display: none; gap: 24px; margin-left: auto; list-style: none; padding: 0; margin-block: 0; }
-.nav__links a { text-decoration: none; color: #e6e6e6; font-weight: 500; padding: 8px 0; }
+.nav__links a { text-decoration: none; color: #e6e6e6; font-weight: 500; padding: 8px 0; white-space: nowrap; }
 .nav__links a:hover { color: #fff; text-decoration: underline; }
 .lang { display: inline-flex; margin-left: auto; border: 1px solid #6b6b6b; border-radius: var(--pill); padding: 4px; }
 .lang a { min-width: 44px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--pill); text-decoration: none; font-weight: 600; font-size: 0.875rem; color: #e6e6e6; }
 .lang a[aria-current="true"] { background: #fff; color: var(--charcoal); }
+/* Visible at every width: a returning user on a phone needs it as much as on a desktop. */
+.nav__signin { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: #fff; font-weight: 600; white-space: nowrap; }
+.nav__signin:hover { text-decoration: underline; }
 .nav .btn { display: none; min-height: 40px; padding: 0 16px; }
 .nav :focus-visible { outline-color: var(--orange); }
-@media (min-width: 900px) {
+@media (min-width: 900px) { .nav .btn { display: inline-flex; } }
+/* The section links need the most room: the German row, with the button, wraps below 1200px. */
+@media (min-width: 1200px) {
   .nav__links { display: flex; }
   .lang { margin-left: 0; }
-  .nav .btn { display: inline-flex; }
 }
 
 /* Hero */
@@ -191,6 +197,7 @@ p { margin: 0; }
 .step::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--orange-fill); color: #fff; font: 700 1rem/1 var(--font-head); }
 .step h3 { font-size: 1.1875rem; padding-top: 8px; }
 .step p { margin-top: 4px; color: var(--muted); }
+.sub-title { margin-top: 48px; font-size: 1.25rem; }
 .code { margin-top: 12px; display: inline-flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: var(--r-sm); background: var(--surface); border: 1.5px dashed var(--accent); }
 @media (prefers-color-scheme: dark) { .code { background: var(--sunk); } }
 .code b { font: 700 1.375rem/1 var(--font-head); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
@@ -252,6 +259,22 @@ p { margin: 0; }
 .doc h2 { font-size: 1.25rem; margin-top: 32px; }
 .doc p, .doc li { margin-top: 12px; color: var(--muted); }
 .draft { margin-top: 24px; padding: 16px; border-radius: var(--r-sm); background: var(--accent-tint); color: var(--text); }
+
+/* The cancellation form (§312k BGB): one column, labels above, every control at least 44px. */
+.form { margin-top: 32px; display: grid; gap: 24px; }
+.form fieldset { border: 0; padding: 0; margin: 0; }
+.form label, .form legend { display: block; font-weight: 600; color: var(--text); }
+.form .hint { margin-top: 4px; font-size: 0.9375rem; color: var(--muted); }
+.form input[type="text"], .form input[type="email"], .form input[type="date"], .form textarea {
+  display: block; width: 100%; margin-top: 8px; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text);
+  font: 1rem/1.4 var(--font-body);
+}
+.form textarea { min-height: 96px; resize: vertical; }
+.form .choice { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 4px; font-weight: 400; }
+.form input[type="radio"] { width: 20px; height: 20px; margin: 0; accent-color: var(--orange-fill); }
+.form :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.form .btn { justify-self: start; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }

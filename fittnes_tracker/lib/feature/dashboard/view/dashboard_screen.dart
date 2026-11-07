@@ -24,6 +24,8 @@ import 'package:go_router/go_router.dart';
 // switching to its tab does not by itself rebuild it or re-run its queries.
 final globalDashboardKey = GlobalKey<_DashboardScreenState>();
 
+typedef _Today = ({ScheduledWorkoutWithDetails? session, bool isTrainingDay});
+
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -41,6 +43,12 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// Whether today is a training day, for trainer targets that differ on
   /// rest days. True until known, which picks the every-day targets.
   bool _todayIsTrainingDay = true;
+
+  /// Today's session and whether today is a training day, read together: the
+  /// card and the greeting's "Rest day" both come from this one answer, so the
+  /// card can't say "Workout done" beside "Rest day" (D7). Assigned before the
+  /// first build by [_loadDashboardData].
+  late Future<_Today> _today;
 
   // The FAB used package:flutter_speed_dial, which renders its children and
   // scrim through a separately-inserted OverlayEntry rather than as part of
@@ -137,12 +145,22 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// Food tab.
   Future<void> refresh() => _loadDashboardData();
 
-  Future<ScheduledWorkoutWithDetails?> getTodayScheduledWorkout() async {
-    final db = context.read<AppDatabase>();
-    final results = await db.scheduledWorkoutDao.getScheduledWithDetailsForDate(
-      DateTime.now(),
+  /// The card shows only a session that makes today a training day, by the
+  /// rule the trainer's targets use — never a "Rest Day" matched by name, a
+  /// session deleted here, one from a plan the user left, or one whose
+  /// workout has no exercises on this device.
+  Future<_Today> _readToday() async {
+    final dao = context.read<AppDatabase>().scheduledWorkoutDao;
+    final now = DateTime.now();
+    final (sessions, training) = await (
+      dao.getScheduledWithDetailsForDate(now),
+      dao.trainingSessionIdsOn(now),
+    ).wait;
+    return (
+      session:
+          sessions.where((s) => training.contains(s.scheduled.id)).firstOrNull,
+      isTrainingDay: training.isNotEmpty,
     );
-    return results.firstOrNull;
   }
 
   @override
@@ -314,6 +332,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _loadDashboardData() async {
+    // Before the first await: initState's call must set it before the first build.
+    final today = _today = _readToday();
     final db = context.read<AppDatabase>();
     final dao = db.scheduledWorkoutDao;
 
@@ -338,7 +358,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       dao.countInRange(start: weekStart, end: weekEnd, completed: true),
       dao.countCompleted(),
       NutritionRepository(db).getNutritionHistoryForToday(),
-      context.read<UserGoalsProvider>().isTrainingDay(now),
+      // A failed read shows on the card; the greeting keeps every-day targets.
+      today.then((t) => t.isTrainingDay, onError: (Object _) => true),
     ).wait;
 
     if (mounted) {
@@ -363,14 +384,13 @@ class _DashboardScreenState extends State<DashboardScreen>
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
-    return FutureBuilder<ScheduledWorkoutWithDetails?>(
-      future: getTodayScheduledWorkout(),
+    return FutureBuilder<_Today>(
+      future: _today,
       builder: (context, snapshot) {
-        final item = snapshot.data;
+        final item = snapshot.data?.session;
         final workoutName = item?.workout?.name ?? '';
         final isCompleted = item?.scheduled.isCompleted ?? false;
-        final isRestDay = workoutName == 'Rest Day' || workoutName.isEmpty;
-        final hasWorkout = item != null && !isRestDay;
+        final hasWorkout = item != null;
 
         return Material(
           color: Colors.transparent,
@@ -388,7 +408,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                             isReadOnly: isCompleted,
                           ),
                     ),
-                  )
+                    // The card reads once per load, not per build: re-read
+                    // when the workout screen returns.
+                  ).then((_) {
+                    if (mounted) _loadDashboardData();
+                  })
                   : null,
           child: Container(
             decoration: BoxDecoration(
