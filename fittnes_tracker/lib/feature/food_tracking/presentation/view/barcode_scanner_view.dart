@@ -7,6 +7,13 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../data/data_sources/food_api.dart';
 import 'food_detail_view.dart';
 
+/// The barcode reader the web build loads, served from `web/` with the app.
+/// Same version as mobile_scanner's own default (`zxing_barcode_reader.dart`);
+/// check it when mobile_scanner is upgraded. docs/iphone-web-app.md.
+const kWebBarcodeReader = 'zxing/zxing-library-0.21.3.min.js';
+
+/// True on a phone, in the app or in a phone's browser: on the web Flutter takes
+/// [defaultTargetPlatform] from the browser, so a desktop browser stays false.
 bool get isMobileDevice {
   return defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
@@ -41,6 +48,14 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
   @override
   void initState() {
     super.initState();
+    // On the web the package loads its barcode reader from unpkg.com, which the
+    // page's CSP refuses and which would hand the visitor's IP to a third party
+    // (docs/legal-compliance-eu-de.md section 4). A no-op on every other platform.
+    if (kIsWeb) {
+      MobileScannerPlatform.instance.setBarcodeLibraryScriptUrl(
+        kWebBarcodeReader,
+      );
+    }
     // Started in didChangeDependencies rather than here: whether it should
     // run at all depends on the reduce-motion setting, and MediaQuery is not
     // available during initState.
@@ -122,7 +137,7 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb || !isMobileDevice) {
+    if (!isMobileDevice) {
       return Scaffold(
         appBar: AppBar(title: Text(AppLocalizations.of(context)!.scanBarcode)),
         body: Center(
@@ -140,16 +155,18 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
         foregroundColor: Colors.white,
         title: Text(AppLocalizations.of(context)!.scanBarcode),
         actions: [
-          IconButton(
-            icon: Icon(
-              _torchOn ? Icons.flashlight_on : Icons.flashlight_off,
-              color: Colors.white,
+          // A browser can't switch the torch: mobile_scanner throws on the web.
+          if (!kIsWeb)
+            IconButton(
+              icon: Icon(
+                _torchOn ? Icons.flashlight_on : Icons.flashlight_off,
+                color: Colors.white,
+              ),
+              onPressed: () {
+                scannerController.toggleTorch();
+                setState(() => _torchOn = !_torchOn);
+              },
             ),
-            onPressed: () {
-              scannerController.toggleTorch();
-              setState(() => _torchOn = !_torchOn);
-            },
-          ),
         ],
       ),
       body: Stack(

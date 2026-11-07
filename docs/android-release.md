@@ -631,6 +631,10 @@ when there is no service account, or when the upload failed. So:
 - `web.yml` uploads `trainer-console-web` only on pushes to `main`, and keeps
   it for 3 days. A host would deploy the latest `main`. A PR build was never
   going to be deployed, and every PR run still builds and tests the bundle.
+  (Since November 2026 it uploads no artifact at all: on `main` it pushes the
+  bundle to GHCR as an image for Dokploy, and prunes that package to its last
+  five versions, because a private package counts against the same storage.
+  See `docs/web-hosting-dokploy.md`.)
 
 The bundles already stored stay until they expire, which for the last of them
 is 1 November. Delete them by hand (see Troubleshooting) to free the store

@@ -160,3 +160,38 @@ themes, in German.
   and is the model to follow.
 - `WeightChart` and `MeasurementChart` were never rescaled. They already had
   their own tooltips, so they kept their code.
+
+## 7. Two averages, two denominators
+
+The Nutrition tab of the Progress screen printed the same quantity twice and
+got two answers. The summary card's **Avg Calories** divided by the days that
+had food logged. The **Weekly Averages** rows underneath divided by every day
+in the week. A week with 2,400 and 2,000 kcal logged on two days and nothing
+on the other five read 2,200 kcal in the card and 629 kcal/day in its row.
+
+The card had been fixed before (its comment explains why an unlogged day is
+not a 0 kcal day), and so had the weekly calorie trend chart, each with its own
+copy of the same five lines. The weekly rows were the third copy nobody
+touched. Nothing could notice: both divisions are valid arithmetic over the
+same `List<DailyNutritionData>`, the type system can't tell "days in the
+range" from "days with data", and no test pumped the screen to compare two of
+its numbers.
+
+The fix is one function, `loggedAverage` (top of the file's helpers, beside
+`daysOnTarget`), which every average on the screen now calls. It returns null
+when nothing in the range was logged, so each caller decides what *no data*
+looks like rather than inheriting a zero: the weekly row shows `—`, the
+summary card keeps showing 0 as before, and the trend chart still plots 0 for
+an empty week (a line needs a value; its goal line is what makes the gap
+readable).
+
+`daysOnTarget` keeps the other denominator on purpose: a day you didn't log
+genuinely wasn't a day on target, so "on target" counts over the whole range
+while an *average* counts over logged days. Those are different questions,
+and the difference is now written in the two functions' doc comments rather
+than re-decided at each call site.
+
+The lesson is the one this repo keeps relearning (`docs/trainer-console-duplicate-rows.md`
+is the same shape on the server): a rule fixed in one copy of a computation is
+fixed in that copy only. When the fix is "skip X", grep for every other place
+that computes the same figure before writing it a second time.

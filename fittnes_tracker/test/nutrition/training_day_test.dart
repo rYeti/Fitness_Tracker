@@ -152,6 +152,30 @@ void main() {
     expect(await db.scheduledWorkoutDao.isTrainingDay(day), isFalse);
   });
 
+  test('trainingSessionIdsOn names only the sessions that make the day a '
+      'training day — what the dashboard card picks from (D7)', () async {
+    final push = await workout('Push A');
+    final rest = await workout('Rest Day', exercises: 0);
+    // A completed session whose workout has no exercises on this device (a
+    // fresh sign-in after its exercises never synced): done, yet a rest day.
+    final emptied = await workout('Full Body A', exercises: 0);
+    await schedule(rest, day);
+    await schedule(push, day);
+    await schedule(emptied, DateTime(2026, 8, 22));
+    await db.customStatement(
+      'UPDATE scheduled_workout_table SET is_completed = 1 '
+      'WHERE workout_id = $emptied',
+    );
+
+    final ids = await db.scheduledWorkoutDao.trainingSessionIdsOn(day);
+    final sessions = await db.scheduledWorkoutDao.getForDate(day);
+    expect(ids, {sessions.singleWhere((s) => s.workoutId == push).id});
+    expect(
+      await db.scheduledWorkoutDao.trainingSessionIdsOn(DateTime(2026, 8, 22)),
+      isEmpty,
+    );
+  });
+
   test('trainingDaysIn answers a whole range with one set of days', () async {
     final push = await workout('Push A');
     final rest = await workout('Rest Day', exercises: 0);
