@@ -10,7 +10,7 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+39
 
 - Fixed the Progress screen's two calorie averages disagreeing: the Weekly Averages rows divided a week's calories by every day in it, while "Avg Calories" above them divided by the days with food logged, so a week with two logged days read about a third of what was eaten. Every average on the screen now goes through one `loggedAverage`; a week with nothing logged shows "—" instead of "0 kcal/day". Two tests in `days_on_target_test.dart`. See `docs/progress-charts.md` §7.
 - Fixed an open app not picking up a trainer's new nutrition targets (founder pack D6). The web app and builds without Firebase never get the `sync_requested` push, a browser window beside the one in focus never reports a resume, and Settings → **Sync now** only pushed. `HomeScreen` now pulls once a minute, held to `ForegroundPull`'s two-minute interval, while the app is on screen and push isn't available, so a trainer's change shows up within about three minutes. **Sync now** now pushes, then pulls and reloads the goals before the Food tab (Restore from server did these in the wrong order). New `syncNowSubtitle` wording in both languages, with `app_localizations*.dart` edited by hand. Not run: `flutter analyze`, `flutter test`, the e2e suite (no Flutter SDK in this session). See `docs/trainer-nutrition-targets.md` §12.
