@@ -91,7 +91,9 @@ class _Counter extends QueryInterceptor {
     String statement,
     List<Object?> args,
   ) {
-    if (statement.contains('SELECT DISTINCT sw.scheduled_date')) {
+    // The text of ScheduledWorkoutDao._trainingSessions' select: change it
+    // there and here together, or this counts nothing and fails.
+    if (statement.contains('SELECT sw.id, sw.scheduled_date')) {
       trainingDayQueries++;
     }
     return super.runSelect(executor, statement, args);
