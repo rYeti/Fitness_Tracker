@@ -2499,7 +2499,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncNowSubtitle =>
-      'Alle ausstehenden lokalen Änderungen auf den Server übertragen';
+      'Deine Änderungen senden und Neues vom Server laden';
 
   @override
   String get syncComplete => 'Synchronisierung abgeschlossen';
