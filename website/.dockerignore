@@ -1,0 +1,4 @@
+# Only the pages, their assets and nginx.conf (which the Dockerfile moves out of the web root).
+tools/
+Dockerfile
+.dockerignore

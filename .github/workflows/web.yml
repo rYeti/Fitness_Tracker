@@ -10,6 +10,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # packages: write lets GITHUB_TOKEN push the console image to GHCR.
+    permissions:
+      contents: read
+      packages: write
     defaults:
       run:
         working-directory: fittnes_tracker
@@ -44,17 +48,6 @@ jobs:
       # below, which is how this was found.
       - run: flutter build web --release --no-web-resources-cdn
 
-      # Kept for main only, and briefly: it is what a host would deploy, and
-      # that is the latest main. At 26 MB a copy for every push and PR kept
-      # for 14 days helped fill the repository's artifact storage, after which
-      # this upload failed and every run went red before the E2E tests ran.
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push'
-        with:
-          name: trainer-console-web
-          path: fittnes_tracker/build/web
-          retention-days: 3
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -80,7 +73,40 @@ jobs:
           path: e2e/playwright-report
           retention-days: 14
 
-      # Deploy step intentionally omitted: the host isn't chosen yet. The
-      # artifact above is a complete static bundle — point Netlify, Firebase
-      # Hosting, a GCS bucket, or Cloud Run at it. Whatever host is used must
-      # rewrite unknown paths to /index.html, or a refresh on a deep link 404s.
+      # On main, the bundle the E2E suite just passed is what goes live: packed
+      # into nginx (Dockerfile, nginx.conf), pushed to GHCR, and pulled by
+      # Dokploy at app.forgeform.de. The server never builds Flutter. See
+      # docs/web-hosting-dokploy.md.
+      - name: Publish the console image
+        if: github.event_name == 'push'
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/forgeform-console"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker build -t "$image:latest" -t "$image:${{ github.sha }}" .
+          docker push --all-tags "$image"
+
+      # A private package counts against the same storage quota as artifacts,
+      # which once filled up and failed every workflow (docs/android-release.md).
+      # Five versions keep a rollback by commit tag within reach.
+      - name: Prune old console images
+        if: github.event_name == 'push'
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: forgeform-console
+          package-type: container
+          min-versions-to-keep: 5
+
+      - name: Deploy on Dokploy
+        if: github.event_name == 'push'
+        env:
+          DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
+          DOKPLOY_CONSOLE_APP_ID: ${{ vars.DOKPLOY_CONSOLE_APP_ID }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+        run: |
+          if [ -z "$DOKPLOY_URL" ] || [ -z "$DOKPLOY_CONSOLE_APP_ID" ] || [ -z "$DOKPLOY_API_KEY" ]; then
+            echo "::warning::DOKPLOY_URL, DOKPLOY_CONSOLE_APP_ID or DOKPLOY_API_KEY is not set: the image is on GHCR, but nothing was deployed."
+            exit 0
+          fi
+          curl -fsS -X POST "${DOKPLOY_URL%/}/api/application.deploy" \
+            -H "x-api-key: $DOKPLOY_API_KEY" -H "Content-Type: application/json" \
+            -d "{\"applicationId\":\"$DOKPLOY_CONSOLE_APP_ID\"}"

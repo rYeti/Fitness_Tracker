@@ -384,6 +384,25 @@ class AccessProvider extends ChangeNotifier {
     }
   }
 
+  /// The signed-in user's own web purchase link: RevenueCat's hosted checkout,
+  /// built by the server with this account's id. Null while the web sells
+  /// nothing, and when the server couldn't be asked. docs/web-pro-billing.md.
+  Future<Uri?> webPurchaseLink({
+    required String serverBaseUrl,
+    required String bearerToken,
+  }) async {
+    try {
+      final response = await _statusClient(serverBaseUrl).get<dynamic>(
+        'api/revenuecat/web-purchase-link',
+        options: Options(headers: {'Authorization': 'Bearer $bearerToken'}),
+      );
+      final url = response.data is Map ? response.data['url'] : null;
+      return url is String ? Uri.tryParse(url) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Applies one `api/TrainerClient/status` response.
   ///
   /// Split out from the request so the parsing can be tested without standing up

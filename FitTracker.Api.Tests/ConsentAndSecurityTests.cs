@@ -114,7 +114,8 @@ public class ConsentAndSecurityTests : IDisposable
             new TrainerNutrientPinRepository(_fx.Db), new UserNutrientPinRepository(_fx.Db),
             new RevenueCatSubscriptionRepository(_fx.Db)),
         new UserRepository(_fx.Db),
-        liveUpdates: null!) // status sends no live update
+        liveUpdates: null!, // status sends no live update
+        configuration: null!) // nor reads configuration
     {
         ControllerContext = new ControllerContext
         {
@@ -242,6 +243,8 @@ public class ConsentAndSecurityTests : IDisposable
 
     private sealed class CapturingEmail : IEmailService
     {
+        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
+
         public string? Link { get; private set; }
 
         public Task SendPasswordResetEmailAsync(string toEmail, string resetLink)

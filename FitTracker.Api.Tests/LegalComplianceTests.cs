@@ -3,6 +3,7 @@ using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
 using FitTracker.Api.Repositories;
 using FitTracker.Api.Services;
+using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -85,11 +86,16 @@ public class LegalComplianceTests : IDisposable
         Assert.Empty(await _fx.Db.Users.ToListAsync());
     }
 
-    [Fact]
-    public async Task A_subscription_that_cannot_be_cancelled_keeps_the_account_and_answers_503()
+    // Stripe for a trainer's licence, RevenueCat Billing for Pro bought on the web.
+    public static TheoryData<Exception> CancellationFailures =>
+        [new Stripe.StripeException("Stripe is down"), new SubscriptionNotCancelledException("RevenueCat is down")];
+
+    [Theory]
+    [MemberData(nameof(CancellationFailures))]
+    public async Task A_subscription_that_cannot_be_cancelled_keeps_the_account_and_answers_503(Exception failure)
     {
         var user = UserWithPassword();
-        var failing = new NoSubscriptions { Throw = new Stripe.StripeException("Stripe is down") };
+        var failing = new NoSubscriptions { Throw = failure };
         var controller = new AuthController(Auth(failing), new ConfigurationBuilder().Build(), NullLogger<AuthController>.Instance)
         {
             ControllerContext = new ControllerContext
@@ -155,5 +161,6 @@ public class LegalComplianceTests : IDisposable
     private sealed class NoEmail : FitTracker.Api.Services.Interfaces.IEmailService
     {
         public Task SendPasswordResetEmailAsync(string toEmail, string resetLink) => Task.CompletedTask;
+        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
     }
 }
