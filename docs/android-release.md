@@ -772,6 +772,99 @@ When a setting you have turned on has no effect, look for a switch further
 down the tree before you tune the setting. With R8, that means reading the
 merged configuration, not your own `proguard-rules.pro`.
 
+## 16 KB pages: a library nobody chose the NDK for
+
+In November 2026 the Play Console showed ForgeForm under *Policy status*: **"App
+must support 16 KB memory page sizes"**, enforced from 1 Nov 2025, with "You
+won't be able to release app updates". Android 15 lets a device run with 16 KB
+memory pages instead of 4 KB, and a native library whose ELF `LOAD` segments
+are aligned to 4 KB can't be mapped on such a device: the app crashes the
+moment it loads the library. Play now refuses any update to an app targeting
+Android 15+ that ships one.
+
+### Who builds the native code
+
+A Flutter Android bundle carries native code from three kinds of source, and
+they fail this rule in different ways:
+
+| Source | Example in ForgeForm | Aligned by |
+|--------|----------------------|------------|
+| The Flutter engine and the app's AOT snapshot | `libflutter.so`, `libapp.so` | Flutter itself (current stable is fine) |
+| A prebuilt `.so` inside a plugin's dependency | `libmpv.so` (media_kit), `libsqlite3.so`, CameraX, ML Kit, DataStore | whoever published the AAR or JAR |
+| C compiled during *our* Gradle build | `libwebcrypto.so` (webcrypto 0.5.8 builds BoringSSL with CMake) | **the NDK our build picks** |
+
+The first two are out of our hands except by upgrading. The prebuilt ones
+that could be fetched were checked with `readelf -lW` and were already at
+`0x4000`: libmpv-android-video 1.1.7 and sqlite3-native-library 3.50.3+1.
+
+The third row is the one that broke. The NDK linker decides a library's page
+alignment. NDK r28 and later link for 16 KB by default; r27 links for 4 KB
+unless the build passes `-Wl,-z,max-page-size=16384` or
+`ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES`. webcrypto's `android/build.gradle`
+pins no `ndkVersion` and passes neither flag, so it gets whatever AGP defaults
+to, and AGP 8.13 defaults to r27.
+
+Flutter's template sets `ndkVersion = flutter.ndkVersion` (r28.2 on current
+stable) in the *app*. Ours didn't, so the app was on AGP's default too, but
+that alone would not have helped: the Flutter Gradle plugin does not push the
+app's NDK onto plugin projects. It only warns when a plugin asks for a *newer*
+one than the app. A plugin that asks for nothing builds with AGP's default,
+silently.
+
+### Why nothing said so
+
+Nothing in the build is wrong by any measure the build has. A 4 KB-aligned
+library is a valid library, it runs on every phone in a 4 KB configuration
+(all of them in the field, at the time), the bundle signs, uploads and installs.
+The only party that checks is Play, and Play checks after the upload, and then
+only as a policy notice on the Console rather than as a failed run. The
+release workflow's summary would have said "Published" to the internal track
+for every one of these builds.
+
+### The fix
+
+- `android/app/build.gradle.kts` sets `ndkVersion = flutter.ndkVersion`, so the
+  NDK follows the Flutter release instead of AGP's default.
+- `android/build.gradle.kts` copies the app's NDK onto every plugin project, in
+  the same `afterEvaluate` pass that already forces their `compileSdk`. That
+  covers webcrypto and any later plugin that compiles C, without a list of
+  names to keep in sync. Copying beats `-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES`
+  passed to one plugin: the flag would fix webcrypto and leave the next CMake
+  plugin to rediscover all this. It also means only one NDK is downloaded on
+  the runner, which matters at the disk margins this job runs on.
+- The **Build app bundle** step now unzips the bundle's `base/lib/arm64-v8a` and
+  `base/lib/x86_64` libraries after the build and fails, naming the library, if
+  any `LOAD` segment is aligned below 16 KB. It also fails if it finds no
+  libraries at all, since a check that matches nothing passes everything. It
+  fails the *build* step on purpose: a bundle Play will refuse is not a
+  deliverable, so it should not be attached to the run either, and the Summary
+  already reports a failed build as "not built" with the versionCode unused.
+  Only 64-bit ABIs are checked because the requirement is theirs; 32-bit
+  devices don't use 16 KB pages.
+
+The check is also what verifies the fix: this change was written in a session
+with no Flutter or Android SDK, and Google's Maven was unreachable from it, so
+the CameraX, ML Kit and DataStore libraries were not inspected by hand. Their
+current versions are documented as 16 KB-ready; if one isn't, the next release
+run names it.
+
+### After the build passes
+
+The Console notice is about the **production** track: "Your latest
+production release does not support 16 KB". The workflow publishes to
+internal only, so the notice stays until a build from this change is promoted
+to production in the Console. The *App bundle explorer* shows per bundle
+whether Play considers it 16 KB compatible.
+
+### The shape of the mistake
+
+A default chosen by nobody. The app didn't pick r27 and neither did
+webcrypto; AGP picked it because both left the field empty, and an empty field
+is a decision that changes whenever AGP does. Any setting that decides what
+ends up in a shipped binary (an NDK, a compileSdk, a linker flag) should be
+set once, where the build can see it, and then checked against what the store
+will check, because the store is the first thing that will.
+
 ## Not covered
 
 - **iOS / App Store.** This workflow is Android only. iOS needs a macOS

@@ -38,6 +38,10 @@ val keyProperties = Properties().apply {
 android {
     namespace = "com.forgeform.app"
     compileSdk = 36
+    // r28+ links native code for 16 KB pages, which Play requires of every
+    // update since 1 Nov 2025. Plugins with no NDK pin of their own copy this
+    // one (android/build.gradle.kts). See docs/android-release.md, "16 KB pages".
+    ndkVersion = flutter.ndkVersion
 
     defaultConfig {
         applicationId = "com.forgeform.app"
