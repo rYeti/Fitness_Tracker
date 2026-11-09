@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Ready for the newest Android phones, which use 16 KB memory pages.
+
 ## 1.0.2+39
 
 - Sync now also fetches changes from the server, so a target your coach just set shows up straight away.

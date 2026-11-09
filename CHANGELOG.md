@@ -10,6 +10,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Native libraries are now built for 16 KB memory pages, which Google Play requires of every update since 1 Nov 2025 (Play Console: "App must support 16 KB memory page sizes"). `webcrypto` 0.5.8 compiles BoringSSL with CMake and pins no NDK, so it was built with AGP 8.13's default NDK r27, which links for 4 KB pages. The app now sets `ndkVersion = flutter.ndkVersion` (r28.2, which links for 16 KB) and the root `build.gradle.kts` gives every plugin the app's NDK. The release workflow's build step now fails, naming the library, if any 64-bit `.so` in the bundle has a LOAD segment aligned below 16 KB. The prebuilt libraries checked by hand were already aligned (libmpv 1.1.7, sqlite3 3.50.3+1); CameraX, ML Kit and DataStore could not be fetched in this session and are left to the new check. Not run: a Gradle build (no Flutter or Android SDK in this session). See `docs/android-release.md`, "16 KB pages".
+
 ## 1.0.2+39
 
 - Fixed the Progress screen's two calorie averages disagreeing: the Weekly Averages rows divided a week's calories by every day in it, while "Avg Calories" above them divided by the days with food logged, so a week with two logged days read about a third of what was eaten. Every average on the screen now goes through one `loggedAverage`; a week with nothing logged shows "—" instead of "0 kcal/day". Two tests in `days_on_target_test.dart`. See `docs/progress-charts.md` §7.
