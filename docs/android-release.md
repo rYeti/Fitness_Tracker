@@ -924,6 +924,41 @@ repo), vendoring the jars (about 60 MB of binaries in a private repo's
 history), and re-running the workflow on failure (a re-run is a new
 versionCode computation and a 4-minute wait, and it hides the cause).
 
+### Then the Gradle wrapper, from the same CDN
+
+The run after that fix failed 12 seconds into the build, one step earlier:
+
+```
+Exception in thread "main" java.io.IOException: Server returned HTTP response code: 504 for URL:
+  https://github.com/gradle/gradle-distributions/releases/download/v8.14.5/gradle-8.14.5-all.zip
+	at org.gradle.wrapper.Download.downloadInternal(Download.java:58)
+```
+
+`gradle-wrapper.properties` names `services.gradle.org`, which now redirects
+to a GitHub release, so the wrapper's download meets the same 504s. The
+wrapper retries only a zip that fails to unpack, not a download that fails.
+It runs before any build script, so nothing in Gradle can wrap it.
+
+It does look before it downloads (`Install.fetchDistribution` in Gradle's
+wrapper): if
+`~/.gradle/wrapper/dists/<zip name without .zip>/<hash>/<zip name>` is a file,
+it unpacks that. `<hash>` is `PathAssembler.getHash`: the MD5 of the
+`distributionUrl`, read as an unsigned number and written in base 36. The new
+**Fetch the Gradle distribution** step reads the URL from
+`gradle-wrapper.properties`, computes that folder name with a few lines of
+Python, and downloads the zip there with the same `curl` retries. The
+download goes to `<zip>.part` and is renamed only once complete, so a
+failed fetch never leaves a half-written zip for the wrapper to trust. The
+folder-name computation was checked against Java's
+`BigInteger(1, md5).toString(36)` for the current URL. If Gradle ever names
+the folder differently, the wrapper finds nothing there and downloads for
+itself, which is today's behaviour, not a failure.
+
+Rejected: `gradle/actions/setup-gradle`, whose cache helps the second run
+but whose first download is still the wrapper's single attempt, and pointing
+`distributionUrl` at a mirror, which would trade GitHub's CDN for a host
+nobody here controls.
+
 ### The shape of the mistake
 
 A build that reaches the network has one more way to fail than its code

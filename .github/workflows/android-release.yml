@@ -285,6 +285,30 @@ jobs:
             echo "::warning::Found no libmpv downloads in $gradle; media_kit will download them itself, without retries."
           fi
 
+      # The Gradle wrapper downloads its distribution the same way: one
+      # attempt, from services.gradle.org, which redirects to GitHub releases,
+      # and one 504 there failed the next release 12 seconds into the build.
+      # The wrapper skips the download when the zip is already in its cache
+      # folder, named by the base-36 MD5 of the distributionUrl (PathAssembler
+      # in Gradle's wrapper). A wrong folder name costs nothing: the wrapper
+      # downloads for itself, as before.
+      # See docs/android-release.md, "A 504 from GitHub while Gradle configures".
+      - name: Fetch the Gradle distribution
+        run: |
+          set -euo pipefail
+          url=$(sed -n 's/^distributionUrl=//p' android/gradle/wrapper/gradle-wrapper.properties | sed 's/\\:/:/g')
+          zip=$(basename "$url")
+          hash=$(python3 -c 'import hashlib, sys
+          n = int(hashlib.md5(sys.argv[1].encode()).hexdigest(), 16); s = ""
+          while n: n, r = divmod(n, 36); s = "0123456789abcdefghijklmnopqrstuvwxyz"[r] + s
+          print(s)' "$url")
+          dir="$HOME/.gradle/wrapper/dists/${zip%.zip}/$hash"
+          mkdir -p "$dir"
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 15 -o "$dir/$zip.part" "$url"
+          # Renamed only once complete, so a failed download leaves no zip for the wrapper to trust.
+          mv "$dir/$zip.part" "$dir/$zip"
+          echo "Fetched $zip into $dir"
+
       # webcrypto compiles BoringSSL through dart:ffi, and `flutter test` runs on
       # the host VM rather than on a device — so the native library has to exist
       # in this folder before the chat encryption tests can call it. Nothing else
