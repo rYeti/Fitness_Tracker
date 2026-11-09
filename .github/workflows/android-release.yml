@@ -259,6 +259,32 @@ jobs:
 
       - run: flutter pub get
 
+      # media_kit_libs_android_video downloads libmpv from GitHub releases
+      # while Gradle configures the project: one attempt, no retry, so a
+      # single 504 from GitHub failed a whole release build at minute four.
+      # Fetch the same jars here with retries, into the folder the plugin
+      # looks in first; it skips its own download when the file's MD5
+      # matches. URLs and checksums are read from the plugin's own
+      # build.gradle, so an upgrade fetches whatever the new version wants.
+      # See docs/android-release.md, "A 504 from GitHub while Gradle configures".
+      - name: Fetch media_kit's libmpv
+        run: |
+          set -euo pipefail
+          pkg=$(jq -r '.packages[] | select(.name == "media_kit_libs_android_video") | .rootUri' .dart_tool/package_config.json)
+          gradle="${pkg#file://}/android/build.gradle"
+          # The root build.gradle.kts moves each plugin's buildDir to build/<name>.
+          dest=build/media_kit_libs_android_video
+          fetched=0
+          while read -r url md5 rel; do
+            mkdir -p "$(dirname "$dest/$rel")"
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 15 -o "$dest/$rel" "$url"
+            echo "$md5  $dest/$rel" | md5sum -c -
+            fetched=$((fetched + 1))
+          done < <(sed -nE 's|.*"url": "([^"]+)", "md5": "([0-9a-f]+)", "destination": file\("\$buildDir/([^"]+)"\).*|\1 \2 \3|p' "$gradle")
+          if [ "$fetched" -eq 0 ]; then
+            echo "::warning::Found no libmpv downloads in $gradle; media_kit will download them itself, without retries."
+          fi
+
       # webcrypto compiles BoringSSL through dart:ffi, and `flutter test` runs on
       # the host VM rather than on a device — so the native library has to exist
       # in this folder before the chat encryption tests can call it. Nothing else
