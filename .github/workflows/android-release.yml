@@ -52,6 +52,11 @@ on:
         default: completed
         type: choice
         options: [completed, draft, inProgress]
+      send_for_review:
+        description: 'Send for review automatically (untick if Play says changes cannot be sent for review automatically, then send from Publishing overview)'
+        required: true
+        default: true
+        type: boolean
 
 # Two runs at once would compute the same build number from the same tags and
 # the second upload would be rejected. Queue them instead of racing; never
@@ -436,6 +441,14 @@ jobs:
           releaseFiles: fittnes_tracker/build/app/outputs/bundle/release/app-release.aab
           track: ${{ inputs.track || env.DEFAULT_TRACK }}
           status: ${{ inputs.status || 'completed' }}
+          # Play refuses to commit with "Changes cannot be sent for review
+          # automatically" while the Console holds changes waiting for a manual
+          # send (a policy issue, a rejected update). The edit then commits
+          # unsent, and the release waits in Publishing overview. Spelled with
+          # event_name because a tag push has no inputs, and in an expression
+          # null == false is true. See docs/android-release.md, "Changes cannot
+          # be sent for review automatically".
+          changesNotSentForReview: ${{ github.event_name == 'workflow_dispatch' && !inputs.send_for_review }}
           # Written by the preflight step from PLAY_NOTES.md's '## Unreleased'
           # section, so the notes on Play and the notes in the repo can't drift.
           whatsNewDirectory: whatsnew
@@ -555,6 +568,13 @@ jobs:
               echo "The build failed (or never ran), so nothing was uploaded to Play and versionCode"
               echo "\`$build\` is not used. Fix the failure and run the workflow again; it will compute the"
               echo "same number."
+            } >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.publish.outcome }}" = "success" ] && [ "${{ github.event_name == 'workflow_dispatch' && !inputs.send_for_review }}" = "true" ]; then
+            {
+              echo "### Committed $version to the \`${{ inputs.track || env.DEFAULT_TRACK }}\` track — not sent for review"
+              echo
+              echo "versionCode \`$build\` is used and recorded. Nobody gets the release until it is sent:"
+              echo "Play Console → **Publishing overview** → **Send changes for review**."
             } >> "$GITHUB_STEP_SUMMARY"
           elif [ "${{ steps.publish.outcome }}" = "success" ]; then
             echo "Published **$version** to the \`${{ inputs.track || env.DEFAULT_TRACK }}\` track." >> "$GITHUB_STEP_SUMMARY"

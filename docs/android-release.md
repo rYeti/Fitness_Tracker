@@ -254,6 +254,17 @@ do anything else:
 
 See "A 502 from Play, and nowhere to put the bundle", below.
 
+### `Changes cannot be sent for review automatically`
+
+Play refused to commit the edit, so nothing was committed and the versionCode
+is not used (check the track in the Console if in doubt). Run the workflow by
+hand (**Actions → Android release → Run workflow**) with **Send for review
+automatically** unticked. The release is then committed to the track but
+waits, together with whatever else the Console is holding, until you open
+**Publishing overview** and click **Send changes for review**. The run's
+Summary says which of the two happened. See "Changes cannot be sent for
+review automatically", below.
+
 ### `Artifact storage quota has been hit`
 
 The repository's artifact storage is full, so every workflow's
@@ -966,6 +977,56 @@ does, and the default HTTP call in a build script makes one attempt. Every
 fetch a build does (a dependency, a binary, a model file) needs either a cache
 or retries, and when the fetch is in someone else's script, the place to add
 them is in front of it: fill the cache it already checks.
+
+## Changes cannot be sent for review automatically
+
+With the 16 KB fix built and both downloads retried, the next run got all the
+way to Play and was refused at the commit:
+
+```
+Changes cannot be sent for review automatically. Please set the query
+parameter changesNotSentForReview to true. Once committed, the changes in this
+edit can be sent for review from the Google Play Console UI.
+```
+
+### What Play is saying
+
+An edit commit normally sends its changes for review straight away. Play
+won't do that while the app has other changes waiting for a person to send
+them from **Publishing overview**: a policy issue being resolved (the 16 KB
+notice was open), a rejected update, or Console edits nobody sent. In that
+state the API accepts an edit only with `changesNotSentForReview=true`, which
+commits it and adds it to the waiting pile. Someone then sends the whole pile
+from the Console. Without the flag the commit is refused outright, so the
+bundle uploaded into that edit is discarded and its versionCode is not used.
+
+### The fix, and why not always
+
+`r0adkll/upload-google-play` takes the flag as `changesNotSentForReview`. The
+workflow's manual run now has a **Send for review automatically** checkbox,
+ticked by default. Unticking it sets the flag.
+
+Setting it on every run was rejected. It would turn each internal release,
+which today reaches testers within minutes and with nobody touching the
+Console, into one that waits for a click, every time, to cover a state the
+app is in only occasionally. Retrying the commit with the flag after a
+refusal was rejected too. The action can't do it, and doing it silently would
+leave a release looking published while nobody gets it.
+
+Two details in the expression:
+
+- A tag push has no `inputs`, and GitHub's expression language compares
+  `null == false` as true (both convert to 0). So the flag is
+  `github.event_name == 'workflow_dispatch' && !inputs.send_for_review`, never
+  `inputs.send_for_review == false`, which would have held every tag release
+  back from review.
+- The Summary reads the same expression. A run that commits without sending
+  says "not sent for review" and where to click, rather than "Published", for
+  the same reason the Summary already reads outcomes rather than intentions:
+  a release that reached Play and reached nobody is not published.
+
+The Record step still runs on such a run, and should: the edit is committed,
+so the versionCode is burned whether or not anyone has sent it yet.
 
 ## Not covered
 
