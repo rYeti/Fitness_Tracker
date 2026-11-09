@@ -13,6 +13,7 @@ it is what those users have, and nothing new belongs in it. See
 ## Unreleased
 
 - Native libraries are now built for 16 KB memory pages, which Google Play requires of every update since 1 Nov 2025 (Play Console: "App must support 16 KB memory page sizes"). `webcrypto` 0.5.8 compiles BoringSSL with CMake and pins no NDK, so it was built with AGP 8.13's default NDK r27, which links for 4 KB pages. The app now sets `ndkVersion = flutter.ndkVersion` (r28.2, which links for 16 KB) and the root `build.gradle.kts` gives every plugin the app's NDK. The release workflow's build step now fails, naming the library, if any 64-bit `.so` in the bundle has a LOAD segment aligned below 16 KB. The prebuilt libraries checked by hand were already aligned (libmpv 1.1.7, sqlite3 3.50.3+1); CameraX, ML Kit and DataStore could not be fetched in this session and are left to the new check. Not run: a Gradle build (no Flutter or Android SDK in this session). See `docs/android-release.md`, "16 KB pages".
+- The release build no longer fails when GitHub answers one request with a 504. `media_kit_libs_android_video` downloads libmpv from GitHub releases while Gradle configures the project, with one attempt and no retry. A new **Fetch media_kit's libmpv** step downloads the same jars first, with retries and MD5 checks, into the folder the plugin checks before it downloads anything. See `docs/android-release.md`, "A 504 from GitHub while Gradle configures".
 
 ## 1.0.2+39
 

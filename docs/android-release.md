@@ -865,6 +865,73 @@ ends up in a shipped binary (an NDK, a compileSdk, a linker flag) should be
 set once, where the build can see it, and then checked against what the store
 will check, because the store is the first thing that will.
 
+## A 504 from GitHub while Gradle configures
+
+The first release run after the 16 KB fix failed at minute four, before
+anything was compiled:
+
+```
+Build file '.../media_kit_libs_android_video-1.3.8/android/build.gradle' line: 83
+A problem occurred evaluating project ':media_kit_libs_android_video'.
+> Server returned HTTP response code: 504 for URL:
+  https://github.com/media-kit/libmpv-android-video-build/releases/download/v1.1.7/default-arm64-v8a.jar
+```
+
+### Where the download happens
+
+media_kit plays video through libmpv, which is not on any Maven repository.
+Its Android plugin fetches four prebuilt jars (one per ABI) from a GitHub
+release, and it does it in an odd place: the `downloadDependencies` task's
+*configuration* block, which Gradle runs while it evaluates the project, on
+every build, before any task is chosen. The download is a bare
+`new URL(url).openStream()`, so one attempt with no retry and no timeout. GitHub's
+release downloads redirect to a CDN that answers a 504 now and then, and
+when it did, Gradle could not even finish reading the build scripts. Earlier
+runs had simply been lucky. Testing this fix from a cloud session met the same
+504s several times in a row, on the same URLs, so it is not rare.
+
+Nothing in our code could catch this. The failure is inside a third-party
+build script, it is not a compile or test error, and a re-run usually passes,
+which is exactly what makes it easy to leave alone until a release is urgent.
+
+### The fix
+
+The plugin looks before it downloads: when
+`$buildDir/v1.1.7/<abi>.jar` already exists and its MD5 matches, it copies it
+and goes no further. So the workflow's new **Fetch media_kit's libmpv** step,
+run right after `flutter pub get`, puts the jars there first:
+
+- It finds the plugin through `.dart_tool/package_config.json` and reads the
+  URLs, checksums and file names out of the plugin's own `build.gradle`. A
+  media_kit upgrade that moves to libmpv 1.1.8 fetches 1.1.8; there is no
+  second copy of the version to forget.
+- It downloads with `curl --retry 8 --retry-all-errors --retry-delay 15`, about
+  two minutes of patience per file, and checks each MD5 with `md5sum -c`.
+  A file that downloads but doesn't match fails the step, as it would have
+  failed the plugin.
+- It writes to `build/media_kit_libs_android_video/`, because the root
+  `android/build.gradle.kts` moves every plugin's `buildDir` to
+  `build/<project name>`. If that ever changes, the plugin finds nothing,
+  downloads for itself, and the build works as it did before.
+- If the parse finds no download lines (the plugin rewrote its script), the step
+  only warns. The plugin still downloads for itself, so a release isn't
+  blocked by a change in how it is written; it just loses the retries
+  until this step is updated.
+
+Rejected: patching the plugin's script in the pub cache (it changes on every
+upgrade, and an edit to a cached package is invisible to anyone reading the
+repo), vendoring the jars (about 60 MB of binaries in a private repo's
+history), and re-running the workflow on failure (a re-run is a new
+versionCode computation and a 4-minute wait, and it hides the cause).
+
+### The shape of the mistake
+
+A build that reaches the network has one more way to fail than its code
+does, and the default HTTP call in a build script makes one attempt. Every
+fetch a build does (a dependency, a binary, a model file) needs either a cache
+or retries, and when the fetch is in someone else's script, the place to add
+them is in front of it: fill the cache it already checks.
+
 ## Not covered
 
 - **iOS / App Store.** This workflow is Android only. iOS needs a macOS
