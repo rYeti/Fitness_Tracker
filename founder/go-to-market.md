@@ -8,7 +8,7 @@ Assumption: you have about 8 to 10 hours a week for marketing. Every channel bel
 
 ## 1. Launch readiness
 
-**Is the product enough?** Yes, for both audiences. Solo users get workout plans and logging, personal bests, a food diary with barcode scanning and a German verified food list, weight, measurements, photos, charts, an adaptive calorie target and import from FitNotes and Hevy, in English and German. Trainers get a browser console: roster, encrypted chat, workout builder, programme library, session review, nutrition targets, pre-filled weekly check-ins. Free for 3 clients.
+**Is the product enough?** Yes, for both audiences. Solo users get workout plans and logging, personal bests, a food diary with barcode scanning and a German verified food list, weight, measurements, photos, charts, an adaptive calorie target and import from FitNotes, in English and German. Trainers get a browser console: roster, encrypted chat, workout builder, programme library, session review, nutrition targets, pre-filled weekly check-ins. Free for 3 clients.
 
 **Enough people to reach?**
 - Trainers: one business directory lists 13,366 personal trainers in Germany ([Poidata, 2026](https://poidata.io/report/personal-trainer/germany)). Estimate: if 30% coach clients online or hybrid, that's about 4,000 trainers. Ten paying trainers is 0.25% of them.
@@ -69,7 +69,7 @@ The goal is 1,000 German installs, 50 Play reviews and 15 Pro subscribers by day
 
 ### Weeks 1 to 2: get the listing right and gather your first 20 users
 
-- **Play listing in German:** the title and short description carry the search words. Suggested short description: "Trainingsplan, Kalorienzähler mit Barcode-Scanner und Gewicht in einer App. Import aus FitNotes und Hevy." Use 6 German screenshots, each with a one-line caption.
+- **Play listing in German:** the title and short description carry the search words. Suggested short description: see `store/LISTING.md` (leads with Trainingsplan and Barcode-Scanner). Use 6 German screenshots, each with a one-line caption.
 - **Your gym:** a printed A5 card with a QR code on the notice board, if the studio allows it (home printer, €0). Talk to the 5 to 10 people you see every week: ask them to try it for two weeks and leave an honest review if it helps.
 - **Waitlist:** no. The app is public.
 
@@ -84,7 +84,7 @@ The goal is 1,000 German installs, 50 Play reviews and 15 Pro subscribers by day
 
 | Content | Search intent | Where to share and reuse |
 |---|---|---|
-| "FitNotes / Hevy Daten in ForgeForm importieren" (guide page on forgeform.de/de) | switching apps | r/FitnessDE when someone asks; becomes a Short |
+| "FitNotes-Daten in ForgeForm importieren" (guide page on forgeform.de/de) | switching apps | r/FitnessDE when someone asks; becomes a Short |
 | "Kalorienbedarf adaptiv berechnen: warum der Rechner oft daneben liegt" | TDEE calculation | r/abnehmen if it exists and allows it; carousel |
 | "Trainingsplan-App ohne Abo-Zwang: was kostenlos geht" (honest list of free features) | free workout app | Play listing copy; Reddit answers |
 | "Check-in-Fragen für Online-Coaching" (free template, for trainers) | coaching template | LinkedIn, r/personaltraining; links to Plan A |
@@ -106,7 +106,7 @@ CAC is €0 in cash for every channel. The column shows time per signup instead,
 | 2 | German Play listing (ASO) | B | ~0 once done | 2 to 6 weeks | Rewrite the title, short description and screenshots in German |
 | 3 | r/FitnessDE and r/personaltraining | A+B | 0.1 to 0.5 h per install | days | Read both rulebooks, comment helpfully for a week before posting |
 | 4 | Short screen recordings (Reels, Shorts, TikTok) | A+B | unknown until tested | 4 to 8 weeks | Record the barcode → diary clip, 20 seconds |
-| 5 | German guide pages on forgeform.de | A+B | ~0 later | 2 to 4 months | Write the FitNotes/Hevy import guide |
+| 5 | German guide pages on forgeform.de | A+B | ~0 later | 2 to 4 months | Write the FitNotes import guide |
 
 ## Launch metrics
 
