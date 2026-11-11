@@ -28,7 +28,7 @@ public class CancellationController(
 
     [HttpPost]
     [EnableRateLimiting("cancellation")]
-    public async Task<IActionResult> Declare()
+    public async Task<IActionResult> Declare([FromServices] CancellationConfirmationLimiter confirmations)
     {
         if (!Request.HasFormContentType) return StatusCode(StatusCodes.Status415UnsupportedMediaType);
         var form = await Request.ReadFormAsync();
@@ -42,6 +42,9 @@ public class CancellationController(
         var kind = Field("kind");
         var reason = Field("reason");
         var effective = Field("effective");
+        // A field the page hides from people (and from screen readers); a script filling every
+        // input fills it too. Such a declaration is still recorded, but nobody is emailed.
+        var automated = Field("website").Length > 0;
 
         var errors = new List<string>();
         if (name.Length is 0 or > 200) errors.Add(t.NameError);
@@ -72,13 +75,20 @@ public class CancellationController(
         var operatorAddress = configuration["Cancellation:NotifyEmail"] ?? configuration["Gmail:From"];
         var receivedAt = DateTime.UtcNow;
         var record = Record(t, receivedAt, kind, reason, on, name, account, address);
+        // §312k(4) requires the confirmation, with the declaration's content, at the address the
+        // consumer gave, so the content stays. What stops the form mailing strangers is that an
+        // address gets at most a few a day, and a filled honeypot gets none. FF-SEC-004.
+        var mayConfirm = !automated && confirmations.TryAcquire(MailboxAddress.Parse(address).Address.ToLowerInvariant());
 
         // First the operator's copy: it is the record that the declaration arrived. If it can't
         // be sent, nothing was received, and the page must not say otherwise.
         try
         {
             if (string.IsNullOrWhiteSpace(operatorAddress)) throw new InvalidOperationException("No address to record cancellations at.");
-            await email.SendTextAsync(operatorAddress, $"Kündigung über die Website, {receivedAt:yyyy-MM-dd HH:mm} UTC", record);
+            var note = mayConfirm ? ""
+                : automated ? "\n\nVerstecktes Feld ausgefüllt (vermutlich automatisiert): keine Bestätigung an die angegebene Adresse gesendet."
+                : "\n\nTageslimit für Bestätigungen an diese Adresse erreicht: keine Bestätigung gesendet.";
+            await email.SendTextAsync(operatorAddress, $"Kündigung über die Website, {receivedAt:yyyy-MM-dd HH:mm} UTC", record + note);
         }
         catch (Exception ex)
         {
@@ -89,15 +99,18 @@ public class CancellationController(
         logger.LogInformation("Cancellation declaration received at {ReceivedAt:o}.", receivedAt);
 
         // Then the consumer's confirmation, the "Bestätigung in Textform" of §312k(4).
-        var confirmed = true;
-        try
+        var confirmed = mayConfirm;
+        if (mayConfirm)
         {
-            await email.SendTextAsync(address, t.ConfirmationSubject, $"{t.ConfirmationIntro}\n\n{record}\n\n{t.ConfirmationOutro}");
-        }
-        catch (Exception ex)
-        {
-            confirmed = false;
-            logger.LogError(ex, "A cancellation was recorded, but its confirmation email could not be sent.");
+            try
+            {
+                await email.SendTextAsync(address, t.ConfirmationSubject, $"{t.ConfirmationIntro}\n\n{record}\n\n{t.ConfirmationOutro}");
+            }
+            catch (Exception ex)
+            {
+                confirmed = false;
+                logger.LogError(ex, "A cancellation was recorded, but its confirmation email could not be sent.");
+            }
         }
 
         return Page(de, t.ReceivedTitle, StatusCodes.Status200OK,
@@ -202,7 +215,7 @@ public class CancellationController(
             Home: "Zurück zu ForgeForm",
             ConfirmationSubject: "Deine Kündigung bei ForgeForm ist eingegangen",
             ConfirmationIntro: "Hallo,\n\nwir haben deine Kündigung erhalten:",
-            ConfirmationOutro: "Wir bestätigen dir das Vertragsende in einer weiteren E-Mail.\n\nForgeForm",
+            ConfirmationOutro: "Wir bestätigen dir das Vertragsende in einer weiteren E-Mail.\n\nDiese E-Mail wiederholt, was im Kündigungsformular auf forgeform.de eingegeben wurde. ForgeForm fragt per E-Mail nie nach Zahlungsdaten oder Passwörtern. Hast du nicht gekündigt, kannst du diese E-Mail ignorieren.\n\nForgeForm",
             ReceivedAt: "Eingegangen am",
             BerlinTime: "Uhr (deutsche Zeit)",
             Contract: "Vertrag",
@@ -237,7 +250,7 @@ public class CancellationController(
             Home: "Back to ForgeForm",
             ConfirmationSubject: "We received your ForgeForm cancellation",
             ConfirmationIntro: "Hello,\n\nwe have received your cancellation:",
-            ConfirmationOutro: "We will confirm when the contract ends in a separate email.\n\nForgeForm",
+            ConfirmationOutro: "We will confirm when the contract ends in a separate email.\n\nThis email repeats what was typed into the cancellation form on forgeform.de. ForgeForm never asks for payment details or passwords by email. If you didn't cancel, you can ignore this email.\n\nForgeForm",
             ReceivedAt: "Received",
             BerlinTime: "German time",
             Contract: "Contract",

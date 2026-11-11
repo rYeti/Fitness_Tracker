@@ -111,6 +111,7 @@ builder.Services.AddCors(options =>
 // UseCloudRunClientAddress runs first; login also has a per-username budget
 // (LoginAttemptLimiter). See docs/security-rate-limits-and-dotnet10.md.
 builder.Services.AddSingleton<LoginAttemptLimiter>();
+builder.Services.AddSingleton<CancellationConfirmationLimiter>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

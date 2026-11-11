@@ -50,21 +50,32 @@ public static class ClientAddress
 /// shortcut: in memory, so each Cloud Run instance has its own budget; move to a shared store
 /// if the API ever runs more than a few instances.
 /// </remarks>
-public sealed class LoginAttemptLimiter
+public sealed class LoginAttemptLimiter() : KeyedBudget(10, TimeSpan.FromMinutes(15));
+
+/// <summary>
+/// Confirmation emails per recipient address for the public §312k cancellation form, so the
+/// form can't fill a stranger's inbox. Over budget the declaration is still recorded; only
+/// the email to the typed address is skipped (docs/security-medium-findings.md, FF-SEC-004).
+/// </summary>
+/// <remarks>shortcut: in memory per instance, like <see cref="LoginAttemptLimiter"/>.</remarks>
+public sealed class CancellationConfirmationLimiter() : KeyedBudget(3, TimeSpan.FromDays(1));
+
+/// <summary>A fixed-window budget per key (a username, an address).</summary>
+public abstract class KeyedBudget(int permits, TimeSpan window)
 {
     private readonly PartitionedRateLimiter<string> _limiter =
-        PartitionedRateLimiter.Create<string, string>(username =>
-            RateLimitPartition.GetFixedWindowLimiter(username, _ => new FixedWindowRateLimiterOptions
+        PartitionedRateLimiter.Create<string, string>(key =>
+            RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 10,
-                Window = TimeSpan.FromMinutes(15),
+                PermitLimit = permits,
+                Window = window,
                 QueueLimit = 0,
             }));
 
-    /// <summary>Takes one attempt from <paramref name="username"/>'s budget; false when it is spent.</summary>
-    public bool TryAcquire(string username)
+    /// <summary>Takes one permit from <paramref name="key"/>'s budget; false when it is spent.</summary>
+    public bool TryAcquire(string key)
     {
-        using var lease = _limiter.AttemptAcquire(username);
+        using var lease = _limiter.AttemptAcquire(key);
         return lease.IsAcquired;
     }
 }
