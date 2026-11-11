@@ -323,7 +323,7 @@ class WebCryptoChatCrypto implements ChatCrypto {
     // transitional and rare, so this costs nothing worth optimising for.
     if (deviceId == ChatKeyStore.legacyDeviceId) {
       final mine = await _keys.identityKey();
-      final bits = await mine.deriveBits(256, devicePublicKey);
+      final bits = await mine.deriveBits(devicePublicKey);
       return AesGcmSecretKey.importRawKey(bits);
     }
 
@@ -336,7 +336,7 @@ class WebCryptoChatCrypto implements ChatCrypto {
     // follows does. A KDF over the derived bits would be the textbook step
     // here; see docs/chat-encryption.md for why it is not taken and what
     // taking it later would cost.
-    final bits = await mine.deriveBits(256, devicePublicKey);
+    final bits = await mine.deriveBits(devicePublicKey);
 
     return _shared[deviceId] = await AesGcmSecretKey.importRawKey(bits);
   }

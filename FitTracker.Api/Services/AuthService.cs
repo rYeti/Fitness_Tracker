@@ -25,9 +25,15 @@ public class AuthService : IAuthService
     private readonly ILogger<AuthService> _logger;
     private readonly IProgressPhotoService _progressPhotos;
     private readonly ISubscriptionCanceller _subscriptions;
+    private readonly IHttpContextAccessor? _http;
 
-    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos, ISubscriptionCanceller subscriptions)
+    /// <summary>How long a browser's refresh token lives, renewed by every refresh, so an
+    /// open console stays signed in and one left alone for a day does not.</summary>
+    public static readonly TimeSpan BrowserRefreshLifetime = TimeSpan.FromHours(24);
+
+    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos, ISubscriptionCanceller subscriptions, IHttpContextAccessor? http = null)
     {
+        _http = http;
         _subscriptions = subscriptions;
         _progressPhotos = progressPhotos;
         _userRepository = userRepository;
@@ -415,7 +421,7 @@ public class AuthService : IAuthService
 
         if (existing.ExpiresAt <= DateTime.UtcNow) return null;
 
-        var (response, newToken) = await IssueTokensInternalAsync(existing.User);
+        var (response, newToken) = await IssueTokensInternalAsync(existing.User, existing.Browser);
 
         existing.RevokedAt = DateTime.UtcNow;
         existing.ReplacedByTokenId = newToken.Id;
@@ -456,8 +462,11 @@ public class AuthService : IAuthService
     }
 
     /// <summary>Same as <see cref="IssueTokensAsync"/> but also returns the persisted <see cref="RefreshToken"/> entity, needed by <see cref="RefreshAsync"/> to link the rotation chain.</summary>
-    private async Task<(AuthResponseDto Response, RefreshToken Token)> IssueTokensInternalAsync(User user)
+    private async Task<(AuthResponseDto Response, RefreshToken Token)> IssueTokensInternalAsync(User user, bool? browser = null)
     {
+        // A browser sends Origin on every call to the API (another origin); the app doesn't.
+        // A client that sends one anyway only shortens its own session.
+        var fromBrowser = browser ?? !string.IsNullOrEmpty(_http?.HttpContext?.Request.Headers.Origin);
         var accessMinutes = int.TryParse(_configuration["Jwt:AccessTokenMinutes"], out var m) ? m : 60;
         var refreshDays = int.TryParse(_configuration["Jwt:RefreshTokenDays"], out var d) ? d : 30;
 
@@ -469,7 +478,8 @@ public class AuthService : IAuthService
             Id = Guid.NewGuid(),
             UserId = user.Id,
             TokenHash = HashToken(rawRefreshToken),
-            ExpiresAt = DateTime.UtcNow.AddDays(refreshDays),
+            ExpiresAt = fromBrowser ? DateTime.UtcNow + BrowserRefreshLifetime : DateTime.UtcNow.AddDays(refreshDays),
+            Browser = fromBrowser,
         };
         _db.RefreshTokens.Add(newToken);
         await _db.SaveChangesAsync();

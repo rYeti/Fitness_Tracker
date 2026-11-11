@@ -110,6 +110,7 @@ builder.Services.AddCors(options =>
 // precision traffic shaping. The IP is only the client's because
 // UseCloudRunClientAddress runs first; login also has a per-username budget
 // (LoginAttemptLimiter). See docs/security-rate-limits-and-dotnet10.md.
+builder.Services.AddHttpContextAccessor(); // AuthService: a browser gets a shorter session (FF-SEC-009)
 builder.Services.AddSingleton<LoginAttemptLimiter>();
 builder.Services.AddSingleton<CancellationConfirmationLimiter>();
 builder.Services.AddSingleton<ChatSendLimiter>();

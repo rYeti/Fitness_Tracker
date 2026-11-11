@@ -179,6 +179,11 @@ owner mismatch, and it is not reachable by another app. But it is there, and the
 honest description is that this design protects your messages from the server
 and from the network, not from someone holding your unlocked phone.
 
+In a browser the private key is not one of those entries at all: it is a
+non-extractable `CryptoKey` in IndexedDB (`chat_identity_key_web.dart`), which
+the page can use and nobody can read out, and it still survives sign-out.
+`docs/security-medium-findings.md` (FF-SEC-009) explains why.
+
 ---
 
 ## 4. Decryption returns null, and that is a feature
