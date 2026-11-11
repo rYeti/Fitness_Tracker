@@ -112,6 +112,7 @@ public class WorkoutPlanController : ControllerBase
 
     /// <summary>Adds multiple workouts to a plan in a single request.</summary>
     [HttpPost("{planId}/workouts/batch")]
+    [BatchLimit]
     public async Task<IActionResult> AddWorkoutsBatch([FromRoute] Guid planId, [FromBody] List<Guid> workoutIds)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
@@ -133,6 +134,7 @@ public class WorkoutPlanController : ControllerBase
     /// </remarks>
     /// <returns>The plan, or 404 if it isn't the caller's.</returns>
     [HttpPut("{planId}/workouts")]
+    [BatchLimit]
     public async Task<IActionResult> ReplaceWorkouts([FromRoute] Guid planId, [FromBody] List<Guid> workoutIds)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();

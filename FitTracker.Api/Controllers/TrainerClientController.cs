@@ -251,6 +251,7 @@ public class TrainerClientController(
     /// a user with no active trainer who holds the RevenueCat premium
     /// entitlement. See <see cref="ITrainerClientService.SetMyNutrientPinsAsync"/>.</summary>
     [HttpPut("my-nutrient-pins")]
+    [BatchLimit]
     public async Task<IActionResult> SetMyNutrientPins([FromBody] List<string> nutrientKeys)
     {
         var userId = GetUserId();

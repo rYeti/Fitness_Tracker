@@ -51,7 +51,8 @@ public class ChatHubTests
         out RecordingPushDispatcher pushes,
         ITrainerLicenceRepository? licences = null,
         ITrainerClientService? relationships = null,
-        IMemoryCache? cache = null)
+        IMemoryCache? cache = null,
+        ChatSendLimiter? sends = null)
     {
         var trainerClientRepo = new TrainerClientRepository(ctx.Db);
         var trainerClientService = relationships ?? RelationshipsIn(ctx.Db);
@@ -65,6 +66,7 @@ public class ChatHubTests
             NewAttachmentService(ctx, trainerClientService),
             licences ?? new TrainerLicenceRepository(ctx.Db),
             cache ?? NewCache(),
+            sends ?? new ChatSendLimiter(),
             NullLogger<ChatHub>.Instance)
         {
             Context = new FakeHubCallerContext(callerId),
@@ -158,6 +160,26 @@ public class ChatHubTests
     }
 
     [Fact]
+    public async Task A_user_sending_more_than_the_minute_allows_is_refused_and_nothing_is_stored()
+    {
+        // FF-SEC-008: each send stores a row and queues a push, so a script could flood a phone.
+        using var ctx = new ChatScenario();
+        var sends = new ChatSendLimiter();
+        var hub = NewHub(ctx, ctx.TrainerId, out _, out var pushes, sends: sends);
+        for (var i = 0; i < 60; i++)
+            await hub.SendMessage(ctx.ClientId, $"set {i}", Guid.NewGuid(), iv: "iv-1", encryptionVersion: 1);
+
+        var refused = await Assert.ThrowsAsync<HubException>(
+            () => hub.SendMessage(ctx.ClientId, "one more", Guid.NewGuid(), iv: "iv-1", encryptionVersion: 1));
+
+        Assert.Equal("rate_limited", refused.Message);
+        Assert.Equal(60, ctx.Db.ChatMessages.Count());
+        // The client it was sent to has its own budget.
+        var reply = NewHub(ctx, ctx.ClientId, out _, out _, sends: sends);
+        await reply.SendMessage(ctx.TrainerId, "got them", Guid.NewGuid(), iv: "iv-1", encryptionVersion: 1);
+    }
+
+    [Fact]
     public async Task A_user_outside_the_relationship_is_refused()
     {
         using var ctx = new ChatScenario();
@@ -184,6 +206,7 @@ public class ChatHubTests
             NewAttachmentService(ctx, trainerClientService),
             new TrainerLicenceRepository(ctx.Db),
             NewCache(),
+            new ChatSendLimiter(),
             NullLogger<ChatHub>.Instance)
         {
             // ChatController already falls back to "sub"; the hub read only
@@ -215,6 +238,7 @@ public class ChatHubTests
             NewAttachmentService(ctx, trainerClientService),
             new TrainerLicenceRepository(ctx.Db),
             NewCache(),
+            new ChatSendLimiter(),
             NullLogger<ChatHub>.Instance)
         {
             Context = new FakeHubCallerContext(userId: null),
@@ -247,6 +271,7 @@ public class ChatHubTests
             NewAttachmentService(ctx, trainerClientService),
             new TrainerLicenceRepository(ctx.Db),
             NewCache(),
+            new ChatSendLimiter(),
             NullLogger<ChatHub>.Instance)
         {
             Context = new FakeHubCallerContext(callerId),

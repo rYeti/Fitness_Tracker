@@ -119,6 +119,7 @@ public class WorkoutController : ControllerBase
 
     /// <summary>Adds multiple exercise entries to a workout in a single request.</summary>
     [HttpPost("{workoutId}/exercises/batch")]
+    [BatchLimit]
     public async Task<IActionResult> AddExercisesBatch([FromRoute] Guid workoutId, [FromBody] List<WorkoutExerciseRequestDto> dtos)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
@@ -131,6 +132,7 @@ public class WorkoutController : ControllerBase
 
     /// <summary>Adds multiple set templates to a workout exercise in a single request.</summary>
     [HttpPost("exercises/{workoutExerciseId}/sets/batch")]
+    [BatchLimit]
     public async Task<IActionResult> AddSetTemplatesBatch([FromRoute] Guid workoutExerciseId, [FromBody] List<WorkoutSetTemplateRequestDto> dtos)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
