@@ -34,7 +34,7 @@ public static class ClientAddress
             ForwardLimit = 1,
         };
         // The front end's addresses aren't published, and only it can reach the container.
-        options.KnownNetworks.Clear();
+        options.KnownIPNetworks.Clear();
         options.KnownProxies.Clear();
         return options;
     }
