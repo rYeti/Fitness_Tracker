@@ -7,8 +7,8 @@ public static class SecurityHeaders
     /// <remarks>
     /// HSTS is written here rather than with <c>UseHsts()</c>: that middleware only acts on
     /// requests it sees as HTTPS, and behind Cloud Run the container listens on plain HTTP
-    /// (TLS ends at Google's front end, and no forwarded-headers middleware is configured),
-    /// so it would send nothing. Browsers ignore the header over plain HTTP anyway, so
+    /// (TLS ends at Google's front end, and <see cref="ClientAddress"/> forwards only the
+    /// client's address, not the scheme), so it would send nothing. Browsers ignore the header over plain HTTP anyway, so
     /// sending it always is harmless in development.
     /// </remarks>
     public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app) =>

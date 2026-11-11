@@ -152,7 +152,7 @@ internal static class SyncChanges
 
         var wanted = pending.ToList();
         var query = context.Set<TRoot>().Where(r => wanted.Contains(EF.Property<Guid>(r, nameof(ISyncRoot.Id))));
-        Expression<Func<SetPropertyCalls<TRoot>, SetPropertyCalls<TRoot>>> set =
+        Action<UpdateSettersBuilder<TRoot>> set =
             s => s.SetProperty(r => EF.Property<DateTime>(r, nameof(ISyncRoot.UpdatedAt)), now);
         if (async) await query.ExecuteUpdateAsync(set, ct);
         else query.ExecuteUpdate(set);

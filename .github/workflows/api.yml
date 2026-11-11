@@ -17,7 +17,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - run: dotnet restore FitTracker.sln
 
@@ -31,5 +31,5 @@ jobs:
       # the migrations, so a migration that disagrees with an entity change is
       # invisible to every test in this suite. This is the only thing that
       # would have caught it before it shipped, not after.
-      - run: dotnet tool install --global dotnet-ef --version 8.0.10
+      - run: dotnet tool install --global dotnet-ef --version 10.0.15
       - run: dotnet ef migrations has-pending-model-changes --project FitTracker.Api --startup-project FitTracker.Api

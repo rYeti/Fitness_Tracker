@@ -27,7 +27,7 @@ public class CancellationController(
     private const string Website = "https://forgeform.de";
 
     [HttpPost]
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting("cancellation")]
     public async Task<IActionResult> Declare()
     {
         if (!Request.HasFormContentType) return StatusCode(StatusCodes.Status415UnsupportedMediaType);

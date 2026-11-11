@@ -517,7 +517,10 @@ presigned URLs, signature-checked webhooks. The gaps, smallest fix first:
 6. **Rate limiting keys on the remote IP** without `ForwardedHeaders`
    (`Program.cs:110-161`). Behind Cloud Run's proxy that may be one bucket for
    everyone, which is a lockout, not a limit. Verify in the logs, then add
-   `UseForwardedHeaders`.
+   `UseForwardedHeaders`. *Done (FF-SEC-001): the limiter takes the client's
+   address from the last `X-Forwarded-For` entry on Cloud Run only, login has
+   a per-username budget, and the cancellation form has its own bucket. See
+   `docs/security-rate-limits-and-dotnet10.md` §1.*
 7. **Progress photos are not end-to-end encrypted**; the doc says so
    (`docs/trainer-progress-photos.md:156`). That's a fair trade-off, and the
    privacy policy should state it.
@@ -1072,7 +1075,7 @@ The pieces:
 | The button | every footer: "Verträge hier kündigen" / "Cancel contracts here" | the footer is on every page that sells or describes selling, and needs no sign-in |
 | The confirmation page | `website/de/kuendigen.html`, `website/cancel.html` | a plain HTML form, no script: the site's CSP allows none, and a form needs none |
 | Posting it | `form-action` names the API in that page's meta policy and in `website/nginx.conf`'s header | the two policies apply together, so every other page's meta `form-action 'none'` still holds |
-| Receiving it | `POST api/cancellation`, `CancellationController` | anonymous, rate-limited like sign-in, answers HTML; not an `[ApiController]`, whose automatic 400 is JSON |
+| Receiving it | `POST api/cancellation`, `CancellationController` | anonymous, rate-limited per IP in its own `cancellation` bucket, answers HTML; not an `[ApiController]`, whose automatic 400 is JSON |
 | Recording it | an email to `Cancellation:NotifyEmail` (else `Gmail:From`) **before** anything else | if that fails the page says nothing arrived (503); a page that confirms a declaration nobody holds is the worst outcome |
 | Confirming it | an email to the address the consumer gave, with the declaration and the time in Berlin and in UTC | §312k(4)'s text form; if only this email fails, the declaration still arrived, and the page shows it in full and asks the consumer to save it |
 

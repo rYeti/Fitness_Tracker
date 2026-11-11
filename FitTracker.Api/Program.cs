@@ -107,12 +107,27 @@ builder.Services.AddCors(options =>
 
 // Throttles brute-force-able endpoints (login/register/password-reset/invite-join)
 // by client IP. Fixed-window is sufficient here — these are abuse guards, not
-// precision traffic shaping.
+// precision traffic shaping. The IP is only the client's because
+// UseCloudRunClientAddress runs first; login also has a per-username budget
+// (LoginAttemptLimiter). See docs/security-rate-limits-and-dotnet10.md.
+builder.Services.AddSingleton<LoginAttemptLimiter>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
     options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    // The §312k cancellation form: the same shape as "auth", but its own bucket,
+    // so a burst of sign-ins can't block a cancellation or the other way round.
+    options.AddPolicy("cancellation", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             factory: _ => new FixedWindowRateLimiterOptions
@@ -473,6 +488,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// First, so everything after it (the rate limiter above all) sees the client's address.
+app.UseCloudRunClientAddress(ClientAddress.OnCloudRun);
 app.UseSecurityHeaders();
 app.UseHttpsRedirection();
 app.UseApiResponseCompression();

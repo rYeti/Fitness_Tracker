@@ -26,11 +26,20 @@ public class AuthController : ControllerBase
 
     /// <summary>Authenticates a user and returns a JWT token.</summary>
     /// <param name="request">The login credentials.</param>
-    /// <returns>An <see cref="AuthResponseDto"/> on success, or 401 Unauthorized if credentials are invalid.</returns>
+    /// <param name="attempts">The per-username login budget.</param>
+    /// <returns>An <see cref="AuthResponseDto"/> on success, 401 Unauthorized if credentials are invalid,
+    /// or 429 once this username has used its attempts.</returns>
     [EnableRateLimiting("auth")]
     [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
+    public async Task<IActionResult> Login(
+        [FromBody] LoginRequestDto request, [FromServices] LoginAttemptLimiter attempts)
     {
+        // Per account, on top of the per-IP policy: many addresses still get ten guesses.
+        if (!attempts.TryAcquire(request.Username))
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+
         var result = await _authService.LoginAsync(request.Username, request.Password);
         if (result == null)
         {
