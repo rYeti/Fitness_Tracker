@@ -353,7 +353,8 @@ public class AuthService : IAuthService
         _db.PasswordResetTokens.Add(resetToken);
         await _db.SaveChangesAsync();
 
-        var resetLink = $"{resetBaseUrl}?token={Uri.EscapeDataString(rawToken)}";
+        // In the fragment: a browser never sends it, so no request log holds the token (FF-SEC-003).
+        var resetLink = $"{resetBaseUrl}#token={Uri.EscapeDataString(rawToken)}";
         try
         {
             await _emailService.SendPasswordResetEmailAsync(user.Email, resetLink);

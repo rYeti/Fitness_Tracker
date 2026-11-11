@@ -234,6 +234,8 @@ public class AuthController : ControllerBase
                 <style>
                   body { margin: 0; padding: 32px 16px; font-family: system-ui, sans-serif; background: #F5F5F5; color: #333; text-align: center; }
                   main { max-width: 420px; margin: 0 auto; }
+                  .open { display: block; margin: 16px 0; padding: 12px 16px; border-radius: 8px; background: #B24B2B; color: #fff; font-weight: 700; text-decoration: none; }
+                  .open[hidden] { display: none; }
                   button { margin-top: 16px; min-height: 44px; padding: 12px 16px; border: 0; border-radius: 8px; background: #B24B2B; color: #fff; font: inherit; font-weight: 700; }
                 </style>
                 </head>
@@ -315,15 +317,64 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Opens in the Gmail/browser Chrome Custom Tab and immediately redirects to the
-    /// forgeform:// deep link so the app can handle the reset token.
+    /// The page the reset email links to (FF-SEC-003). It used to redirect to
+    /// <c>forgeform://reset-password?token=…</c>, and any installed app can claim that scheme
+    /// and receive a live token. Now, on Android, its button is an <c>intent:</c> link naming
+    /// ForgeForm's package, which no other app can receive (and which falls back to the web app
+    /// when ForgeForm isn't installed); elsewhere it opens the web app's reset screen.
+    /// The token arrives in the fragment (<c>#token=</c>), which no server, this one included,
+    /// ever receives or logs, so the page's script reads it; <c>?token=</c> is still read for a
+    /// link mailed before this changed, which lives 15 minutes.
     /// </summary>
     [HttpGet("reset-password-redirect")]
     [AllowAnonymous]
-    public IActionResult ResetPasswordRedirect([FromQuery] string token)
+    public IActionResult ResetPasswordRedirect()
     {
-        var deepLink = $"forgeform://reset-password?token={Uri.EscapeDataString(token)}";
-        return Redirect(deepLink);
+        var de = GermanReader();
+        var android = Request.Headers.UserAgent.ToString().Contains("Android");
+        // The web app's address is the first allowed origin, as for invites and Stripe.
+        var webApp = _configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()?.FirstOrDefault()?.TrimEnd('/');
+        // shortcut: with no web app configured (local development) the old scheme link is all
+        // there is off Android.
+        var target = (android, string.IsNullOrEmpty(webApp)) switch
+        {
+            (true, _) => "android",
+            (false, false) => "web",
+            _ => "scheme",
+        };
+        var open = target == "web"
+            ? (de ? "ForgeForm im Browser öffnen" : "Open ForgeForm in your browser")
+            : (de ? "In ForgeForm öffnen" : "Open in ForgeForm");
+        var invalid = de ? "Dieser Link ist unvollständig. Fordere in der App einen neuen an." : "This link is incomplete. Ask for a new one in the app.";
+        // Constants and configuration only; the token is read and encoded by the browser.
+        var script = $$"""
+            <script>
+            (function () {
+              var token = new URLSearchParams(location.hash.slice(1)).get('token') ||
+                          new URLSearchParams(location.search).get('token');
+              // The token leaves this page's address, so the browser's history doesn't keep it.
+              history.replaceState(null, '', location.pathname);
+              if (!token) { document.getElementById('invalid').hidden = false; return; }
+              var t = encodeURIComponent(token);
+              var webApp = {{System.Text.Json.JsonSerializer.Serialize(webApp ?? "")}};
+              var web = webApp + '/#reset=' + t;
+              var links = {
+                android: 'intent://reset-password?token=' + t +
+                  '#Intent;scheme=forgeform;package=com.forgeform.app;' +
+                  (webApp ? 'S.browser_fallback_url=' + encodeURIComponent(web) + ';' : '') + 'end',
+                web: web,
+                scheme: 'forgeform://reset-password?token=' + t
+              };
+              var a = document.getElementById('open');
+              a.href = links[{{System.Text.Json.JsonSerializer.Serialize(target)}}];
+              a.hidden = false;
+            })();
+            </script>
+            """;
+        return Page(de, de ? "Passwort zurücksetzen" : "Reset your password", StatusCodes.Status200OK,
+            $"""<a id="open" class="open" hidden>{open}</a><p id="invalid" hidden>{invalid}</p>""" +
+            $"<noscript><p>{(de ? "Diese Seite braucht JavaScript, um den Link an ForgeForm weiterzugeben." : "This page needs JavaScript to hand the link to ForgeForm.")}</p></noscript>" +
+            script);
     }
 
     /// <summary>Resets the user's password using a valid reset token.</summary>
