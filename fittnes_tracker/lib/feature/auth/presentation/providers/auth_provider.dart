@@ -212,6 +212,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Starts an email change: null once the API has mailed the new address its
+  /// link, or why it didn't. Nothing changes on this device until that link is
+  /// used, and using it signs every device out.
+  Future<EmailChangeFailure?> requestEmailChange({
+    required String currentPassword,
+    required String newEmail,
+  }) async {
+    final token = state.user?.token;
+    if (token == null) return EmailChangeFailure.unknown;
+    try {
+      await _authRepository.requestEmailChange(
+        token: token,
+        currentPassword: currentPassword,
+        newEmail: newEmail,
+      );
+      return null;
+    } catch (e) {
+      return classifyEmailChangeError(e);
+    }
+  }
+
   /// Returns null on success, or the failure case on error — the screen
   /// localizes it, same as [AuthState.error].
   Future<ResetPasswordFailure?> resetPassword(

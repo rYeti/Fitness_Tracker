@@ -59,6 +59,20 @@ class AuthRepository {
     return AuthResponseModel.fromJson(response.data);
   }
 
+  /// Asks the API to mail [newEmail] a confirmation link. The address changes
+  /// only once that link is used, which also signs out every session.
+  Future<void> requestEmailChange({
+    required String token,
+    required String currentPassword,
+    required String newEmail,
+  }) async {
+    await _apiClient.post(
+      'api/auth/email-change',
+      data: {'currentPassword': currentPassword, 'newEmail': newEmail},
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+  }
+
   /// Changing the password signs out every session, this one included, so the answer
   /// is a fresh token pair that the caller must store.
   Future<AuthResponseModel> changePassword({

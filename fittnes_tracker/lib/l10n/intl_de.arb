@@ -2535,5 +2535,12 @@
   "checkInQuestionsUsesStandard": "{name} bekommt deine Standardfragen aus den Check-ins.",
   "checkInQuestionsLoading": "Check-in-Fragen werden geladen",
   "errorLoadCheckInQuestions": "Check-in-Fragen konnten nicht geladen werden.",
-  "errorSaveCheckInQuestions": "Fragen konnten nicht gespeichert werden. Versuch es erneut."
+  "errorSaveCheckInQuestions": "Fragen konnten nicht gespeichert werden. Versuch es erneut.",
+  "emailChangeTitle": "E-Mail-Adresse ändern",
+  "emailChangePasswordPrompt": "Gib dein Passwort ein, um deine E-Mail-Adresse auf {email} zu ändern. Wir schicken einen Link an die neue Adresse; sie ändert sich, sobald du ihn öffnest.",
+  "emailChangeSendLink": "Link senden",
+  "emailChangeSent": "Öffne den Link in der E-Mail an {email}, um die Änderung abzuschließen.",
+  "emailChangeWrongPassword": "Das Passwort stimmt nicht.",
+  "emailChangeTaken": "Diese E-Mail-Adresse wird schon von einem anderen Konto verwendet.",
+  "emailChangeNotSent": "Wir konnten die Bestätigungs-E-Mail nicht senden. Versuch es später noch einmal."
 }

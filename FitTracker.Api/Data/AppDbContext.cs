@@ -99,6 +99,7 @@ public class AppDbContext : DbContext
 
     /// <summary>Password reset tokens table.</summary>
     public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+    public DbSet<EmailChangeToken> EmailChangeTokens { get; set; }
 
     /// <summary>Refresh tokens table.</summary>
     public DbSet<RefreshToken> RefreshTokens { get; set; }
@@ -501,6 +502,17 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<PasswordResetToken>(entity =>
         {
             entity.HasKey(t => t.Id);
+            entity.HasOne(t => t.User)
+                  .WithMany()
+                  .HasForeignKey(t => t.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(t => t.Token).IsUnique();
+        });
+
+        modelBuilder.Entity<EmailChangeToken>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.NewEmail).HasMaxLength(254);
             entity.HasOne(t => t.User)
                   .WithMany()
                   .HasForeignKey(t => t.UserId)

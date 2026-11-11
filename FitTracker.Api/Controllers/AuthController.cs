@@ -125,8 +125,9 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>Updates the authenticated user's profile information.</summary>
-    /// <param name="request">The updated profile fields.</param>
-    /// <returns>An updated <see cref="AuthResponseDto"/> on success, or 404 Not Found if the user does not exist.</returns>
+    /// <param name="request">The updated profile fields. <c>Email</c> must be the current address.</param>
+    /// <returns>An updated <see cref="AuthResponseDto"/> on success, 400 <c>email_change_needs_confirmation</c>
+    /// for a different address (that goes through <c>email-change</c>), or 404 Not Found if the user does not exist.</returns>
     [Authorize]
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequestDto request)
@@ -134,10 +135,127 @@ public class AuthController : ControllerBase
         if (!User.TryGetUserId(out var userId))
             return Unauthorized();
 
-        var result = await _authService.UpdateProfileAsync(userId, request.FirstName, request.LastName, request.Email, request.DateOfBirth, request.ProfileImageUrl);
+        AuthResponseDto? result;
+        try
+        {
+            result = await _authService.UpdateProfileAsync(userId, request.FirstName, request.LastName, request.Email, request.DateOfBirth, request.ProfileImageUrl);
+        }
+        catch (EmailChangeNeedsConfirmationException)
+        {
+            return BadRequest(new
+            {
+                error = "email_change_needs_confirmation",
+                message = "Change the email address through api/Auth/email-change.",
+            });
+        }
         if (result == null) return NotFound("User not found.");
 
         return Ok(result);
+    }
+
+    /// <summary>Starts a change of the caller's email address (FF-SEC-005): the current
+    /// password is checked, the new address is sent a confirmation link and the old one a notice.</summary>
+    /// <returns>202 Accepted once the link is sent; 400 <c>wrong_password</c> or <c>same_email</c>;
+    /// 409 <c>email_taken</c>; 503 <c>email_not_sent</c> if the link could not be mailed.</returns>
+    [Authorize]
+    [HttpPost("email-change")]
+    public async Task<IActionResult> RequestEmailChange([FromBody] EmailChangeRequestDto request)
+    {
+        if (!User.TryGetUserId(out var userId))
+            return Unauthorized();
+
+        var confirmUrl = $"{PublicBaseUrl()}/api/Auth/confirm-email";
+        return await _authService.RequestEmailChangeAsync(userId, request.CurrentPassword, request.NewEmail, confirmUrl) switch
+        {
+            EmailChangeRequestResult.Sent => Accepted(new { pendingEmail = request.NewEmail.Trim() }),
+            EmailChangeRequestResult.UserNotFound => NotFound("User not found."),
+            EmailChangeRequestResult.WrongPassword => BadRequest(new { error = "wrong_password", message = "The current password is incorrect." }),
+            EmailChangeRequestResult.SameEmail => BadRequest(new { error = "same_email", message = "That is already the account's address." }),
+            EmailChangeRequestResult.EmailTaken => Conflict(new { error = "email_taken", message = "Another account uses that address." }),
+            _ => StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "email_not_sent", message = "The confirmation email could not be sent. Try again later." }),
+        };
+    }
+
+    /// <summary>The page the confirmation link opens: a button that posts the token back. Not
+    /// applied on GET, because mail scanners open links, and an address typed by mistake
+    /// belongs to someone else whose scanner would confirm it for them.</summary>
+    [AllowAnonymous]
+    [HttpGet("confirm-email")]
+    public IActionResult ConfirmEmailPage([FromQuery] string? token)
+    {
+        var de = GermanReader();
+        var form = $"""
+            <form method="post" action="confirm-email">
+            <input type="hidden" name="token" value="{System.Net.WebUtility.HtmlEncode(token ?? "")}">
+            <button type="submit">{(de ? "Adresse bestätigen" : "Confirm address")}</button>
+            </form>
+            """;
+        return Page(de, de ? "Neue E-Mail-Adresse bestätigen" : "Confirm your new email address", StatusCodes.Status200OK,
+            $"<p>{(de ? "Mit dieser Adresse meldest du dich danach bei ForgeForm an und erhältst Passwort-Links." : "ForgeForm will use this address for your account and for password links.")}</p>{form}");
+    }
+
+    /// <summary>Applies the change the posted token was minted for, and signs out every session.</summary>
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [HttpPost("confirm-email")]
+    [Consumes("application/x-www-form-urlencoded")]
+    public async Task<IActionResult> ConfirmEmail([FromForm] string? token)
+    {
+        var de = GermanReader();
+        return await _authService.ConfirmEmailChangeAsync(token ?? "") switch
+        {
+            EmailChangeConfirmResult.Changed => Page(de, de ? "E-Mail-Adresse geändert" : "Email address changed", StatusCodes.Status200OK,
+                $"<p>{(de ? "Melde dich in der App neu an." : "Sign in again in the app.")}</p>"),
+            EmailChangeConfirmResult.EmailTaken => Page(de, de ? "Adresse vergeben" : "Address already in use", StatusCodes.Status409Conflict,
+                $"<p>{(de ? "Ein anderes Konto verwendet diese Adresse inzwischen. Deine Adresse bleibt, wie sie war." : "Another account uses this address now. Your address stays as it was.")}</p>"),
+            _ => Page(de, de ? "Link ungültig" : "Link not valid", StatusCodes.Status400BadRequest,
+                $"<p>{(de ? "Der Link ist abgelaufen oder wurde schon verwendet. Fordere die Änderung in der App neu an." : "The link has expired or was already used. Ask for the change again in the app.")}</p>"),
+        };
+    }
+
+    private bool GermanReader() =>
+        Request.Headers.AcceptLanguage.ToString().StartsWith("de", StringComparison.OrdinalIgnoreCase);
+
+    private ContentResult Page(bool de, string title, int status, string body)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return new ContentResult
+        {
+            StatusCode = status,
+            ContentType = "text/html; charset=utf-8",
+            Content = $$"""
+                <!doctype html>
+                <html lang="{{(de ? "de" : "en")}}">
+                <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <meta name="robots" content="noindex">
+                <title>{{title}}: ForgeForm</title>
+                <style>
+                  body { margin: 0; padding: 32px 16px; font-family: system-ui, sans-serif; background: #F5F5F5; color: #333; text-align: center; }
+                  main { max-width: 420px; margin: 0 auto; }
+                  button { margin-top: 16px; min-height: 44px; padding: 12px 16px; border: 0; border-radius: 8px; background: #B24B2B; color: #fff; font: inherit; font-weight: 700; }
+                </style>
+                </head>
+                <body><main>
+                <h1>{{title}}</h1>
+                {{body}}
+                </main></body>
+                </html>
+                """,
+        };
+    }
+
+    /// <summary>The API's own public address, from configuration. Built from the request's Host
+    /// header it would be whatever the caller sent (AllowedHosts is "*"), and the links built on
+    /// it carry live tokens. The request host is only a fallback so a missing setting degrades
+    /// a link rather than breaking it.</summary>
+    private string PublicBaseUrl()
+    {
+        var baseUrl = _configuration["App:PublicBaseUrl"]?.TrimEnd('/');
+        if (!string.IsNullOrEmpty(baseUrl)) return baseUrl;
+        _logger.LogWarning("App:PublicBaseUrl is not set; building a link from the request host.");
+        return $"{Request.Scheme}://{Request.Host}";
     }
 
     /// <summary>Changes the authenticated user's password.</summary>
@@ -191,17 +309,7 @@ public class AuthController : ControllerBase
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request)
     {
-        // The API's own public address, from configuration. Built from the request's Host
-        // header it would be whatever the caller sent (AllowedHosts is "*"), and the link
-        // in the email carries a live reset token. The request host is only a fallback so a
-        // missing setting degrades the link rather than breaking resets.
-        var baseUrl = _configuration["App:PublicBaseUrl"]?.TrimEnd('/');
-        if (string.IsNullOrEmpty(baseUrl))
-        {
-            baseUrl = $"{Request.Scheme}://{Request.Host}";
-            _logger.LogWarning("App:PublicBaseUrl is not set; building the password reset link from the request host.");
-        }
-        var resetBaseUrl = $"{baseUrl}/api/Auth/reset-password-redirect";
+        var resetBaseUrl = $"{PublicBaseUrl()}/api/Auth/reset-password-redirect";
         await _authService.ForgotPasswordAsync(request.Email, resetBaseUrl);
         return Ok("If an account with that email exists, a reset link has been sent.");
     }

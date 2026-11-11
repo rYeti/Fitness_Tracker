@@ -9396,6 +9396,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save the questions. Try again.'**
   String get errorSaveCheckInQuestions;
+
+  /// No description provided for @emailChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email address'**
+  String get emailChangeTitle;
+
+  /// No description provided for @emailChangePasswordPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to change your email to {email}. We send a link to the new address, and it changes once you open it.'**
+  String emailChangePasswordPrompt(String email);
+
+  /// No description provided for @emailChangeSendLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get emailChangeSendLink;
+
+  /// No description provided for @emailChangeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the link we sent to {email} to finish the change.'**
+  String emailChangeSent(String email);
+
+  /// No description provided for @emailChangeWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That password is not correct.'**
+  String get emailChangeWrongPassword;
+
+  /// No description provided for @emailChangeTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another account already uses this email address.'**
+  String get emailChangeTaken;
+
+  /// No description provided for @emailChangeNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send the confirmation email. Try again later.'**
+  String get emailChangeNotSent;
 }
 
 class _AppLocalizationsDelegate

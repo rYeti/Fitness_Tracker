@@ -137,9 +137,12 @@ public class AuthService : IAuthService
         var user = await _userRepository.GetUserByIdAsync(userId);
         if (user == null) return null;
 
+        // The address resets the password, so it is a credential: it changes only with the
+        // password and a confirmation from the new mailbox (RequestEmailChangeAsync).
+        if (!SameAddress(email, user.Email)) throw new EmailChangeNeedsConfirmationException();
+
         user.FirstName = firstName;
         user.LastName = lastName;
-        user.Email = email;
         user.DateOfBirth = DateTime.SpecifyKind(dateOfBirth, DateTimeKind.Utc);
         user.ProfileImageUrl = profileImageUrl;
 
@@ -161,8 +164,109 @@ public class AuthService : IAuthService
 
         // Every other session goes; the caller gets a fresh pair so this device stays in.
         await RevokeRefreshTokensAsync(userId);
+        await CancelEmailChangesAsync(userId);
         return await IssueTokensAsync(user);
     }
+
+    /// <inheritdoc/>
+    public async Task<EmailChangeRequestResult> RequestEmailChangeAsync(Guid userId, string currentPassword, string newEmail, string confirmBaseUrl)
+    {
+        var user = await _userRepository.GetUserByIdAsync(userId);
+        if (user == null) return EmailChangeRequestResult.UserNotFound;
+        if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash)) return EmailChangeRequestResult.WrongPassword;
+
+        newEmail = newEmail.Trim();
+        if (SameAddress(newEmail, user.Email)) return EmailChangeRequestResult.SameEmail;
+        if (await _userRepository.GetUserByEmailAsync(newEmail) != null) return EmailChangeRequestResult.EmailTaken;
+
+        // One pending change at a time: asking again replaces the last link.
+        await CancelEmailChangesAsync(userId);
+        var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        _db.EmailChangeTokens.Add(new EmailChangeToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            NewEmail = newEmail,
+            Token = HashToken(rawToken),
+            ExpiresAt = DateTime.UtcNow.AddHours(24),
+        });
+        await _db.SaveChangesAsync();
+
+        var link = $"{confirmBaseUrl}?token={Uri.EscapeDataString(rawToken)}";
+        try
+        {
+            await _emailService.SendTextAsync(newEmail, "Confirm your new ForgeForm email address / Bestätige deine neue E-Mail-Adresse",
+                "Open this link to make this your ForgeForm sign-in address. It works for 24 hours.\n" +
+                "Öffne diesen Link, um diese Adresse für dein ForgeForm-Konto zu verwenden. Er gilt 24 Stunden.\n\n" +
+                $"{link}\n\n" +
+                "If you didn't ask for this, ignore this email; nothing changes.\n" +
+                "Hast du das nicht angefordert, ignoriere diese E-Mail; es ändert sich nichts.\n\nForgeForm");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not send the email-change confirmation for {UserId}.", userId);
+            await CancelEmailChangesAsync(userId);
+            return EmailChangeRequestResult.NotSent;
+        }
+
+        try
+        {
+            await _emailService.SendTextAsync(user.Email, "Your ForgeForm email address is being changed / Deine E-Mail-Adresse wird geändert",
+                $"Someone signed in to your ForgeForm account asked to change its email address to {newEmail}. " +
+                "It changes only once that address confirms it.\n" +
+                $"In deinem ForgeForm-Konto wurde beantragt, die E-Mail-Adresse auf {newEmail} zu ändern. " +
+                "Sie ändert sich erst, wenn diese Adresse es bestätigt.\n\n" +
+                "If that wasn't you, change your password now: that cancels the change and signs everyone out.\n" +
+                "Warst du das nicht, ändere jetzt dein Passwort: Das bricht die Änderung ab und meldet alle Geräte ab.\n\nForgeForm");
+        }
+        catch (Exception ex)
+        {
+            // The new address still has to confirm; a lost notice is logged, not fatal.
+            _logger.LogError(ex, "Could not send the email-change notice to the old address of {UserId}.", userId);
+        }
+        return EmailChangeRequestResult.Sent;
+    }
+
+    /// <inheritdoc/>
+    public async Task<EmailChangeConfirmResult> ConfirmEmailChangeAsync(string token)
+    {
+        if (string.IsNullOrEmpty(token)) return EmailChangeConfirmResult.Invalid;
+        var tokenHash = HashToken(token);
+        var change = await _db.EmailChangeTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.Token == tokenHash);
+        if (change == null || change.UsedAt != null || change.ExpiresAt <= DateTime.UtcNow) return EmailChangeConfirmResult.Invalid;
+
+        // Someone may have registered with the address since the link was sent.
+        if (await _userRepository.GetUserByEmailAsync(change.NewEmail) != null) return EmailChangeConfirmResult.EmailTaken;
+
+        change.User.Email = change.NewEmail;
+        change.UsedAt = DateTime.UtcNow;
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // The unique index on Email: taken between the check above and this save.
+            return EmailChangeConfirmResult.EmailTaken;
+        }
+
+        // Whoever held a session held it under the old address; every device signs in again.
+        await RevokeRefreshTokensAsync(change.UserId);
+        return EmailChangeConfirmResult.Changed;
+    }
+
+    /// <summary>Drops the user's unused email-change links: on a new request, a failed send,
+    /// and a password change or reset, which is how the owner stops a change they didn't ask for.</summary>
+    private async Task CancelEmailChangesAsync(Guid userId)
+    {
+        var pending = await _db.EmailChangeTokens.Where(t => t.UserId == userId && t.UsedAt == null).ToListAsync();
+        if (pending.Count == 0) return;
+        _db.EmailChangeTokens.RemoveRange(pending);
+        await _db.SaveChangesAsync();
+    }
+
+    private static bool SameAddress(string a, string b) =>
+        string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc/>
     public async Task<bool> DeleteAccountAsync(Guid userId, string password)
@@ -284,6 +388,7 @@ public class AuthService : IAuthService
 
         // A reset is often "someone else is in my account": end every session.
         await RevokeRefreshTokensAsync(resetToken.UserId);
+        await CancelEmailChangesAsync(resetToken.UserId);
         return true;
     }
 
