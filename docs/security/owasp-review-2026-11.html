@@ -1,0 +1,2065 @@
+<title>ForgeForm Security Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Exo+2:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a triage console. Summary band (severity ledger + OWASP matrix) above a sticky
+   filter bar and one sortable findings list whose rows expand in place into the full write-up. */
+:root {
+  --bg: #F5F5F5;
+  --surface: #FFFFFF;
+  --surface-2: #F0EFEE;
+  --fg: #262626;
+  --fg-muted: #5C5754;
+  --line: #E2DFDC;
+  --charcoal: #333333;
+  --on-charcoal: #F5F5F5;
+  --accent: #FF6B3E;
+  --accent-ink: #B24B2B;
+  --accent-tint: #FFE9E1;
+  --focus: #B24B2B;
+  --sev-critical: #8E1B1B; --sev-critical-tint: #F9E0E0;
+  --sev-high: #C62828;     --sev-high-tint: #FDECEC;
+  --sev-medium: #9A5800;   --sev-medium-tint: #FFF1DB;
+  --sev-low: #1B5FA8;      --sev-low-tint: #E6F0FB;
+  --sev-info: #5A6066;     --sev-info-tint: #ECEEF0;
+  --font-display: "Montserrat", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Exo 2", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r-tile: 8px; --r-card: 12px; --r-hero: 16px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121212; --surface: #1E1E1E; --surface-2: #2C2C2C; --fg: #ECEAE8; --fg-muted: #B3ADA8; --line: #3A3735;
+  --charcoal: #333333; --on-charcoal: #F5F5F5; --accent: #FF6B3E; --accent-ink: #FF8A65; --accent-tint: #3A2219; --focus: #FF8A65;
+  --sev-critical: #FF8A80; --sev-critical-tint: #3B1A1A; --sev-high: #FF7A6E; --sev-high-tint: #3A1C1B;
+  --sev-medium: #FFB74D; --sev-medium-tint: #382A14; --sev-low: #82B4F0; --sev-low-tint: #1A2738;
+  --sev-info: #B0B6BC; --sev-info-tint: #2A2D30; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #121212; --surface: #1E1E1E; --surface-2: #2C2C2C; --fg: #ECEAE8; --fg-muted: #B3ADA8; --line: #3A3735;
+  --charcoal: #333333; --on-charcoal: #F5F5F5; --accent: #FF6B3E; --accent-ink: #FF8A65; --accent-tint: #3A2219; --focus: #FF8A65;
+  --sev-critical: #FF8A80; --sev-critical-tint: #3B1A1A; --sev-high: #FF7A6E; --sev-high-tint: #3A1C1B;
+  --sev-medium: #FFB74D; --sev-medium-tint: #382A14; --sev-low: #82B4F0; --sev-low-tint: #1A2738;
+  --sev-info: #B0B6BC; --sev-info-tint: #2A2D30; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+
+/* Masthead */
+.mast { background: var(--charcoal); color: var(--on-charcoal); }
+.mast .wrap { padding-block: 24px 24px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: flex-end; justify-content: space-between; }
+.mast h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 800; letter-spacing: -0.01em; }
+.mast h1 span { color: var(--accent); }
+.mast .sub { margin: 4px 0 0; color: #CFCBC7; max-width: 62ch; }
+.mast dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 0; font-size: 13px; color: #CFCBC7; }
+.mast dt { text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; color: #9E9893; align-self: center; }
+.mast dd { margin: 0; font-family: var(--font-mono); font-size: 12.5px; color: var(--on-charcoal); }
+.mast dd a { color: #FFB59E; }
+
+/* Summary */
+.summary { padding-block: 24px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; }
+@media (max-width: 860px) { .summary { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-hero); padding: 24px; min-width: 0; }
+.panel h2 { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-muted); margin-bottom: 16px; }
+.ledger { display: grid; gap: 8px; }
+.ledger button { all: unset; cursor: pointer; display: grid; grid-template-columns: 92px minmax(0, 1fr) 44px; align-items: center; gap: 12px; padding: 8px; border-radius: var(--r-tile); }
+.ledger button:hover { background: var(--surface-2); }
+.ledger button[aria-pressed="true"] { background: var(--accent-tint); }
+.ledger button:focus-visible { outline: 2px solid var(--focus); }
+.ledger .bar { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.ledger .bar i { display: block; height: 100%; border-radius: 999px; }
+.ledger .n { font-family: var(--font-display); font-weight: 800; font-size: 20px; text-align: right; font-variant-numeric: tabular-nums; }
+.ledger-foot { margin-top: 16px; color: var(--fg-muted); font-size: 13px; }
+.matrix-scroll { overflow-x: auto; }
+table.matrix { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.matrix th, .matrix td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+.matrix th:first-child, .matrix td:first-child { text-align: left; white-space: normal; min-width: 180px; }
+.matrix thead th { font-weight: 600; color: var(--fg-muted); font-size: 12px; }
+.matrix td button { all: unset; cursor: pointer; min-width: 28px; min-height: 28px; display: inline-grid; place-items: center; border-radius: 6px; font-weight: 600; }
+.matrix td button:hover, .matrix td button:focus-visible { outline: 2px solid var(--focus); }
+.matrix td .zero { color: var(--line); }
+.matrix .area { all: unset; cursor: pointer; color: var(--fg); }
+.matrix .area:hover { color: var(--accent-ink); text-decoration: underline; }
+
+/* Toolbar */
+.toolbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-block: 1px solid var(--line); }
+.toolbar .wrap { padding-block: 12px; display: grid; gap: 12px; }
+@media (max-width: 860px) { .toolbar { position: static; } .f { scroll-margin-top: 16px !important; } }
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.search { flex: 1 1 260px; position: relative; min-width: 0; }
+.search input { width: 100%; height: 44px; padding: 0 12px 0 36px; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--bg); color: var(--fg); font: inherit; }
+.search svg { position: absolute; left: 12px; top: 14px; width: 16px; height: 16px; stroke: var(--fg-muted); fill: none; }
+select { height: 44px; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--bg); color: var(--fg); font: inherit; padding: 0 8px; }
+.btn { height: 44px; padding: 0 16px; border-radius: var(--r-tile); border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 600 14px var(--font-body); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.btn:hover { background: var(--surface-2); }
+.btn:active { transform: scale(0.97); }
+.btn.primary { background: var(--charcoal); color: var(--on-charcoal); border-color: var(--charcoal); }
+.btn.small { height: 32px; padding: 0 12px; font-size: 13px; }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chips .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-muted); min-width: 76px; }
+.chip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 500 13px var(--font-body); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip:hover { border-color: var(--fg-muted); }
+.chip[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent-ink); color: var(--fg); }
+.chip .c { font-variant-numeric: tabular-nums; color: var(--fg-muted); font-size: 12px; }
+details.more > summary { cursor: pointer; font-size: 13px; color: var(--fg-muted); list-style: none; display: inline-flex; gap: 6px; align-items: center; min-height: 32px; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: "▸"; transition: transform 150ms ease-out; }
+details.more[open] > summary::before { transform: rotate(90deg); }
+details.more .groups { display: grid; gap: 8px; margin-top: 8px; }
+.status-line { font-size: 13px; color: var(--fg-muted); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.status-line strong { color: var(--fg); }
+
+/* Findings list */
+main { padding-block: 24px 48px; }
+.list-head { display: grid; grid-template-columns: 96px 112px minmax(0, 1fr) 132px 112px 92px; gap: 12px; padding: 0 16px 8px; font-size: 12px; color: var(--fg-muted); }
+.list-head button { all: unset; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; display: inline-flex; gap: 4px; align-items: center; min-height: 32px; }
+.list-head button:hover { color: var(--fg); }
+.list-head button[data-dir]::after { content: attr(data-dir); color: var(--accent-ink); }
+@media (max-width: 860px) { .list-head { display: none; } }
+.findings { display: grid; gap: 8px; }
+.f { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; scroll-margin-top: 280px; }
+.f.target { box-shadow: 0 0 0 2px var(--accent); }
+.f > .hd { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 96px 112px minmax(0, 1fr) 132px 112px 92px; gap: 12px; align-items: center; padding: 12px 16px; min-height: 56px; }
+.f > .hd:hover { background: var(--surface-2); }
+.f > .hd:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.f .id { font-family: var(--font-mono); font-size: 12.5px; color: var(--fg-muted); }
+.f .ttl { font-weight: 600; min-width: 0; }
+.f .ttl small { display: block; font-weight: 400; color: var(--fg-muted); font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }
+.f .meta { font-size: 13px; color: var(--fg-muted); }
+@media (max-width: 860px) {
+  .f > .hd { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "sev id" "ttl ttl" "m m"; row-gap: 6px; }
+  .f > .hd .sevc { grid-area: sev; } .f > .hd .id { grid-area: id; text-align: right; }
+  .f > .hd .ttl { grid-area: ttl; } .f > .hd .m-cat, .f > .hd .m-cx, .f > .hd .m-conf { display: none; }
+  .f > .hd .m-all { grid-area: m; display: block !important; }
+}
+.f > .hd .m-all { display: none; font-size: 12.5px; color: var(--fg-muted); }
+.sev { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 700 12px var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
+.sev::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+.sev.Critical { color: var(--sev-critical); background: var(--sev-critical-tint); }
+.sev.Critical::before { border-radius: 0; transform: rotate(45deg); }
+.sev.High { color: var(--sev-high); background: var(--sev-high-tint); }
+.sev.High::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; }
+.sev.Medium { color: var(--sev-medium); background: var(--sev-medium-tint); }
+.sev.Medium::before { border-radius: 50%; }
+.sev.Low { color: var(--sev-low); background: var(--sev-low-tint); }
+.sev.Info { color: var(--sev-info); background: var(--sev-info-tint); }
+.sev.Info::before { border-radius: 50%; width: 6px; height: 6px; }
+.cx { display: inline-flex; gap: 3px; align-items: center; font-size: 13px; color: var(--fg-muted); }
+.cx i { width: 6px; height: 14px; border-radius: 2px; background: var(--line); }
+.cx i.on { background: var(--fg-muted); }
+
+.bd { border-top: 1px solid var(--line); padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; }
+@media (max-width: 860px) { .bd { grid-template-columns: minmax(0, 1fr); padding: 16px; } }
+.bd .prose { min-width: 0; display: grid; gap: 16px; }
+.bd .prose p { margin: 0; max-width: 72ch; }
+.bd h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-muted); margin-bottom: 4px; }
+.bd .lead { font-size: 16px; font-weight: 500; }
+.callout { border-radius: var(--r-tile); padding: 12px 16px; background: var(--surface-2); }
+.callout.impact { background: var(--sev-high-tint); }
+.bd ol, .bd ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; max-width: 72ch; }
+.ev { list-style: none; padding: 0; display: grid; gap: 8px; }
+.ev li { display: grid; gap: 2px; padding: 8px 12px; border-radius: var(--r-tile); background: var(--surface-2); min-width: 0; }
+.ev .path { font-family: var(--font-mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.ev .path b { color: var(--accent-ink); font-weight: 500; }
+.ev .note { font-size: 13px; color: var(--fg-muted); overflow-wrap: anywhere; }
+.side { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.side .kv { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 8px; font-size: 13px; }
+.side .kv dt { color: var(--fg-muted); }
+.side .kv dd { margin: 0; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); cursor: pointer; color: var(--fg); font-family: var(--font-body); }
+.tag:hover { border-color: var(--accent-ink); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.files { font-family: var(--font-mono); font-size: 12px; display: grid; gap: 2px; overflow-wrap: anywhere; color: var(--fg-muted); }
+
+.empty { text-align: center; padding: 48px 16px; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r-card); color: var(--fg-muted); }
+.empty svg { width: 32px; height: 32px; stroke: var(--fg-muted); fill: none; }
+.empty p { margin: 8px 0 16px; }
+
+/* Context sections */
+.context { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding-bottom: 48px; }
+@media (max-width: 860px) { .context { grid-template-columns: minmax(0, 1fr); } }
+.context ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.context p { margin: 0 0 12px; max-width: 70ch; }
+.legend { display: grid; gap: 8px; font-size: 13px; }
+.legend div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: start; }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--charcoal); color: var(--on-charcoal); padding: 10px 16px; border-radius: var(--r-tile); font-size: 14px; z-index: 20; max-width: calc(100% - 32px); }
+dialog { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--fg); width: min(720px, calc(100% - 32px)); padding: 24px; }
+dialog::backdrop { background: rgba(0,0,0,0.45); }
+dialog textarea { width: 100%; height: 50vh; font-family: var(--font-mono); font-size: 12px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-tile); padding: 12px; }
+dialog .row { justify-content: flex-end; margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .btn:active { transform: none; } }
+</style>
+
+<header class="mast">
+  <div class="wrap">
+    <div>
+      <h1>ForgeForm <span>Security Review</span></h1>
+      <p class="sub" id="mast-sub">OWASP-mapped findings for the API, the Flutter clients, infrastructure and CI.</p>
+    </div>
+    <dl id="mast-meta"></dl>
+  </div>
+</header>
+
+<section class="wrap summary" aria-label="Summary">
+  <div class="panel">
+    <h2>By severity</h2>
+    <div class="ledger" id="ledger"></div>
+    <p class="ledger-foot" id="ledger-foot"></p>
+  </div>
+  <div class="panel">
+    <h2>OWASP areas × severity</h2>
+    <div class="matrix-scroll"><table class="matrix" id="matrix"></table></div>
+  </div>
+</section>
+
+<div class="toolbar" role="search">
+  <div class="wrap">
+    <div class="row">
+      <label class="search">
+        <svg viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" type="search" placeholder="Search titles, files, CWE, OWASP, fix steps…" aria-label="Search findings" autocomplete="off">
+      </label>
+      <label class="row" style="gap:6px"><span class="sr" style="font-size:13px;color:var(--fg-muted)">Sort</span>
+        <select id="sort" aria-label="Sort findings">
+          <option value="severity">Severity</option>
+          <option value="id">ID</option>
+          <option value="complexity">Fix complexity</option>
+          <option value="category">Category</option>
+          <option value="slice">Feature slice</option>
+          <option value="confidence">Confidence</option>
+          <option value="title">Title</option>
+        </select>
+      </label>
+      <button class="btn small" id="dir" type="button" aria-label="Reverse sort order">↓ Desc</button>
+    </div>
+    <div class="chips" id="g-severity"></div>
+    <div class="chips" id="g-category"></div>
+    <details class="more" id="more">
+      <summary>More filters: feature slice, complexity, confidence, OWASP area, module</summary>
+      <div class="groups">
+        <div class="chips" id="g-slice"></div>
+        <div class="chips" id="g-complexity"></div>
+        <div class="chips" id="g-confidence"></div>
+        <div class="chips" id="g-owasp"></div>
+        <div class="chips" id="g-module"></div>
+      </div>
+    </details>
+    <div class="status-line">
+      <span id="count"></span>
+      <span class="row" style="gap:8px">
+        <button class="btn small" type="button" id="clear">Clear filters</button>
+        <button class="btn small" type="button" data-export="json">Export JSON</button>
+        <button class="btn small" type="button" data-export="csv">Export CSV</button>
+        <button class="btn small" type="button" data-export="md">Export Markdown</button>
+        <button class="btn small primary" type="button" id="copy-view">Copy view as JSON</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="list-head" id="list-head">
+    <button type="button" data-sort="severity">Severity</button>
+    <button type="button" data-sort="id">ID</button>
+    <button type="button" data-sort="title">Finding</button>
+    <button type="button" data-sort="category">Category</button>
+    <button type="button" data-sort="complexity">Fix effort</button>
+    <button type="button" data-sort="confidence">Confidence</button>
+  </div>
+  <div class="findings" id="findings"></div>
+</main>
+
+<section class="wrap context" aria-label="Scope and method">
+  <div class="panel">
+    <h2>What's already done well</h2>
+    <ul id="positives"></ul>
+  </div>
+  <div class="panel">
+    <h2>Scope, method and scales</h2>
+    <p id="method"></p>
+    <div class="legend">
+      <div><span class="sev High">High</span><span>Exploitable without special access, or a platform-level gap; fix this cycle.</span></div>
+      <div><span class="sev Medium">Medium</span><span>Real attack path that needs some precondition (an installed app, a token, CI access).</span></div>
+      <div><span class="sev Low">Low</span><span>Hardening or narrow exposure; schedule it.</span></div>
+      <div><span class="sev Info">Info</span><span>A decision to confirm or a trap for later; no current exposure found.</span></div>
+      <div><strong style="font-size:13px">Confidence</strong><span><em>Confirmed</em>: visible in the code. <em>Likely</em>: depends on platform behaviour that is well known. <em>Needs verification</em>: check production first.</span></div>
+      <div><strong style="font-size:13px">Fix effort</strong><span>Low ≈ under half a day, Medium ≈ 1–2 days, High ≈ several days or a migration. Each finding gives an estimate.</span></div>
+    </div>
+  </div>
+</section>
+
+<dialog id="fallback" aria-labelledby="fb-title">
+  <h2 id="fb-title" style="font-size:18px;margin-bottom:8px">Copy this text</h2>
+  <p style="margin:0 0 12px;color:var(--fg-muted);font-size:14px">This view can't write to your clipboard or save files. The text is selected: press Ctrl+C / ⌘C.</p>
+  <textarea id="fb-text" readonly aria-label="Text to copy"></textarea>
+  <div class="row"><button class="btn" type="button" id="fb-close">Close</button></div>
+</dialog>
+
+<script type="application/json" id="data">{
+ "meta": {
+  "report": "ForgeForm OWASP security review",
+  "version": 1,
+  "date": "2026-11-11",
+  "repo": "rYeti/Fitness_Tracker",
+  "commit": "d5c5984",
+  "branch": "ccr-944fbadd-4t8zvc",
+  "artifactUrl": "https://claude.ai/artifact/BzRSCswxDScGvrgE92VuWs",
+  "issues": {
+   "High": {
+    "number": 187,
+    "url": "https://github.com/rYeti/Fitness_Tracker/issues/187"
+   },
+   "Medium": {
+    "number": 188,
+    "url": "https://github.com/rYeti/Fitness_Tracker/issues/188"
+   },
+   "Low": {
+    "number": 189,
+    "url": "https://github.com/rYeti/Fitness_Tracker/issues/189"
+   },
+   "Info": {
+    "number": 190,
+    "url": "https://github.com/rYeti/Fitness_Tracker/issues/190"
+   }
+  },
+  "frameworks": [
+   "OWASP Top 10 (2021)",
+   "OWASP API Security Top 10 (2023)",
+   "OWASP MASVS v2 (mobile)",
+   "OWASP Top 10 CI/CD Security Risks",
+   "OWASP ASVS 4.0.3 (chapter level)"
+  ],
+  "method": "Static review of the source at the commit above: every API controller's authorization attributes and the services/repositories behind them, the auth, chat, attachment, billing-webhook and cancellation flows, Program.cs middleware and configuration, the Flutter client's token storage, deep links, local database and web CSP, both nginx configs and Dockerfiles, and the four GitHub Actions workflows. No dynamic testing, no access to production logs or the GCP/Cloudflare consoles, and no package CVE scan (the container has no .NET SDK). Findings marked 'Needs verification' depend on production behaviour that the code alone can't prove."
+ },
+ "positives": [
+  "Every trainee endpoint scopes reads and writes by the caller's id inside the query (e.g. `w.UserId == userId`), including child rows reached through their parent, so classic IDOR by id is closed across workouts, sessions, sets, meals, plans and templates.",
+  "Every Trainer Console read and write re-checks an Active TrainerClient relationship server-side; the web gate is UX only, as CLAUDE.md requires.",
+  "Passwords use BCrypt; refresh and reset tokens are 256-bit random values stored only as SHA-256 hashes; refresh tokens rotate with reuse detection that revokes the whole chain.",
+  "Password change and reset revoke every refresh token. Reset links are built from configuration, not the Host header. Forgot-password answers the same way for unknown emails.",
+  "Stripe webhooks are verified with `EventUtility.ConstructEvent`; the RevenueCat webhook secret is compared in constant time over hashes.",
+  "Chat is end-to-end encrypted (ECDH P-256 + AES-GCM); the server stores opaque blobs and pushes ciphertext only.",
+  "Attachments use 15-minute presigned URLs, re-check the real object size after upload, and the local dev store guards against path traversal with `GetFullPath` plus a root-prefix check and constant-time HMAC comparison.",
+  "The API sends HSTS, nosniff, `Referrer-Policy: no-referrer` and `frame-ancestors 'none'`; the website's CSP is strict (`default-src 'self'`, `connect-src 'none'`).",
+  "The web bundle's CSP refuses third-party scripts, and an E2E test fails on any request to a host other than the app's own origin and its API.",
+  "Health-data consent and the minimum age are enforced by the API, not just the client. Android backup is off. Tokens live in Keychain/EncryptedSharedPreferences on mobile.",
+  "Profile image URLs are restricted to https with a DNS host; catalogue image keys are allow-listed by regex so a copied exercise can't make a device fetch an arbitrary host."
+ ],
+ "findings": [
+  {
+   "id": "FF-SEC-001",
+   "title": "Auth rate limits key on the proxy's IP, so one bucket covers every user",
+   "severity": "High",
+   "confidence": "Needs verification",
+   "complexity": "Low",
+   "effort": "2–4 h",
+   "category": "Server",
+   "slice": "Authentication",
+   "module": "FitTracker.Api · Program.cs (rate limiter)",
+   "owasp": [
+    "A04:2021 Insecure Design",
+    "A07:2021 Identification and Authentication Failures",
+    "API4:2023 Unrestricted Resource Consumption",
+    "ASVS V2 Authentication"
+   ],
+   "cwe": [
+    "CWE-307",
+    "CWE-770"
+   ],
+   "summary": "The login/register/reset/cancellation limit is 5 requests per minute per `RemoteIpAddress`, and behind Cloud Run that address is Google's front end, not the visitor.",
+   "description": "The rate limiter partitions the `auth` and `invite` policies by `HttpContext.Connection.RemoteIpAddress`. The API runs on Cloud Run with no forwarded-headers middleware, so the address it sees is the proxy hop that relays every request, not the person sending it. In that setup there is effectively one bucket shared by everyone. Five sign-in attempts per minute, from anyone, use up the budget for the whole service. The repo's own legal-compliance review (§10 item 6) flagged this and left it open.",
+   "impact": "Anyone can stop every user from signing in, registering, resetting a password or sending the §312k cancellation form by sending five requests a minute, with no account needed. The limit also does nothing per attacker: once the proxy address is fixed, the limiter still has no per-account lockout, so a distributed credential-stuffing run is limited only by how many IPs it has.",
+   "scenario": "A script posts five bad logins to `POST /api/Auth/login` at the start of every minute. Every real user's login for the rest of that minute answers 429.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Program.cs",
+     "line": 117,
+     "note": "`partitionKey: httpContext.Connection.RemoteIpAddress?.ToString()` for the `auth` policy"
+    },
+    {
+     "path": "FitTracker.Api/Program.cs",
+     "line": 127,
+     "note": "same for the `invite` policy"
+    },
+    {
+     "path": "FitTracker.Api/Program.cs",
+     "line": 483,
+     "note": "`UseRateLimiter()` with no `UseForwardedHeaders()` anywhere in the pipeline"
+    },
+    {
+     "path": "docs/legal-compliance-eu-de.md",
+     "line": 517,
+     "note": "known and left open: 'Behind Cloud Run's proxy that may be one bucket for everyone'"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Program.cs"
+   ],
+   "recommendation": "Partition on the real client address and add a per-account limit for login. Don't trust `X-Forwarded-For` blindly: anyone can send that header.",
+   "fixSteps": [
+    "Confirm first: log `RemoteIpAddress` and `X-Forwarded-For` for a few requests in Cloud Run and check whether the remote address is the same for different clients.",
+    "Add `UseForwardedHeaders` before the rate limiter with `ForwardedHeaders = XForwardedFor | XForwardedProto`, `ForwardLimit = 1`, and `KnownNetworks`/`KnownProxies` cleared. Cloud Run appends the client address as the last hop, so take only that one.",
+    "Add a second limiter for `login` partitioned by the submitted username (for example 10 per 15 minutes), so spreading attempts over many IPs doesn't help.",
+    "Give the cancellation form its own policy instead of sharing `auth`, so the two can't starve each other."
+   ],
+   "verify": "From two different networks, send six logins from one; the other must still get 401 rather than 429. A test with a fake `X-Forwarded-For` must not change the bucket when the request didn't come through the proxy.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-002",
+   "title": "API runs on .NET 8, which left Microsoft support on 10 November 2026",
+   "severity": "High",
+   "confidence": "Confirmed",
+   "complexity": "Medium",
+   "effort": "1–2 days",
+   "category": "Server",
+   "slice": "Platform",
+   "module": "FitTracker.Api · FitTracker.Api.csproj, Dockerfile",
+   "owasp": [
+    "A06:2021 Vulnerable and Outdated Components",
+    "API8:2023 Security Misconfiguration",
+    "ASVS V14 Configuration"
+   ],
+   "cwe": [
+    "CWE-1104"
+   ],
+   "summary": "`net8.0` with `aspnet:8.0` runtime images. .NET 8 LTS reached end of support yesterday, so new runtime and ASP.NET Core CVEs will not be patched.",
+   "description": "The API targets `net8.0`, builds on `mcr.microsoft.com/dotnet/sdk:8.0` and runs on `aspnet:8.0`. Its framework packages (JwtBearer, EF Core, Npgsql provider) are pinned at 8.0.10. .NET 8 was an LTS release supported until 10 November 2026. From now on, Microsoft ships no security fixes for the runtime, Kestrel or ASP.NET Core 8, and the 8.0 image tag stops getting patched layers. The packages are also several 8.0 patch releases behind, independent of the end of support.",
+   "impact": "The internet-facing API, which handles health data and payments, would stay exposed to any future vulnerability in the HTTP stack, JWT validation or SignalR. Several of those have historically been remote and unauthenticated (request smuggling, denial of service).",
+   "scenario": "A Kestrel or SignalR denial-of-service CVE is published in 2027. Patched builds exist for .NET 10 only, and this API can't take the fix without a framework upgrade done under pressure.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/FitTracker.Api.csproj",
+     "line": 4,
+     "note": "`<TargetFramework>net8.0<\/TargetFramework>`"
+    },
+    {
+     "path": "FitTracker.Api/FitTracker.Api.csproj",
+     "line": 23,
+     "note": "Microsoft.AspNetCore.Authentication.JwtBearer 8.0.10"
+    },
+    {
+     "path": "FitTracker.Api/Dockerfile",
+     "line": 8,
+     "note": "`FROM mcr.microsoft.com/dotnet/aspnet:8.0`"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/FitTracker.Api.csproj",
+    "FitTracker.Api/Dockerfile",
+    "FitTracker.Api.Tests/FitTracker.Api.Tests.csproj",
+    ".github/workflows/api.yml"
+   ],
+   "recommendation": "Move to .NET 10 LTS (supported to November 2028): the target framework, the Microsoft.* / EF Core / Npgsql packages to 10.x, both Docker stages and the CI SDK.",
+   "fixSteps": [
+    "Change `TargetFramework` to `net10.0` in the API and test projects.",
+    "Upgrade Microsoft.AspNetCore.*, Microsoft.EntityFrameworkCore.* and Npgsql.EntityFrameworkCore.PostgreSQL to their 10.x releases; re-run migrations against a copy of the production schema.",
+    "Update both Dockerfile stages to `sdk:10.0` / `aspnet:10.0` and `setup-dotnet` in api.yml.",
+    "Read the ASP.NET Core 9 and 10 breaking-change lists for JwtBearer, rate limiting and SignalR before deploying."
+   ],
+   "verify": "`dotnet --info` inside the deployed image reports 10.x; the API test suite and the E2E suite pass against it.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-003",
+   "title": "Password-reset tokens travel through a custom URL scheme any app can claim",
+   "severity": "Medium",
+   "confidence": "Confirmed",
+   "complexity": "Medium",
+   "effort": "1 day",
+   "category": "Client (mobile)",
+   "slice": "Authentication",
+   "module": "AuthController.ResetPasswordRedirect · AndroidManifest.xml · main.dart deep-link handler",
+   "owasp": [
+    "A07:2021 Identification and Authentication Failures",
+    "MASVS-PLATFORM",
+    "MASVS-AUTH",
+    "ASVS V2 Authentication"
+   ],
+   "cwe": [
+    "CWE-939",
+    "CWE-598"
+   ],
+   "summary": "The reset email links to an API page that 302-redirects to `forgeform://reset-password?token=…`. A custom scheme isn't owned by anyone, so another installed app can register it and receive the live token.",
+   "description": "The reset email points at `GET /api/Auth/reset-password-redirect?token=…`, which redirects to `forgeform://reset-password?token=…`. On Android, any app can declare an intent filter for the `forgeform` scheme; when two apps claim it, the system shows a chooser or picks one, and nothing verifies that ForgeForm is the receiver. iOS gives no guarantee either. The same token also sits in the query string of a GET request, so Cloud Run's request log records it (see FF-SEC-010). The invite flow already moved to an `https` page for a related reason.",
+   "impact": "A malicious app on the user's phone, or anyone who can read the API's request logs within 15 minutes, can use the token to set a new password and take over the account. Every session is revoked on reset, so the real user is also locked out.",
+   "scenario": "A free 'fitness timer' app registers `forgeform://`. The victim asks for a reset, taps the email link, and the token opens the other app, which posts it to `POST /api/Auth/reset-password` with its own password.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Controllers/AuthController.cs",
+     "line": 208,
+     "note": "`Redirect($\"forgeform://reset-password?token=...\")`"
+    },
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 252,
+     "note": "token put in the query string of the emailed link"
+    },
+    {
+     "path": "fittnes_tracker/android/app/src/main/AndroidManifest.xml",
+     "line": 29,
+     "note": "`<data android:scheme=\"forgeform\" />` with no verified https App Link"
+    },
+    {
+     "path": "fittnes_tracker/lib/main.dart",
+     "line": 578,
+     "note": "reset deep link handled from the custom scheme"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Controllers/AuthController.cs",
+    "FitTracker.Api/Services/AuthService.cs",
+    "fittnes_tracker/android/app/src/main/AndroidManifest.xml",
+    "fittnes_tracker/lib/main.dart"
+   ],
+   "recommendation": "Deliver the token over a verified https link (Android App Links with `autoVerify`, iOS Universal Links) and keep it out of query strings the server logs.",
+   "fixSteps": [
+    "Host `/.well-known/assetlinks.json` (and `apple-app-site-association` later) on the domain that serves the link, and add an `https` intent filter with `android:autoVerify=\"true\"` for the reset path.",
+    "Put the token in the URL fragment (`…/reset#token=…`) so it never reaches a server log; the app or a small static page reads it from the fragment.",
+    "Where no app is installed, serve a web reset form on `app.forgeform.de` that POSTs the token, instead of redirecting to a custom scheme.",
+    "Keep the custom-scheme route only as a fallback for shipped builds, and plan to remove it."
+   ],
+   "verify": "`adb shell pm get-app-links com.forgeform.app` shows the domain as verified; a second test app that declares `forgeform://` does not receive the reset link.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-004",
+   "title": "Public cancellation form sends emails with attacker-chosen text to any address",
+   "severity": "Medium",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "2–4 h",
+   "category": "API",
+   "slice": "Legal / cancellation",
+   "module": "FitTracker.Api · CancellationController",
+   "owasp": [
+    "A04:2021 Insecure Design",
+    "API6:2023 Unrestricted Access to Sensitive Business Flows",
+    "ASVS V11 Business Logic"
+   ],
+   "cwe": [
+    "CWE-799",
+    "CWE-940"
+   ],
+   "summary": "`POST /api/cancellation` is anonymous and emails a 'confirmation' to whatever address the form gives, from ForgeForm's Gmail account, quoting the submitted name, account and reason (up to 2,000 characters).",
+   "description": "German law (§312k BGB) requires the cancellation button and a confirmation, so the endpoint has to be public. As built, though, the confirmation is sent to an address nobody verifies and includes free text the sender chose. That makes the endpoint a way to send ForgeForm-branded emails with arbitrary content to arbitrary people, at the rate limit's pace (5 per minute per IP, or globally, see FF-SEC-001). Every request also emails the operator, so the operator's inbox can be flooded as well.",
+   "impact": "Phishing or spam sent through ForgeForm's real Gmail sender, which is trusted by the recipient's mail provider. If Google flags the account for abuse, password-reset emails stop arriving for real users. It also hands harassment a way to fill someone's inbox.",
+   "scenario": "A script submits the form with `email=victim@example.com` and a `reason` containing a fake 'your subscription failed, update payment at hxxps://…' message. The victim receives it from ForgeForm's sender address.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Controllers/CancellationController.cs",
+     "line": 21,
+     "note": "`[AllowAnonymous]`"
+    },
+    {
+     "path": "FitTracker.Api/Controllers/CancellationController.cs",
+     "line": 30,
+     "note": "shares the `auth` IP rate limit"
+    },
+    {
+     "path": "FitTracker.Api/Controllers/CancellationController.cs",
+     "line": 95,
+     "note": "`SendTextAsync(address, …, record)`: address and record content come from the form"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Controllers/CancellationController.cs"
+   ],
+   "recommendation": "Keep the statutory confirmation, but stop it from carrying content the sender chose to an address nobody checked. Check the change against docs/legal-compliance-eu-de.md §20 first, because the wording of the form and its confirmation is a legal duty.",
+   "fixSteps": [
+    "If the `account` field matches a real account, send the confirmation to that account's registered email instead of the typed address (or to both only when they match).",
+    "Leave free text (name, reason) out of the email body sent to the typed address; send a fixed confirmation with the receipt time and a reference number, and keep the full record in the operator's copy.",
+    "Cap confirmations per recipient address (for example 3 per day) and give the form its own rate-limit policy.",
+    "Add a hidden honeypot field that real browsers leave empty and reject submissions that fill it."
+   ],
+   "verify": "Submitting the form with an unknown account and an outside address sends no attacker text to that address; a fourth submission to the same address in a day sends nothing.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-005",
+   "title": "Email can be changed without the password, and no address is ever verified",
+   "severity": "Medium",
+   "confidence": "Confirmed",
+   "complexity": "Medium",
+   "effort": "1–2 days",
+   "category": "API",
+   "slice": "Account",
+   "module": "AuthController.UpdateProfile · AuthService.UpdateProfileAsync / RegisterAsync",
+   "owasp": [
+    "A07:2021 Identification and Authentication Failures",
+    "A04:2021 Insecure Design",
+    "API2:2023 Broken Authentication",
+    "ASVS V2 Authentication"
+   ],
+   "cwe": [
+    "CWE-620",
+    "CWE-640"
+   ],
+   "summary": "`PUT /api/Auth/profile` replaces the account email with only a bearer token. Registration never confirms the address either.",
+   "description": "Changing the password requires the current password, but changing the email does not, and the email is what password reset uses. Nothing is sent to the old address and no session is revoked. Separately, registration accepts any email without a confirmation step, so an address can be claimed by someone who doesn't own it.",
+   "impact": "Anyone who briefly gets an access token (a shared trainer computer, a leaked log line, a malicious browser extension) can change the email to their own, request a reset, and keep the account permanently. The owner gets no warning. Unverified registration also lets someone squat a person's email so that person can't sign up, and send cancellation confirmations or resets to the wrong person.",
+   "scenario": "A trainer leaves the console signed in at a gym PC. Someone sends `PUT /api/Auth/profile` with their own email, then uses forgot-password. The trainer's account and all client data now belong to them.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Controllers/AuthController.cs",
+     "line": 122,
+     "note": "`[HttpPut(\"profile\")]` takes `Email` with no current password"
+    },
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 142,
+     "note": "`user.Email = email;` with no verification, notice or session revocation"
+    },
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 98,
+     "note": "registration stores the email unverified"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Controllers/AuthController.cs",
+    "FitTracker.Api/Services/AuthService.cs",
+    "FitTracker.Api/DTOs/UpdateProfileRequestDto.cs"
+   ],
+   "recommendation": "Treat email as a credential: require the current password to change it, confirm the new address before switching, and notify the old one.",
+   "fixSteps": [
+    "Split the email change out of the profile update (or require `CurrentPassword` when `Email` differs).",
+    "Store the new address as pending and switch it only when a hashed, expiring token mailed to it is used, the same way reset tokens work.",
+    "Email the old address that a change was requested, and revoke refresh tokens when the switch completes.",
+    "Add confirmation at registration; until confirmed, don't send password resets or other account mail to the address."
+   ],
+   "verify": "A profile update with a new email and no password answers 400; the address changes only after the confirmation link is used, and the old address receives a notice.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-006",
+   "title": "Production secrets are plain Cloud Run env vars, deployed with a long-lived GCP key",
+   "severity": "Medium",
+   "confidence": "Confirmed",
+   "complexity": "Medium",
+   "effort": "1 day",
+   "category": "CI/CD",
+   "slice": "Platform",
+   "module": ".github/workflows/deploy.yml",
+   "owasp": [
+    "A05:2021 Security Misconfiguration",
+    "A02:2021 Cryptographic Failures",
+    "CICD-SEC-6 Insufficient Credential Hygiene",
+    "ASVS V14 Configuration"
+   ],
+   "cwe": [
+    "CWE-522",
+    "CWE-798"
+   ],
+   "summary": "The DB connection string, JWT signing key, Stripe secret key, Gmail OAuth refresh token, R2 keys, FCM service account and RevenueCat keys go in through `--set-env-vars`, and GitHub authenticates to GCP with a stored service-account JSON key.",
+   "description": "`gcloud run deploy --set-env-vars` writes values in plaintext into the service's revision configuration. Anyone with read access to the Cloud Run service (`roles/run.viewer`, project Viewer, or a support tool) sees every secret in the console or `gcloud run services describe`, and each old revision keeps its copy. The workflow also authenticates with `credentials_json: secrets.GCP_SA_KEY`, a key that never expires and works from anywhere if it leaks. The secrets are interpolated straight into the shell script (`${{ secrets.X }}` inside `run:`), so a value containing a quote or `$(` would break or alter the command.",
+   "impact": "One read-only GCP grant, or one leak of the SA key, exposes everything needed to forge any user's JWT, read the whole database, charge or refund through Stripe, and send email as ForgeForm. The JWT key in particular lets someone sign tokens for any user id.",
+   "scenario": "A contractor is given Viewer on the project to look at logs. They can also open the Cloud Run service's variables tab and copy `Jwt__Key`.",
+   "evidence": [
+    {
+     "path": ".github/workflows/deploy.yml",
+     "line": 29,
+     "note": "`credentials_json: ${{ secrets.GCP_SA_KEY }}`"
+    },
+    {
+     "path": ".github/workflows/deploy.yml",
+     "line": 120,
+     "note": "DB URL, JWT key, Gmail secrets and RevenueCat secret joined into `env_vars`"
+    },
+    {
+     "path": ".github/workflows/deploy.yml",
+     "line": 231,
+     "note": "`--set-env-vars=\"$env_vars\"`"
+    }
+   ],
+   "files": [
+    ".github/workflows/deploy.yml"
+   ],
+   "recommendation": "Store secrets in Secret Manager and mount them with `--set-secrets`; authenticate the workflow with Workload Identity Federation instead of a JSON key.",
+   "fixSteps": [
+    "Create one Secret Manager secret per value and grant the Cloud Run runtime service account `secretAccessor` on them only.",
+    "Replace the secret entries in `--set-env-vars` with `--set-secrets=Jwt__Key=jwt-key:latest,...`; keep non-secret values as env vars.",
+    "Switch `google-github-actions/auth` to `workload_identity_provider` + `service_account`, then delete the JSON key in IAM and the `GCP_SA_KEY` secret.",
+    "Pass any remaining secrets to steps through `env:` and reference them as `\"$VAR\"`, never `${{ secrets.X }}` inside `run:`.",
+    "Rotate the JWT key, DB password, Stripe key and Gmail refresh token afterwards, because the old revisions still hold them."
+   ],
+   "verify": "`gcloud run services describe fittracker-api` shows secret references, not values; the IAM page lists no user-managed keys for the deploy service account.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-007",
+   "title": "Third-party Actions run on mutable tags next to signing keys and Play credentials",
+   "severity": "Medium",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "1–2 h",
+   "category": "CI/CD",
+   "slice": "Release pipeline",
+   "module": ".github/workflows/android-release.yml, web.yml, deploy.yml",
+   "owasp": [
+    "A08:2021 Software and Data Integrity Failures",
+    "CICD-SEC-3 Dependency Chain Abuse",
+    "CICD-SEC-8 Ungoverned Usage of 3rd Party Services",
+    "CICD-SEC-5 Insufficient PBAC"
+   ],
+   "cwe": [
+    "CWE-829",
+    "CWE-494"
+   ],
+   "summary": "`r0adkll/upload-google-play@v1` and `subosito/flutter-action@v2` are referenced by tag. The release job decodes the upload keystore to disk and holds the Play service-account JSON while they run. deploy.yml and api.yml declare no `permissions:`.",
+   "description": "A tag such as `@v1` can be moved by the action's maintainer, or by whoever compromises their account, to point at new code; the next run executes it with whatever the job holds. In android-release.yml that is the upload keystore and its passwords, `PLAY_SERVICE_ACCOUNT_JSON`, and a `contents: write` token. This is how the 2025 `tj-actions/changed-files` compromise leaked secrets from thousands of repositories. The first-party `actions/*` and `google-github-actions/*` are lower risk but equally mutable. Without a `permissions:` block, deploy.yml and api.yml get the repository's default token scope.",
+   "impact": "A compromised action could publish a malicious build to the Play internal track, steal the upload key and Play credentials, or push commits to the repository.",
+   "scenario": "The maintainer account of a community action is phished and `v1` is re-tagged to code that posts `$PLAY_SERVICE_ACCOUNT_JSON` and the keystore file to an external host. The next release tag runs it.",
+   "evidence": [
+    {
+     "path": ".github/workflows/android-release.yml",
+     "line": 437,
+     "note": "`uses: r0adkll/upload-google-play@v1`"
+    },
+    {
+     "path": ".github/workflows/android-release.yml",
+     "line": 260,
+     "note": "`uses: subosito/flutter-action@v2`"
+    },
+    {
+     "path": ".github/workflows/android-release.yml",
+     "line": 337,
+     "note": "keystore decoded to disk in the same job"
+    },
+    {
+     "path": ".github/workflows/web.yml",
+     "line": 24,
+     "note": "`subosito/flutter-action@v2` with `packages: write`"
+    },
+    {
+     "path": ".github/workflows/deploy.yml",
+     "line": 1,
+     "note": "no `permissions:` block"
+    }
+   ],
+   "files": [
+    ".github/workflows/android-release.yml",
+    ".github/workflows/web.yml",
+    ".github/workflows/deploy.yml",
+    ".github/workflows/api.yml"
+   ],
+   "recommendation": "Pin every action to a full commit SHA (with the tag in a comment), add least-privilege `permissions:` to every workflow, and let Dependabot propose SHA bumps.",
+   "fixSteps": [
+    "Replace each `uses: owner/action@vN` with `uses: owner/action@<40-char sha> # vN.x.y`.",
+    "Add `permissions: contents: read` at the top of deploy.yml and api.yml (deploy needs no GitHub write access).",
+    "Add `.github/dependabot.yml` with the `github-actions` ecosystem so pinned SHAs still get updates.",
+    "Consider replacing `r0adkll/upload-google-play` with a short script using Google's own `google-github-actions` or the Play Developer API, so the Play key never meets community code."
+   ],
+   "verify": "`grep -E 'uses: .+@v[0-9]' .github/workflows/*.yml` returns nothing; every workflow has a `permissions:` key.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-008",
+   "title": "Batch endpoints take unbounded arrays, and authenticated traffic has no rate limit",
+   "severity": "Medium",
+   "confidence": "Confirmed",
+   "complexity": "Medium",
+   "effort": "1 day",
+   "category": "API",
+   "slice": "Sync",
+   "module": "Workout / ScheduledWorkout / Meal / WorkoutPlan controllers · ChatHub",
+   "owasp": [
+    "API4:2023 Unrestricted Resource Consumption",
+    "A04:2021 Insecure Design",
+    "ASVS V13 API"
+   ],
+   "cwe": [
+    "CWE-770",
+    "CWE-400"
+   ],
+   "summary": "`List<…>` bodies on the sync batch routes have no item cap (only the trainer meal template caps at 100), several loop with a query per item, and nothing throttles an authenticated user or a hub caller.",
+   "description": "A free account can post a multi-megabyte array (Kestrel's default body limit is 30 MB) to, for example, `POST api/Workout/{id}/exercises/batch`, and the service runs `ClientIds.CreateOrResolveAsync` and an insert for every element. The same applies to set batches, meal food batches and plan workout batches. SignalR's `SendMessageV2` has no per-user cap either, and each call queues an FCM push. The only rate limits in the API are on anonymous routes.",
+   "impact": "One account can tie up the Postgres connection pool and Cloud Run instances, slowing or stopping sync for everyone, and run up database and Cloud Run costs. Chat can be used to flood a trainer's or client's phone with push notifications.",
+   "scenario": "A script sends `POST api/ScheduledWorkout/{id}/exercises/{weId}/sets/batch` with 200,000 set objects in a loop from several sessions.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Controllers/WorkoutController.cs",
+     "line": 122,
+     "note": "`AddExercisesBatch(..., [FromBody] List<WorkoutExerciseRequestDto> dtos)`"
+    },
+    {
+     "path": "FitTracker.Api/Controllers/ScheduledWorkoutController.cs",
+     "line": 126,
+     "note": "`AddSetsBatch` takes an unbounded list"
+    },
+    {
+     "path": "FitTracker.Api/Controllers/MealController.cs",
+     "line": 109,
+     "note": "`AddFoodsBatch` takes an unbounded list"
+    },
+    {
+     "path": "FitTracker.Api/Controllers/WorkoutPlanController.cs",
+     "line": 115,
+     "note": "`AddWorkoutsBatch` takes an unbounded list"
+    },
+    {
+     "path": "FitTracker.Api/Hubs/ChatHub.cs",
+     "line": 287,
+     "note": "`SendMessageV2` with no per-caller throttle"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Controllers/WorkoutController.cs",
+    "FitTracker.Api/Controllers/ScheduledWorkoutController.cs",
+    "FitTracker.Api/Controllers/MealController.cs",
+    "FitTracker.Api/Controllers/WorkoutPlanController.cs",
+    "FitTracker.Api/Hubs/ChatHub.cs",
+    "FitTracker.Api/Program.cs"
+   ],
+   "recommendation": "Cap every batch at a size the app actually sends, lower the request body limit, and add a per-user limiter for authenticated routes and hub sends.",
+   "fixSteps": [
+    "Add `[MaxLength(N)]` (or an explicit count check like TrainerMealTemplateController's) to every batch list; pick N from what the app sends (a workout's exercises, a session's sets).",
+    "Set `[RequestSizeLimit]` or Kestrel's `MaxRequestBodySize` to a few hundred KB for JSON routes; keep larger limits only where needed.",
+    "Add a global `PartitionedRateLimiter` keyed on the user id for authenticated requests (generous, e.g. 300/min), and a small per-user limit inside `SendMessageV2`.",
+    "Check the app's sync batches stay under the cap before shipping (docs/sync-architecture.md: a refused dirty row holds back the pull)."
+   ],
+   "verify": "A batch of N+1 items answers 400; 1,000 hub sends in a minute from one user are refused after the limit.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-009",
+   "title": "In the browser, the session tokens and the chat private key are readable by any script",
+   "severity": "Medium",
+   "confidence": "Likely",
+   "complexity": "High",
+   "effort": "2–4 days",
+   "category": "Client (web)",
+   "slice": "Authentication",
+   "module": "SecureTokenStorage · ChatKeyVault (flutter_secure_storage on web)",
+   "owasp": [
+    "A02:2021 Cryptographic Failures",
+    "A04:2021 Insecure Design",
+    "ASVS V3 Session Management",
+    "ASVS V8 Data Protection"
+   ],
+   "cwe": [
+    "CWE-922",
+    "CWE-312"
+   ],
+   "summary": "`flutter_secure_storage` on the web keeps values in `localStorage`, encrypted with a key it also keeps in the browser. The 30-day refresh token and the chat private key (which survives sign-out) are therefore one script injection or one shared computer away.",
+   "description": "On mobile, `FlutterSecureStorage` uses the Keychain or Android Keystore. On the web there is no equivalent: the plugin stores an AES key alongside the encrypted values in the page's own storage, so the encryption doesn't protect against anything that runs in the page or anyone who opens the browser profile. The Trainer Console is the web build, used by trainers on gym and studio computers. The refresh token lasts 30 days. The chat private key is deliberately kept after sign-out (docs/chat-encryption.md), which on a shared computer leaves it for the next person.",
+   "impact": "Anyone with the browser profile, or any injected script (see FF-SEC-015 on the CSP), can take the refresh token and act as the trainer for a month, reading every client's health data, and can take the private key and decrypt chat history fetched from the API.",
+   "scenario": "A trainer signs out of the console on a shared studio PC. The next user opens DevTools, reads the chat key entry from localStorage, then uses it with ciphertext from a later session to read the trainer's conversations.",
+   "evidence": [
+    {
+     "path": "fittnes_tracker/lib/core/network/secure_token_storage.dart",
+     "line": 10,
+     "note": "`FlutterSecureStorage()` holds token, refresh token and user JSON on every platform"
+    },
+    {
+     "path": "fittnes_tracker/lib/feature/chat/data/chat_key_vault.dart",
+     "line": 30,
+     "note": "chat private key in the same storage"
+    },
+    {
+     "path": "docs/chat-encryption.md",
+     "line": 166,
+     "note": "'the private key deliberately survives sign-out'"
+    }
+   ],
+   "files": [
+    "fittnes_tracker/lib/core/network/secure_token_storage.dart",
+    "fittnes_tracker/lib/feature/chat/data/chat_key_vault.dart",
+    "fittnes_tracker/lib/feature/auth/presentation/sign_out.dart"
+   ],
+   "recommendation": "On the web, keep the private key as a non-extractable WebCrypto `CryptoKey` in IndexedDB, give web sessions a short refresh lifetime, and delete the key on sign-out on the web. Longer term, move the refresh token into an `HttpOnly; Secure; SameSite=Strict` cookie for the browser.",
+   "fixSteps": [
+    "On web, generate the ECDH key with `extractable: false` and store the `CryptoKey` object in IndexedDB, so script can use it but not read it out.",
+    "Delete the web chat key on sign-out (keep the mobile behaviour), and say on the sign-out screen that history needs the key on another device.",
+    "Issue a shorter refresh lifetime (e.g. 12–24 h, sliding) to web clients, identified by a `client: web` field at login.",
+    "Plan a cookie-based refresh endpoint for the browser so the refresh token is never visible to JavaScript."
+   ],
+   "verify": "After signing in on the web, no token or JWK appears in `localStorage`; after sign-out, IndexedDB holds no key for the user.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-010",
+   "title": "Bearer credentials in URLs end up in Cloud Run request logs",
+   "severity": "Low",
+   "confidence": "Likely",
+   "complexity": "Medium",
+   "effort": "4–8 h",
+   "category": "Server",
+   "slice": "Chat",
+   "module": "Program.cs (JwtBearer OnMessageReceived) · AuthController.ResetPasswordRedirect",
+   "owasp": [
+    "A09:2021 Security Logging and Monitoring Failures",
+    "A04:2021 Insecure Design",
+    "ASVS V3 Session Management"
+   ],
+   "cwe": [
+    "CWE-598",
+    "CWE-532"
+   ],
+   "summary": "The SignalR hub accepts the JWT as `?access_token=` and the reset link carries `?token=`. Cloud Run's request log keeps the full URL, so both are readable by anyone with log access.",
+   "description": "WebSocket upgrades can't carry an Authorization header, so SignalR sends the access token in the query string, and the API accepts it there for `/hubs/chat`. That's standard, but Cloud Run (and any proxy) logs the full request URL by default, including the query. The password-reset redirect is a GET with the reset token in the query too.",
+   "impact": "People with `roles/logging.viewer`, log exports or a log sink can replay a 60-minute access token or a 15-minute reset token. Lower than FF-SEC-006 because the tokens are short-lived, but it widens who can act as a user.",
+   "scenario": "Logs are exported to BigQuery for analytics; an analyst query lists recent `/hubs/chat?access_token=` URLs and can use any still-valid one.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Program.cs",
+     "line": 199,
+     "note": "`context.Request.Query[\"access_token\"]` accepted for `/hubs/chat`"
+    },
+    {
+     "path": "FitTracker.Api/Controllers/AuthController.cs",
+     "line": 204,
+     "note": "`reset-password-redirect` GET with `?token=`"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Program.cs",
+    "FitTracker.Api/Controllers/AuthController.cs"
+   ],
+   "recommendation": "Use a short-lived, single-use hub ticket instead of the access token in the URL, and move the reset token into a fragment (see FF-SEC-003).",
+   "fixSteps": [
+    "Add `POST api/chat/hub-ticket` (authenticated) that returns a random 60-second, single-use ticket; accept only that ticket in the hub's query string.",
+    "Alternatively, keep the JWT but drop the query string from logs by filtering it at the load balancer; check what Cloud Run's logging lets you exclude.",
+    "Restrict who holds Logs Viewer on the project in the meantime."
+   ],
+   "verify": "A Cloud Run log entry for a hub connection contains no JWT; a replayed ticket is refused.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-011",
+   "title": "Login response time reveals whether a username exists",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "1 h",
+   "category": "API",
+   "slice": "Authentication",
+   "module": "AuthService.LoginAsync / RegisterAsync",
+   "owasp": [
+    "A07:2021 Identification and Authentication Failures",
+    "API2:2023 Broken Authentication",
+    "ASVS V2 Authentication"
+   ],
+   "cwe": [
+    "CWE-208",
+    "CWE-204"
+   ],
+   "summary": "An unknown username returns at once; a known one runs BCrypt first (~100 ms+). Registration's generic error still tells you a username or email is taken.",
+   "description": "`LoginAsync` returns null before hashing when the username isn't found, so the time to answer differs clearly between 'no such user' and 'wrong password'. Measured over a few requests, that lists which usernames exist. Registration also refuses taken usernames and emails, which is expected for usernames, but answers emails the same way, so it can confirm that an email has an account despite forgot-password's careful wording.",
+   "impact": "Lets an attacker build a list of real accounts for credential stuffing or targeted phishing (\"your ForgeForm account…\"). Minor on its own.",
+   "scenario": "A script times `POST api/Auth/login` for 10,000 common usernames and keeps those that answer slowly.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 45,
+     "note": "returns before BCrypt when the user is missing"
+    },
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 51,
+     "note": "BCrypt only for existing users"
+    },
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 86,
+     "note": "registration refuses an existing email"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Services/AuthService.cs"
+   ],
+   "recommendation": "Run a BCrypt verify against a fixed dummy hash when the user is missing, so both paths cost the same.",
+   "fixSteps": [
+    "Add a static dummy hash (`BCrypt.HashPassword(\"x\")` computed once) and call `Verify(password, dummy)` when the user is null.",
+    "For registration, consider answering 'check your email' for a taken email once verification exists (FF-SEC-005), instead of an error."
+   ],
+   "verify": "Median login latency for unknown and known usernames with a wrong password differs by less than a few ms.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-012",
+   "title": "Writes accept another user's food item or exercise id as a reference",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "2–4 h",
+   "category": "API",
+   "slice": "Nutrition / Workouts",
+   "module": "MealService.AddFoodToMealAsync · MealRepository.UpsertFoodEntriesAsync · WorkoutService/WorkoutRepository exercise add & update",
+   "owasp": [
+    "API1:2023 Broken Object Level Authorization",
+    "A01:2021 Broken Access Control",
+    "ASVS V4 Access Control"
+   ],
+   "cwe": [
+    "CWE-639"
+   ],
+   "summary": "The meal and workout are checked to be the caller's, but the `FoodItemId` / `ExerciseId` they point at is not. `ExerciseService.GetVisibleIdsAsync` already exists for this and is used only by the trainer programme path.",
+   "description": "A meal entry can be created pointing at any food item id, and a workout exercise at any exercise id, including another user's private custom exercise. The ids are random GUIDs, so this needs an id leaked from somewhere else. When it happens, the caller's reads (and their trainer's console) show the other user's food or exercise details, and if the owner deletes theirs, the cascade quietly removes rows from the caller's data.",
+   "impact": "Limited disclosure of another user's custom food or exercise content, and cross-account side effects on delete. Low because the ids are hard to guess.",
+   "scenario": "A trainer copies an exercise to a client; the client's device later shows the trainer's original exercise id in a sync payload and uses it in their own workout, then sees the trainer's later edits to it.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Services/MealService.cs",
+     "line": 93,
+     "note": "`AddFoodToMealAsync(mealId, foodItemId)` with no ownership check on the food item"
+    },
+    {
+     "path": "FitTracker.Api/Services/WorkoutService.cs",
+     "line": 107,
+     "note": "`ExerciseId = dto.ExerciseId` taken as sent"
+    },
+    {
+     "path": "FitTracker.Api/Repositories/WorkoutRepository.cs",
+     "line": 245,
+     "note": "update sets `ExerciseId` as sent"
+    },
+    {
+     "path": "FitTracker.Api/Services/ExerciseService.cs",
+     "line": 61,
+     "note": "`GetVisibleIdsAsync` (built-in or own) already available"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Services/MealService.cs",
+    "FitTracker.Api/Repositories/MealRepository.cs",
+    "FitTracker.Api/Services/WorkoutService.cs",
+    "FitTracker.Api/Repositories/WorkoutRepository.cs"
+   ],
+   "recommendation": "Check every referenced id against what the caller may use (their own rows, or built-ins) before storing it.",
+   "fixSteps": [
+    "In the meal add and batch paths, check the food item's `UserId == userId` (one query for the batch).",
+    "In workout exercise add/update/batch, call `GetVisibleIdsAsync(userId, ids)` and refuse ids not returned.",
+    "Return 404 (not 403) for a foreign id, to match the rest of the API, and make sure the app never sends one (a refused dirty row holds back the pull; docs/mobile-data-usage.md)."
+   ],
+   "verify": "A test where user B adds user A's food item id to B's meal gets 404 and stores nothing.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-013",
+   "title": "Any signed-in user can delete or take over another user's push token",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "1 h",
+   "category": "API",
+   "slice": "Push notifications",
+   "module": "DeviceTokenController · DeviceTokenRepository",
+   "owasp": [
+    "API1:2023 Broken Object Level Authorization",
+    "A01:2021 Broken Access Control"
+   ],
+   "cwe": [
+    "CWE-639"
+   ],
+   "summary": "`DELETE api/DeviceToken/{token}` removes the token whoever owns it, and `POST` moves an existing token to the caller's account.",
+   "description": "The delete looks up the token by value only and ignores the caller's id. The upsert sets `existing.UserId = userId`, so registering someone else's FCM token reassigns it. FCM tokens aren't public, which keeps this low, but they do appear in device logs and backups.",
+   "impact": "Someone who learns a user's FCM token can stop that user's chat notifications, or receive the push payloads meant for them (ciphertext only, but sender ids and timing).",
+   "scenario": "A token copied from a shared device's logcat is posted from the attacker's account; the victim's phone stops getting chat notifications.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Controllers/DeviceTokenController.cs",
+     "line": 58,
+     "note": "`DeleteAsync(token)` without the user id"
+    },
+    {
+     "path": "FitTracker.Api/Repositories/DeviceTokenRepository.cs",
+     "line": 23,
+     "note": "`existing.UserId = userId;` reassigns ownership"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Controllers/DeviceTokenController.cs",
+    "FitTracker.Api/Repositories/DeviceTokenRepository.cs"
+   ],
+   "recommendation": "Scope the delete to the caller's own tokens. Reassignment on register is how a shared phone moves between accounts, so keep it, but only the caller's own sign-in should do it.",
+   "fixSteps": [
+    "Change `DeleteAsync(token)` to `DeleteAsync(userId, token)` and filter on both.",
+    "Keep the reassignment on register (it's what a device switching accounts needs) and log it at Information."
+   ],
+   "verify": "User B's DELETE of user A's token answers 204 but leaves A's row in place.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-014",
+   "title": "Access tokens stay valid for up to an hour after a password reset or account deletion",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "Medium",
+   "effort": "4–8 h",
+   "category": "API",
+   "slice": "Authentication",
+   "module": "AuthService (token issuance) · Program.cs (JwtBearer)",
+   "owasp": [
+    "A07:2021 Identification and Authentication Failures",
+    "ASVS V3 Session Management"
+   ],
+   "cwe": [
+    "CWE-613"
+   ],
+   "summary": "Reset and password change revoke refresh tokens only; the stateless 60-minute JWTs already issued keep working, including for a deleted user.",
+   "description": "The JWT holds only `sub`, `unique_name` and `email`, and validation never consults the database, so nothing can end a session early. That is the usual trade-off of stateless tokens; 60 minutes is on the long side when the reason for a reset is 'someone is in my account'.",
+   "impact": "An attacker who is in the account keeps full access for up to an hour after the owner resets the password, enough to export data or change the email (FF-SEC-005).",
+   "scenario": "The owner resets their password at 10:00; the attacker's token issued at 09:58 works until 10:58.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 286,
+     "note": "reset revokes refresh tokens only"
+    },
+    {
+     "path": ".github/workflows/deploy.yml",
+     "line": 120,
+     "note": "`Jwt__AccessTokenMinutes=60`"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Services/AuthService.cs",
+    "FitTracker.Api/Program.cs",
+    "FitTracker.Api/Models/User.cs"
+   ],
+   "recommendation": "Add a security stamp: a `SessionVersion` column copied into the JWT and checked in `OnTokenValidated` (cached briefly), bumped on reset, password change, email change and deletion. Or cut the access lifetime to 10–15 minutes.",
+   "fixSteps": [
+    "Add `User.SessionVersion` (int) and a `sv` claim.",
+    "In `JwtBearerEvents.OnTokenValidated`, compare the claim with the stored value (IMemoryCache for ~30 s) and fail the token when it differs or the user is gone.",
+    "Bump it in ResetPasswordAsync, ChangePasswordAsync, the email change and DeleteAccountAsync."
+   ],
+   "verify": "A request with a token issued before a reset answers 401 within the cache window.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-015",
+   "title": "The console's CSP allows inline scripts and sets no other directives",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "2–4 h",
+   "category": "Client (web)",
+   "slice": "Trainer Console",
+   "module": "fittnes_tracker/web/index.html · fittnes_tracker/nginx.conf",
+   "owasp": [
+    "A05:2021 Security Misconfiguration",
+    "A03:2021 Injection",
+    "ASVS V14 Configuration"
+   ],
+   "cwe": [
+    "CWE-1021",
+    "CWE-79"
+   ],
+   "summary": "`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:` in a meta tag, plus `frame-ancestors 'none'` from nginx. No `default-src`, `object-src`, `base-uri`, `connect-src` or `form-action`, and no `Permissions-Policy`.",
+   "description": "The policy's job so far was to block third-party script hosts, which it does. `'unsafe-inline'` removes most of its value against injected script, and the missing directives mean injected markup could still load plugins, change the base URL or send data anywhere with `fetch`. Flutter draws into a canvas, which makes classic XSS rare, but the console renders server data (client names, chat captions, notes) and FF-SEC-009 makes any script in the page costly.",
+   "impact": "Defence in depth only; it raises what any future injection bug would cost.",
+   "scenario": "A future change renders a client-supplied string as HTML in a platform view; with `'unsafe-inline'` and no `connect-src`, an injected handler can post the refresh token to an outside host.",
+   "evidence": [
+    {
+     "path": "fittnes_tracker/web/index.html",
+     "line": 29,
+     "note": "meta CSP with `'unsafe-inline'`"
+    },
+    {
+     "path": "fittnes_tracker/nginx.conf",
+     "line": 45,
+     "note": "header CSP sets only `frame-ancestors 'none'`"
+    }
+   ],
+   "files": [
+    "fittnes_tracker/web/index.html",
+    "fittnes_tracker/nginx.conf",
+    "e2e/tests/app-boot.spec.ts"
+   ],
+   "recommendation": "Move the full policy into the nginx header and tighten it: hash the inline bootstrap instead of `'unsafe-inline'`, and add `default-src 'self'; connect-src 'self' <api> wss://<api>; object-src 'none'; base-uri 'self'; form-action 'self'`, plus a `Permissions-Policy`.",
+   "fixSteps": [
+    "List the inline scripts Flutter's bootstrap needs and replace `'unsafe-inline'` with their `sha256-` hashes (generate them in web.yml after the build).",
+    "Add the directives above to the nginx `add_header Content-Security-Policy`, with the API and its `wss://` origin in `connect-src` and the R2 hosts in `img-src`/`media-src`.",
+    "Add `Permissions-Policy: camera=(self), microphone=(self), geolocation=()` (camera for the barcode reader).",
+    "Run app-boot.spec.ts: it already fails on unexpected hosts, so it will show anything the policy breaks."
+   ],
+   "verify": "securityheaders.com (or `curl -I`) shows the full policy on app.forgeform.de; the E2E suite passes.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-016",
+   "title": "No automated dependency vulnerability scanning for NuGet, pub or npm",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "1–2 h",
+   "category": "CI/CD",
+   "slice": "Platform",
+   "module": ".github/ (no dependabot.yml, no audit step)",
+   "owasp": [
+    "A06:2021 Vulnerable and Outdated Components",
+    "CICD-SEC-3 Dependency Chain Abuse"
+   ],
+   "cwe": [
+    "CWE-1104"
+   ],
+   "summary": "Nothing in CI runs `dotnet list package --vulnerable`, and there is no Dependabot config, so a CVE in AWSSDK.S3, MailKit, Stripe.net, FirebaseAdmin, the Flutter plugins or the e2e npm tree would go unnoticed.",
+   "description": "The API depends on about ten NuGet packages and the app on dozens of pub packages; several have had advisories in the past (MailKit/MimeKit, JWT libraries). The repository relies on someone remembering to check. This review couldn't run the scan either (no .NET SDK in the container), so the current state is unknown.",
+   "impact": "Known-vulnerable components can sit in production indefinitely.",
+   "scenario": "A MimeKit parsing advisory is published; nothing opens a PR or fails a build.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/FitTracker.Api.csproj",
+     "line": 14,
+     "note": "package list with no scanning in CI"
+    },
+    {
+     "path": ".github/workflows/api.yml",
+     "line": 1,
+     "note": "build and test only"
+    }
+   ],
+   "files": [
+    ".github/workflows/api.yml",
+    ".github/dependabot.yml"
+   ],
+   "recommendation": "Add Dependabot (nuget, pub, npm, github-actions, docker) and a failing `dotnet list package --vulnerable --include-transitive` step in api.yml.",
+   "fixSteps": [
+    "Create `.github/dependabot.yml` with weekly updates for `nuget` (/FitTracker.Api), `pub` (/fittnes_tracker), `npm` (/e2e), `github-actions` (/) and `docker` (/FitTracker.Api).",
+    "Add a step to api.yml that runs the vulnerable-package listing and fails when it finds any High/Critical.",
+    "Enable GitHub's Dependabot alerts for the repository."
+   ],
+   "verify": "The Security tab shows Dependabot alerts enabled; a deliberately old package version fails the api.yml step.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-017",
+   "title": "Security events are not logged: failed logins, token reuse, resets, email changes",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "4 h",
+   "category": "Server",
+   "slice": "Authentication",
+   "module": "AuthService · AuthController",
+   "owasp": [
+    "A09:2021 Security Logging and Monitoring Failures",
+    "ASVS V7 Error Handling and Logging"
+   ],
+   "cwe": [
+    "CWE-778"
+   ],
+   "summary": "`LoginAsync` fails silently, refresh-token reuse detection revokes a chain without a log line, and resets, password changes and account deletions leave no audit record.",
+   "description": "The code that detects attacks exists (reuse detection is good), but nothing records that it fired. With health data, a breach must be reported within 72 hours (GDPR Art. 33), and that depends on being able to see one.",
+   "impact": "Credential stuffing, a stolen refresh token or a takeover would leave nothing to alert on or investigate afterwards.",
+   "scenario": "A leaked refresh token is replayed; reuse detection revokes the owner's sessions and nobody ever learns it happened.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 45,
+     "note": "login failure returns null with no log"
+    },
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 302,
+     "note": "reuse detected and chain revoked with no log"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Services/AuthService.cs"
+   ],
+   "recommendation": "Log each security event at Warning with the user id (never the password, token or email), and set a Cloud Logging alert on bursts.",
+   "fixSteps": [
+    "Add structured logs: `auth.login_failed {UserId?}`, `auth.refresh_reuse {UserId}`, `auth.password_reset {UserId}`, `auth.password_changed`, `auth.email_changed`, `auth.account_deleted`.",
+    "Create a log-based metric and alert for `auth.login_failed` > N per 5 min and any `auth.refresh_reuse`.",
+    "Write the half-page breach runbook the legal doc §10 asks for."
+   ],
+   "verify": "Replaying an old refresh token in staging produces one `auth.refresh_reuse` entry and fires the alert.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-018",
+   "title": "Chat encryption trusts the server's key list, with no key-change check",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "High",
+   "effort": "3–5 days",
+   "category": "Shared",
+   "slice": "Chat",
+   "module": "ChatKeyController · UserChatKeyRepository · client key fetch",
+   "owasp": [
+    "A02:2021 Cryptographic Failures",
+    "A04:2021 Insecure Design",
+    "ASVS V6 Stored Cryptography"
+   ],
+   "cwe": [
+    "CWE-322",
+    "CWE-345"
+   ],
+   "summary": "Clients encrypt to whatever device keys `GET api/chat/keys/{peer}` returns. A new device key (up to 5) is added silently, isn't removed on password reset, and nobody can compare keys.",
+   "description": "End-to-end encryption protects against the server reading messages only if the server can't swap keys. Here the server is the key directory and the clients take its answer on trust, the same trade-off most consumer messengers start with. Two practical gaps follow: someone who held the account briefly can publish their own device key and it stays after the owner resets the password; and whoever controls the API or database can add a key and receive future messages.",
+   "impact": "Against an attacker with temporary account access, or with control of the server, future chat messages can be read. The protection still holds against a database dump alone.",
+   "scenario": "An attacker with a stolen token calls `PUT api/chat/keys/me` with their own key and `DeviceId=\"tablet\"`. After the owner resets the password, the trainer's app still encrypts every new message to that key as well.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Controllers/ChatKeyController.cs",
+     "line": 104,
+     "note": "`UpsertAsync(userId, deviceId, key)` with no notice to the user"
+    },
+    {
+     "path": "FitTracker.Api/Repositories/UserChatKeyRepository.cs",
+     "line": 19,
+     "note": "up to 5 device keys per user"
+    },
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 286,
+     "note": "reset revokes sessions but not chat device keys"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Controllers/ChatKeyController.cs",
+    "FitTracker.Api/Repositories/UserChatKeyRepository.cs",
+    "FitTracker.Api/Services/AuthService.cs",
+    "fittnes_tracker/lib/feature/chat/"
+   ],
+   "recommendation": "Make device keys visible and revocable, drop other devices' keys on reset, and show a notice in the thread when a peer's key set changes.",
+   "fixSteps": [
+    "Delete the user's other `UserChatKey` rows in ResetPasswordAsync (keep the calling device's on change-password).",
+    "Add a 'Devices' list in Settings that lists the user's chat keys with last-seen time and a remove action.",
+    "Cache each peer's key fingerprints on the device and show a system line in the thread when they change.",
+    "Optionally show a safety number (hash of both key sets) users can compare in person."
+   ],
+   "verify": "After a reset, `GET api/chat/keys/me` lists only the device that set the new password; adding a key makes the peer's thread show a key-change line.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-019",
+   "title": "A removed client or trainer stays in the chat's SignalR group until they reconnect",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "2–4 h",
+   "category": "Server",
+   "slice": "Chat",
+   "module": "ChatHub · TrainerClientController.Remove",
+   "owasp": [
+    "A01:2021 Broken Access Control",
+    "ASVS V4 Access Control"
+   ],
+   "cwe": [
+    "CWE-613"
+   ],
+   "summary": "Group membership is checked on join only. `RemoveRelationshipAsync` doesn't evict connections, so an open socket keeps receiving `ReceiveMessage` for that pair until it disconnects.",
+   "description": "Sending into a pair requires an Active relationship, so a removed party can't post. But if the pair's group gets a message after removal (a re-invite within the same connection, a message in flight), the old connection still receives it. Payloads are ciphertext, which keeps the risk low.",
+   "impact": "Small: a removed party may receive encrypted messages and their metadata (ids, timestamps, attachment ids) for the life of their connection.",
+   "scenario": "A trainer removes a client and immediately re-invites a corrected account for the same person; the old session's open tab receives the new thread's events.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Hubs/ChatHub.cs",
+     "line": 226,
+     "note": "`Groups.AddToGroupAsync` on join, never removed on relationship end"
+    },
+    {
+     "path": "FitTracker.Api/Controllers/TrainerClientController.cs",
+     "line": 280,
+     "note": "`Remove` notifies the roster but doesn't touch hub groups"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Hubs/ChatHub.cs",
+    "FitTracker.Api/Controllers/TrainerClientController.cs"
+   ],
+   "recommendation": "On removal, send the two users a `RelationshipEnded` event through `IHubContext` and have the client leave the group, or re-check the relationship before each group send.",
+   "fixSteps": [
+    "In `Remove`, after the commit, call `hub.Clients.Users(trainerId, clientId).SendAsync(\"RelationshipEnded\", pairId)`.",
+    "On the client, handle it by leaving the conversation and clearing its live state.",
+    "Server-side, you can't remove other connections from a group without their ids; tracking connection ids per user (in memory) is the full fix if needed."
+   ],
+   "verify": "After removal, a message sent into the pair by a test harness isn't delivered to the removed party's still-open connection.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-020",
+   "title": "Profile update skips the age rule and turns a taken email into a 500",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "2 h",
+   "category": "API",
+   "slice": "Account",
+   "module": "AuthService.UpdateProfileAsync · AppDbContext (User indexes)",
+   "owasp": [
+    "A04:2021 Insecure Design",
+    "API3:2023 Broken Object Property Level Authorization",
+    "ASVS V5 Validation"
+   ],
+   "cwe": [
+    "CWE-20",
+    "CWE-209"
+   ],
+   "summary": "`MinimumAge` is enforced at registration but not when the date of birth is changed later; a duplicate email hits the unique index and throws an unhandled `DbUpdateException`; email uniqueness is case-sensitive.",
+   "description": "The API enforces the age of 16 at sign-up (docs/legal-compliance-eu-de.md §19), but `UpdateProfileAsync` writes any date of birth. Changing the email to one already in use surfaces as a 500 instead of a clear 409. Postgres compares text case-sensitively by default, so `Anna@x.de` and `anna@x.de` can be two accounts, and forgot-password only matches the exact spelling.",
+   "impact": "The age rule can be bypassed after registration (a compliance gap more than a security one); duplicate-email requests produce error noise; two accounts can share an inbox.",
+   "scenario": "A user registers with an adult date and then sets their real date of birth (age 14); the API stores it.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 143,
+     "note": "date of birth written without `MinimumAge.IsMet`"
+    },
+    {
+     "path": "FitTracker.Api/Data/AppDbContext.cs",
+     "line": 152,
+     "note": "`HasIndex(u => u.Email).IsUnique()` on raw text"
+    },
+    {
+     "path": "FitTracker.Api/Repositories/UserRepository.cs",
+     "line": 23,
+     "note": "exact-match email lookup"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Services/AuthService.cs",
+    "FitTracker.Api/Data/AppDbContext.cs",
+    "FitTracker.Api/Repositories/UserRepository.cs"
+   ],
+   "recommendation": "Apply the same checks on update as on registration, return 409 for a taken email, and normalise emails to lower case (or use a `citext` column).",
+   "fixSteps": [
+    "Call `MinimumAge.IsMet` in UpdateProfileAsync and return `too_young`.",
+    "Check `GetUserByEmailAsync` before saving and return 409 `email_taken`.",
+    "Store `Email.Trim().ToLowerInvariant()` and add a migration that lowers existing values (check for collisions first)."
+   ],
+   "verify": "An update to a taken email answers 409; an update to an under-16 date answers 400 `too_young`.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-021",
+   "title": "API container runs as root and the build copies the whole folder",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "30 min",
+   "category": "Infrastructure",
+   "slice": "Platform",
+   "module": "FitTracker.Api/Dockerfile",
+   "owasp": [
+    "A05:2021 Security Misconfiguration",
+    "ASVS V14 Configuration"
+   ],
+   "cwe": [
+    "CWE-250"
+   ],
+   "summary": "No `USER` instruction, so the process runs as root; there's no `.dockerignore`, so `COPY . .` brings local `bin/`, `obj/` and any developer appsettings into the build stage.",
+   "description": "The .NET 8+ images ship a non-root `app` user (uid 1654) that isn't used by default. Running as root inside the container gives any code-execution bug more room (writing to the filesystem, reading mounted secrets). Without `.dockerignore`, a developer building locally can bake a stray `appsettings.Development.json` or user-secrets copy into an image layer.",
+   "impact": "Hardening; reduces the damage of another bug.",
+   "scenario": "A deserialization bug gives code execution; as root it can modify the app binaries for the life of the instance.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Dockerfile",
+     "line": 8,
+     "note": "runtime stage with no `USER`"
+    },
+    {
+     "path": "FitTracker.Api/Dockerfile",
+     "line": 5,
+     "note": "`COPY . .` with no .dockerignore"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Dockerfile",
+    "FitTracker.Api/.dockerignore"
+   ],
+   "recommendation": "Add `USER $APP_UID` to the runtime stage and a `.dockerignore` excluding bin, obj, appsettings.*.json except the base file, and .git.",
+   "fixSteps": [
+    "Add `USER $APP_UID` after `COPY --from=build` (port 8080 is already non-privileged).",
+    "Create `FitTracker.Api/.dockerignore` with `bin/`, `obj/`, `**/appsettings.*.json`, `!appsettings.json`, `*.user`, `.vs/`."
+   ],
+   "verify": "`docker run --rm <image> id` prints uid 1654.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-022",
+   "title": "Two refreshes with the same token at once can both succeed",
+   "severity": "Low",
+   "confidence": "Likely",
+   "complexity": "Low",
+   "effort": "2 h",
+   "category": "Database",
+   "slice": "Authentication",
+   "module": "AuthService.RefreshAsync · RefreshToken table",
+   "owasp": [
+    "A04:2021 Insecure Design",
+    "ASVS V3 Session Management"
+   ],
+   "cwe": [
+    "CWE-362"
+   ],
+   "summary": "`RefreshAsync` reads the token, checks `RevokedAt == null`, issues a new pair and then marks the old one revoked, with no concurrency token. Parallel requests both pass the check.",
+   "description": "Reuse detection only works when the second use of a token sees it already revoked. If an attacker replays a stolen refresh token in the same instant the real app refreshes, both get a new chain and neither trips detection. Hard to time, which keeps it low, but the fix is small.",
+   "impact": "A stolen refresh token raced against the owner's refresh can produce a second chain that reuse detection never sees.",
+   "scenario": "Malware on the device that captured the token fires the refresh when it sees the app's own refresh request.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Services/AuthService.cs",
+     "line": 302,
+     "note": "check, then issue, then mark revoked, without a conditional update"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Services/AuthService.cs",
+    "FitTracker.Api/Data/AppDbContext.cs"
+   ],
+   "recommendation": "Revoke with a conditional update first, and issue a new pair only if exactly one row changed.",
+   "fixSteps": [
+    "Run `ExecuteUpdateAsync(t => t.Id == existing.Id && t.RevokedAt == null, set RevokedAt = now)` and continue only when it returns 1; otherwise treat as reuse.",
+    "Or add `RevokedAt` as a concurrency token and catch `DbUpdateConcurrencyException`."
+   ],
+   "verify": "A test firing two refreshes with one token in parallel gets one 200 and one 401.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-023",
+   "title": "Health data is stored unencrypted on the device and in the browser",
+   "severity": "Low",
+   "confidence": "Confirmed",
+   "complexity": "High",
+   "effort": "3–5 days",
+   "category": "Client (mobile)",
+   "slice": "Sync",
+   "module": "app_database_connection_native.dart · drift (sqlite3)",
+   "owasp": [
+    "MASVS-STORAGE",
+    "MASVS-PRIVACY",
+    "A02:2021 Cryptographic Failures",
+    "ASVS V8 Data Protection"
+   ],
+   "cwe": [
+    "CWE-312"
+   ],
+   "summary": "The drift database (weights, measurements, meals, workouts) is a plain SQLite file on mobile and desktop and plain IndexedDB/OPFS on the web. The team knows this and turned off Android backup.",
+   "description": "On a phone the database sits in the app's private directory, which the OS sandbox protects, so the realistic exposure is a rooted or forensically imaged device, and desktop installs where any process of the user can read the file. On the web, the cache is cleared at sign-out, but a closed tab without sign-out leaves it in the browser profile. MASVS treats health data as sensitive and expects encryption at rest for it.",
+   "impact": "Someone with file-level access to a device or a desktop user profile can read the user's full health history.",
+   "scenario": "A trainer runs the desktop build on a shared Windows PC; another local user copies the SQLite file from the trainer's AppData.",
+   "evidence": [
+    {
+     "path": "fittnes_tracker/lib/core/app_database_connection_native.dart",
+     "line": 12,
+     "note": "`NativeDatabase.createInBackground(file)` without encryption"
+    },
+    {
+     "path": "fittnes_tracker/pubspec.yaml",
+     "line": 48,
+     "note": "`sqlite3_flutter_libs` (not SQLCipher)"
+    },
+    {
+     "path": "docs/legal-compliance-eu-de.md",
+     "line": 513,
+     "note": "'The unencrypted health database'"
+    }
+   ],
+   "files": [
+    "fittnes_tracker/lib/core/app_database_connection_native.dart",
+    "fittnes_tracker/pubspec.yaml"
+   ],
+   "recommendation": "Switch to SQLCipher (`sqlcipher_flutter_libs`) with a random key held in Keychain/Keystore, migrating the existing file once. On the web, accept the risk or keep less in the cache, and say so in the privacy policy.",
+   "fixSteps": [
+    "Replace `sqlite3_flutter_libs` with `sqlcipher_flutter_libs`; open with `PRAGMA key` from a 32-byte key in FlutterSecureStorage.",
+    "On first launch after the update, `sqlcipher_export` the plain DB into an encrypted one and delete the original.",
+    "Note that build_runner may need the analyzer workaround in docs/trainer-body-measurements.md §10."
+   ],
+   "verify": "`file fittracker.sqlite` on a test device no longer reports 'SQLite 3.x database'.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-024",
+   "title": "The local attachment store falls back to a hard-coded signing key",
+   "severity": "Info",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "15 min",
+   "category": "Server",
+   "slice": "Chat",
+   "module": "Program.cs (Attachments:Provider=local)",
+   "owasp": [
+    "A02:2021 Cryptographic Failures",
+    "A05:2021 Security Misconfiguration"
+   ],
+   "cwe": [
+    "CWE-798"
+   ],
+   "summary": "With `Attachments:Provider=local` and no `SigningKey`, URLs are HMAC'd with `local-dev-signing-key-not-for-production`. Production uses R2, so this only matters if the setting is ever mistyped there.",
+   "description": "The dev/E2E store signs upload and download URLs with an HMAC key. The fallback is a constant in the source, so anyone could forge a valid URL for any object key if the local store ever ran on a reachable host without a configured key.",
+   "impact": "None today; a trap for a future misconfiguration.",
+   "scenario": "A staging environment sets `Attachments__Provider=local` to save money; anyone can read every attachment by forging URLs.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Program.cs",
+     "line": 362,
+     "note": "`?? \"local-dev-signing-key-not-for-production\"`"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/Program.cs"
+   ],
+   "recommendation": "Refuse to start with the local provider outside Development unless a signing key is configured.",
+   "fixSteps": [
+    "If `!builder.Environment.IsDevelopment()` and the key is missing, throw at startup; or generate a random key per process."
+   ],
+   "verify": "Starting with `ASPNETCORE_ENVIRONMENT=Production`, `Attachments__Provider=local` and no key fails at boot.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-025",
+   "title": "Check that the committed Firebase API key is restricted",
+   "severity": "Info",
+   "confidence": "Needs verification",
+   "complexity": "Low",
+   "effort": "15 min",
+   "category": "Client (mobile)",
+   "slice": "Push notifications",
+   "module": "fittnes_tracker/android/app/google-services.json",
+   "owasp": [
+    "A05:2021 Security Misconfiguration",
+    "MASVS-CODE"
+   ],
+   "cwe": [
+    "CWE-1188"
+   ],
+   "summary": "`google-services.json` with an `AIza…` key is in the repo. Firebase keys are meant to ship in apps, but they should be restricted to the Android package and signing certificate in Google Cloud.",
+   "description": "Firebase API keys identify the project rather than authorise access, so committing them is normal. An unrestricted key can still be used by anyone to call any Google API enabled on the project and count against its quota. The RevenueCat `goog_` key in access_provider.dart is a public SDK key by design and needs nothing.",
+   "impact": "Quota abuse or use of other enabled APIs on the project's bill, if the key isn't restricted.",
+   "scenario": "Someone scrapes the key and calls an enabled paid API (e.g. Maps) with it.",
+   "evidence": [
+    {
+     "path": "fittnes_tracker/android/app/google-services.json",
+     "line": 23,
+     "note": "`current_key` API key"
+    }
+   ],
+   "files": [
+    "fittnes_tracker/android/app/google-services.json"
+   ],
+   "recommendation": "In Google Cloud → Credentials, restrict the key to Android apps (`com.forgeform.app` + SHA-1s) and to the Firebase APIs actually used.",
+   "fixSteps": [
+    "Add application restrictions (Android package + upload and Play signing SHA-1).",
+    "Add API restrictions (FCM registration, Firebase Installations)."
+   ],
+   "verify": "A request using the key from curl without the Android headers is refused.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-026",
+   "title": "The website image serves its Dockerfile and tools folder",
+   "severity": "Info",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "15 min",
+   "category": "Infrastructure",
+   "slice": "Website",
+   "module": "website/Dockerfile",
+   "owasp": [
+    "A05:2021 Security Misconfiguration",
+    "API9:2023 Improper Inventory Management"
+   ],
+   "cwe": [
+    "CWE-538"
+   ],
+   "summary": "`COPY . /usr/share/nginx/html` publishes everything in `website/` except nginx.conf, including the Dockerfile and `tools/`.",
+   "description": "Nothing sensitive is in those files today, but anything later added to the folder (a script with a token, a draft page) would be served at forgeform.de automatically.",
+   "impact": "Information disclosure if something sensitive is added later.",
+   "scenario": "A deploy helper with a Dokploy token is saved under website/tools and becomes public.",
+   "evidence": [
+    {
+     "path": "website/Dockerfile",
+     "line": 4,
+     "note": "`COPY . /usr/share/nginx/html`"
+    }
+   ],
+   "files": [
+    "website/Dockerfile",
+    "website/.dockerignore"
+   ],
+   "recommendation": "Add a `website/.dockerignore` excluding Dockerfile, tools/ and dotfiles, or copy only the page and asset paths.",
+   "fixSteps": [
+    "Create `website/.dockerignore` with `Dockerfile`, `tools/`, `.*`."
+   ],
+   "verify": "`curl -I https://forgeform.de/Dockerfile` answers 404.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-027",
+   "title": "No certificate pinning for the API",
+   "severity": "Info",
+   "confidence": "Confirmed",
+   "complexity": "Medium",
+   "effort": "1 day",
+   "category": "Client (mobile)",
+   "slice": "Platform",
+   "module": "ApiClient / sharedHttpAdapter",
+   "owasp": [
+    "MASVS-NETWORK",
+    "A02:2021 Cryptographic Failures"
+   ],
+   "cwe": [
+    "CWE-295"
+   ],
+   "summary": "The app trusts any CA the OS trusts. That's the MASVS L1 baseline; pinning is an L2 control for apps with sensitive data.",
+   "description": "Without pinning, a user who installed a corporate or malicious root CA, or a compromised CA, can have their traffic read. Cloud Run's certificates rotate through Google's CAs, so pinning should be to the CA's public key, with a backup pin, or it will break the app. Recorded as information so the decision is explicit.",
+   "impact": "Traffic interception on devices with an added root CA.",
+   "scenario": "A school-managed phone with a monitoring CA installed sees all API traffic in clear.",
+   "evidence": [
+    {
+     "path": "fittnes_tracker/lib/core/network",
+     "line": 0,
+     "note": "no pinning configured (no `badCertificateCallback` override either, which is good)"
+    }
+   ],
+   "files": [
+    "fittnes_tracker/lib/core/network/"
+   ],
+   "recommendation": "Decide explicitly. If pinning, pin the Google Trust Services intermediates' SPKI with a backup and a remote kill switch; Android's network_security_config can do it without code.",
+   "fixSteps": [
+    "Add `res/xml/network_security_config.xml` with `<pin-set>` for the API host and an expiration date, if you choose to pin."
+   ],
+   "verify": "With a proxy CA installed on a test device, the app refuses to connect.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-028",
+   "title": "AllowedHosts is '*' and CORS falls back to any origin when unset",
+   "severity": "Info",
+   "confidence": "Confirmed",
+   "complexity": "Low",
+   "effort": "30 min",
+   "category": "Server",
+   "slice": "Platform",
+   "module": "appsettings.json · Program.cs (CORS)",
+   "owasp": [
+    "A05:2021 Security Misconfiguration",
+    "API8:2023 Security Misconfiguration"
+   ],
+   "cwe": [
+    "CWE-942"
+   ],
+   "summary": "Both are deliberate and safe today (auth is a bearer header, not a cookie, and the reset link reads `App:PublicBaseUrl`), but they would turn dangerous if cookies or host-based links were added.",
+   "description": "The any-origin CORS fallback is without credentials, so a browser can't use a victim's session through it. `AllowedHosts: *` means the Host header isn't checked; the reset link no longer depends on it, but its fallback still does when `App:PublicBaseUrl` is unset.",
+   "impact": "None today.",
+   "scenario": "A future cookie-based web session plus the any-origin fallback would allow cross-site reads.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/appsettings.json",
+     "line": 8,
+     "note": "`\"AllowedHosts\": \"*\"`"
+    },
+    {
+     "path": "FitTracker.Api/Program.cs",
+     "line": 101,
+     "note": "`AllowAnyOrigin()` fallback"
+    }
+   ],
+   "files": [
+    "FitTracker.Api/appsettings.json",
+    "FitTracker.Api/Program.cs"
+   ],
+   "recommendation": "In production, set `AllowedHosts` to the API host(s) and fail at boot (instead of falling back) when `Cors:AllowedOrigins` is empty.",
+   "fixSteps": [
+    "Set `AllowedHosts__0` in deploy.yml.",
+    "Throw at startup outside Development when no CORS origin is configured."
+   ],
+   "verify": "A request with `Host: evil.example` answers 400.",
+   "status": "open"
+  },
+  {
+   "id": "FF-SEC-029",
+   "title": "Check that the database connection requires TLS",
+   "severity": "Info",
+   "confidence": "Needs verification",
+   "complexity": "Low",
+   "effort": "15 min",
+   "category": "Database",
+   "slice": "Platform",
+   "module": "DATABASE_URL secret · Program.cs (UseNpgsql)",
+   "owasp": [
+    "A02:2021 Cryptographic Failures",
+    "ASVS V9 Communication"
+   ],
+   "cwe": [
+    "CWE-319"
+   ],
+   "summary": "The connection string is a secret this review can't see. Npgsql's default is `SSL Mode=Prefer`, which silently falls back to plaintext and doesn't check the certificate.",
+   "description": "If the database is reached over the internet (not a Cloud SQL socket or private network), `Prefer` lets an on-path attacker downgrade the connection. `Require` with `Trust Server Certificate=false` (or `VerifyFull`) prevents that.",
+   "impact": "Database credentials and health data in transit, if the path is public and the mode is the default.",
+   "scenario": "A hosted Postgres reached over the public internet with the default SSL mode.",
+   "evidence": [
+    {
+     "path": "FitTracker.Api/Program.cs",
+     "line": 21,
+     "note": "`UseNpgsql(GetConnectionString(\"DefaultConnection\"))` from the secret"
+    }
+   ],
+   "files": [
+    ".github/workflows/deploy.yml"
+   ],
+   "recommendation": "Confirm the secret includes `SSL Mode=VerifyFull` (or `Require`) or that the connection goes through the Cloud SQL connector/private IP.",
+   "fixSteps": [
+    "Inspect `DATABASE_URL`; add `SSL Mode=VerifyFull;Root Certificate=…` if needed."
+   ],
+   "verify": "`SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid();` from the API's connection returns true.",
+   "status": "open"
+  }
+ ]
+}</script>
+<script>
+(function () {
+  "use strict";
+  const DATA = JSON.parse(document.getElementById("data").textContent);
+  const META = DATA.meta, ALL = DATA.findings;
+  const SEV = ["Critical", "High", "Medium", "Low", "Info"];
+  const CX = ["Low", "Medium", "High"];
+  const CONF = ["Confirmed", "Likely", "Needs verification"];
+  const rank = { severity: (f) => SEV.indexOf(f.severity), complexity: (f) => CX.indexOf(f.complexity), confidence: (f) => CONF.indexOf(f.confidence) };
+  const owaspKey = (s) => s.split(" ")[0];               // "A07:2021", "API4:2023", "MASVS-PLATFORM", "CICD-SEC-3", "ASVS"
+  const owaspArea = (s) => s.startsWith("ASVS") ? s : s; // full label shown
+  const moduleRoot = (f) => f.module.split(" · ")[0].split(" (")[0];
+
+  const state = { q: "", sort: "severity", desc: false, open: new Set(),
+    f: { severity: new Set(), category: new Set(), slice: new Set(), complexity: new Set(), confidence: new Set(), owasp: new Set(), module: new Set() } };
+  try {
+    const saved = JSON.parse(localStorage.getItem("ffsec-view") || "null");
+    if (saved) { state.q = saved.q || ""; state.sort = saved.sort || "severity"; state.desc = !!saved.desc;
+      for (const k in state.f) state.f[k] = new Set(saved.f && saved.f[k] || []); }
+  } catch (e) {}
+  const persist = () => { try { localStorage.setItem("ffsec-view", JSON.stringify({ q: state.q, sort: state.sort, desc: state.desc, f: Object.fromEntries(Object.entries(state.f).map(([k, v]) => [k, [...v]])) })); } catch (e) {} };
+
+  const el = (tag, attrs, ...kids) => { const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue;
+      if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (k === "text") n.textContent = v; else n.setAttribute(k, v === true ? "" : v); }
+    for (const c of kids.flat()) if (c != null) n.append(c.nodeType ? c : document.createTextNode(c));
+    return n; };
+  // Inline `code` in prose fields.
+  const rich = (s) => { const frag = document.createDocumentFragment(); String(s).split(/(`[^`]+`)/).forEach((part) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 1) frag.append(el("code", { text: part.slice(1, -1) })); else frag.append(part); }); return frag; };
+
+  // ---------- header ----------
+  const issues = META.issues || {};
+  const mm = document.getElementById("mast-meta");
+  const metaRows = [["Repo", META.repo], ["Commit", META.commit], ["Reviewed", META.date], ["Findings", String(ALL.length)]];
+  metaRows.forEach(([k, v]) => mm.append(el("dt", { text: k }), el("dd", { text: v })));
+  if (Object.keys(issues).length) {
+    const dd = el("dd");
+    SEV.filter((s) => issues[s]).forEach((s, i) => { if (i) dd.append(" · "); dd.append(el("a", { href: issues[s].url, target: "_blank", rel: "noopener", text: s + " #" + issues[s].number })); });
+    mm.append(el("dt", { text: "Issues" }), dd);
+  }
+
+  // ---------- ledger ----------
+  const counts = (key, list) => list.reduce((m, f) => (m[key(f)] = (m[key(f)] || 0) + 1, m), {});
+  const sevCounts = counts((f) => f.severity, ALL);
+  const max = Math.max(1, ...Object.values(sevCounts));
+  const ledger = document.getElementById("ledger");
+  SEV.forEach((s) => {
+    const n = sevCounts[s] || 0;
+    if (s === "Critical" && !n) return;
+    const b = el("button", { type: "button", "aria-pressed": "false", "data-sev": s, "aria-label": `Show only ${s} findings (${n})`,
+      onclick: () => { toggle("severity", s); } },
+      el("span", { class: "sev " + s, text: s }),
+      el("span", { class: "bar" }, el("i", { style: `width:${(n / max) * 100}%;background:var(--sev-${s.toLowerCase()})` })),
+      el("span", { class: "n", text: String(n) }));
+    ledger.append(b);
+  });
+  document.getElementById("ledger-foot").textContent = (sevCounts.Critical ? "" : "No Critical findings. ") +
+    `${ALL.filter((f) => f.confidence === "Needs verification").length} need a production check before fixing. Click a row to filter.`;
+
+  // ---------- OWASP matrix ----------
+  const areaCount = {};
+  ALL.forEach((f) => f.owasp.forEach((a) => { areaCount[a] = areaCount[a] || {}; areaCount[a][f.severity] = (areaCount[a][f.severity] || 0) + 1; }));
+  const areaTotal = (a) => Object.values(areaCount[a]).reduce((x, y) => x + y, 0);
+  const areas = Object.keys(areaCount).sort((a, b) => areaTotal(b) - areaTotal(a) || a.localeCompare(b));
+  const sevCols = SEV.filter((s) => sevCounts[s]);
+  const mt = document.getElementById("matrix");
+  mt.append(el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Area" }), sevCols.map((s) => el("th", { scope: "col", text: s })), el("th", { scope: "col", text: "Total" }))));
+  const tb = el("tbody");
+  areas.forEach((a) => {
+    tb.append(el("tr", {},
+      el("td", {}, el("button", { class: "area", type: "button", text: a, title: "Filter by this OWASP area", onclick: () => { state.f.severity.clear(); state.f.owasp = new Set([a]); openMore(); render(); } })),
+      sevCols.map((s) => { const n = (areaCount[a][s] || 0);
+        return el("td", {}, n ? el("button", { type: "button", text: String(n), style: `color:var(--sev-${s.toLowerCase()});background:var(--sev-${s.toLowerCase()}-tint)`, "aria-label": `${n} ${s} findings in ${a}`,
+          onclick: () => { state.f.severity = new Set([s]); state.f.owasp = new Set([a]); openMore(); render(); } }) : el("span", { class: "zero", text: "·" })); }),
+      el("td", { text: String(areaTotal(a)) })));
+  });
+  mt.append(tb);
+
+  // ---------- chips ----------
+  const dims = {
+    severity: { label: "Severity", get: (f) => [f.severity], order: SEV },
+    category: { label: "Category", get: (f) => [f.category] },
+    slice: { label: "Slice", get: (f) => [f.slice] },
+    complexity: { label: "Effort", get: (f) => [f.complexity], order: CX },
+    confidence: { label: "Confidence", get: (f) => [f.confidence], order: CONF },
+    owasp: { label: "OWASP", get: (f) => f.owasp },
+    module: { label: "Module", get: (f) => [moduleRoot(f)] },
+  };
+  function buildChips() {
+    for (const [k, d] of Object.entries(dims)) {
+      const box = document.getElementById("g-" + k); box.textContent = "";
+      const c = {}; ALL.forEach((f) => d.get(f).forEach((v) => c[v] = (c[v] || 0) + 1));
+      let vals = Object.keys(c);
+      vals.sort(d.order ? (a, b) => d.order.indexOf(a) - d.order.indexOf(b) : (a, b) => c[b] - c[a] || a.localeCompare(b));
+      box.append(el("span", { class: "lbl", text: d.label }));
+      vals.forEach((v) => box.append(el("button", { type: "button", class: "chip", "data-dim": k, "data-val": v, "aria-pressed": String(state.f[k].has(v)),
+        onclick: () => toggle(k, v) }, v, el("span", { class: "c", text: String(c[v]) }))));
+    }
+  }
+  function toggle(k, v) { state.f[k].has(v) ? state.f[k].delete(v) : state.f[k].add(v); render(); }
+  function openMore() { document.getElementById("more").open = true; }
+
+  // ---------- filtering & sorting ----------
+  const hay = (f) => [f.id, f.title, f.summary, f.description, f.impact, f.scenario, f.recommendation, f.module, f.slice, f.category, f.severity,
+    f.owasp.join(" "), f.cwe.join(" "), f.files.join(" "), f.fixSteps.join(" "), f.evidence.map((e) => e.path + ":" + e.line + " " + e.note).join(" ")].join(" \n ").toLowerCase();
+  function view() {
+    const terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    let list = ALL.filter((f) => {
+      for (const [k, set] of Object.entries(state.f)) { if (!set.size) continue; if (!dims[k].get(f).some((v) => set.has(v))) return false; }
+      if (terms.length) { const h = hay(f); if (!terms.every((t) => h.includes(t))) return false; }
+      return true; });
+    const key = state.sort;
+    const val = rank[key] || ((f) => String(f[key]).toLowerCase());
+    list.sort((a, b) => { const x = val(a), y = val(b); let r = x < y ? -1 : x > y ? 1 : 0;
+      if (!r) r = SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || a.id.localeCompare(b.id); return state.desc ? -r : r; });
+    return list;
+  }
+
+  // ---------- rendering ----------
+  const cxBars = (c) => { const n = CX.indexOf(c) + 1; return el("span", { class: "cx", "aria-label": `Fix complexity ${c}` }, [1, 2, 3].map((i) => el("i", { class: i <= n ? "on" : "" })), el("span", { text: " " + c })); };
+  const issueFor = (f) => issues[f.severity];
+  function findingCard(f) {
+    const open = state.open.has(f.id);
+    const card = el("article", { class: "f", id: f.id, "aria-labelledby": f.id + "-t" });
+    const hd = el("button", { class: "hd", type: "button", "aria-expanded": String(open), "aria-controls": f.id + "-bd",
+      onclick: () => { state.open.has(f.id) ? state.open.delete(f.id) : state.open.add(f.id); render(); } },
+      el("span", { class: "sevc" }, el("span", { class: "sev " + f.severity, text: f.severity })),
+      el("span", { class: "id", text: f.id }),
+      el("span", { class: "ttl", id: f.id + "-t" }, f.title, el("small", { text: `${f.slice} · ${f.module}` })),
+      el("span", { class: "meta m-cat", text: f.category }),
+      el("span", { class: "m-cx" }, cxBars(f.complexity)),
+      el("span", { class: "meta m-conf", text: f.confidence }),
+      el("span", { class: "m-all", text: `${f.category} · ${f.complexity} effort (${f.effort}) · ${f.confidence}` }));
+    card.append(hd);
+    if (!open) return card;
+    const iss = issueFor(f);
+    const bd = el("div", { class: "bd", id: f.id + "-bd" },
+      el("div", { class: "prose" },
+        el("p", { class: "lead" }, rich(f.summary)),
+        el("div", {}, el("h3", { text: "What's wrong" }), el("p", {}, rich(f.description))),
+        el("div", { class: "callout impact" }, el("h3", { text: "Impact" }), el("p", {}, rich(f.impact))),
+        el("div", { class: "callout" }, el("h3", { text: "How it would be exploited" }), el("p", {}, rich(f.scenario))),
+        el("div", {}, el("h3", { text: "Evidence" }), el("ul", { class: "ev" }, f.evidence.map((e) =>
+          el("li", {}, el("span", { class: "path" }, e.path, e.line ? el("b", { text: ":" + e.line }) : null), el("span", { class: "note" }, rich(e.note)))))),
+        el("div", {}, el("h3", { text: "Recommendation" }), el("p", {}, rich(f.recommendation))),
+        el("div", {}, el("h3", { text: "Fix steps" }), el("ol", {}, f.fixSteps.map((s) => el("li", {}, rich(s))))),
+        el("div", {}, el("h3", { text: "How to verify the fix" }), el("p", {}, rich(f.verify)))),
+      el("aside", { class: "side" },
+        el("div", { class: "actions" },
+          el("button", { class: "btn small primary", type: "button", onclick: () => copy(f.id, `Copied ${f.id}`) }, "Copy ID"),
+          el("button", { class: "btn small", type: "button", onclick: () => copy(JSON.stringify(payload(f), null, 2), `Copied ${f.id} as JSON`) }, "Copy JSON"),
+          el("button", { class: "btn small", type: "button", onclick: () => copy(linkTo(f), "Copied link") }, "Copy link")),
+        el("dl", { class: "kv" },
+          el("dt", { text: "Severity" }), el("dd", { text: f.severity }),
+          el("dt", { text: "Confidence" }), el("dd", { text: f.confidence }),
+          el("dt", { text: "Fix effort" }), el("dd", { text: `${f.complexity} · ${f.effort}` }),
+          el("dt", { text: "Category" }), el("dd", { text: f.category }),
+          el("dt", { text: "Slice" }), el("dd", { text: f.slice }),
+          el("dt", { text: "Module" }), el("dd", { text: f.module }),
+          el("dt", { text: "CWE" }), el("dd", { text: f.cwe.join(", ") }),
+          el("dt", { text: "Status" }), el("dd", { text: f.status }),
+          iss ? el("dt", { text: "Tracked in" }) : null, iss ? el("dd", {}, el("a", { href: iss.url, target: "_blank", rel: "noopener", text: "#" + iss.number })) : null),
+        el("div", {}, el("h3", { text: "OWASP" }), el("div", { class: "tags" }, f.owasp.map((a) =>
+          el("button", { class: "tag", type: "button", text: a, title: "Filter by this area", onclick: () => { state.f.owasp = new Set([a]); openMore(); render(); } })))),
+        el("div", {}, el("h3", { text: "Affected files" }), el("div", { class: "files" }, f.files.map((p) => el("span", { text: p }))))));
+    card.append(bd);
+    return card;
+  }
+  function render() {
+    persist();
+    document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(state.f[c.dataset.dim].has(c.dataset.val))));
+    document.querySelectorAll(".ledger button").forEach((b) => b.setAttribute("aria-pressed", String(state.f.severity.has(b.dataset.sev))));
+    document.getElementById("q").value !== state.q && (document.getElementById("q").value = state.q);
+    document.getElementById("sort").value = state.sort;
+    document.getElementById("dir").textContent = state.desc ? "↑ Reversed" : "↓ Default";
+    document.querySelectorAll(".list-head button").forEach((b) => b.dataset.sort === state.sort ? b.setAttribute("data-dir", state.desc ? "▲" : "▼") : b.removeAttribute("data-dir"));
+    const list = view();
+    const active = Object.values(state.f).reduce((n, s) => n + s.size, 0) + (state.q ? 1 : 0);
+    const cnt = document.getElementById("count"); cnt.textContent = "";
+    cnt.append(el("strong", { text: `${list.length} of ${ALL.length}` }), ` findings${active ? ` · ${active} filter${active > 1 ? "s" : ""} on` : ""}`);
+    document.getElementById("clear").disabled = !active;
+    const box = document.getElementById("findings"); box.textContent = "";
+    if (!list.length) {
+      box.append(el("div", { class: "empty" },
+        (() => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("stroke-width", "1.6"); s.setAttribute("aria-hidden", "true");
+          s.innerHTML = '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/>'; return s; })(),
+        el("p", { text: "No findings match these filters." }),
+        el("button", { class: "btn", type: "button", onclick: clearAll }, "Clear filters")));
+      return;
+    }
+    list.forEach((f) => box.append(findingCard(f)));
+  }
+  function clearAll() { state.q = ""; for (const k in state.f) state.f[k].clear(); render(); }
+
+  // ---------- copy & export ----------
+  const linkTo = (f) => (META.artifactUrl ? META.artifactUrl + "#" + f.id : f.id);
+  const payload = (f) => ({ ...f, trackingIssue: issueFor(f) ? issueFor(f).url : null,
+    source: { report: META.report, artifact: META.artifactUrl || null, repo: META.repo, commit: META.commit, reviewed: META.date } });
+  function toast(msg) { const t = el("div", { class: "toast", role: "status", text: msg }); document.body.append(t); setTimeout(() => t.remove(), 2200); }
+  function fallback(text) { const d = document.getElementById("fallback"), ta = document.getElementById("fb-text"); ta.value = text;
+    try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } ta.focus(); ta.select(); }
+  function copy(text, msg) {
+    try { navigator.clipboard.writeText(text).then(() => toast(msg), () => fallback(text)); } catch (e) { fallback(text); }
+  }
+  document.getElementById("fb-close").addEventListener("click", () => document.getElementById("fallback").close());
+
+  const viewInfo = () => ({ filters: Object.fromEntries(Object.entries(state.f).filter(([, v]) => v.size).map(([k, v]) => [k, [...v]])), query: state.q || null, sort: state.sort + (state.desc ? " (reversed)" : "") });
+  const exportJSON = (list) => JSON.stringify({ source: payload(ALL[0]).source, view: viewInfo(), count: list.length, findings: list.map((f) => ({ ...f, trackingIssue: issueFor(f) ? issueFor(f).url : null })) }, null, 2);
+  const csvCell = (v) => { const s = Array.isArray(v) ? v.join(" | ") : String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const COLS = ["id", "severity", "title", "confidence", "complexity", "effort", "category", "slice", "module", "owasp", "cwe", "summary", "impact", "recommendation", "files", "evidence", "fixSteps", "verify", "status", "trackingIssue"];
+  const exportCSV = (list) => [COLS.join(","), ...list.map((f) => COLS.map((c) => csvCell(
+    c === "evidence" ? f.evidence.map((e) => `${e.path}:${e.line} ${e.note}`) : c === "trackingIssue" ? (issueFor(f) ? issueFor(f).url : "") : f[c])).join(","))].join("\n");
+  const exportMD = (list) => {
+    const v = viewInfo(); const out = [`# ${META.report} — ${list.length} findings`, "", `Repo \`${META.repo}\` at \`${META.commit}\`, reviewed ${META.date}.${META.artifactUrl ? ` Report: ${META.artifactUrl}` : ""}`,
+      Object.keys(v.filters).length || v.query ? `View: ${JSON.stringify(v.filters)}${v.query ? ` query "${v.query}"` : ""}` : "View: all findings", ""];
+    list.forEach((f) => { out.push(`## ${f.id} · ${f.severity} · ${f.title}`, "", `- **Category / slice / module:** ${f.category} / ${f.slice} / ${f.module}`, `- **Confidence:** ${f.confidence} · **Fix:** ${f.complexity} (${f.effort})`,
+      `- **OWASP:** ${f.owasp.join("; ")} · **CWE:** ${f.cwe.join(", ")}`, issueFor(f) ? `- **Tracked in:** ${issueFor(f).url}` : "", "", f.description, "", `**Impact.** ${f.impact}`, "", "**Evidence**",
+      ...f.evidence.map((e) => `- \`${e.path}:${e.line}\` ${e.note}`), "", `**Recommendation.** ${f.recommendation}`, "", "**Fix steps**", ...f.fixSteps.map((s, i) => `${i + 1}. ${s}`), "", `**Verify.** ${f.verify}`, ""); });
+    return out.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n"); };
+  let downloads = null;
+  const fmts = { json: [exportJSON, "json"], csv: [exportCSV, "csv"], md: [exportMD, "md"] };
+  document.querySelectorAll("[data-export]").forEach((b) => b.addEventListener("click", async () => {
+    const [fn, ext] = fmts[b.dataset.export]; const text = fn(view());
+    const name = `forgeform-security-${META.date}-${view().length}-findings.${ext}`;
+    if (downloads) {
+      try { await downloads.save({ filename: name, data: text }); toast(`Saved ${name}`); return; }
+      catch (e) { if (e && e.code === "declined") return; if (e && e.code === "rate_limited") { toast("A save prompt is already open."); return; } }
+    }
+    copy(text, `Copied ${ext.toUpperCase()} of this view to the clipboard`);
+  }));
+  document.getElementById("copy-view").addEventListener("click", () => copy(exportJSON(view()), `Copied ${view().length} findings as JSON`));
+  try { if (window.claude && window.claude.use) window.claude.use("downloads").then((d) => { downloads = d; }, () => {}); } catch (e) {}
+
+  // ---------- controls ----------
+  let qt; document.getElementById("q").addEventListener("input", (e) => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value.trim(); render(); }, 120); });
+  document.getElementById("sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
+  document.getElementById("dir").addEventListener("click", () => { state.desc = !state.desc; render(); });
+  document.querySelectorAll(".list-head button").forEach((b) => b.addEventListener("click", () => { if (state.sort === b.dataset.sort) state.desc = !state.desc; else { state.sort = b.dataset.sort; state.desc = false; } render(); }));
+  document.getElementById("clear").addEventListener("click", clearAll);
+  document.getElementById("positives").append(...DATA.positives.map((p) => el("li", {}, rich(p))));
+  document.getElementById("method").append(rich(META.method));
+
+  function fromHash() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const f = ALL.find((x) => x.id === id); if (!f) return;
+    if (!view().includes(f)) clearAll();
+    state.open.add(id); render();
+    const n = document.getElementById(id); if (n) { n.classList.add("target"); n.scrollIntoView({ block: "start" }); setTimeout(() => n.classList.remove("target"), 2400); }
+  }
+  window.addEventListener("hashchange", fromHash);
+  buildChips(); render(); fromHash();
+})();
+</script>
