@@ -39,4 +39,15 @@ public class TrainerCheckoutOptionsTests
         Assert.Contains("\"payment_method_collection\":\"always\"", Sent(offerTrial: true));
         Assert.DoesNotContain("trial_period_days", Sent(offerTrial: false));
     }
+
+    [Fact]
+    public void A_small_business_invoice_says_why_it_shows_no_VAT_and_a_VAT_invoice_does_not()
+    {
+        string Footer(bool collectTax) =>
+            JsonConvert.SerializeObject(TrainerLicenceService.InvoiceFooter(collectTax),
+                new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
+
+        Assert.Contains("\"invoice_settings\":{\"footer\":\"Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.\"}", Footer(collectTax: false));
+        Assert.Contains("\"invoice_settings\":{\"footer\":\"\"}", Footer(collectTax: true));
+    }
 }

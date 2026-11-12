@@ -51,10 +51,14 @@ public class TrainerLicenceService(
         if (licence == null) return null;
 
         var customerId = licence.StripeCustomerId ?? await CreateCustomerAsync(licence, trainerId);
+        var collectTax = _configuration.GetValue("Stripe:CollectTax", false);
+
+        // On every checkout, not only at creation, so a customer made earlier, or before the
+        // tax setting changed, gets the footer that is true now.
+        await new CustomerService().UpdateAsync(customerId, InvoiceFooter(collectTax));
 
         var options = CheckoutOptions(customerId, trainerId, priceId, WebOrigin(),
-            collectTax: _configuration.GetValue("Stripe:CollectTax", false),
-            offerTrial: !licence.HasUsedTrial);
+            collectTax, offerTrial: !licence.HasUsedTrial);
 
         var session = await new SessionService().CreateAsync(options);
         return session.Url;
@@ -196,6 +200,17 @@ public class TrainerLicenceService(
 
     /// <summary>Where to send the trainer back to after Checkout. Reuses the
     /// configured web origin so there's one place that knows the console's URL.</summary>
+    /// <summary>The note a Kleinunternehmer's invoice must carry (§19 UStG): why it shows no VAT.</summary>
+    public const string SmallBusinessNote = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.";
+
+    /// <summary>The customer's invoice footer, which Stripe prints on every invoice of their
+    /// subscription. The §19 note exactly while no VAT is collected; cleared ("") once it is,
+    /// because a VAT invoice carrying it would be wrong (docs/legal-compliance-eu-de.md §8c).</summary>
+    public static CustomerUpdateOptions InvoiceFooter(bool collectTax) => new()
+    {
+        InvoiceSettings = new CustomerInvoiceSettingsOptions { Footer = collectTax ? "" : SmallBusinessNote },
+    };
+
     /// <summary>The Checkout request for one trainer's purchase. Separate so a test can read
     /// what is sent: who sells, how tax is handled and whether a card is taken are legal and
     /// billing decisions that no Stripe call in the test suite would otherwise show.</summary>

@@ -78,8 +78,11 @@ first because each one changes later sections.
    invoices carry the §19 note. If no, VAT must be collected (§8).
    **Decided 12 November 2026: yes, for now.** So `STRIPE_COLLECT_TAX` stays
    unset, trainer checkout refuses Stripe's Managed Payments (§8c, *Who sells*),
-   and Stripe's invoices need the §19 note as their default footer (Dashboard →
-   Settings → Invoices). The status lasts while the previous year's turnover was
+   and every invoice carries the §19 note. Each checkout sets the note as the
+   Stripe customer's invoice footer (`TrainerLicenceService.InvoiceFooter`)
+   exactly while `Stripe:CollectTax` is off, and clears it once tax is collected.
+   It is in code rather than the dashboard's default footer so that switching
+   tax on can't leave the note on a VAT invoice. The status lasts while the previous year's turnover was
    at most €25,000 and the current year's stays at most €100,000. It ends the
    moment the current year passes €100,000 (§19(1) UStG as amended from 1 January
    2025 by the Jahressteuergesetz 2024). From then on VAT must be collected, and
