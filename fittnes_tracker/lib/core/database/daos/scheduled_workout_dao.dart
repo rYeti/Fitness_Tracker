@@ -196,6 +196,7 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
       LEFT JOIN workout_table tw ON tw.id = sw.template_workout_id
       LEFT JOIN workout_plan_table wp ON wp.id = sw.workout_plan_id
       WHERE sw.scheduled_date >= ? AND sw.scheduled_date < ?
+        AND sw.sync_status != 3
         AND $_onGymTab
       ''',
           variables: [Variable.withDateTime(start), Variable.withDateTime(end)],
@@ -351,6 +352,7 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
         LEFT JOIN workout_table tw ON tw.id = sw.template_workout_id
         LEFT JOIN workout_plan_table wp ON wp.id = sw.workout_plan_id
         WHERE sw.scheduled_date >= ? AND sw.scheduled_date < ?
+          AND sw.sync_status != 3
           AND $_onGymTab
         ORDER BY sw.created_at DESC
         ''',
@@ -427,12 +429,16 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
     final planStream = select(workoutPlanTable).watch();
     // Also watch the workout table so edits to workouts trigger a refresh
     final workoutStream = select(workoutTable).watch();
+    // A logged set decides whether a left plan's session is shown
+    // (`_inCurrentProgramme`), so a set logged elsewhere must refresh the list.
+    final setStream = select(attachedDatabase.workoutSetTable).watch();
 
     // Use async* generator to create a stream that responds to either table
     return Stream.multi((controller) {
       StreamSubscription? scheduledSub;
       StreamSubscription? planSub;
       StreamSubscription? workoutSub;
+      StreamSubscription? setSub;
       Timer? debounceTimer;
 
       void emitData() async {
@@ -459,12 +465,16 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
       workoutSub = workoutStream.listen((_) {
         emitData();
       });
+      setSub = setStream.listen((_) {
+        emitData();
+      });
 
       controller.onCancel = () {
         debounceTimer?.cancel();
         scheduledSub?.cancel();
         planSub?.cancel();
         workoutSub?.cancel();
+        setSub?.cancel();
       };
 
       // Emit initial data

@@ -100,4 +100,43 @@ void main() {
     expect(await dayList(), [planned]);
     expect(await onCalendar(), isTrue);
   });
+
+  test('logging a set refreshes the day list it now decides', () async {
+    await plan(active: true);
+    final left = await session(day, planId: await plan(active: false));
+    final lists = db.scheduledWorkoutDao
+        .watchScheduledWithDetailsForDate(day)
+        .map((l) => l.map((s) => s.scheduled.id).toList());
+    final seen = expectLater(lists, emitsInOrder([isEmpty, [left]]));
+
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    // Foreign keys are not enforced on the device; the slot id is never read.
+    final slot = await db
+        .into(db.scheduledWorkoutExerciseTable)
+        .insert(
+          ScheduledWorkoutExerciseTableCompanion.insert(
+            scheduledWorkoutId: left,
+            workoutExerciseId: 1,
+          ),
+        );
+    await db
+        .into(db.workoutSetTable)
+        .insert(
+          WorkoutSetTableCompanion.insert(
+            scheduledWorkoutExerciseId: slot,
+            setNumber: 1,
+          ),
+        );
+    await seen;
+  });
+
+  test('a session marked deleted is not listed', () async {
+    final gone = await session(day, planId: await plan(active: true));
+    await (db.update(db.scheduledWorkoutTable)
+          ..where((t) => t.id.equals(gone)))
+        .write(const ScheduledWorkoutTableCompanion(syncStatus: Value(3)));
+
+    expect(await dayList(), isEmpty);
+    expect(await onCalendar(), isFalse);
+  });
 }
