@@ -76,6 +76,18 @@ first because each one changes later sections.
    Impressum service exists for exactly this.
 2. **Kleinunternehmer (§19 UStG)?** If yes, no VAT is charged on Stripe sales and
    invoices carry the §19 note. If no, VAT must be collected (§8).
+   **Decided 12 November 2026: yes, for now.** So `STRIPE_COLLECT_TAX` stays
+   unset, trainer checkout refuses Stripe's Managed Payments (§8c, *Who sells*),
+   and every invoice carries the §19 note. Each checkout sets the note as the
+   Stripe customer's invoice footer (`TrainerLicenceService.InvoiceFooter`)
+   exactly while `Stripe:CollectTax` is off, and clears it once tax is collected.
+   It is in code rather than the dashboard's default footer so that switching
+   tax on can't leave the note on a VAT invoice. The status lasts while the previous year's turnover was
+   at most €25,000 and the current year's stays at most €100,000. It ends the
+   moment the current year passes €100,000 (§19(1) UStG as amended from 1 January
+   2025 by the Jahressteuergesetz 2024). From then on VAT must be collected, and
+   that is when Managed Payments is worth weighing again: Stripe as seller for
+   3.5% instead of Stripe Tax and OSS filings of our own.
 3. **Are trainer plans for businesses only?** This is the biggest single lever
    in the review. See §8.
 4. **Headcount and turnover.** Under 10 people and under €2 million a year
@@ -431,6 +443,19 @@ stay at 10 years, which matters only once there is a bookkeeping system to
 keep them in. That retention **overrides** deletion (Art. 17(3)(b) GDPR): when
 a trainer deletes their account, Stripe's copy of the invoices stays, and the
 privacy policy says so, with the 8 years.
+
+**Who sells is set per request (November 2026).** Stripe's *Managed Payments*
+makes Stripe the seller (merchant of record) and handles the tax itself. When
+an account has it on by default, Stripe refuses any Checkout that sends
+`automatic_tax[enabled]=false`, so every trainer checkout failed with a 500 and
+the console's "Could not open checkout". Everything in this section assumes
+ForgeForm is the seller, so the session now sends
+`managed_payments[enabled]=false` (`TrainerLicenceService.CheckoutOptions`).
+That keeps the seller fixed whatever the dashboard default becomes, and
+`TrainerCheckoutOptionsTests` fails if the line is dropped. Selling through
+Managed Payments instead would change who appears as the seller in the terms,
+who issues the invoices and how VAT works. That would be a decision for this
+document first, never a flag flipped in code.
 
 ### 8d. Deleting an account doesn't end the subscription
 
