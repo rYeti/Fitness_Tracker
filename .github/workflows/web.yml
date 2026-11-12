@@ -40,6 +40,11 @@ jobs:
       # compiler, both of which ubuntu-latest already has.
       - run: flutter pub run webcrypto:setup
 
+      # The same for SQLCipher: the app bundles it per platform, but the host
+      # VM has only plain SQLite, so the database-encryption tests (migration,
+      # lost key) would skip without it. docs/device-encryption-and-pinning.md.
+      - run: sudo apt-get install -y --no-install-recommends libsqlcipher1
+
       - run: flutter test
 
       # --no-web-resources-cdn bundles CanvasKit into the output instead of

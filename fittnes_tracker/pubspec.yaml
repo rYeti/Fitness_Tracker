@@ -45,7 +45,12 @@ dependencies:
   # Local Database
   drift: ^2.28.1
 
-  sqlite3_flutter_libs: ^0.5.34
+  # SQLCipher in place of sqlite3_flutter_libs, which must never come back,
+  # not even transitively: both register the same plugin class. The database
+  # is encrypted at rest with a key in the keystore
+  # (docs/device-encryption-and-pinning.md §1). 0.6.x is the line for
+  # sqlite3 2.x; 0.7 is end-of-life.
+  sqlcipher_flutter_libs: ^0.6.8
   sqlite3: ^2.8.0
 
   # Barcode Scanner

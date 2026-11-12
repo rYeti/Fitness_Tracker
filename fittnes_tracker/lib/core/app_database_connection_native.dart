@@ -1,24 +1,38 @@
 import 'dart:io';
-import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart' show Database;
 
-LazyDatabase connect() {
+import 'package:drift/drift.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'database/encrypted_database.dart';
+import 'network/server_config.dart';
+import 'seed_exercises.dart';
+import 'seed_verified_foods.dart';
+
+/// The app's database, encrypted with SQLCipher where it can be. The app and
+/// the WorkManager isolate ([background]) both come through here, so both use
+/// the same key and the same file. docs/device-encryption-and-pinning.md §1.
+LazyDatabase connect({bool background = false}) {
   return LazyDatabase(() async {
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dir.path, 'fittracker.sqlite'));
-    return NativeDatabase.createInBackground(file, setup: _setup);
+    return openAppDatabaseExecutor(
+      directory: await getApplicationDocumentsDirectory(),
+      keys: const SecureDatabaseKeyStore(),
+      foreground: !background,
+      // Android's keystore doesn't lock with the phone, so a read that keeps
+      // failing stays failed; iOS's answers once the phone is unlocked.
+      unreadableKeyIsLost: Platform.isAndroid,
+      onStartedFresh: _forgetWhatTheOldDatabaseHeld,
+    );
   });
 }
 
-/// The WorkManager task opens a second connection to this same file from its
-/// own isolate. SQLite lets only one connection write at a time, and its
-/// default is to fail a write that finds the file locked rather than wait —
-/// so a save made while the background sync held a transaction threw
-/// "database is locked". Waiting up to five seconds covers any transaction
-/// this app runs.
-void _setup(Database rawDb) {
-  rawDb.execute('PRAGMA busy_timeout = 5000;');
+/// A new, empty database: the seeds must run again (their gates say "done"
+/// for the file that was deleted), and the next start pulls at once.
+Future<void> _forgetWhatTheOldDatabaseHeld() async {
+  final prefs = await SharedPreferences.getInstance();
+  await Future.wait([
+    prefs.remove(exerciseSeedVersionPrefsKey),
+    prefs.remove(verifiedFoodsSeedVersionPrefsKey),
+    prefs.remove(lastPullPrefsKey),
+  ]);
 }
