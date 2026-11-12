@@ -44,6 +44,25 @@ public class InfrastructureFilesTests
         Assert.Contains(".dockerignore", ignored);
     }
 
+    [Theory]
+    [InlineData("github-actions")]
+    [InlineData("nuget")]
+    [InlineData("pub")]
+    [InlineData("npm")]
+    public void Dependabot_knows_every_package_ecosystem_the_repo_uses(string ecosystem)
+    {
+        Assert.Contains($"- package-ecosystem: {ecosystem}", ReadLines(".github", "dependabot.yml"));
+    }
+
+    [Theory]
+    [InlineData("api.yml", "dotnet list FitTracker.sln package --vulnerable --include-transitive")]
+    [InlineData("web.yml", "dart pub outdated --json")]
+    [InlineData("web.yml", "npm audit --audit-level=high")]
+    public void Ci_compares_the_packages_against_the_advisory_database(string workflow, string command)
+    {
+        Assert.Contains(ReadLines(".github", "workflows", workflow), l => l.Contains(command));
+    }
+
     private static string[] ReadLines(params string[] path) =>
         File.ReadAllLines(Path.Combine([RepositoryRoot(), .. path])).Select(l => l.Trim()).ToArray();
 

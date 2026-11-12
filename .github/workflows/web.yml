@@ -110,3 +110,20 @@ jobs:
           curl -fsS -X POST "${DOKPLOY_URL%/}/api/application.deploy" \
             -H "x-api-key: $DOKPLOY_API_KEY" -H "Content-Type: application/json" \
             -d "{\"applicationId\":\"$DOKPLOY_CONSOLE_APP_ID\"}"
+
+      # FF-SEC-016 (docs/security-low-findings-infra.md §3). Last on purpose: an
+      # advisory published today must not stop this run deploying an unrelated
+      # fix, but it does turn the run red. pub reports no severity, so any
+      # advisory against a locked version counts; npm from High up.
+      - name: Known-vulnerable pub and npm packages
+        run: |
+          failed=0
+          dart pub outdated --json > "$RUNNER_TEMP/pub.json"
+          found=$(jq -r '.packages[] | select(.isCurrentAffectedByAdvisory) | "\(.package) \(.current.version)"' "$RUNNER_TEMP/pub.json")
+          if [ -n "$found" ]; then
+            echo "::error::pub packages with a security advisory (dart pub outdated names the fixed versions)."
+            echo "$found"
+            failed=1
+          fi
+          (cd ../e2e && npm audit --audit-level=high) || failed=1
+          exit "$failed"

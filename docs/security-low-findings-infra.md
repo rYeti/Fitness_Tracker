@@ -16,6 +16,8 @@ Line references are to the commit that introduced each section.
 |---|---|---|---|
 | 1 | FF-SEC-021 | the API ran as root; the image build took the whole folder | `USER $APP_UID`, a `.dockerignore` |
 | 2 | FF-SEC-026 | the website image served its Dockerfile and tools | already fixed; now pinned by a test |
+| 3 | FF-SEC-016 | nothing compared the packages with the advisory database | a last step in `api.yml` and `web.yml`, Dependabot security updates |
+| 4 | FF-SEC-025 | the committed Firebase key may be unrestricted | a checklist for the owner (not verifiable from the repo) |
 
 ---
 
@@ -111,3 +113,145 @@ the one exception the ignore file names.
 
 > **Copying a folder into a web root publishes the folder, including
 > whatever is added to it next year.**
+
+---
+
+## 3. A package is correct until the day it isn't (FF-SEC-016)
+
+The API has about ten direct NuGet packages and several times that
+transitively; the app has dozens of pub packages; the E2E suite has an npm
+tree. Nothing compared any of them with the public advisory database. The
+only mention of `dotnet list package --vulnerable` was a sentence in
+`docs/security-rate-limits-and-dotnet10.md` telling a person to run it after a
+framework upgrade.
+
+**Why nothing said anything.** A vulnerable package compiles, passes its tests
+and serves requests exactly as it did the day before the advisory. The
+vulnerability isn't a change in the repository at all: it is a change in what
+the world knows about a file that didn't change. No check that runs on the
+code can see it. Only a check that asks someone else's database can.
+
+### 3a. What runs now
+
+| Ecosystem | Where | Command | Fails on |
+|---|---|---|---|
+| NuGet | `api.yml`, last step | `dotnet list FitTracker.sln package --vulnerable --include-transitive --format json`, read with `jq` | High or Critical |
+| pub | `web.yml`, last step | `dart pub outdated --json`, `isCurrentAffectedByAdvisory` | any advisory (pub reports no severity) |
+| npm | `web.yml`, last step | `npm audit --audit-level=high` in `e2e/` | High or Critical |
+
+All three are extra steps in jobs that already had the SDK installed and the
+packages restored, so they cost a few seconds each and no new workflow, which
+matters in a private repository with a minutes budget. `dotnet list` exits 0
+whatever it finds, which is why its JSON is read rather than its exit code.
+
+Both filters were tried against a real advisory before they were trusted: a
+throwaway project pinning `Newtonsoft.Json 12.0.1` produced
+`Newtonsoft.Json 12.0.1: https://github.com/advisories/GHSA-5crp-9r3c-p9vr`,
+and one pinning `http 0.13.0` produced `http 0.13.0`. On the day of the change
+all three ecosystems were clean.
+
+### 3b. Why the step is last
+
+An advisory arrives on its own schedule. If the audit ran first, the day a
+MimeKit advisory is published every pull request would go red before its
+tests ran, and in `web.yml` a push to `main` would stop before the deploy,
+including the push that fixes something else urgently. So the step is the
+last one in each job: tests have reported, the console has deployed, and then
+the run turns red. A red run with a one-line reason is the notification.
+(`deploy.yml` has no audit at all, for the same reason: the API's deploy must
+never wait on a database of other people's bugs.)
+
+### 3c. Dependabot, and the two switches only the owner has
+
+`.github/dependabot.yml` already listed `github-actions`. It now lists
+`nuget`, `pub` and `npm` too, each with `open-pull-requests-limit: 0`. That
+number is deliberate. With a limit above zero Dependabot opens a pull request
+for every new version of every package, weekly, and each one runs `web.yml`:
+a Flutter build and the whole E2E suite. A limit of zero switches those
+version-bump PRs off and keeps the entry for *security updates*, which are
+PRs Dependabot opens only when an advisory names a version in a lockfile.
+
+The CI steps only run when someone pushes. A quiet month would notice
+nothing. What covers that is GitHub's own alerting, which can't be turned on
+from a file. **The owner needs to do this once**, in the repository's
+Settings → Advanced Security (formerly "Code security and analysis"):
+
+1. enable **Dependency graph** (private repositories have it off by default);
+2. enable **Dependabot alerts**;
+3. enable **Dependabot security updates**.
+
+After that, the Security tab lists alerts and an advisory against a locked
+package produces an email and a PR without anyone pushing.
+
+Not done: `docker` in Dependabot. The Dockerfiles name floating tags
+(`nginx:alpine`, `aspnet:10.0`), which are rebuilt upstream and picked up on
+every image build; Dependabot only has something to propose for a pinned
+version or digest. Also not done: a scheduled workflow. It would duplicate
+what the alerts do for free.
+
+> **"Up to date" is a fact about the day you checked. Anything true only as
+> of a date needs something that checks again.**
+
+---
+
+## 4. A key that is meant to be public, and how public (FF-SEC-025)
+
+`fittnes_tracker/android/app/google-services.json` is committed and contains
+an `AIza…` API key for the Firebase project `fittnes-tracker-40c81`. That is
+normal: the file ships inside every APK, so the key is public the moment the
+app is on Play, and it identifies the project rather than authorising
+anything. What it must not be is *unrestricted*. An unrestricted key lets
+anyone call any Google API that happens to be enabled on the project, on the
+project's quota and, for paid APIs, its bill.
+
+Whether it is restricted is a setting in Google Cloud. Nothing in the
+repository records it and nothing here can read it, so this section is a
+checklist, not a fix.
+
+**In the Google Cloud console**, project `fittnes-tracker-40c81` → *APIs &
+Services* → *Credentials* → *API keys*. Open the key whose value starts
+`AIzaSyCz` (Firebase names it "Android key (auto created by Firebase)").
+
+1. **Application restrictions** must be **Android apps**, with one entry per
+   signing certificate, each for package `com.forgeform.app`:
+   - the **Play app signing** certificate's SHA-1 (Play Console → the app →
+     *Test and release* → *App integrity* → *App signing*). This is the one
+     installed builds carry, so without it push stops working for users;
+   - the **upload key**'s SHA-1 (same page), for bundles installed directly;
+   - a debug keystore's SHA-1 only if a debug build needs push
+     (`keytool -list -v -keystore ~/.android/debug.keystore -storepass android`).
+2. **API restrictions** must be **Restrict key**, with only what the app's one
+   Firebase product (Cloud Messaging) uses on the device:
+   - *Firebase Installations API*;
+   - *FCM Registration API*.
+
+   The server sends pushes with a service account, not this key, so *Firebase
+   Cloud Messaging API* doesn't need to be on the list.
+3. On the same page, check there is **no second, unrestricted key** left over
+   (a "Browser key" or "Server key" Firebase created). Delete any that
+   nothing uses.
+
+**Verifying.** From any machine, with the full key from the JSON file:
+
+```
+curl -s -o /dev/null -w '%{http_code}\n' -X POST \
+  "https://firebaseinstallations.googleapis.com/v1/projects/fittnes-tracker-40c81/installations" \
+  -H "x-goog-api-key: <the key>" -H "Content-Type: application/json" -d '{}'
+```
+
+A restricted key answers `403` (the request carries no Android package and
+certificate). A `400` means the key was accepted and only the body was
+refused: it is unrestricted. Then install the Play build on a phone, sign in
+and send a chat message from another account: a push arriving proves the
+restriction didn't lock the real app out. A restriction can take a few
+minutes to apply.
+
+The RevenueCat `goog_…` key in `access_provider.dart` is a public SDK key by
+design and needs nothing.
+
+**Why nothing said anything.** The repository holds the key and not the
+policy attached to it. A finding that can only be settled in somebody's
+console can't be closed by a commit, and saying so is the honest result.
+
+> **A secret scanner can tell you a key is in the repo. Only the provider can
+> tell you what the key is allowed to do.**
