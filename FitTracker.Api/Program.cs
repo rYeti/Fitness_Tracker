@@ -230,6 +230,15 @@ builder.Services.AddAuthentication(options =>
                 context.Token = accessToken;
             }
             return Task.CompletedTask;
+        },
+        // FF-SEC-010: a hub ticket, which is what belongs in that URL, opens the hub only.
+        OnTokenValidated = context =>
+        {
+            if (!HubTicket.MayBeUsedOn(context.Principal, context.HttpContext.Request.Path))
+            {
+                context.Fail("A hub ticket is only good for the hub.");
+            }
+            return Task.CompletedTask;
         }
     };
 });

@@ -32,4 +32,9 @@ public static class ClaimsPrincipalExtensions
         var claim = user?.FindFirst(ClaimTypes.NameIdentifier) ?? user?.FindFirst("sub");
         return Guid.TryParse(claim?.Value, out id) && id != Guid.Empty;
     }
+
+    /// <summary>Whether the caller signed in with a <see cref="HubTicket"/> rather than an
+    /// access token. Here because this file holds every read of a caller's claims.</summary>
+    public static bool IsHubTicket(this ClaimsPrincipal? user) =>
+        user?.HasClaim(HubTicket.ClaimType, HubTicket.ClaimValue) ?? false;
 }
