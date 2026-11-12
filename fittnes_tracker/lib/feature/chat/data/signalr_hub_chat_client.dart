@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 import 'package:signalr_hub/signalr_client.dart';
 
+import 'package:ForgeForm/core/network/api_pinning.dart';
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
@@ -158,7 +159,13 @@ class SignalRHubChatClient implements ChatSignalRClient {
   ) => HubConnectionBuilder()
       .withUrl(
         url,
-        options: HttpConnectionOptions(accessTokenFactory: accessToken),
+        options: HttpConnectionOptions(
+          accessTokenFactory: accessToken,
+          // Pinned like every other API connection on a phone; null (the
+          // package's own) everywhere else. See
+          // docs/device-encryption-and-pinning.md §2.
+          webSocketChannelFactory: apiWebSocketFactory(Uri.parse(url)),
+        ),
       )
       .withAutomaticReconnect()
       .build();
@@ -227,7 +234,10 @@ class SignalRHubChatClient implements ChatSignalRClient {
       // own guard then refused to rebuild, so one bad token or CORS response
       // killed chat for the lifetime of the widget with nothing on screen to
       // say why.
-      await connection.start();
+      // Inside withApiHttp so the negotiate request and the fallback
+      // transports, which signalr_hub makes its own HTTP clients for, are
+      // pinned too.
+      await withApiHttp(Uri.parse(baseUrl), connection.start);
     } catch (_) {
       if (generation == _generation) {
         _lostConnection = true;

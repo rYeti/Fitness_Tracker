@@ -31,6 +31,11 @@ dependencies:
 
   # API and Networking
   dio: ^5.8.0
+  # Both already resolved through signalr_hub; declared because the API's
+  # certificate pinning hands SignalR a pinned client and socket through them
+  # (lib/core/network/api_pinning_io.dart).
+  http: ^1.6.0
+  web_socket_channel: ^3.0.3
   get_it: ^9.2.1
   logger: ^2.0.2
   # SHA-256 for chat attachments — hashing the ciphertext lets a device detect
