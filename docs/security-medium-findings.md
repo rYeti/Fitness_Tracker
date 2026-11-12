@@ -329,12 +329,22 @@ Then set the repository variable `GCP_SECRET_MANAGER` to `true`, run **Deploy
 to Cloud Run** by hand, and check that
 `gcloud run services describe fittracker-api --region europe-west3` lists
 `secretKeyRef`s and no values. Then delete the GitHub secrets in the right-hand
-column. One thing was not tested against Cloud Run itself: the first deploy
-turns names that were plain variables into secret references in one command.
-`--set-env-vars` replaces the whole variable list, which should allow that. If
-gcloud refuses with "already been set with a different type", run
-`gcloud run services update fittracker-api --region europe-west3 --remove-env-vars=Jwt__Key,…`
-for the names in the table once, and deploy again.
+column. The first deploy turns names that were plain variables into secret
+references in one command. `--set-env-vars` replaces the whole variable list,
+which allows that, and on 12 November 2026 it did so with no extra step.
+
+How it went on 12 November 2026: Workload Identity first (both keys of
+`github-actions@` deleted), then Secret Manager. The values were copied from the
+live service into Secret Manager by a script that read the revision's own
+environment, so no value was ever shown or typed. Then rotation, and then every
+old revision was deleted. Two lessons from that run:
+
+- `gcloud run revisions delete` takes **one** revision per call, so a cleanup
+  loop passes them one at a time (`xargs -n 1`).
+- A rolled key that fails in the app is not necessarily the key. A refusal that
+  quotes a business rule means the key worked. Here, the first checkout after
+  the Stripe roll failed because of an account default unrelated to the
+  rotation (`docs/legal-compliance-eu-de.md` §8c, *Who sells*).
 
 **Then rotate.** Every old revision still holds the old values in plain text.
 Issue new ones and add them as new versions (`gcloud secrets versions add`):

@@ -432,6 +432,19 @@ keep them in. That retention **overrides** deletion (Art. 17(3)(b) GDPR): when
 a trainer deletes their account, Stripe's copy of the invoices stays, and the
 privacy policy says so, with the 8 years.
 
+**Who sells is set per request (November 2026).** Stripe's *Managed Payments*
+makes Stripe the seller (merchant of record) and handles the tax itself. When
+an account has it on by default, Stripe refuses any Checkout that sends
+`automatic_tax[enabled]=false`, so every trainer checkout failed with a 500 and
+the console's "Could not open checkout". Everything in this section assumes
+ForgeForm is the seller, so the session now sends
+`managed_payments[enabled]=false` (`TrainerLicenceService.CheckoutOptions`).
+That keeps the seller fixed whatever the dashboard default becomes, and
+`TrainerCheckoutOptionsTests` fails if the line is dropped. Selling through
+Managed Payments instead would change who appears as the seller in the terms,
+who issues the invoices and how VAT works. That would be a decision for this
+document first, never a flag flipped in code.
+
 ### 8d. Deleting an account doesn't end the subscription
 
 `AuthService.DeleteAccountAsync` (`AuthService.cs:135-187`) deletes the user
