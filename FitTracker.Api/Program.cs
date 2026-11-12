@@ -18,7 +18,10 @@ using FitTracker.Api.Hubs;
 var builder = WebApplication.CreateBuilder(args);
 
 // ── Services ────────────────────────────────────────────────
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+// FF-SEC-029: TLS to the database unless the connection string chooses its own SSL mode.
+var (dbConnection, dbAllowsPlaintext) = DatabaseTls.Enforce(
+    builder.Configuration.GetConnectionString("DefaultConnection"), builder.Environment.IsDevelopment());
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(dbConnection));
 // A create given an id that belongs to someone else answers 409 from every controller,
 // and one given an id the caller deleted answers 410 (see Services/ClientIds.cs).
 builder.Services.AddControllers(options =>
@@ -381,9 +384,12 @@ switch (attachmentsProvider)
     case "local":
         // Dev/E2E only. See LocalDiskChatAttachmentStore's own remarks for why
         // "bytes never pass through the API" is deliberately not true here.
+        // FF-SEC-024: the fallback key is in the source, so anyone could sign a URL with it.
+        var localSigningKey = LocalDiskChatAttachmentStore.SigningKeyFor(
+            builder.Configuration["Attachments:Local:SigningKey"], builder.Environment.IsDevelopment());
         builder.Services.AddSingleton<LocalDiskChatAttachmentStore>(_ => new LocalDiskChatAttachmentStore(
             root: builder.Configuration["Attachments:Local:Root"] ?? Path.Combine(Path.GetTempPath(), "forgeform-chat-attachments"),
-            signingKey: builder.Configuration["Attachments:Local:SigningKey"] ?? "local-dev-signing-key-not-for-production",
+            signingKey: localSigningKey,
             baseUrl: builder.Configuration["Attachments:Local:BaseUrl"] ?? "http://localhost:5000"));
         builder.Services.AddSingleton<IChatAttachmentStore>(sp => sp.GetRequiredService<LocalDiskChatAttachmentStore>());
         break;
@@ -417,6 +423,13 @@ else
         "CORS: no Cors:AllowedOrigins configured — falling back to any-origin without credentials. " +
         "SignalR browser clients will fail their negotiate request until origins are set. " +
         "See docs/cors-and-signalr.md.");
+}
+
+if (dbAllowsPlaintext)
+{
+    app.Logger.LogWarning(
+        "Database: the connection string's SSL Mode allows an unencrypted connection. " +
+        "Use Require or VerifyFull. See docs/security-low-findings-data-chat-platform.md.");
 }
 
 if (string.IsNullOrWhiteSpace(fcmCredentialsBase64))
