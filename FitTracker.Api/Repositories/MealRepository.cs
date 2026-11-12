@@ -74,6 +74,7 @@ public class MealRepository(AppDbContext context) : IMealRepository
             : null;
 
         if (!await context.Meals.AnyAsync(m => m.Id == mealId && m.UserId == userId)) return null;
+        if (await AnyIsAnotherUsersFoodAsync(userId, [.. entries.Select(e => e.FoodItemId).Distinct()])) return null;
 
         // Every deleted id in one query, before anything is written, and refused together:
         // answered one at a time, a meal holding n foods removed elsewhere took n rounds to
@@ -118,6 +119,18 @@ public class MealRepository(AppDbContext context) : IMealRepository
         if (transaction != null) await transaction.CommitAsync();
         return stored;
     }
+
+    /// <summary>Whether any of <paramref name="foodItemIds"/> is a food in someone else's
+    /// library (FF-SEC-012).</summary>
+    /// <remarks>
+    /// Only a food that exists and is another user's is refused. An id the server has never
+    /// seen is stored as before: the column has no foreign key, and a meal can outlive its
+    /// food (docs/sync-dangling-references.md). A device only ever sends ids of its own
+    /// foods, so this refuses nothing a sync sends; a refused push would hold the meal on the
+    /// phone for good (docs/mobile-data-usage.md).
+    /// </remarks>
+    private Task<bool> AnyIsAnotherUsersFoodAsync(Guid userId, List<Guid> foodItemIds) =>
+        context.FoodItems.AnyAsync(f => foodItemIds.Contains(f.Id) && f.UserId != userId);
 
     /// <summary>Who owns the meal entry stored under <paramref name="id"/>, or null when
     /// there is none.</summary>
@@ -182,8 +195,10 @@ public class MealRepository(AppDbContext context) : IMealRepository
     }
 
     /// <inheritdoc/>
-    public async Task<MealFoodEntry> AddFoodToMealAsync(Guid mealId, Guid foodItemId)
+    public async Task<MealFoodEntry?> AddFoodToMealAsync(Guid mealId, Guid userId, Guid foodItemId)
     {
+        if (await AnyIsAnotherUsersFoodAsync(userId, [foodItemId])) return null;
+
         var entry = new MealFoodEntry { Id = Guid.NewGuid(), MealId = mealId, FoodItemId = foodItemId };
         context.MealFoodEntries.Add(entry);
         await context.SaveChangesAsync();
