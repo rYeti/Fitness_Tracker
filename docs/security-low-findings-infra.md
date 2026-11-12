@@ -19,6 +19,7 @@ Line references are to the commit that introduced each section.
 | 3 | FF-SEC-016 | nothing compared the packages with the advisory database | a last step in `api.yml` and `web.yml`, Dependabot security updates |
 | 4 | FF-SEC-025 | the committed Firebase key may be unrestricted | a checklist for the owner (not verifiable from the repo) |
 | 5 | #201 | the Play key and the keystore shared a job with community actions | our own upload and install scripts |
+| 6 | FF-SEC-015 | the console's CSP allowed inline scripts and named nothing else | hashes instead of `'unsafe-inline'`, a full policy in nginx |
 
 ---
 
@@ -286,3 +287,131 @@ to find them again.
 
 > **Pinning answers "can this code change under me?". It doesn't answer
 > "should this code hold this credential?".**
+
+---
+
+## 6. A policy that only did one job (FF-SEC-015)
+
+The console's Content-Security-Policy was written for one purpose, and did it:
+keep `purchases_flutter`'s import from `cdn.jsdelivr.net` from leaving the
+browser (`docs/legal-compliance-eu-de.md` §17.1). It read
+`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:` and nothing else,
+plus `frame-ancestors 'none'` from nginx. That meant any script injected into
+the page would run, since `'unsafe-inline'` allows it, and could then send
+whatever it found to any host, because nothing restricted `connect-src`. In a
+browser the refresh token and the chat key are in the page's reach (§7 of the
+Medium findings), so "a script in the page" is the expensive bug.
+
+### 6a. Two places, and why both
+
+A browser enforces every policy it is given, and a request has to pass all of
+them. The console has two:
+
+| Where | What it says | Why there |
+|---|---|---|
+| `web/index.html`, `<meta>` | `script-src`, `worker-src`, `object-src 'none'`, `base-uri 'self'` | travels with the bundle, so the jsDelivr refusal holds on any host, `serve-web.mjs` and the E2E suite included |
+| `nginx.conf`, header | the whole policy: `default-src 'self'` and every host the deployment talks to, `form-action`, `frame-ancestors` | the hosts are a deployment's facts, and `frame-ancestors` only works as a header |
+
+The meta tag can't name the API: `FORGE_API_URL` is a build define, and a local
+review build points at `127.0.0.1:5080`. If the meta tag said
+`default-src 'self'`, every one of those builds would refuse its own API. So
+the meta tag holds only what is true of every build, and nginx, which serves
+exactly one deployment, names that deployment's hosts:
+
+| Directive | Allows | For |
+|---|---|---|
+| `connect-src` | the API over `https:` and `wss:` | REST and the SignalR socket |
+| | `https://*.r2.cloudflarestorage.com` | presigned uploads and downloads (chat attachments, progress photos, demo videos); `*.` matches the `eu.` jurisdiction host too |
+| | `world.` and `search.openfoodfacts.org` | food search and barcode lookup |
+| `img-src`, `media-src` | `'self' data: blob:` and R2 | a photo or video `Image.network`/`<video>` loads by URL, and decrypted attachments shown from `blob:` URLs |
+| `worker-src` | `'self' blob:` | media_kit's hls.js starts its worker from a blob |
+| `font-src` | `'self' data:` | the bundled fonts and `web/fallback-fonts/` |
+| `style-src` | `'self' 'unsafe-inline'` | the engine writes inline styles on every element it creates; a style can't run code |
+
+The header's `script-src` is the meta tag's, word for word. It has to be: a
+source in one and not the other is refused.
+
+Two hosts are not in the list and would need adding: `FORGE_MEDIA_URL`, the
+built-in exercise pictures' bucket (`docs/built-in-exercise-images.md`). It is
+empty in production today, so no pictures are fetched, and the build that sets
+it must add its origin to `img-src` and `connect-src`. The other is a
+different API host, which replaces the one named. Stripe needs nothing,
+because checkout is a navigation to Stripe's page, not a frame or a request
+from this one.
+
+`Permissions-Policy: camera=(self), microphone=(self), geolocation=(),
+payment=(), usb=()` goes with it: the barcode scanner needs the camera and
+voice notes the microphone, nothing needs the rest.
+
+### 6b. The inline scripts, and the one nobody wrote
+
+Replacing `'unsafe-inline'` with hashes means listing every inline script the
+page runs. There are two, and only one is in `index.html`.
+
+The first is the splash screen's `removeSplashFromWeb()`, written into
+`index.html` by `flutter_native_splash`. It is allowed by its SHA-256.
+
+The second came out of the first attempt. With only the splash hash, the app
+stopped booting with `TypeError: a[b] is not a function`. A probe that logged
+every `<script>` added to the page found it: `purchases_flutter` doesn't
+import its CDN script directly. It inserts an **inline** script that defines
+`window.after_rc_load_callback`, and that function does the `import()`. Under
+`'unsafe-inline'` the inline script ran and the CSP refused only the
+`import()`. That refusal is what §17.1 relies on, and the plugin's promise then
+simply never completes. With the inline script blocked, the callback never
+existed, and the plugin's registration called `undefined` before the app's
+`main` ran. So the second hash (`sha256-NwUp…`) is the plugin's own text, for
+`purchases_flutter`'s web code at the version in `pubspec.lock`. The import
+inside it is still refused, as before.
+
+That hash is the fragile part. A `purchases_flutter` upgrade that changes one
+character of that script breaks every page load of the web app. Two things
+catch it, both already in CI: `app-boot.spec.ts` fails to boot, and its new
+test fails on any CSP violation but the jsDelivr one, naming the directive.
+The browser's console names the hash it wanted, so the fix is to copy it into
+both places. The splash hash is checked without a browser:
+`InfrastructureFilesTests` hashes every inline script in `index.html` and
+fails unless the meta tag and the header both list it, and fails if
+`'unsafe-inline'` comes back.
+
+### 6c. What was checked, and what wasn't
+
+The bundle was built with `web.yml`'s flags and served by an image built from
+`fittnes_tracker/Dockerfile`, so with the real `nginx.conf` and both policies.
+Against it:
+
+- `app-boot.spec.ts` (three widths): 24 pass, including the two new tests: no
+  violation during boot but jsDelivr's, and an injected inline script and a
+  foreign script both refused. The three failures are "still 404s a missing
+  asset", an older difference: nginx's `try_files … /index.html` answers a
+  missing `.png` with the app shell, which `serve-web.mjs` doesn't. It is
+  unrelated to the policy and was left for its own change.
+- In the booted page, a probe made the requests a signed-in session makes,
+  and recorded every `securitypolicyviolation`: a websocket to the API's
+  `wss:` origin, `fetch` to the API, a `PUT` and an image and a video from an
+  R2 host, Open Food Facts, a blob worker, `zxing/` loaded as the scanner
+  loads it (`window.ZXing` defined), a fallback-font fetch and sqlite's wasm.
+  None was refused. A `POST` and an image to an unknown host were.
+
+Against `serve-web.mjs` (meta policy only, which is what CI runs):
+`app-boot`, `test-phone-findings` and `text-wrap` all pass (27 passed, the
+signed-in ones skipped).
+
+**Not exercised: a signed-in session.** No seeded local API was run, so no
+real chat over SignalR, no real attachment, photo or video from R2, no
+camera, no Open Food Facts answer. The probe above shows the policy *allows*
+each of those requests. It can't show that the app makes no request of a
+kind the probe didn't think of. That is why the policy keeps
+`style-src 'unsafe-inline'` and `data:`/`blob:` for images, media and fonts.
+The first release after this is worth a minute with the browser console open
+on the chat and a client's photos. A violation is logged there by name.
+
+**Why nothing said anything.** A permissive policy and a missing policy both
+pass every test, because a test only notices a policy when it *refuses*
+something. The original policy was checked for exactly the one refusal it was
+written for. A rule that is only ever tested for what it blocks drifts toward
+blocking only that.
+
+> **A security header is tested twice: once that it refuses the bad thing,
+> and once that it refuses nothing the app needs. The second is the one that
+> breaks production, so it is the one that needs a browser.**

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -85,6 +87,41 @@ public class InfrastructureFilesTests
 
         Assert.NotEmpty(uses);
         Assert.All(uses, l => Assert.Contains("uses: actions/", l));
+    }
+
+    /// <summary>The console's policy is in two places, index.html's meta tag and nginx's
+    /// header, and a browser enforces both: a script source one of them lacks is refused,
+    /// silently. The splash script is allowed by its hash, so editing it without the
+    /// hash stops the splash from ever being removed (docs/security-low-findings-infra.md §6).</summary>
+    [Fact]
+    public void The_console_policy_allows_each_inline_script_by_hash_and_nothing_inline_else()
+    {
+        var html = File.ReadAllText(Path.Combine(RepositoryRoot(), "fittnes_tracker", "web", "index.html"));
+        var nginx = File.ReadAllText(Path.Combine(RepositoryRoot(), "fittnes_tracker", "nginx.conf"));
+
+        var meta = Regex.Match(html, "http-equiv=\"Content-Security-Policy\" content=\"([^\"]+)\"").Groups[1].Value;
+        var header = Regex.Match(nginx, "add_header Content-Security-Policy \"([^\"]+)\" always;").Groups[1].Value;
+        string Directive(string policy, string name) =>
+            policy.Split(';').Select(d => d.Trim()).Single(d => d.StartsWith(name + " "));
+
+        var scriptSrc = Directive(meta, "script-src");
+        Assert.Equal(scriptSrc, Directive(header, "script-src"));
+        Assert.DoesNotContain("'unsafe-inline'", scriptSrc);
+        Assert.DoesNotContain("'unsafe-eval'", scriptSrc);
+
+        var inline = Regex.Matches(html, @"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", RegexOptions.Singleline);
+        Assert.NotEmpty(inline);
+        foreach (Match script in inline)
+        {
+            var hash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(script.Groups[1].Value)));
+            Assert.Contains($"'sha256-{hash}'", scriptSrc);
+        }
+
+        foreach (var required in new[] { "default-src 'self'", "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'" })
+        {
+            Assert.Contains(required, header);
+        }
+        Assert.Contains("add_header Permissions-Policy", nginx);
     }
 
     private static bool IsUses(string line) => Regex.IsMatch(line, @"^(- )?uses:");

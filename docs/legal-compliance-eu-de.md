@@ -714,6 +714,10 @@ than a header on purpose: the host for the bundle has not been chosen
 (`CLAUDE.md`, "Web support"), and a policy that ships inside the bundle follows it
 to any host. It does not restrict `connect-src`, because the API address is a
 build define.
+(Since FF-SEC-015, the inline-script allowance is two hashes instead of
+`'unsafe-inline'`, and nginx sends the full policy, `connect-src` included; see
+`docs/security-low-findings-infra.md` §6. One of the hashes is the plugin's own
+inline script, which defines the callback that does the refused `import()`.)
 
 Blocking the script has a consequence the plan did not mention. The plugin's
 `import()` can no longer succeed, and its initialisation promise is then never
