@@ -16,6 +16,24 @@ public class LocalDiskChatAttachmentStoreTests : IDisposable
         _store = new LocalDiskChatAttachmentStore(Path.Combine(_parent, "store"), "key", "http://localhost");
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void Outside_development_a_missing_signing_key_stops_the_boot(string? configured)
+    {
+        // FF-SEC-024: the fallback is a constant in the source.
+        Assert.Throws<InvalidOperationException>(() =>
+            LocalDiskChatAttachmentStore.SigningKeyFor(configured, isDevelopment: false));
+    }
+
+    [Fact]
+    public void A_configured_key_is_used_and_development_may_go_without()
+    {
+        Assert.Equal("mine", LocalDiskChatAttachmentStore.SigningKeyFor("mine", isDevelopment: false));
+        Assert.Equal("mine", LocalDiskChatAttachmentStore.SigningKeyFor("mine", isDevelopment: true));
+        Assert.NotEmpty(LocalDiskChatAttachmentStore.SigningKeyFor(null, isDevelopment: true));
+    }
+
     [Fact]
     public async Task A_key_inside_the_root_round_trips()
     {

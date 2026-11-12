@@ -28,14 +28,17 @@ public class AuthService : IAuthService
     private readonly ISubscriptionCanceller _subscriptions;
     private readonly IHttpContextAccessor? _http;
     private readonly IMemoryCache? _cache;
+    // Optional like _http: only account deletion uses it, to end the account's chats' groups.
+    private readonly LiveUpdateNotifier? _liveUpdates;
 
     /// <summary>How long a browser's refresh token lives, renewed by every refresh, so an
     /// open console stays signed in and one left alone for a day does not.</summary>
     public static readonly TimeSpan BrowserRefreshLifetime = TimeSpan.FromHours(24);
 
-    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos, ISubscriptionCanceller subscriptions, IHttpContextAccessor? http = null, IMemoryCache? cache = null)
+    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos, ISubscriptionCanceller subscriptions, IHttpContextAccessor? http = null, IMemoryCache? cache = null, LiveUpdateNotifier? liveUpdates = null)
     {
         _cache = cache;
+        _liveUpdates = liveUpdates;
         _http = http;
         _subscriptions = subscriptions;
         _progressPhotos = progressPhotos;
@@ -359,10 +362,22 @@ public class AuthService : IAuthService
                 .ToListAsync());
         }
 
+        // The relationships go with the user, and their chats' groups must not keep either
+        // side's open socket (FF-SEC-019). Read now: afterwards nothing says who they were with.
+        var chats = await _db.TrainerClients
+            .Where(t => (t.TrainerId == userId || t.ClientId == userId) && t.ClientId != null)
+            .Select(t => new { t.TrainerId, ClientId = t.ClientId!.Value })
+            .ToListAsync();
+
         await _userRepository.DeleteUserAsync(userId);
         // Its access tokens stop here, not when they run out (FF-SEC-014).
         SessionVersions.Remember(_cache, userId, null);
         _logger.LogInformation("auth.account_deleted for {UserId}", userId);
+
+        if (_liveUpdates != null)
+        {
+            foreach (var chat in chats) await _liveUpdates.ConversationEndedAsync(chat.TrainerId, chat.ClientId);
+        }
 
         // After the commit, and never allowed to fail the deletion: the account
         // is already gone. A blob left behind here is exactly what the weekly

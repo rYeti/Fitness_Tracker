@@ -90,7 +90,8 @@ public class MealService(IMealRepository repository, ISyncTombstoneRepository to
         var meal = await repository.GetMealByIdAsync(mealId, userId);
         if (meal is null) return null;
 
-        return ToEntryDto(await repository.AddFoodToMealAsync(mealId, foodItemId));
+        var entry = await repository.AddFoodToMealAsync(mealId, userId, foodItemId);
+        return entry is null ? null : ToEntryDto(entry);
     }
 
     /// <inheritdoc/>

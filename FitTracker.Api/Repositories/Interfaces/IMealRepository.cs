@@ -51,8 +51,9 @@ public interface IMealRepository
     /// <summary>Deletes a meal entry. Returns false if not found.</summary>
     Task<bool> DeleteMealAsync(Guid id, Guid userId);
 
-    /// <summary>Adds a food item to a meal via the join table.</summary>
-    Task<MealFoodEntry> AddFoodToMealAsync(Guid mealId, Guid foodItemId);
+    /// <summary>Adds a food item to a meal via the join table. Null, with nothing stored,
+    /// when the food item is another user's.</summary>
+    Task<MealFoodEntry?> AddFoodToMealAsync(Guid mealId, Guid userId, Guid foodItemId);
 
     /// <summary>Removes one of the caller's meal entries: the one stored under
     /// <paramref name="id"/>, else (for shipped apps, which name the food) the first entry of

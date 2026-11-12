@@ -38,4 +38,9 @@ public static class ClaimsPrincipalExtensions
     /// reads as 0, which is what every account started at, so a deploy signs nobody out.</summary>
     public static int SessionVersion(this ClaimsPrincipal? user) =>
         int.TryParse(user?.FindFirst(SessionVersions.Claim)?.Value, out var version) ? version : 0;
+
+    /// <summary>Whether the caller signed in with a <see cref="HubTicket"/> rather than an
+    /// access token. Here because this file holds every read of a caller's claims.</summary>
+    public static bool IsHubTicket(this ClaimsPrincipal? user) =>
+        user?.HasClaim(HubTicket.ClaimType, HubTicket.ClaimValue) ?? false;
 }

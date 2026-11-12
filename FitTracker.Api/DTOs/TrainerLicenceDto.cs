@@ -59,6 +59,10 @@ public class AcceptInviteOutcome
 {
     public AcceptInviteStatus Status { get; set; }
     public TrainerClientResponseDto? Relationship { get; set; }
+
+    /// <summary>The trainers whose Active relationship with this client the join ended.
+    /// Never sent to a caller: the controller answers with <see cref="Relationship"/>.</summary>
+    public IReadOnlyList<Guid> ReplacedTrainerIds { get; set; } = [];
 }
 
 /// <summary>One outstanding invite, as shown in the trainer's pending list.</summary>

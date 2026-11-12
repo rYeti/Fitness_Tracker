@@ -111,7 +111,7 @@ public class LiveUpdateTests : IDisposable
     {
         var hub = new RecordingHub { Fails = hubFails };
         var push = new RecordingPush { Fails = pushFails };
-        var notifier = new LiveUpdateNotifier(_fx.Db, hub, push, NullLogger<LiveUpdateNotifier>.Instance);
+        var notifier = new LiveUpdateNotifier(_fx.Db, hub, push, new ChatConnections(), NullLogger<LiveUpdateNotifier>.Instance);
 
         await notifier.NotifyAsync(actor, _log.TakeCommitted());
 
@@ -155,7 +155,7 @@ public class LiveUpdateTests : IDisposable
     public async Task AJoinOrALeaveTellsThatTrainerToRefetchTheRoster()
     {
         var hub = new RecordingHub();
-        var notifier = new LiveUpdateNotifier(_fx.Db, hub, new RecordingPush(), NullLogger<LiveUpdateNotifier>.Instance);
+        var notifier = new LiveUpdateNotifier(_fx.Db, hub, new RecordingPush(), new ChatConnections(), NullLogger<LiveUpdateNotifier>.Instance);
 
         await notifier.RosterChangedAsync(_formerTrainer.Id, _client.Id);
 

@@ -83,7 +83,7 @@ public class SessionVersionTests : IDisposable
                         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Key)),
                         ClockSkew = TimeSpan.Zero,
                     };
-                    option.Events = new JwtBearerEvents { OnTokenValidated = SessionVersions.ValidateAsync };
+                    option.Events = new JwtBearerEvents { OnTokenValidated = AccessTokenChecks.ValidateAsync };
                 });
             })
             .Configure(app =>
@@ -91,13 +91,17 @@ public class SessionVersionTests : IDisposable
                 app.UseRouting();
                 app.UseAuthentication();
                 app.UseAuthorization();
-                app.UseEndpoints(e => e.MapGet("/me", () => "ok").RequireAuthorization());
+                app.UseEndpoints(e =>
+                {
+                    e.MapGet("/me", () => "ok").RequireAuthorization();
+                    e.MapGet(HubTicket.HubPath + "/negotiate", () => "ok").RequireAuthorization();
+                });
             }))
         .StartAsync();
 
-    private static async Task<HttpResponseMessage> Get(IHost api, string accessToken)
+    private static async Task<HttpResponseMessage> Get(IHost api, string accessToken, string path = "/me")
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "http://localhost/me");
+        var request = new HttpRequestMessage(HttpMethod.Get, "http://localhost" + path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return await api.GetTestClient().SendAsync(request);
     }
@@ -204,6 +208,35 @@ public class SessionVersionTests : IDisposable
         Assert.True(await SessionVersions.IsCurrentAsync(Principal(user.Id, current), _fx.Db, elsewhere));
         // …and the read taught that instance the old token is over.
         Assert.False(await SessionVersions.IsCurrentAsync(Principal(user.Id, old), _fx.Db, elsewhere));
+    }
+
+    [Fact]
+    public async Task A_hub_ticket_opens_the_hub_only_and_carries_the_session_version()
+    {
+        await Register();
+        var userId = (await _fx.Db.Users.SingleAsync()).Id;
+        // A session ended once: the account's version is above 0, as for anyone who has ever
+        // changed or reset their password. A ticket without the claim would read as 0.
+        var mine = (await Auth().ChangePasswordAsync(userId, "correct-horse", "a-new-password"))!;
+        var version = (await _fx.Db.Users.AsNoTracking().SingleAsync()).SessionVersion;
+        Assert.True(version > 0);
+        using var api = await Api();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Jwt:Key"] = Key,
+            ["Jwt:Issuer"] = Issuer,
+            ["Jwt:Audience"] = Issuer,
+        }).Build();
+        var ticket = HubTicket.Mint(config, userId, version);
+
+        Assert.Equal(HttpStatusCode.OK, (await Get(api, ticket, HubTicket.HubPath + "/negotiate")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(api, ticket)).StatusCode);
+        // The access token it was asked with still works everywhere.
+        Assert.Equal(HttpStatusCode.OK, (await Get(api, mine.Token)).StatusCode);
+
+        // And a ticket from before the session ended is refused at the hub too.
+        await Auth().ChangePasswordAsync(userId, "a-new-password", "another-password");
+        AssertSessionEnded(await Get(api, ticket, HubTicket.HubPath + "/negotiate"));
     }
 
     [Fact]
