@@ -29,11 +29,11 @@ public class AuthLowFindingsTests : IDisposable
         ["Jwt:Audience"] = "forgeform-tests",
     }).Build();
 
-    private AuthService Auth(AppDbContext? db = null) => new(
+    private AuthService Auth(AppDbContext? db = null, IEmailService? email = null) => new(
         new UserRepository(db ?? _fx.Db),
         Config,
         db ?? _fx.Db,
-        new NoEmail(),
+        email ?? new NoEmail(),
         new TrainerLicenceRepository(db ?? _fx.Db),
         new InMemoryChatAttachmentStore(),
         NullLogger<AuthService>.Instance,
@@ -104,6 +104,115 @@ public class AuthLowFindingsTests : IDisposable
         Assert.NotNull(tokens[0].RevokedAt);
         Assert.Equal(tokens[1].Id, tokens[0].ReplacedByTokenId);
         Assert.Null(tokens[1].RevokedAt);
+    }
+
+    // ── FF-SEC-020 ──────────────────────────────────────────────────────────
+
+    private async Task<User> Stored() => await _fx.Db.Users.AsNoTracking().SingleAsync(u => u.UserName == "sam");
+
+    private static DateTime Aged(int years) => DateTime.UtcNow.Date.AddYears(-years);
+
+    [Fact]
+    public async Task A_profile_update_cannot_move_the_date_of_birth_under_the_minimum_age()
+    {
+        await Register();
+        var user = await Stored();
+
+        await Assert.ThrowsAsync<TooYoungException>(() =>
+            Auth().UpdateProfileAsync(user.Id, "Sam", "Reyes", user.Email, Aged(14), null));
+
+        Assert.Equal(user.DateOfBirth, (await Stored()).DateOfBirth);
+        // An adult date is still a change anyone may make.
+        Assert.NotNull(await Auth().UpdateProfileAsync(user.Id, "Sam", "Reyes", user.Email, Aged(30), null));
+    }
+
+    [Fact]
+    public async Task The_endpoint_answers_too_young_with_400()
+    {
+        await Register();
+        var user = await Stored();
+        var controller = new Controllers.AuthController(Auth(), Config, NullLogger<Controllers.AuthController>.Instance)
+        {
+            ControllerContext = new()
+            {
+                HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+                {
+                    User = new(new System.Security.Claims.ClaimsIdentity(
+                        [new System.Security.Claims.Claim("sub", user.Id.ToString())], "test")),
+                },
+            },
+        };
+
+        var answer = await controller.UpdateProfile(new UpdateProfileRequestDto
+        {
+            FirstName = "Sam", LastName = "Reyes", Email = user.Email, DateOfBirth = Aged(14),
+        });
+
+        var refused = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(answer);
+        Assert.Contains("too_young", System.Text.Json.JsonSerializer.Serialize(refused.Value));
+    }
+
+    [Fact]
+    public async Task An_account_from_before_the_age_rule_can_still_edit_its_name()
+    {
+        await Register();
+        var user = await _fx.Db.Users.SingleAsync();
+        user.DateOfBirth = Aged(14);
+        await _fx.Db.SaveChangesAsync();
+
+        // The app sends the stored date back with every edit.
+        var answer = await Auth().UpdateProfileAsync(user.Id, "Samuel", "Reyes", user.Email, user.DateOfBirth, null);
+
+        Assert.Equal("Samuel", answer!.FirstName);
+    }
+
+    [Fact]
+    public async Task An_address_is_stored_lower_case_and_another_spelling_of_it_is_taken()
+    {
+        var session = await Register(email: " Sam@Example.com ");
+
+        Assert.Equal("sam@example.com", session!.Email);
+        Assert.Equal("sam@example.com", (await Stored()).Email);
+        Assert.Null(await Register(username: "sam2", email: "SAM@example.COM"));
+    }
+
+    [Fact]
+    public async Task An_older_mixed_case_address_is_still_found_and_still_taken()
+    {
+        await Register();
+        var user = await _fx.Db.Users.SingleAsync();
+        user.Email = "Sam@Example.com"; // as stored before addresses were lowered
+        await _fx.Db.SaveChangesAsync();
+        var mail = new Outbox();
+
+        Assert.Null(await Register(username: "sam2", email: "sam@example.com"));
+        await Auth(email: mail).ForgotPasswordAsync("SAM@EXAMPLE.COM", "https://api.example/reset");
+
+        Assert.Equal("Sam@Example.com", Assert.Single(mail.ResetsSentTo));
+    }
+
+    [Fact]
+    public async Task An_email_change_to_another_spelling_of_a_taken_address_is_refused()
+    {
+        await Register();
+        await Register(username: "kim", email: "kim@example.com");
+        var kim = await _fx.Db.Users.SingleAsync(u => u.UserName == "kim");
+
+        var answer = await Auth().RequestEmailChangeAsync(kim.Id, "correct-horse", "SAM@Example.com", "https://api.example/confirm");
+
+        Assert.Equal(EmailChangeRequestResult.EmailTaken, answer);
+    }
+
+    private sealed class Outbox : IEmailService
+    {
+        public List<string> ResetsSentTo { get; } = [];
+        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
+
+        public Task SendPasswordResetEmailAsync(string toEmail, string resetLink)
+        {
+            ResetsSentTo.Add(toEmail);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class NoEmail : IEmailService

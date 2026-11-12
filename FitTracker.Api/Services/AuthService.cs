@@ -100,6 +100,9 @@ public class AuthService : IAuthService
             return null; // Return null if a user with the same username already exists
         }
 
+        // One spelling per mailbox, so the unique index sees Anna@x.de and anna@x.de as the
+        // same address (FF-SEC-020).
+        email = NormalizeEmail(email);
         var userPassword = await _userRepository.GetUserByEmailAsync(email);
         if (userPassword != null)
         {
@@ -158,6 +161,15 @@ public class AuthService : IAuthService
         // password and a confirmation from the new mailbox (RequestEmailChangeAsync).
         if (!SameAddress(email, user.Email)) throw new EmailChangeNeedsConfirmationException();
 
+        // The registration rule, on the one other write of the date (FF-SEC-020). Only when
+        // the date changes: the app sends the stored one back with every edit of a name, and
+        // an account from before the rule must still be able to make that edit.
+        if (dateOfBirth.Date != user.DateOfBirth.Date &&
+            !MinimumAge.IsMet(dateOfBirth, DateOnly.FromDateTime(DateTime.UtcNow)))
+        {
+            throw new TooYoungException();
+        }
+
         user.FirstName = firstName;
         user.LastName = lastName;
         user.DateOfBirth = DateTime.SpecifyKind(dateOfBirth, DateTimeKind.Utc);
@@ -192,7 +204,7 @@ public class AuthService : IAuthService
         if (user == null) return EmailChangeRequestResult.UserNotFound;
         if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash)) return EmailChangeRequestResult.WrongPassword;
 
-        newEmail = newEmail.Trim();
+        newEmail = NormalizeEmail(newEmail);
         if (SameAddress(newEmail, user.Email)) return EmailChangeRequestResult.SameEmail;
         if (await _userRepository.GetUserByEmailAsync(newEmail) != null) return EmailChangeRequestResult.EmailTaken;
 
@@ -281,6 +293,9 @@ public class AuthService : IAuthService
         _db.EmailChangeTokens.RemoveRange(pending);
         await _db.SaveChangesAsync();
     }
+
+    /// <summary>The spelling an address is stored in.</summary>
+    private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 
     private static bool SameAddress(string a, string b) =>
         string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);

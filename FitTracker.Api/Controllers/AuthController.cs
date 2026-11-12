@@ -127,7 +127,8 @@ public class AuthController : ControllerBase
     /// <summary>Updates the authenticated user's profile information.</summary>
     /// <param name="request">The updated profile fields. <c>Email</c> must be the current address.</param>
     /// <returns>An updated <see cref="AuthResponseDto"/> on success, 400 <c>email_change_needs_confirmation</c>
-    /// for a different address (that goes through <c>email-change</c>), or 404 Not Found if the user does not exist.</returns>
+    /// for a different address (that goes through <c>email-change</c>), 400 <c>too_young</c> for a date of birth
+    /// changed to one under the minimum age, or 404 Not Found if the user does not exist.</returns>
     [Authorize]
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequestDto request)
@@ -146,6 +147,14 @@ public class AuthController : ControllerBase
             {
                 error = "email_change_needs_confirmation",
                 message = "Change the email address through api/Auth/email-change.",
+            });
+        }
+        catch (TooYoungException)
+        {
+            return BadRequest(new
+            {
+                error = "too_young",
+                message = $"An account needs an age of at least {MinimumAge.Years}.",
             });
         }
         if (result == null) return NotFound("User not found.");
