@@ -3687,5 +3687,31 @@
   "errorLoadCheckInQuestions": "Could not load your check-in questions.",
   "@errorLoadCheckInQuestions": {},
   "errorSaveCheckInQuestions": "Could not save the questions. Try again.",
-  "@errorSaveCheckInQuestions": {}
+  "@errorSaveCheckInQuestions": {},
+  "emailChangeTitle": "Change email address",
+  "@emailChangeTitle": {},
+  "emailChangePasswordPrompt": "Enter your password to change your email to {email}. We send a link to the new address, and it changes once you open it.",
+  "@emailChangePasswordPrompt": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailChangeSendLink": "Send link",
+  "@emailChangeSendLink": {},
+  "emailChangeSent": "Open the link we sent to {email} to finish the change.",
+  "@emailChangeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailChangeWrongPassword": "That password is not correct.",
+  "@emailChangeWrongPassword": {},
+  "emailChangeTaken": "Another account already uses this email address.",
+  "@emailChangeTaken": {},
+  "emailChangeNotSent": "We couldn't send the confirmation email. Try again later.",
+  "@emailChangeNotSent": {}
 }

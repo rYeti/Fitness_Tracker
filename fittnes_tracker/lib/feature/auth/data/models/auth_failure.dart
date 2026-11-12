@@ -77,3 +77,31 @@ extension ResetPasswordFailureMessage on ResetPasswordFailure {
     ResetPasswordFailure.unknown => l10n.authFailureUnknown,
   };
 }
+
+/// Why an email change couldn't be started. The address is a credential, so the
+/// API wants the password and mails the new address a link before anything
+/// changes (docs/security-medium-findings.md, FF-SEC-005).
+enum EmailChangeFailure { wrongPassword, emailTaken, notSent, network, unknown }
+
+extension EmailChangeFailureMessage on EmailChangeFailure {
+  String localizedMessage(AppLocalizations l10n) => switch (this) {
+    EmailChangeFailure.wrongPassword => l10n.emailChangeWrongPassword,
+    EmailChangeFailure.emailTaken => l10n.emailChangeTaken,
+    EmailChangeFailure.notSent => l10n.emailChangeNotSent,
+    EmailChangeFailure.network => l10n.authFailureNetwork,
+    EmailChangeFailure.unknown => l10n.authFailureUnknown,
+  };
+}
+
+/// Reads the `error` code `POST api/auth/email-change` answers with.
+EmailChangeFailure classifyEmailChangeError(Object error) {
+  if (error is DioException && error.response == null) {
+    return EmailChangeFailure.network;
+  }
+  return switch (apiErrorCode(error)) {
+    'wrong_password' => EmailChangeFailure.wrongPassword,
+    'email_taken' => EmailChangeFailure.emailTaken,
+    'email_not_sent' => EmailChangeFailure.notSent,
+    _ => EmailChangeFailure.unknown,
+  };
+}

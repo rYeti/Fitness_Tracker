@@ -550,6 +550,15 @@ class _MyAppState extends State<MyApp> {
     // shortcut: the query stays in the address bar, so a reload offers the join
     // screen again (a second join is refused); strip it if anyone trips over it.
     if (kIsWeb) _holdInvite(Uri.base.queryParameters['invite']);
+    // A reset link off Android lands here as `/#reset=TOKEN`: in the fragment, which
+    // no server receives (docs/security-medium-findings.md, FF-SEC-003).
+    if (kIsWeb) {
+      final token = Uri.splitQueryString(Uri.base.fragment)['reset'];
+      if (token != null && token.isNotEmpty) {
+        _pendingResetToken = token;
+        _tryNavigateToReset();
+      }
+    }
     _handleInitialLink();
     _linkSub = AppLinks().uriLinkStream.listen(_handleDeepLink);
   }

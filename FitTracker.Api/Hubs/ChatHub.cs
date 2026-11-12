@@ -16,6 +16,7 @@ public class ChatHub(
     IChatAttachmentService attachmentService,
     ITrainerLicenceRepository licences,
     IMemoryCache cache,
+    ChatSendLimiter sends,
     ILogger<ChatHub> logger) : Hub
 {
     private ITrainerClientService TrainerClientService { get; } = trainerClientService;
@@ -24,6 +25,7 @@ public class ChatHub(
     private IChatAttachmentService AttachmentService { get; } = attachmentService;
     private ITrainerLicenceRepository Licences { get; } = licences;
     private IMemoryCache Cache { get; } = cache;
+    private ChatSendLimiter Sends { get; } = sends;
     private ILogger<ChatHub> Logger { get; } = logger;
     private static string GroupName(Guid trainerId, Guid clientId) => $"chat:{trainerId}:{clientId}";
 
@@ -293,6 +295,8 @@ public class ChatHub(
         IReadOnlyList<Guid>? attachmentIds)
     {
         var userId = GetUserId();
+        // Before any work: each send stores a row and queues a push (FF-SEC-008).
+        if (!Sends.TryAcquire(userId.ToString())) throw new HubException("rate_limited");
         var (trainerId, actualClientId, ok) = await TrainerClientService.ResolvePairAsync(userId, clientId);
         if (!ok) throw new HubException("Not authorized for this chat.");
 

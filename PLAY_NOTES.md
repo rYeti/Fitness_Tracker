@@ -22,6 +22,11 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Changing your email address now asks for your password, and the new address only takes effect once you open the link we send to it.
+- Password reset links open only in ForgeForm, or in your browser if the app isn't installed.
+
 ## 1.0.2+40
 
 - Ready for the newest Android phones, which use 16 KB memory pages.

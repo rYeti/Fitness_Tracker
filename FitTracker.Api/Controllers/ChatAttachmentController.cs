@@ -81,6 +81,7 @@ public class ChatAttachmentController(IChatAttachmentService attachmentService, 
     // through the API" is deliberately not true here.
 
     [HttpPut("attachments/local/{*objectKey}")]
+    [RequestSizeLimit(RequestLimits.MaxLocalUploadBytes)] // a file, above the API's 1 MB JSON limit
     [AllowAnonymous] // authorized by the HMAC token in the URL, not the caller's session
     public async Task<IActionResult> PutLocal(string objectKey, [FromQuery] long exp, [FromQuery] string sig)
     {

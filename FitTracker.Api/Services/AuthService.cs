@@ -25,9 +25,15 @@ public class AuthService : IAuthService
     private readonly ILogger<AuthService> _logger;
     private readonly IProgressPhotoService _progressPhotos;
     private readonly ISubscriptionCanceller _subscriptions;
+    private readonly IHttpContextAccessor? _http;
 
-    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos, ISubscriptionCanceller subscriptions)
+    /// <summary>How long a browser's refresh token lives, renewed by every refresh, so an
+    /// open console stays signed in and one left alone for a day does not.</summary>
+    public static readonly TimeSpan BrowserRefreshLifetime = TimeSpan.FromHours(24);
+
+    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos, ISubscriptionCanceller subscriptions, IHttpContextAccessor? http = null)
     {
+        _http = http;
         _subscriptions = subscriptions;
         _progressPhotos = progressPhotos;
         _userRepository = userRepository;
@@ -137,9 +143,12 @@ public class AuthService : IAuthService
         var user = await _userRepository.GetUserByIdAsync(userId);
         if (user == null) return null;
 
+        // The address resets the password, so it is a credential: it changes only with the
+        // password and a confirmation from the new mailbox (RequestEmailChangeAsync).
+        if (!SameAddress(email, user.Email)) throw new EmailChangeNeedsConfirmationException();
+
         user.FirstName = firstName;
         user.LastName = lastName;
-        user.Email = email;
         user.DateOfBirth = DateTime.SpecifyKind(dateOfBirth, DateTimeKind.Utc);
         user.ProfileImageUrl = profileImageUrl;
 
@@ -161,8 +170,109 @@ public class AuthService : IAuthService
 
         // Every other session goes; the caller gets a fresh pair so this device stays in.
         await RevokeRefreshTokensAsync(userId);
+        await CancelEmailChangesAsync(userId);
         return await IssueTokensAsync(user);
     }
+
+    /// <inheritdoc/>
+    public async Task<EmailChangeRequestResult> RequestEmailChangeAsync(Guid userId, string currentPassword, string newEmail, string confirmBaseUrl)
+    {
+        var user = await _userRepository.GetUserByIdAsync(userId);
+        if (user == null) return EmailChangeRequestResult.UserNotFound;
+        if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash)) return EmailChangeRequestResult.WrongPassword;
+
+        newEmail = newEmail.Trim();
+        if (SameAddress(newEmail, user.Email)) return EmailChangeRequestResult.SameEmail;
+        if (await _userRepository.GetUserByEmailAsync(newEmail) != null) return EmailChangeRequestResult.EmailTaken;
+
+        // One pending change at a time: asking again replaces the last link.
+        await CancelEmailChangesAsync(userId);
+        var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        _db.EmailChangeTokens.Add(new EmailChangeToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            NewEmail = newEmail,
+            Token = HashToken(rawToken),
+            ExpiresAt = DateTime.UtcNow.AddHours(24),
+        });
+        await _db.SaveChangesAsync();
+
+        var link = $"{confirmBaseUrl}?token={Uri.EscapeDataString(rawToken)}";
+        try
+        {
+            await _emailService.SendTextAsync(newEmail, "Confirm your new ForgeForm email address / Bestätige deine neue E-Mail-Adresse",
+                "Open this link to make this your ForgeForm sign-in address. It works for 24 hours.\n" +
+                "Öffne diesen Link, um diese Adresse für dein ForgeForm-Konto zu verwenden. Er gilt 24 Stunden.\n\n" +
+                $"{link}\n\n" +
+                "If you didn't ask for this, ignore this email; nothing changes.\n" +
+                "Hast du das nicht angefordert, ignoriere diese E-Mail; es ändert sich nichts.\n\nForgeForm");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not send the email-change confirmation for {UserId}.", userId);
+            await CancelEmailChangesAsync(userId);
+            return EmailChangeRequestResult.NotSent;
+        }
+
+        try
+        {
+            await _emailService.SendTextAsync(user.Email, "Your ForgeForm email address is being changed / Deine E-Mail-Adresse wird geändert",
+                $"Someone signed in to your ForgeForm account asked to change its email address to {newEmail}. " +
+                "It changes only once that address confirms it.\n" +
+                $"In deinem ForgeForm-Konto wurde beantragt, die E-Mail-Adresse auf {newEmail} zu ändern. " +
+                "Sie ändert sich erst, wenn diese Adresse es bestätigt.\n\n" +
+                "If that wasn't you, change your password now: that cancels the change and signs everyone out.\n" +
+                "Warst du das nicht, ändere jetzt dein Passwort: Das bricht die Änderung ab und meldet alle Geräte ab.\n\nForgeForm");
+        }
+        catch (Exception ex)
+        {
+            // The new address still has to confirm; a lost notice is logged, not fatal.
+            _logger.LogError(ex, "Could not send the email-change notice to the old address of {UserId}.", userId);
+        }
+        return EmailChangeRequestResult.Sent;
+    }
+
+    /// <inheritdoc/>
+    public async Task<EmailChangeConfirmResult> ConfirmEmailChangeAsync(string token)
+    {
+        if (string.IsNullOrEmpty(token)) return EmailChangeConfirmResult.Invalid;
+        var tokenHash = HashToken(token);
+        var change = await _db.EmailChangeTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.Token == tokenHash);
+        if (change == null || change.UsedAt != null || change.ExpiresAt <= DateTime.UtcNow) return EmailChangeConfirmResult.Invalid;
+
+        // Someone may have registered with the address since the link was sent.
+        if (await _userRepository.GetUserByEmailAsync(change.NewEmail) != null) return EmailChangeConfirmResult.EmailTaken;
+
+        change.User.Email = change.NewEmail;
+        change.UsedAt = DateTime.UtcNow;
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // The unique index on Email: taken between the check above and this save.
+            return EmailChangeConfirmResult.EmailTaken;
+        }
+
+        // Whoever held a session held it under the old address; every device signs in again.
+        await RevokeRefreshTokensAsync(change.UserId);
+        return EmailChangeConfirmResult.Changed;
+    }
+
+    /// <summary>Drops the user's unused email-change links: on a new request, a failed send,
+    /// and a password change or reset, which is how the owner stops a change they didn't ask for.</summary>
+    private async Task CancelEmailChangesAsync(Guid userId)
+    {
+        var pending = await _db.EmailChangeTokens.Where(t => t.UserId == userId && t.UsedAt == null).ToListAsync();
+        if (pending.Count == 0) return;
+        _db.EmailChangeTokens.RemoveRange(pending);
+        await _db.SaveChangesAsync();
+    }
+
+    private static bool SameAddress(string a, string b) =>
+        string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc/>
     public async Task<bool> DeleteAccountAsync(Guid userId, string password)
@@ -249,7 +359,8 @@ public class AuthService : IAuthService
         _db.PasswordResetTokens.Add(resetToken);
         await _db.SaveChangesAsync();
 
-        var resetLink = $"{resetBaseUrl}?token={Uri.EscapeDataString(rawToken)}";
+        // In the fragment: a browser never sends it, so no request log holds the token (FF-SEC-003).
+        var resetLink = $"{resetBaseUrl}#token={Uri.EscapeDataString(rawToken)}";
         try
         {
             await _emailService.SendPasswordResetEmailAsync(user.Email, resetLink);
@@ -284,6 +395,7 @@ public class AuthService : IAuthService
 
         // A reset is often "someone else is in my account": end every session.
         await RevokeRefreshTokensAsync(resetToken.UserId);
+        await CancelEmailChangesAsync(resetToken.UserId);
         return true;
     }
 
@@ -309,7 +421,7 @@ public class AuthService : IAuthService
 
         if (existing.ExpiresAt <= DateTime.UtcNow) return null;
 
-        var (response, newToken) = await IssueTokensInternalAsync(existing.User);
+        var (response, newToken) = await IssueTokensInternalAsync(existing.User, existing.Browser);
 
         existing.RevokedAt = DateTime.UtcNow;
         existing.ReplacedByTokenId = newToken.Id;
@@ -350,8 +462,11 @@ public class AuthService : IAuthService
     }
 
     /// <summary>Same as <see cref="IssueTokensAsync"/> but also returns the persisted <see cref="RefreshToken"/> entity, needed by <see cref="RefreshAsync"/> to link the rotation chain.</summary>
-    private async Task<(AuthResponseDto Response, RefreshToken Token)> IssueTokensInternalAsync(User user)
+    private async Task<(AuthResponseDto Response, RefreshToken Token)> IssueTokensInternalAsync(User user, bool? browser = null)
     {
+        // A browser sends Origin on every call to the API (another origin); the app doesn't.
+        // A client that sends one anyway only shortens its own session.
+        var fromBrowser = browser ?? !string.IsNullOrEmpty(_http?.HttpContext?.Request.Headers.Origin);
         var accessMinutes = int.TryParse(_configuration["Jwt:AccessTokenMinutes"], out var m) ? m : 60;
         var refreshDays = int.TryParse(_configuration["Jwt:RefreshTokenDays"], out var d) ? d : 30;
 
@@ -363,7 +478,8 @@ public class AuthService : IAuthService
             Id = Guid.NewGuid(),
             UserId = user.Id,
             TokenHash = HashToken(rawRefreshToken),
-            ExpiresAt = DateTime.UtcNow.AddDays(refreshDays),
+            ExpiresAt = fromBrowser ? DateTime.UtcNow + BrowserRefreshLifetime : DateTime.UtcNow.AddDays(refreshDays),
+            Browser = fromBrowser,
         };
         _db.RefreshTokens.Add(newToken);
         await _db.SaveChangesAsync();

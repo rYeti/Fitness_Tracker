@@ -5517,4 +5517,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorSaveCheckInQuestions =>
       'Could not save the questions. Try again.';
+
+  @override
+  String get emailChangeTitle => 'Change email address';
+
+  @override
+  String emailChangePasswordPrompt(String email) {
+    return 'Enter your password to change your email to $email. We send a link to the new address, and it changes once you open it.';
+  }
+
+  @override
+  String get emailChangeSendLink => 'Send link';
+
+  @override
+  String emailChangeSent(String email) {
+    return 'Open the link we sent to $email to finish the change.';
+  }
+
+  @override
+  String get emailChangeWrongPassword => 'That password is not correct.';
+
+  @override
+  String get emailChangeTaken =>
+      'Another account already uses this email address.';
+
+  @override
+  String get emailChangeNotSent =>
+      'We couldn\'t send the confirmation email. Try again later.';
 }

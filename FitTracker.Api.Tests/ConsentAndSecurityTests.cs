@@ -187,6 +187,15 @@ public class ConsentAndSecurityTests : IDisposable
     }
 
     [Fact]
+    public async Task The_reset_token_travels_in_the_fragment_which_no_server_receives()
+    {
+        await Register();
+        await Auth().ForgotPasswordAsync("sam@example.com", "https://api.example/reset");
+
+        Assert.StartsWith("https://api.example/reset#token=", _email.Link);
+    }
+
+    [Fact]
     public async Task Resetting_the_password_ends_every_session()
     {
         var session = (await Register())!;

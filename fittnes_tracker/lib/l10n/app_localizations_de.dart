@@ -5579,4 +5579,31 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get errorSaveCheckInQuestions =>
       'Fragen konnten nicht gespeichert werden. Versuch es erneut.';
+
+  @override
+  String get emailChangeTitle => 'E-Mail-Adresse ändern';
+
+  @override
+  String emailChangePasswordPrompt(String email) {
+    return 'Gib dein Passwort ein, um deine E-Mail-Adresse auf $email zu ändern. Wir schicken einen Link an die neue Adresse; sie ändert sich, sobald du ihn öffnest.';
+  }
+
+  @override
+  String get emailChangeSendLink => 'Link senden';
+
+  @override
+  String emailChangeSent(String email) {
+    return 'Öffne den Link in der E-Mail an $email, um die Änderung abzuschließen.';
+  }
+
+  @override
+  String get emailChangeWrongPassword => 'Das Passwort stimmt nicht.';
+
+  @override
+  String get emailChangeTaken =>
+      'Diese E-Mail-Adresse wird schon von einem anderen Konto verwendet.';
+
+  @override
+  String get emailChangeNotSent =>
+      'Wir konnten die Bestätigungs-E-Mail nicht senden. Versuch es später noch einmal.';
 }

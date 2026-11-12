@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:uuid/uuid.dart';
 import 'package:webcrypto/webcrypto.dart';
 
+import 'package:ForgeForm/feature/chat/data/chat_identity_key.dart';
 import 'package:ForgeForm/feature/chat/data/chat_key_api.dart';
 import 'package:ForgeForm/feature/chat/data/chat_key_vault.dart';
 
@@ -67,7 +68,7 @@ class ChatKeyStore {
   /// Null in cache-only mode. See [ChatKeyStore.cacheOnly].
   final ChatKeyApi? _api;
 
-  EcdhPrivateKey? _identity;
+  ChatIdentityKey? _identity;
 
   /// One peer's currently-known devices, by device id. A peer with two active
   /// installs (a phone and a laptop, say) needs a secret derived against
@@ -121,14 +122,11 @@ class ChatKeyStore {
 
     final deviceId = await _ensureDeviceId();
 
-    final stored = await _vault.read(identityKeyEntry);
+    final stored = await loadIdentity(_vault);
     final storedPublic = await _vault.read(identityPublicEntry);
 
     if (stored != null && storedPublic != null) {
-      _identity = await EcdhPrivateKey.importJsonWebKey(
-        jsonDecode(stored) as Map<String, dynamic>,
-        EllipticCurve.p256,
-      );
+      _identity = stored;
 
       // The comparison the original, single-key version of this method could
       // never make: "the server has no key for this device" and "the server
@@ -179,21 +177,14 @@ class ChatKeyStore {
   /// generating a key pair here would mean any code path that forgot to
   /// register could mint an identity the server has never heard of, and every
   /// message it sent would be unreadable by the recipient.
-  Future<EcdhPrivateKey> identityKey() async {
-    final key = _identity;
-    if (key != null) return key;
-
-    final stored = await _vault.read(identityKeyEntry);
-    if (stored == null) {
+  Future<ChatIdentityKey> identityKey() async {
+    final key = _identity ?? await loadIdentity(_vault);
+    if (key == null) {
       throw StateError(
         'No chat identity key on this device. Call ensureRegistered() first.',
       );
     }
-
-    return _identity = await EcdhPrivateKey.importJsonWebKey(
-      jsonDecode(stored) as Map<String, dynamic>,
-      EllipticCurve.p256,
-    );
+    return _identity = key;
   }
 
   /// This install's own device id.
@@ -339,27 +330,24 @@ class ChatKeyStore {
   }
 
   Future<void> _generate(ChatKeyApi api, String deviceId) async {
-    final pair = await EcdhPrivateKey.generateKey(EllipticCurve.p256);
-
-    final privateJwk = jsonEncode(await pair.privateKey.exportJsonWebKey());
-    final publicJwk = jsonEncode(await pair.publicKey.exportJsonWebKey());
+    final (key, publicJwk) = await generateIdentity();
 
     // Published before it is stored. The other order can leave this device
     // holding a private key the world has no public half for, which looks
     // exactly like working right up until the first message is unreadable.
     final userId = await api.publish(publicJwk, deviceId: deviceId);
 
-    await _vault.write(identityKeyEntry, privateJwk);
+    await storeIdentity(_vault, key);
     await _vault.write(identityPublicEntry, publicJwk);
     await _vault.write(identityOwnerEntry, userId);
-    _identity = pair.privateKey;
+    _identity = key;
   }
 
   Future<void> _forgetEverything() async {
     _identity = null;
     _peers.clear();
     _ownDevices = null;
-    await _vault.delete(identityKeyEntry);
+    await deleteIdentity(_vault);
     await _vault.delete(identityPublicEntry);
     await _vault.delete(identityOwnerEntry);
     await _vault.delete(ownKeysEntry);

@@ -110,10 +110,19 @@ builder.Services.AddCors(options =>
 // precision traffic shaping. The IP is only the client's because
 // UseCloudRunClientAddress runs first; login also has a per-username budget
 // (LoginAttemptLimiter). See docs/security-rate-limits-and-dotnet10.md.
+builder.Services.AddHttpContextAccessor(); // AuthService: a browser gets a shorter session (FF-SEC-009)
 builder.Services.AddSingleton<LoginAttemptLimiter>();
+builder.Services.AddSingleton<CancellationConfirmationLimiter>();
+builder.Services.AddSingleton<ChatSendLimiter>();
+// FF-SEC-008: no JSON body needs Kestrel's 30 MB default. See RequestLimits.
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = RequestLimits.MaxBodyBytes);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Every signed-in caller, on every route (FF-SEC-008). Runs after UseAuthentication, so the
+    // user is known; anonymous requests are left to the per-IP policies below.
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(RequestLimits.PerUser);
 
     options.AddPolicy("auth", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
