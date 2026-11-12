@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/avatars/avatar_provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
@@ -46,6 +47,7 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   final goals = context.read<UserGoalsProvider>();
   final demos = context.read<ClientDemoProvider?>();
   final checkIn = context.read<CheckInProvider>();
+  final avatars = context.read<AvatarProvider?>();
   final db = sl<AppDatabase>();
 
   final confirmed = await showDialog<bool>(
@@ -128,6 +130,8 @@ Future<bool> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   await AttachmentStore().clearAll();
   // The previous trainer's demo list and videos: not the next account's to see.
   await demos?.clear(wipeFiles: true);
+  // And the faces of the previous account's trainer and clients.
+  await avatars?.clear();
   await goals.reload();
   return true;
 }

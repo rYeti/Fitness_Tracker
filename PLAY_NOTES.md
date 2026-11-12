@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Set a profile picture in your account settings. Your coach sees it, and you see theirs in the chat.
+
 ## 1.0.2+40
 
 - Ready for the newest Android phones, which use 16 KB memory pages.

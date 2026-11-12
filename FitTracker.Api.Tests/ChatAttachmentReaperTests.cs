@@ -117,11 +117,12 @@ public class ChatAttachmentReaperTests
         using var ctx = new ChatScenario();
         var (reaper, store) = NewReaper(ctx);
         store.SeedObject($"progress/{Guid.NewGuid():N}/{Guid.NewGuid():N}", 1000);
+        store.SeedObject($"avatar/{Guid.NewGuid():N}/{Guid.NewGuid():N}", 1000); // docs/profile-pictures.md
 
         await reaper.RunReconciliationAsync();
 
         Assert.Empty(store.DeletedKeys);
-        Assert.Single(store.Objects);
+        Assert.Equal(2, store.Objects.Count);
     }
 
     [Fact]

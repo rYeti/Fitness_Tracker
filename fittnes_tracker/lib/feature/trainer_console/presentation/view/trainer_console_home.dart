@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/avatars/avatar_provider.dart';
 import 'dart:async';
 import 'package:ForgeForm/core/app_router.dart';
 import 'package:go_router/go_router.dart';
@@ -145,6 +146,9 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
   /// into focus.
   /// `docs/sync-architecture.md`, part four.
   late final ConsoleLiveUpdates _live;
+
+  /// The app's, read once: the roster's refreshes reload it.
+  AvatarProvider? _avatars;
   late final bool _ownsLive;
   StreamSubscription<ConsoleRefresh>? _rosterRefreshes;
   late final AppLifecycleListener _lifecycle;
@@ -155,6 +159,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     _route = widget.initialRoute;
     _activeClient = ActiveClientProvider(repository: widget.repository);
     _activeClient.loadClients();
+    _avatars = context.read<AvatarProvider?>()?..load();
     _assigner = ProgrammeAssigner(repository: widget.repository);
     _checkIns = CheckInsProvider(repository: widget.repository)..load();
 
@@ -238,6 +243,9 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
         .where((refresh) => refresh is RosterRefresh)
         .listen((_) {
           _activeClient.loadClients(keepShown: true);
+          // Who is on the roster may have changed, and a client may have a new
+          // picture. One small query; no picture already held is fetched again.
+          _avatars?.load();
           // Every change event is a roster refresh, so a client sending a
           // check-in lands here too.
           _checkIns.load(keepShown: true);

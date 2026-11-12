@@ -8,7 +8,7 @@ import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
-import 'package:ForgeForm/core/widgets/client_avatar.dart';
+import 'package:ForgeForm/feature/auth/presentation/widgets/profile_picture_editor.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
 
 class UserSettingsScreen extends ConsumerStatefulWidget {
@@ -161,10 +161,6 @@ class _UserSettingsScreenState extends ConsumerState<UserSettingsScreen> {
 
     if (user == null) return const SizedBox.shrink();
 
-    final initials = ClientAvatar.initialsFor(
-      '${user.firstName} ${user.lastName}',
-    );
-
     return Scaffold(
       appBar: ForgeAppBar(
         title: l10n.accountSettings,
@@ -192,16 +188,8 @@ class _UserSettingsScreenState extends ConsumerState<UserSettingsScreen> {
                 Center(
                   child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 40,
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        child: Text(
-                          initials,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: theme.colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                      ProfilePictureEditor(
+                        name: '${user.firstName} ${user.lastName}',
                       ),
                       const SizedBox(height: 12),
                       Text(

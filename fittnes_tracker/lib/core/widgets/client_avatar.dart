@@ -1,17 +1,30 @@
+import 'package:ForgeForm/core/avatars/avatar_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-/// Initials-in-colored-circle avatar. One shared widget reused across
-/// Roster, Chat, and Client Detail — never re-implement inline per screen.
+/// A person's avatar: their profile picture when [AvatarProvider] holds one
+/// for [clientId], otherwise initials in a coloured circle. One shared widget
+/// reused across Roster, Chat, and Client Detail — never re-implement inline
+/// per screen, which is also what lets a picture appear in all of them at once
+/// (docs/profile-pictures.md).
 class ClientAvatar extends StatelessWidget {
   final String initials;
+
+  /// The person's user id: the picture is looked up by it, and the colour of
+  /// the initials is derived from it.
   final String clientId;
   final double size;
+
+  /// The signed-in user's own avatar, on screens that hold no id for them.
+  /// [clientId] then only picks the colour.
+  final bool self;
 
   const ClientAvatar({
     super.key,
     required this.initials,
     required this.clientId,
     this.size = 40,
+    this.self = false,
   });
 
   /// Up to two letters ("Robert Meyer" -> "RM"), matching the avatars in the
@@ -55,6 +68,28 @@ class ClientAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Nullable: a screen (or a test) with no provider above it shows initials.
+    final picture = context.watch<AvatarProvider?>()?.bytesOf(
+      clientId,
+      self: self,
+    );
+    final initialsCircle = _initialsCircle();
+    if (picture == null) return initialsCircle;
+    return ClipOval(
+      child: Image.memory(
+        picture,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        // The name is always beside it; the picture adds nothing to read out.
+        excludeFromSemantics: true,
+        errorBuilder: (_, __, ___) => initialsCircle,
+      ),
+    );
+  }
+
+  Widget _initialsCircle() {
     final color = _color;
     return Container(
       width: size,

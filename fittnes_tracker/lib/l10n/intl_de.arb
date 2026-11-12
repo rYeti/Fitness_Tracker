@@ -2535,5 +2535,12 @@
   "checkInQuestionsUsesStandard": "{name} bekommt deine Standardfragen aus den Check-ins.",
   "checkInQuestionsLoading": "Check-in-Fragen werden geladen",
   "errorLoadCheckInQuestions": "Check-in-Fragen konnten nicht geladen werden.",
-  "errorSaveCheckInQuestions": "Fragen konnten nicht gespeichert werden. Versuch es erneut."
+  "errorSaveCheckInQuestions": "Fragen konnten nicht gespeichert werden. Versuch es erneut.",
+  "profilePictureChange": "Profilbild ändern",
+  "profilePictureRemove": "Bild entfernen",
+  "profilePictureRemoveConfirm": "Profilbild entfernen?",
+  "profilePictureVisibility": "Dein Trainer oder deine Kunden sehen dieses Bild.",
+  "profilePictureSaving": "Bild wird gespeichert",
+  "profilePictureFailed": "Bild konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
+  "profilePictureRemoveFailed": "Bild konnte nicht entfernt werden. Prüfe deine Verbindung und versuche es erneut."
 }

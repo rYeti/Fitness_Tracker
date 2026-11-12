@@ -18,7 +18,7 @@ namespace FitTracker.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -885,6 +885,9 @@ namespace FitTracker.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AvatarId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("Created")
                         .HasColumnType("timestamp with time zone");
 
@@ -1366,7 +1369,7 @@ namespace FitTracker.Api.Migrations
                     b.Property<int?>("SupersetGroupId")
                         .HasColumnType("integer");
 
-                    b.Property<List<string>>("TargetReps")
+                    b.PrimitiveCollection<List<string>>("TargetReps")
                         .IsRequired()
                         .HasColumnType("text[]");
 

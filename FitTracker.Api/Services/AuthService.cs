@@ -180,6 +180,8 @@ public class AuthService : IAuthService
         // goes, so a process that dies between the two leaves an account that can be deleted again
         // rather than blobs nobody can name. It never throws: docs/trainer-progress-photos.md.
         await _progressPhotos.DeleteAllAsync(userId);
+        // The profile picture is a column on the user and an object the cascade knows nothing of.
+        await AvatarService.DeleteAllAsync(_chatAttachmentStore, userId, _logger);
         // Deleting the user cascades through their relationships to the
         // ChatAttachment rows, and a foreign-key cascade has no idea a bucket
         // exists. Read the keys first, while the rows are still there: nothing

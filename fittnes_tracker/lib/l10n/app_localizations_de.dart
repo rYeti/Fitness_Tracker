@@ -5579,4 +5579,28 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get errorSaveCheckInQuestions =>
       'Fragen konnten nicht gespeichert werden. Versuch es erneut.';
+
+  @override
+  String get profilePictureChange => 'Profilbild ändern';
+
+  @override
+  String get profilePictureRemove => 'Bild entfernen';
+
+  @override
+  String get profilePictureRemoveConfirm => 'Profilbild entfernen?';
+
+  @override
+  String get profilePictureVisibility =>
+      'Dein Trainer oder deine Kunden sehen dieses Bild.';
+
+  @override
+  String get profilePictureSaving => 'Bild wird gespeichert';
+
+  @override
+  String get profilePictureFailed =>
+      'Bild konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get profilePictureRemoveFailed =>
+      'Bild konnte nicht entfernt werden. Prüfe deine Verbindung und versuche es erneut.';
 }
