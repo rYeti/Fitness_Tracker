@@ -29,6 +29,8 @@ public class AuthLowFindingsTests : IDisposable
         ["Jwt:Audience"] = "forgeform-tests",
     }).Build();
 
+    private readonly LogLines _log = new();
+
     private AuthService Auth(AppDbContext? db = null, IEmailService? email = null) => new(
         new UserRepository(db ?? _fx.Db),
         Config,
@@ -36,7 +38,7 @@ public class AuthLowFindingsTests : IDisposable
         email ?? new NoEmail(),
         new TrainerLicenceRepository(db ?? _fx.Db),
         new InMemoryChatAttachmentStore(),
-        NullLogger<AuthService>.Instance,
+        _log,
         new NoProgressPhotos(),
         new NoSubscriptions());
 
@@ -203,13 +205,96 @@ public class AuthLowFindingsTests : IDisposable
         Assert.Equal(EmailChangeRequestResult.EmailTaken, answer);
     }
 
+    // ── FF-SEC-017 ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Every_security_event_is_logged_by_name_with_the_account_id_and_nothing_secret()
+    {
+        var mail = new Outbox();
+        var session = (await Register())!;
+        var id = (await Stored()).Id;
+
+        await Auth().LoginAsync("sam", "a-wrong-password");
+        await Auth().LoginAsync("typed-by-mistake", "a-wrong-password");
+        await Auth().ChangePasswordAsync(id, "a-wrong-password", "new-password-1");
+        var changed = (await Auth().ChangePasswordAsync(id, "correct-horse", "new-password-1"))!;
+        await Auth().RefreshAsync(session.RefreshToken); // revoked by the change: presented again
+        await Auth(email: mail).ForgotPasswordAsync("sam@example.com", "https://api.example/reset");
+        var resetToken = Uri.UnescapeDataString(mail.Links.Single().Split("token=")[1]);
+        await Auth().ResetPasswordAsync(resetToken, "new-password-2");
+        await Auth(email: mail).RequestEmailChangeAsync(id, "a-wrong-password", "sam@new.example", "https://api.example/confirm");
+        await Auth(email: mail).RequestEmailChangeAsync(id, "new-password-2", "sam@new.example", "https://api.example/confirm");
+        var confirmToken = Uri.UnescapeDataString(mail.Texts.First(t => t.Contains("token=")).Split("token=")[1].Split('\n')[0]);
+        await Auth().ConfirmEmailChangeAsync(confirmToken);
+        await Auth().DeleteAccountAsync(id, "a-wrong-password");
+        await Auth().DeleteAccountAsync(id, "new-password-2");
+
+        string[] expected =
+        [
+            $"Warning: auth.login_failed for {id}",
+            "Warning: auth.login_failed for an unknown username",
+            $"Warning: auth.password_check_failed for {id} (password change)",
+            $"Information: auth.password_changed for {id}",
+            $"Warning: auth.refresh_reuse for {id}: a spent refresh token was presented; every session ended",
+            $"Information: auth.password_reset_requested for {id}",
+            $"Information: auth.password_reset for {id}",
+            $"Warning: auth.password_check_failed for {id} (email change)",
+            $"Information: auth.email_change_requested for {id}",
+            $"Information: auth.email_changed for {id}",
+            $"Warning: auth.password_check_failed for {id} (account deletion)",
+            $"Information: auth.account_deleted for {id}",
+        ];
+        Assert.Equal(expected, _log.Lines);
+        string[] secrets =
+        [
+            "a-wrong-password", "correct-horse", "new-password-1", "new-password-2", "typed-by-mistake", "sam",
+            "example", session.RefreshToken, session.Token, changed.RefreshToken, changed.Token, resetToken, confirmToken,
+        ];
+        Assert.All(_log.Lines, line => Assert.DoesNotContain(secrets, secret => line.Contains(secret)));
+    }
+
+    [Fact]
+    public async Task Losing_the_race_for_a_refresh_token_is_logged_as_reuse()
+    {
+        var session = (await Register())!;
+        var id = (await Stored()).Id;
+        await using var racing = _fx.NewContext(new InterleavedCommit(
+            """UPDATE "RefreshTokens" SET "RevokedAt" = '2026-11-12 00:00:00' WHERE "RevokedAt" IS NULL"""));
+
+        await Auth(racing).RefreshAsync(session.RefreshToken);
+
+        Assert.Equal(
+            $"Warning: auth.refresh_reuse for {id}: a refresh token was presented twice at once; every session ended",
+            Assert.Single(_log.Lines));
+    }
+
+    private sealed class LogLines : Microsoft.Extensions.Logging.ILogger<AuthService>
+    {
+        public List<string> Lines { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId,
+            TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Lines.Add($"{logLevel}: {formatter(state, exception)}");
+    }
+
     private sealed class Outbox : IEmailService
     {
         public List<string> ResetsSentTo { get; } = [];
-        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
+        public List<string> Links { get; } = [];
+        public List<string> Texts { get; } = [];
+        public Task SendTextAsync(string toEmail, string subject, string body)
+        {
+            Texts.Add(body);
+            return Task.CompletedTask;
+        }
 
         public Task SendPasswordResetEmailAsync(string toEmail, string resetLink)
         {
+            Links.Add(resetLink);
             ResetsSentTo.Add(toEmail);
             return Task.CompletedTask;
         }

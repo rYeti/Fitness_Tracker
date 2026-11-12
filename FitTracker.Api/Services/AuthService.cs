@@ -48,6 +48,10 @@ public class AuthService : IAuthService
         _logger = logger;
     }
 
+    // Security events (FF-SEC-017). Each line starts with its event name, which is what a
+    // log-based metric filters on, and names the account by id only: never a password, a
+    // token, a link, a username or an email address. docs/security-low-findings-auth.md.
+
     /// <summary>What an unknown username's password is checked against: a hash at the work
     /// factor every real one is made with, matching nothing anyone will type.</summary>
     private static readonly string UnknownUserHash =
@@ -62,12 +66,15 @@ public class AuthService : IAuthService
             // The same work as a wrong password, so the time to answer doesn't say which
             // usernames exist (FF-SEC-011).
             BCrypt.Net.BCrypt.Verify(password, UnknownUserHash);
+            // Never the name that was typed: it is personal data, and now and then a password.
+            _logger.LogWarning("auth.login_failed for an unknown username");
             return null;
         }
 
         var passwordValid = BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);
         if (!passwordValid)
         {
+            _logger.LogWarning("auth.login_failed for {UserId}", user.Id);
             return null; // Return null if password is invalid
         }
 
@@ -186,10 +193,15 @@ public class AuthService : IAuthService
         var user = await _userRepository.GetUserByIdAsync(userId);
         if (user == null) return null;
 
-        if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash)) return null;
+        if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash))
+        {
+            _logger.LogWarning("auth.password_check_failed for {UserId} (password change)", userId);
+            return null;
+        }
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
         await _userRepository.UpdateUserAsync(user);
+        _logger.LogInformation("auth.password_changed for {UserId}", userId);
 
         // Every other session goes; the caller gets a fresh pair so this device stays in.
         await RevokeRefreshTokensAsync(userId);
@@ -202,7 +214,11 @@ public class AuthService : IAuthService
     {
         var user = await _userRepository.GetUserByIdAsync(userId);
         if (user == null) return EmailChangeRequestResult.UserNotFound;
-        if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash)) return EmailChangeRequestResult.WrongPassword;
+        if (!BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash))
+        {
+            _logger.LogWarning("auth.password_check_failed for {UserId} (email change)", userId);
+            return EmailChangeRequestResult.WrongPassword;
+        }
 
         newEmail = NormalizeEmail(newEmail);
         if (SameAddress(newEmail, user.Email)) return EmailChangeRequestResult.SameEmail;
@@ -237,6 +253,7 @@ public class AuthService : IAuthService
             await CancelEmailChangesAsync(userId);
             return EmailChangeRequestResult.NotSent;
         }
+        _logger.LogInformation("auth.email_change_requested for {UserId}", userId);
 
         try
         {
@@ -279,6 +296,7 @@ public class AuthService : IAuthService
             return EmailChangeConfirmResult.EmailTaken;
         }
 
+        _logger.LogInformation("auth.email_changed for {UserId}", change.UserId);
         // Whoever held a session held it under the old address; every device signs in again.
         await RevokeRefreshTokensAsync(change.UserId);
         return EmailChangeConfirmResult.Changed;
@@ -306,7 +324,11 @@ public class AuthService : IAuthService
         var user = await _userRepository.GetUserByIdAsync(userId);
         if (user == null) return false;
 
-        if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)) return false;
+        if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
+        {
+            _logger.LogWarning("auth.password_check_failed for {UserId} (account deletion)", userId);
+            return false;
+        }
 
         // First, and allowed to throw: a subscription that outlives its account keeps billing
         // someone who can no longer sign in to cancel it. docs/legal-compliance-eu-de.md §8d.
@@ -340,6 +362,7 @@ public class AuthService : IAuthService
         await _userRepository.DeleteUserAsync(userId);
         // Its access tokens stop here, not when they run out (FF-SEC-014).
         SessionVersions.Remember(_cache, userId, null);
+        _logger.LogInformation("auth.account_deleted for {UserId}", userId);
 
         // After the commit, and never allowed to fail the deletion: the account
         // is already gone. A blob left behind here is exactly what the weekly
@@ -399,6 +422,7 @@ public class AuthService : IAuthService
             // caller — that would also leak account-existence via response status.
             _logger.LogError(ex, "Failed to send password reset email to {UserId}", user.Id);
         }
+        _logger.LogInformation("auth.password_reset_requested for {UserId}", user.Id);
 
         return true;
     }
@@ -420,6 +444,7 @@ public class AuthService : IAuthService
         resetToken.User.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
         resetToken.UsedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+        _logger.LogInformation("auth.password_reset for {UserId}", resetToken.UserId);
 
         // A reset is often "someone else is in my account": end every session.
         await RevokeRefreshTokensAsync(resetToken.UserId);
@@ -443,6 +468,7 @@ public class AuthService : IAuthService
         {
             // A previously-rotated-out token was presented again — treat as a
             // compromise signal and revoke the whole chain for this user.
+            _logger.LogWarning("auth.refresh_reuse for {UserId}: a spent refresh token was presented; every session ended", existing.UserId);
             await RevokeRefreshTokensAsync(existing.UserId);
             return null;
         }
@@ -462,6 +488,7 @@ public class AuthService : IAuthService
         if (claimed == 0)
         {
             await transaction.RollbackAsync();
+            _logger.LogWarning("auth.refresh_reuse for {UserId}: a refresh token was presented twice at once; every session ended", existing.UserId);
             await RevokeRefreshTokensAsync(existing.UserId);
             return null;
         }
