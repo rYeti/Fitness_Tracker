@@ -227,7 +227,9 @@ builder.Services.AddAuthentication(options =>
                 context.Token = accessToken;
             }
             return Task.CompletedTask;
-        }
+        },
+        // FF-SEC-014: a token from before a password reset or an account deletion is refused.
+        OnTokenValidated = SessionVersions.ValidateAsync
     };
 });
 

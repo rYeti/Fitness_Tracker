@@ -6,6 +6,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using FitTracker.Api.Models;
 using FitTracker.Api.Services.Interfaces;
@@ -26,13 +27,15 @@ public class AuthService : IAuthService
     private readonly IProgressPhotoService _progressPhotos;
     private readonly ISubscriptionCanceller _subscriptions;
     private readonly IHttpContextAccessor? _http;
+    private readonly IMemoryCache? _cache;
 
     /// <summary>How long a browser's refresh token lives, renewed by every refresh, so an
     /// open console stays signed in and one left alone for a day does not.</summary>
     public static readonly TimeSpan BrowserRefreshLifetime = TimeSpan.FromHours(24);
 
-    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos, ISubscriptionCanceller subscriptions, IHttpContextAccessor? http = null)
+    public AuthService(IUserRepository userRepository, IConfiguration configuration, AppDbContext db, IEmailService emailService, ITrainerLicenceRepository licences, IChatAttachmentStore chatAttachmentStore, ILogger<AuthService> logger, IProgressPhotoService progressPhotos, ISubscriptionCanceller subscriptions, IHttpContextAccessor? http = null, IMemoryCache? cache = null)
     {
+        _cache = cache;
         _http = http;
         _subscriptions = subscriptions;
         _progressPhotos = progressPhotos;
@@ -320,6 +323,8 @@ public class AuthService : IAuthService
         }
 
         await _userRepository.DeleteUserAsync(userId);
+        // Its access tokens stop here, not when they run out (FF-SEC-014).
+        SessionVersions.Remember(_cache, userId, null);
 
         // After the commit, and never allowed to fail the deletion: the account
         // is already gone. A blob left behind here is exactly what the weekly
@@ -469,15 +474,20 @@ public class AuthService : IAuthService
         await _db.SaveChangesAsync();
     }
 
-    /// <summary>Revokes every live refresh token of the user, signing out all their devices
-    /// once their access tokens (short-lived) run out.</summary>
+    /// <summary>Ends every session of the user: revokes every live refresh token and, in the
+    /// same save, moves the session version on, so the access tokens already issued are
+    /// refused too instead of working until they run out (FF-SEC-014).</summary>
     private async Task RevokeRefreshTokensAsync(Guid userId)
     {
         var active = await _db.RefreshTokens
             .Where(t => t.UserId == userId && t.RevokedAt == null)
             .ToListAsync();
         foreach (var t in active) t.RevokedAt = DateTime.UtcNow;
+        // The tracked user, so a pair issued after this (change-password's) carries the new one.
+        var user = await _db.Users.FindAsync(userId);
+        if (user != null) user.SessionVersion++;
         await _db.SaveChangesAsync();
+        if (user != null) SessionVersions.Remember(_cache, userId, user.SessionVersion);
     }
 
     /// <summary>Mints a fresh access token + refresh token pair for the given user and persists the refresh token.</summary>
@@ -540,7 +550,8 @@ public class AuthService : IAuthService
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.UniqueName, user.UserName),
-            new Claim(JwtRegisteredClaimNames.Email, user.Email)
+            new Claim(JwtRegisteredClaimNames.Email, user.Email),
+            new Claim(SessionVersions.Claim, user.SessionVersion.ToString(), ClaimValueTypes.Integer32)
         };
 
         var token = new JwtSecurityToken(

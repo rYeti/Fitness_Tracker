@@ -50,6 +50,11 @@ public class User
     /// once, and the status endpoint says so (<c>HealthConsentRequired</c>).</summary>
     public DateTime? HealthConsentAt { get; set; }
 
+    /// <summary>Moved on whenever every session of the user is ended (password reset or change,
+    /// email change, a refresh token presented twice). An access token carries the value it
+    /// was issued under and is refused once they differ: see <c>SessionVersions</c>.</summary>
+    public int SessionVersion { get; set; }
+
     /// <summary>Which wording of the consent was accepted: a <see cref="ConsentVersions"/> value.</summary>
     public string? HealthConsentVersion { get; set; }
 }
