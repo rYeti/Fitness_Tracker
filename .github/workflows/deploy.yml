@@ -80,6 +80,10 @@ jobs:
           # Settings -> Secrets and variables -> Actions -> Variables.
           WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
           WEB_ORIGIN_ALT: ${{ vars.WEB_ORIGIN_ALT }}
+          # Optional (FF-SEC-028): the host names the API answers to, separated by
+          # semicolons, never commas. Unset keeps "*". A wrong value answers every
+          # request 400, so read docs/security-low-findings-data-chat-platform.md §5 first.
+          API_ALLOWED_HOSTS: ${{ vars.API_ALLOWED_HOSTS }}
           # Firebase Cloud Messaging — the push transport for a closed app.
           # Secrets, not variables: the service account can send as this project.
           FCM_SERVICE_ACCOUNT_BASE64: ${{ secrets.FCM_SERVICE_ACCOUNT_BASE64 }}
@@ -188,6 +192,10 @@ jobs:
           fi
           if [ -n "${WEB_ORIGIN_ALT:-}" ]; then
             env_vars="$env_vars,Cors__AllowedOrigins__1=$WEB_ORIGIN_ALT"
+          fi
+
+          if [ -n "${API_ALLOWED_HOSTS:-}" ]; then
+            env_vars="$env_vars,AllowedHosts=$API_ALLOWED_HOSTS"
           fi
 
           if [ -z "${WEB_ORIGIN:-}" ]; then
