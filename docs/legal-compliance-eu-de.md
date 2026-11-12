@@ -76,6 +76,15 @@ first because each one changes later sections.
    Impressum service exists for exactly this.
 2. **Kleinunternehmer (§19 UStG)?** If yes, no VAT is charged on Stripe sales and
    invoices carry the §19 note. If no, VAT must be collected (§8).
+   **Decided 12 November 2026: yes, for now.** So `STRIPE_COLLECT_TAX` stays
+   unset, trainer checkout refuses Stripe's Managed Payments (§8c, *Who sells*),
+   and Stripe's invoices need the §19 note as their default footer (Dashboard →
+   Settings → Invoices). The status lasts while the previous year's turnover was
+   at most €25,000 and the current year's stays at most €100,000. It ends the
+   moment the current year passes €100,000 (§19(1) UStG as amended from 1 January
+   2025 by the Jahressteuergesetz 2024). From then on VAT must be collected, and
+   that is when Managed Payments is worth weighing again: Stripe as seller for
+   3.5% instead of Stripe Tax and OSS filings of our own.
 3. **Are trainer plans for businesses only?** This is the biggest single lever
    in the review. See §8.
 4. **Headcount and turnover.** Under 10 people and under €2 million a year
