@@ -18,6 +18,7 @@ Line references are to the commit that introduced each section.
 | 2 | FF-SEC-026 | the website image served its Dockerfile and tools | already fixed; now pinned by a test |
 | 3 | FF-SEC-016 | nothing compared the packages with the advisory database | a last step in `api.yml` and `web.yml`, Dependabot security updates |
 | 4 | FF-SEC-025 | the committed Firebase key may be unrestricted | a checklist for the owner (not verifiable from the repo) |
+| 5 | #201 | the Play key and the keystore shared a job with community actions | our own upload and install scripts |
 
 ---
 
@@ -255,3 +256,33 @@ console can't be closed by a commit, and saying so is the honest result.
 
 > **A secret scanner can tell you a key is in the repo. Only the provider can
 > tell you what the key is allowed to do.**
+
+---
+
+## 5. The release key met code nobody here had read (#201)
+
+The Android release job decodes the upload keystore and holds the Play
+service account. It also ran two community actions: one uploaded the bundle,
+one installed Flutter. Both were pinned to a commit, which stops them
+changing, and neither had been read. The job now runs only GitHub's own
+`actions/*`. The upload is `.github/scripts/play-publish.sh` (bash, curl,
+openssl, jq) and Flutter comes from `.github/scripts/install-flutter.sh`.
+
+The full account is in `docs/android-release.md`, "The upload is our own
+script": what was carried over from the old step, why the commit is still
+sent exactly once, how a refused commit is now told apart from a lost answer,
+the local fake of Google's endpoints the script is tested against on every
+push, and what remains unverified (a real publish) and undone (Workload
+Identity). Two tests in `InfrastructureFilesTests` hold the result: every
+`uses:` in every workflow names a 40-character commit, and the release
+workflow's name only `actions/`.
+
+One thing was noticed and left: `web.yml` still installs Flutter with
+`subosito/flutter-action` in a job that can push the console image and holds
+the Dokploy key, and writes `${{ secrets.GITHUB_TOKEN }}` straight into a
+script. Neither is a release key, and the first is cached there for a reason
+(it runs on every push). They are named here so the next review doesn't have
+to find them again.
+
+> **Pinning answers "can this code change under me?". It doesn't answer
+> "should this code hold this credential?".**

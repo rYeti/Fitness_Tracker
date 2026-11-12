@@ -38,6 +38,12 @@ jobs:
       - run: dotnet tool install --global dotnet-ef --version 10.0.15
       - run: dotnet ef migrations has-pending-model-changes --project FitTracker.Api --startup-project FitTracker.Api
 
+      # The Play upload is a script of ours that only ever runs for real during a
+      # release (docs/android-release.md, "The upload is our own script"). This
+      # runs it end to end against a local fake of Google's endpoints, in seconds.
+      - name: Release script self-test
+        run: bash .github/scripts/play-publish.test.sh
+
       # FF-SEC-016 (docs/security-low-findings-infra.md §3): nothing else compares
       # the packages against the advisory database. Last, so that an advisory
       # published today is reported without hiding a test result. Transitive

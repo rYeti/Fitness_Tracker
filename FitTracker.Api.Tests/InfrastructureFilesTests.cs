@@ -63,6 +63,32 @@ public class InfrastructureFilesTests
         Assert.Contains(ReadLines(".github", "workflows", workflow), l => l.Contains(command));
     }
 
+    [Fact]
+    public void Every_action_in_every_workflow_is_pinned_to_a_commit()
+    {
+        var workflows = Directory.GetFiles(Path.Combine(RepositoryRoot(), ".github", "workflows"), "*.yml");
+        Assert.NotEmpty(workflows);
+
+        var unpinned = workflows
+            .SelectMany(f => File.ReadAllLines(f).Select(l => (File: Path.GetFileName(f), Line: l.Trim())))
+            .Where(x => IsUses(x.Line) && !Regex.IsMatch(x.Line, @"uses: [\w./-]+@[0-9a-f]{40}( |$)"));
+
+        Assert.Empty(unpinned);
+    }
+
+    /// <summary>The release job decodes the upload keystore and holds the Play service
+    /// account, so the only code it runs from outside this repository is GitHub's own.</summary>
+    [Fact]
+    public void The_release_job_runs_no_third_party_action()
+    {
+        var uses = ReadLines(".github", "workflows", "android-release.yml").Where(IsUses).ToArray();
+
+        Assert.NotEmpty(uses);
+        Assert.All(uses, l => Assert.Contains("uses: actions/", l));
+    }
+
+    private static bool IsUses(string line) => Regex.IsMatch(line, @"^(- )?uses:");
+
     private static string[] ReadLines(params string[] path) =>
         File.ReadAllLines(Path.Combine([RepositoryRoot(), .. path])).Select(l => l.Trim()).ToArray();
 
