@@ -1,4 +1,5 @@
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/feature/premium/plan_limit.dart';
 import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
@@ -361,6 +362,7 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                             title: Text(l10n.newWorkout),
                             onTap: () async {
                               Navigator.of(bottomSheetContext).pop();
+                              if (!await mayCreatePlan(context)) return;
                               await navigator.push(
                                 MaterialPageRoute(
                                   builder: (_) => CreateWorkoutView(),

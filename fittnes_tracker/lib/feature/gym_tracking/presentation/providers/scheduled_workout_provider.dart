@@ -108,49 +108,11 @@ class ScheduleWorkoutProvider extends ChangeNotifier {
         AppLogger.i('ScheduledWorkoutProvider: logging failed: $e');
       }
 
-      // Filter scheduled items by the currently active plan (if any).
-      try {
-        final db = sl<AppDatabase>();
-        db.workoutPlanDao
-            .getActivePlans()
-            .then((activePlans) {
-              final activePlanId =
-                  activePlans.isNotEmpty ? activePlans.first.id : null;
-              AppLogger.i(
-                'ScheduledWorkoutProvider: activePlanId = $activePlanId',
-              );
-
-              if (activePlanId != null) {
-                _items =
-                    items
-                        .where(
-                          (it) => it.scheduled.workoutPlanId == activePlanId,
-                        )
-                        .toList();
-              } else {
-                // No active plan defined — show all scheduled items
-                _items = List.from(items);
-              }
-
-              _isRefreshing = false; // Clear refreshing flag when data arrives
-              notifyListeners();
-            })
-            .catchError((e) {
-              AppLogger.i(
-                'ScheduledWorkoutProvider: failed to query active plan: $e',
-              );
-              _items = List.from(items);
-              _isRefreshing = false;
-              notifyListeners();
-            });
-        return;
-      } catch (e) {
-        AppLogger.i('ScheduledWorkoutProvider: filter error: $e');
-        _items = List.from(items);
-        _isRefreshing = false;
-        notifyListeners();
-        return;
-      }
+      // Which sessions the Gym tab lists is the query's answer
+      // (`ScheduledWorkoutDao._onGymTab`), not a second filter here.
+      _items = List.from(items);
+      _isRefreshing = false; // Clear refreshing flag when data arrives
+      notifyListeners();
     });
   }
 }
