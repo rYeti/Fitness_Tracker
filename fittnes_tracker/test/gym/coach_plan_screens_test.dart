@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
+import 'package:ForgeForm/feature/gym_tracking/data/csv_workout_importer.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/providers/workout_provider.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/edit_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/workouts_list_view.dart';
@@ -172,6 +173,59 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Premium — upgrade to create unlimited plans'), findsOneWidget);
+    });
+  });
+
+  // Issues #155 and #154: every way of making a plan asks `mayCreatePlan`.
+  group('the one-plan limit', () {
+    Future<void> tapAdd(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Create Workout Plan'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets("the plan editor's add button meets it too", (tester) async {
+      await addPlan('Mine', coach: false);
+
+      await pump(tester, const EditWorkoutView());
+      await tapAdd(tester);
+
+      expect(find.text('Get Pro in the app'), findsOneWidget);
+      expect(find.text('Plan Name'), findsNothing);
+    });
+
+    testWidgets('a trainer plan does not use it up there either', (tester) async {
+      await addPlan('Coach block', coach: true);
+
+      await pump(tester, const EditWorkoutView());
+      await tapAdd(tester);
+
+      expect(find.text('Plan Name'), findsOneWidget);
+    });
+
+    testWidgets('Premium has no limit', (tester) async {
+      await addPlan('Mine', coach: false);
+
+      await pump(tester, const EditWorkoutView(), premium: true);
+      await tapAdd(tester);
+
+      expect(find.text('Plan Name'), findsOneWidget);
+    });
+
+    // #154 expected a gate on the imports. Neither makes a plan, so there is
+    // nothing to gate; an import that starts making one must ask mayCreatePlan.
+    test('neither import in the sheet makes a plan', () async {
+      await db.workoutDao.importFitNotesCsv(
+        'Date,Exercise,Category,Weight,Unit,Reps\n'
+        '2026-10-05,Back Squat,Legs,100,kgs,5\n',
+      );
+      final exercises = await CsvWorkoutImporter(db).importExercises(
+        csvContent: 'Exercise\nDeadlift\n',
+      );
+
+      expect(exercises.isSuccess, isTrue);
+      expect(await db.select(db.scheduledWorkoutTable).get(), isNotEmpty);
+      expect(await db.select(db.workoutPlanTable).get(), isEmpty);
     });
   });
 }
