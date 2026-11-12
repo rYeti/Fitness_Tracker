@@ -187,6 +187,26 @@ public class SessionVersionTests : IDisposable
     }
 
     [Fact]
+    public async Task The_new_pair_is_accepted_at_once_by_an_instance_that_did_not_end_the_session()
+    {
+        await Register();
+        var user = await _fx.Db.Users.SingleAsync();
+        // Another instance that read the old version just before the change.
+        using var elsewhere = new MemoryCache(new MemoryCacheOptions());
+        var old = user.SessionVersion; // `user` is tracked: the change moves it on too
+        Assert.True(await SessionVersions.IsCurrentAsync(Principal(user.Id, old), _fx.Db, elsewhere));
+
+        await Auth().ChangePasswordAsync(user.Id, "correct-horse", "a-new-password");
+        var current = (await _fx.Db.Users.AsNoTracking().SingleAsync()).SessionVersion;
+        Assert.True(current > old);
+
+        // The user's own new token is accepted there at once, not refused for half a minute…
+        Assert.True(await SessionVersions.IsCurrentAsync(Principal(user.Id, current), _fx.Db, elsewhere));
+        // …and the read taught that instance the old token is over.
+        Assert.False(await SessionVersions.IsCurrentAsync(Principal(user.Id, old), _fx.Db, elsewhere));
+    }
+
+    [Fact]
     public async Task A_token_issued_before_the_claim_existed_keeps_working_until_a_session_ends()
     {
         await Register();

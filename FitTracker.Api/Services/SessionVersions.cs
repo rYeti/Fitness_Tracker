@@ -16,7 +16,9 @@ namespace FitTracker.Api.Services;
 /// The stored number is read at most once per user per <see cref="CacheFor"/> on each
 /// instance, not once per request. The instance that ended the sessions knows at once
 /// (<see cref="Remember"/>); another instance goes on accepting the old token until its copy
-/// runs out, so "at once" is within half a minute. See docs/security-low-findings-auth.md.
+/// runs out, so "at once" is within half a minute. A token carrying a *newer* number than an
+/// instance's copy is never refused on that copy's word: the instance reads again. See
+/// docs/security-low-findings-auth.md.
 /// </remarks>
 public static class SessionVersions
 {
@@ -49,10 +51,22 @@ public static class SessionVersions
         var stored = await cache.GetOrCreateAsync(Key(userId), entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = CacheFor;
-            return db.Users.Where(u => u.Id == userId).Select(u => (int?)u.SessionVersion).FirstOrDefaultAsync();
+            return ReadAsync(db, userId);
         });
-        return stored == principal.SessionVersion();
+        var carried = principal.SessionVersion();
+        // A token newer than this instance's copy was issued after a bump this instance
+        // hasn't heard of (the user's own new pair, from another instance). A signed token
+        // can't carry a number the database never had, so read again rather than refuse it.
+        if (stored is { } known && carried > known)
+        {
+            stored = await ReadAsync(db, userId);
+            Remember(cache, userId, stored);
+        }
+        return stored == carried;
     }
+
+    private static Task<int?> ReadAsync(AppDbContext db, Guid userId) =>
+        db.Users.Where(u => u.Id == userId).Select(u => (int?)u.SessionVersion).FirstOrDefaultAsync();
 
     /// <summary>Tells this instance the user's new version (null: the account is gone)
     /// without waiting for its copy to run out.</summary>

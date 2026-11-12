@@ -258,7 +258,18 @@ would have left the app retrying. The tests assert the header, through a real
 
 - **Up to 30 seconds on other instances.** Lowering `CacheFor` trades database
   reads for that window. A shared cache would close it and is not worth a new
-  moving part for a Low finding.
+  moving part for a Low finding. The window is one-sided on purpose: it lets an
+  *old* token live a little longer, never refuses a *new* one. The first version
+  compared for equality with the cached copy, so the user's own pair from a
+  password change, carrying n+1, was refused for up to 30 s by every instance
+  still holding n — the device that had just changed its password failed its
+  next requests, and the background isolate latched on the challenge. A token
+  can only carry a number the database once held, so a number above the cached
+  copy means the copy is stale: the instance reads again, remembers the answer,
+  and compares with that (`The_new_pair_is_accepted_at_once_by_an_instance_that_did_not_end_the_session`).
+  The review that found this also noted the single-instance version of the same
+  race (a cache miss that read before the bump overwriting `Remember`'s newer
+  value); the re-read heals that too.
 - **An open SignalR connection stays open.** The token is checked when the
   socket connects. A console that is connected during a reset keeps its
   connection until it drops; it cannot reconnect or call the API.
