@@ -322,6 +322,7 @@ builder.Services.AddSingleton<IChatPushDispatcher, ChatPushDispatcher>();
 // the request.
 builder.Services.AddScoped<ChangedDataLog>();
 builder.Services.AddScoped<LiveUpdateNotifier>();
+builder.Services.AddSingleton<ChatConnections>(); // FF-SEC-019
 builder.Services.AddSingleton<ILiveUpdateDispatcher, LiveUpdateDispatcher>();
 
 // Push transport. Configured or not, the API serves every request identically --

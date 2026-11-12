@@ -112,6 +112,11 @@ public class TrainerClientController(
         if (result.Relationship is { } joined)
         {
             await _liveUpdates.RosterChangedAsync(joined.TrainerId, joined.ClientId);
+            // One trainer per client: the join ended any other, and its chat with it.
+            foreach (var replaced in result.ReplacedTrainerIds)
+            {
+                await _liveUpdates.ConversationEndedAsync(replaced, userId.Value);
+            }
         }
         return result.Status switch
         {
@@ -287,6 +292,7 @@ public class TrainerClientController(
         if (removed.ClientId is { } clientId)
         {
             await _liveUpdates.RosterChangedAsync(removed.TrainerId, clientId);
+            await _liveUpdates.ConversationEndedAsync(removed.TrainerId, clientId);
         }
         return NoContent();
     }
