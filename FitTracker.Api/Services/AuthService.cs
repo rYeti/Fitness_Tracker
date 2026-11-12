@@ -45,13 +45,21 @@ public class AuthService : IAuthService
         _logger = logger;
     }
 
+    /// <summary>What an unknown username's password is checked against: a hash at the work
+    /// factor every real one is made with, matching nothing anyone will type.</summary>
+    private static readonly string UnknownUserHash =
+        BCrypt.Net.BCrypt.HashPassword(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+
     /// <inheritdoc/>
     public async Task<AuthResponseDto?> LoginAsync(string username, string password)
     {
         var user = await _userRepository.GetUserByUsernameAsync(username);
         if (user == null)
         {
-            return null; // Return null if user is not found
+            // The same work as a wrong password, so the time to answer doesn't say which
+            // usernames exist (FF-SEC-011).
+            BCrypt.Net.BCrypt.Verify(password, UnknownUserHash);
+            return null;
         }
 
         var passwordValid = BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);
