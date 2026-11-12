@@ -429,11 +429,29 @@ public class AuthService : IAuthService
 
         if (existing.ExpiresAt <= DateTime.UtcNow) return null;
 
+        // The read above is not a claim: two requests holding the same token both pass it
+        // (FF-SEC-022). The token is spent by an update that names what it expects to find,
+        // so the database lets exactly one of them through; the other has presented a token
+        // that was already used, which is what reuse detection is for. In one transaction
+        // with the new pair, so a failure to issue it leaves the token unspent.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        var now = DateTime.UtcNow;
+        var claimed = await _db.RefreshTokens
+            .Where(t => t.Id == existing.Id && t.RevokedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now));
+        if (claimed == 0)
+        {
+            await transaction.RollbackAsync();
+            await RevokeRefreshTokensAsync(existing.UserId);
+            return null;
+        }
+
         var (response, newToken) = await IssueTokensInternalAsync(existing.User, existing.Browser);
 
-        existing.RevokedAt = DateTime.UtcNow;
+        existing.RevokedAt = now;
         existing.ReplacedByTokenId = newToken.Id;
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return response;
     }

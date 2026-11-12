@@ -71,6 +71,41 @@ public class AuthLowFindingsTests : IDisposable
         return fastest;
     }
 
+    // ── FF-SEC-022 ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task A_refresh_that_loses_the_race_for_its_token_gets_nothing_and_ends_the_chain()
+    {
+        var session = (await Register())!;
+        // Another request spends the token after this one has read it as unspent and before
+        // this one writes anything: the window two simultaneous refreshes share.
+        var spentElsewhere = new InterleavedCommit(
+            """UPDATE "RefreshTokens" SET "RevokedAt" = '2026-11-12 00:00:00' WHERE "RevokedAt" IS NULL""");
+        await using var racing = _fx.NewContext(spentElsewhere);
+
+        var answer = await Auth(racing).RefreshAsync(session.RefreshToken);
+
+        Assert.Null(answer);
+        // Nothing was issued to the loser, and nothing is left unrevoked.
+        Assert.Equal(1, await _fx.Db.RefreshTokens.CountAsync());
+        Assert.Equal(0, await _fx.Db.RefreshTokens.CountAsync(t => t.RevokedAt == null));
+    }
+
+    [Fact]
+    public async Task A_refresh_alone_still_rotates_and_links_the_chain()
+    {
+        var session = (await Register())!;
+
+        var renewed = await Auth().RefreshAsync(session.RefreshToken);
+
+        Assert.NotNull(renewed);
+        var tokens = await _fx.Db.RefreshTokens.AsNoTracking().OrderBy(t => t.CreatedAt).ToListAsync();
+        Assert.Equal(2, tokens.Count);
+        Assert.NotNull(tokens[0].RevokedAt);
+        Assert.Equal(tokens[1].Id, tokens[0].ReplacedByTokenId);
+        Assert.Null(tokens[1].RevokedAt);
+    }
+
     private sealed class NoEmail : IEmailService
     {
         public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
