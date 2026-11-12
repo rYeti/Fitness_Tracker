@@ -101,3 +101,6 @@ public enum EmailChangeConfirmResult { Changed, Invalid, EmailTaken }
 /// <summary>A profile update that tried to change the email address, which needs the password
 /// and a confirmation from the new address (FF-SEC-005).</summary>
 public sealed class EmailChangeNeedsConfirmationException() : Exception("The email address changes only through api/Auth/email-change.");
+
+/// <summary>A profile update tried to move the date of birth under <see cref="FitTracker.Api.Models.MinimumAge"/>.</summary>
+public sealed class TooYoungException() : Exception("The date of birth is under the minimum age.");

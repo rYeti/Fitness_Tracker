@@ -20,7 +20,13 @@ public class UserRepository(AppDbContext context) : IUserRepository
     /// <inheritdoc/>
     public async Task<User?> GetUserByEmailAsync(string email)
     {
-        return await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+        // Whatever the spelling (FF-SEC-020): a mailbox is one account's, and forgot-password
+        // must find it however it is typed. New addresses are stored lower-case; the oldest
+        // row wins among older ones that differ only in case.
+        // shortcut: lower("Email") can't use the index on Email, a scan per registration,
+        // reset request and email change; add an index on lower("Email") when Users is large.
+        var address = email.Trim().ToLowerInvariant();
+        return await _context.Users.OrderBy(u => u.Created).FirstOrDefaultAsync(u => u.Email.ToLower() == address);
     }
 
     /// <inheritdoc/>

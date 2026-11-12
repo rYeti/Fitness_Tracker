@@ -42,12 +42,9 @@ public class DeviceTokenController(IDeviceTokenRepository deviceTokens) : Contro
 
     /// <summary>Unregisters a device, on sign-out.</summary>
     /// <remarks>
-    /// Deliberately not scoped to the caller. The client sends this while signing
-    /// out, and the point is that the token stops belonging to *anyone* — a token
-    /// left behind keeps delivering the previous user's messages to a phone
-    /// somebody else is now holding. Knowing the token is proof enough of
-    /// possession of the device, and the worst an attacker with one can do is
-    /// stop their own notifications.
+    /// Scoped to the caller (FF-SEC-013): the app sends this before it clears its session, so
+    /// the token is still the caller's own. Someone else's token answers 204 like a token that
+    /// was never registered, and stays where it is; knowing a token is not owning the device.
     /// </remarks>
     [HttpDelete("{token}")]
     public async Task<IActionResult> Unregister(string token)
@@ -55,7 +52,7 @@ public class DeviceTokenController(IDeviceTokenRepository deviceTokens) : Contro
         var userId = GetUserId();
         if (userId is null) return Unauthorized();
 
-        await _deviceTokens.DeleteAsync(token);
+        await _deviceTokens.DeleteAsync(userId.Value, token);
         return NoContent();
     }
 

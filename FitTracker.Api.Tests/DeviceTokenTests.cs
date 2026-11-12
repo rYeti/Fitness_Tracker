@@ -51,9 +51,34 @@ public class DeviceTokenTests
         var repo = new DeviceTokenRepository(ctx.Db);
         await repo.UpsertAsync(ctx.TrainerId, "phone", DevicePlatform.Android);
 
-        Assert.True(await repo.DeleteAsync("phone"));
-        Assert.False(await repo.DeleteAsync("phone"));
+        Assert.True(await repo.DeleteAsync(ctx.TrainerId, "phone"));
+        Assert.False(await repo.DeleteAsync(ctx.TrainerId, "phone"));
         Assert.Empty(await repo.GetForUserAsync(ctx.TrainerId));
+    }
+
+    // FF-SEC-013: knowing a token is not owning the device it names.
+    [Fact]
+    public async Task Unregistering_someone_elses_token_answers_204_and_leaves_it_in_place()
+    {
+        using var ctx = new ChatScenario();
+        var repo = new DeviceTokenRepository(ctx.Db);
+        await repo.UpsertAsync(ctx.TrainerId, "phone", DevicePlatform.Android);
+        var controller = new FitTracker.Api.Controllers.DeviceTokenController(repo)
+        {
+            ControllerContext = new()
+            {
+                HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+                {
+                    User = new(new System.Security.Claims.ClaimsIdentity(
+                        [new System.Security.Claims.Claim("sub", ctx.ClientId.ToString())], "test")),
+                },
+            },
+        };
+
+        var answer = await controller.Unregister("phone");
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NoContentResult>(answer);
+        Assert.Equal("phone", Assert.Single(await repo.GetForUserAsync(ctx.TrainerId)).Token);
     }
 
     [Fact]
