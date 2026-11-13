@@ -141,6 +141,21 @@ void main() {
       expect(await get(server, [trustedRoot]), 'ok');
     });
 
+    test('succeeds through an intermediate, as a real chain is shaped',
+        () async {
+      // root -> intermediate -> leaf, the server sending leaf + intermediate
+      // and only the root pinned: what Cloud Run serves under a GTS root.
+      final server = await serve('chain');
+      addTearDown(server.close);
+      final root = ApiPin('chain root', '', read('chain-ca.pem'));
+
+      expect(await get(server, [root]), 'ok');
+      await expectLater(
+        get(server, [trustedRoot]),
+        throwsA(isA<HandshakeException>()),
+      );
+    });
+
     test('is refused when the chain ends in any other key', () async {
       // An interception proxy with its own root, which a phone may trust.
       final server = await serve('interceptor');
