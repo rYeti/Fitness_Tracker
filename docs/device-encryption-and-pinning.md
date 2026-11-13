@@ -47,10 +47,10 @@ what is claimed here, no more.
 | Piece | Where |
 | --- | --- |
 | SQLCipher in place of plain SQLite | `pubspec.yaml`: `sqlcipher_flutter_libs: ^0.6.8` replaces `sqlite3_flutter_libs` |
-| The one opener every connection goes through | `openAppDatabaseExecutor` in `lib/core/database/encrypted_database.dart:361` |
-| The decision, apart from files and keystore | `planDatabaseOpen`, same file, line 67 |
-| The copy | `migrateToEncrypted`, line 226 |
-| The key | `SecureDatabaseKeyStore`, line 114: 32 random bytes, hex, in `flutter_secure_storage` |
+| The one opener every connection goes through | `openAppDatabaseExecutor` in `lib/core/database/encrypted_database.dart:397` |
+| The decision, apart from files and keystore | `planDatabaseOpen`, same file, line 87 |
+| The copy | `migrateToEncrypted`, line 262 |
+| The key | `SecureDatabaseKeyStore`, line 130: 32 random bytes, hex, in `flutter_secure_storage` |
 | The app and the WorkManager isolate | `connect({background})` in `app_database_connection_native.dart`; `AppDatabase(background: true)` in `main.dart`'s dispatcher |
 
 `sqlcipher_flutter_libs` 0.6.x is the line that works with the `sqlite3` 2.x
@@ -76,7 +76,7 @@ last one got*.
 | --- | --- | --- |
 | plaintext only | an older build, or a migration that failed or was postponed | migrate (in the app, never in the background task) |
 | plaintext + `….tmp` | a copy was being made when the app died | delete the `.tmp`, migrate again |
-| plaintext + encrypted | the checked copy was swapped in, the original not yet deleted | open the encrypted file, then delete the original |
+| plaintext + encrypted | the checked copy was swapped in; the original is kept for one more start | open the encrypted file with the stored key, and only then delete the original |
 | encrypted only | done | open it |
 | neither | a new install | make a key, create an encrypted database |
 
@@ -107,8 +107,10 @@ rows above, and every row has a safe next step.
 8. `COMMIT`, `DETACH`, open the copy on its own with the key to prove it
    opens, then rename it into place.
 
-Only after that does the opener delete the plaintext file (and its
-`-journal`/`-wal`/`-shm`). If any step throws, the `.tmp` is deleted, the lease
+The plaintext file is not deleted in that start. It goes (with its
+`-journal`/`-wal`/`-shm`) on the *next* start, once the encrypted file has
+been opened with the key read back from the keystore — until then it is the
+fallback if the key never reached the disk (§1.11). If any step throws, the `.tmp` is deleted, the lease
 is released in the plaintext file, the error is logged, and the app opens the
 plaintext file exactly as an older build would. The user notices nothing, and
 the next start tries again.
@@ -157,54 +159,89 @@ only while unlocked would turn every locked background run into a failure.
 beside the data it protects: restoring onto a new phone should give a database
 without its key (§1.6), not a database and its key together.
 
-A new key is written, then read back; if the keystore won't keep it, the
-device stays on plaintext (the old behaviour) rather than encrypt with a key
-it may not be able to read next time.
+A new key is written, then read back; if the keystore won't keep it, a
+device that has no encrypted database yet stays on plaintext (the old
+behaviour) rather than encrypt with a key it may not be able to read next
+time. A device that already has one never falls back to plaintext (§1.6).
 
-### 1.6 When the key is lost
+### 1.6 When the key is lost, and when it only looks lost
 
 The database can't be opened without its key, and nothing can bring the key
-back. That happens when the keystore is wiped (a factory-reset keystore, a
-corrupted Android Keystore entry), when an iOS device backup is restored onto
-a different phone (the file comes back, the `this_device` key doesn't), and in
-theory when the file and key belong to different installs.
+back. A key is really gone when the keystore is wiped, when an iOS device
+backup is restored onto a different phone (the file comes back, the
+`this_device` key doesn't), or when the file and key belong to different
+installs. The first version of this code handled that — and also treated
+three things that merely *look* like a lost key the same way, each of which
+would have destroyed a healthy database with unsynced rows in it. A review
+found them before release; §1.11 tells that story. The rules now are:
 
-The app then **starts fresh**: it deletes the encrypted file (and any leftover
-plaintext one), makes a new key, opens an empty database, and resets what
-outside the database describes the old one — the exercise and verified-food
-seed gates in SharedPreferences (otherwise the catalogue would never be seeded
-into the new file) and `last_pull_timestamp` (so the first start pulls at
-once). With no cursor in `sync_meta`, that pull asks for the whole account,
-and everything the server holds comes back. Nothing is pushed, because an
-empty database has nothing to push.
+**Only two things mean the key is lost.** The keystore *answered* and had no
+key (`absent`), or it had one and SQLite said `SQLITE_NOTADB` — "file is not a
+database", which is what SQLCipher reports for a wrong key (`rejected`).
+Nothing else counts:
 
-**What is lost: every change that had not reached the server** — a workout
-logged offline, an unsent chat message in the outbox. This is acceptable
-because the alternative is worse in every case it applies to. A lost key
-means the data is unreadable; the only choices are an app that never opens
-again, or an app that opens with what the server has. Wiping the keystore is
-rare, and the iOS restore case has almost always been preceded by days of
-normal syncing on the old phone. Without a key, waiting does not help.
+| What happened | What it is | What the app does |
+| --- | --- | --- |
+| The keystore throws (iOS before first unlock; an Android Keystore fault) | `unreadable` — the key may well still be there | throws `DatabaseUnavailableException`, touches nothing |
+| The file is locked (the WorkManager task holds a write lock at start), or any I/O error | `KeyCheck.failed` — says nothing about the key | waits five seconds for the lock like any connection, then throws, touches nothing |
+| The keystore answers "no key" | `absent` | starts again (below) |
+| `SQLITE_NOTADB` with the key that was read | `rejected` | starts again (below) |
 
-**Lost versus unreadable.** A keystore that *throws* is not the same as a key
-that isn't there. On iOS a read throws before the phone has been unlocked once
-since boot, and passes a minute later; treating that as a lost key would wipe
-a healthy database. So `unreadable` means start fresh only where a failing
-keystore stays failed (Android, after three attempts 200 ms apart), and on iOS
-it means "not now": the open throws `DatabaseUnavailableException` and the next
-start, unlocked, opens normally. A key that is read but doesn't open the file
-(`rejected`) is treated as lost.
+**Starting again never deletes.** In this order:
+
+1. Make a new key, write it, read it back. If that fails, stop: a keystore
+   that can't keep a key now can't be trusted to have lost the old one, so
+   the app throws and nothing is touched. It does not fall back to a new
+   plaintext database.
+2. Rename the encrypted file to `fittracker.encrypted.sqlite.lost-<ms>`. It
+   is set aside, not deleted: if the old key ever turns up, the data is still
+   on the device. Only the two newest such files are kept.
+3. If a plaintext file is still there, it is the source of a recent migration
+   (§1.4 keeps it for one more start): migrate from it again with the new key.
+   Everything it held comes back, unsynced rows included; only what was
+   written to the encrypted file since is missing.
+4. Otherwise open an empty encrypted database and reset what outside the
+   database describes the old one — the exercise and verified-food seed gates
+   in SharedPreferences (otherwise the catalogue would never be seeded into
+   the new file), `last_pull_timestamp` (so the first start pulls at once) and
+   the active-workout pointers (they name rows that no longer exist). With no
+   cursor in `sync_meta` the pull asks for the whole account, and everything
+   the server holds comes back. Nothing is pushed, because an empty database
+   has nothing to push.
+
+**What is lost in case 4: every change that had not reached the server** — a
+workout logged offline, an unsent chat message. This is acceptable because the
+key is truly gone there (the keystore itself said so, and a new key could be
+stored), so the only choices are an app that never opens again or an app that
+opens with what the server has; and the old file is still on disk under its
+`.lost-` name.
+
+**The cost of refusing to guess.** A keystore that throws on *every* start —
+a permanently broken Android Keystore entry — now leaves the app unable to
+open its database until the keystore recovers or the user clears the app's
+data. That is a deliberate trade: flutter_secure_storage 9 swallows a keystore
+initialisation failure and then throws on each read, a state that is usually
+transient, and Android backup is off, so a keystore fault is nearly the only
+way to reach this code on Android at all. Deleting a database on the most
+common, most recoverable fault to spare the rarest one would be the wrong way
+round.
+
+**"Unavailable" is retried.** drift's `LazyDatabase` remembers a failed open
+for good, so an iOS start before first unlock (a push-launched process) would
+have left the database failing until the app was killed. `connect()` returns a
+`RetryingLazyDatabase`: drift asks `ensureOpen` before every statement, and
+after a `DatabaseUnavailableException` the next statement opens afresh.
 
 **The background task never decides.** In the WorkManager isolate the plan is
 never `migrate`, `create` or `startFresh`. It opens the encrypted file with the
 key if it can, opens the plaintext file if that is all there is, and otherwise
 throws. Two isolates each making a key would encrypt with two different keys,
-and a background task deleting a database the app has open would destroy it
+and a background task moving a database the app has open would pull it from
 under the user's hands. The task's run fails and WorkManager tries later.
 
-**No message to the user.** The app says nothing when it starts fresh. In the
-restore case the user is usually signing in on a new phone anyway, and in the
-keystore case there is nothing they can do. It is logged.
+**No message to the user.** The app says nothing when it starts again. In the
+restore case the user is usually signing in on a new phone anyway. It is
+logged.
 
 ### 1.7 What each platform gets
 
@@ -242,8 +279,9 @@ Closing a tab without signing out leaves the data; nothing here changes that.
 
 The decision table (`planDatabaseOpen`) is tested everywhere: first start,
 migration, the background isolate never migrating or deleting, the encrypted
-file winning, lost and wrong keys, an unreadable keystore on each platform,
-and no SQLCipher.
+file winning, lost and wrong keys, an unreadable keystore never being a lost
+key, and no SQLCipher. `RetryingLazyDatabase` opening on a later query is
+tested there too.
 
 The file half runs against real files in a temporary directory with real
 SQLCipher: migration keeping every row and its sync state, the copy refusing
@@ -251,9 +289,14 @@ another key, a half-written copy discarded and redone, a crash between rename
 and delete, a migration that fails leaving the plaintext file working with its
 lease released, a sync run holding the lease postponing the migration, the
 background isolate opening plaintext and leaving it alone and opening the
-encrypted file with the same key, a lost key and a wrong key starting fresh
-(and calling the reset), the background isolate refusing to start fresh, and a
-first start creating an encrypted file. `flutter test` runs on the host VM,
+encrypted file with the same key, the plaintext file kept by the migration and
+deleted by the next start, a locked file being neither a wrong key nor
+touched, a lost key and a wrong key starting an empty database with the old
+file set aside (and calling the reset), an unreadable keystore touching
+nothing, a keystore that can't store a new key touching nothing, a key that
+never reached the disk recovered from the kept plaintext file, only the two
+newest set-aside files kept, the background isolate refusing to start again,
+and a first start creating an encrypted file. `flutter test` runs on the host VM,
 which has only plain SQLite, so these tests load `libsqlcipher` from the system
 (`libsqlcipher1` on Ubuntu; CI's `web.yml` installs it before `flutter test`)
 or from `SQLCIPHER_LIB`, and skip with a message saying so when neither exists.
@@ -277,6 +320,52 @@ new thing beside the old, check it, switch with one atomic step, and remove the
 old only after the new one has been used. A design in which the file is
 rewritten in place has a moment in which neither the old nor the new database
 exists, and a phone will find that moment.
+
+### 1.11 After the review: three ways the first version deleted a healthy database
+
+The first version of this work passed every test it had and was wrong in the
+way that matters most for a migration: it could delete an encrypted database
+holding unsynced rows. An independent review found it. Each defect had the
+same shape — an *absence of proof* read as *proof of absence* — and none could
+have been found by the tests written beside the code, because those tests
+shared the code's assumption.
+
+**A busy file counted as a wrong key.** The check that the key opens the file
+caught `SqliteException` and returned false. `SQLITE_BUSY` is a
+`SqliteException`. The WorkManager task holding a write lock while the user
+opened the app was enough: "doesn't open" became "wrong key", "wrong key"
+became "lost", and the file was deleted. `checkKey` now returns three answers,
+only `SQLITE_NOTADB` (26) is `wrongKey`, and the check sets a busy timeout
+like every other connection. The test holds an exclusive lock on the file and
+expects an exception and an untouched file.
+
+**A keystore fault counted as a lost key.** On Android a read that threw three
+times in 600 ms was "lost". The new key's write would then usually fail too,
+and the app opened a new *plaintext* database beside the wreck. Now a throwing
+keystore is never a lost key, a new key must be stored and read back before
+anything moves, and the old file is renamed, not deleted.
+
+**The key might not be on disk yet.** flutter_secure_storage saves with
+`SharedPreferences.Editor.apply()`, which returns before the write reaches
+the disk. The first version deleted the plaintext file straight after the
+migration; a process killed in that window would start again with an
+encrypted file and no key. The plaintext file is now kept until a *later*
+start has opened the encrypted file with the key read back from the keystore,
+which also means the rename has long since reached the disk (Dart can't fsync
+a directory, so waiting a start is the durability step). The price is that
+the plaintext copy lives one start longer.
+
+Smaller things from the same review: `sqlCipherAvailable` opened its probe
+outside its `try`, so a library that failed to load would have crashed every
+start instead of leaving the device on plaintext; and starting fresh left the
+active-workout prefs pointing at rows that were gone.
+
+The lesson is narrower than §1.10's and more useful: in recovery code, list
+every way the "broken" branch can be reached and ask of each whether it proves
+the thing is broken. A `catch` that returns false is a claim that every
+exception means the same thing. And a destructive step should need a positive
+fact (the keystore said "no key", SQLite said "not a database", a new key was
+stored) rather than the failure of an attempt.
 
 ---
 
@@ -332,12 +421,13 @@ Root R4. The pin set is:
 | --- | --- | --- | --- |
 | GTS Root R1 | RSA 4096 | `hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=` | current RSA chains |
 | GTS Root R4 | ECDSA P-384 | `mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=` | current ECDSA chains |
-| GTS Root R3 | ECDSA P-384 | `QXnt2YHvdHR3tJYmQIr0Paosp6t/nggsEGD4QJZ3Q0g=` | backup |
+| GTS Root R2 | RSA 4096 | `Vfd95BwDeSQo+NUYxVEEIlvkOlWY2SalKK1lPhzOx78=` | backup (RSA) |
+| GTS Root R3 | ECDSA P-384 | `QXnt2YHvdHR3tJYmQIr0Paosp6t/nggsEGD4QJZ3Q0g=` | backup (ECDSA) |
 
-All three are valid until 22 June 2036. Roots, not intermediates: Google
+All four are valid until 22 June 2036. Roots, not intermediates: Google
 rotates its intermediates (WR1 to WR2 happened in 2024), and an intermediate
-pin would break on Google's schedule, not ours. Never the leaf. Three
-independent keys, so the set survives Google moving Cloud Run from one root to
+pin would break on Google's schedule, not ours. Never the leaf. Four
+independent keys — all of Google Trust Services' roots — so the set survives Google moving Cloud Run from one root to
 another.
 
 **Where they came from.** The task was to read the live chain with
@@ -346,9 +436,10 @@ was built in: its egress proxy refused to connect to the API's host at all
 (HTTP 403 on `CONNECT`), and refused `pki.goog` too, so neither the served
 chain nor Google's published bundle could be fetched. The certificates come
 from the Mozilla root store as shipped by Ubuntu's `ca-certificates` and by
-Python's `certifi`, which agree byte for byte. GTS Root R2 is not in either
-(Mozilla has removed it), and neither is the old GlobalSign Root CA that
-cross-signs R1, so neither is pinned. **The served chain has not been
+Python's `certifi`, which agree byte for byte. GTS Root R2 is no longer in
+either; it comes from the older Mozilla store in three vendored `certifi`
+copies on the same machine (pip's and two in the Google Cloud SDK), identical
+to each other. The old GlobalSign Root CA that cross-signs R1 is not pinned. **The served chain has not been
 checked against the pins.** Before a release, check from any normal network:
 
 ```sh
@@ -357,14 +448,14 @@ openssl s_client -showcerts -servername $H -connect $H:443 </dev/null 2>/dev/nul
   | grep -E '^ *[0-9] s:|i:'
 ```
 
-The last issuer must be GTS Root R1, R3 or R4. A chain served with the
+The last issuer must be GTS Root R1, R2, R3 or R4. A chain served with the
 GlobalSign cross-sign at the end is fine: BoringSSL stops at the first
 certificate it trusts, and the self-signed GTS Root R1 in the pin set is that.
 
 ### 2.4 Where it applies
 
 Only on Android and iOS, only over https, and only to `pinnedApiHost`
-(`pinsApplyTo`, `api_pins.dart:118`).
+(`pinsApplyTo`, `api_pins.dart:154`).
 
 - **Not on the web.** The browser does TLS and gives a page no hook into it.
 - **Not on desktop.** The console's desktop users are trainers at a
@@ -445,7 +536,8 @@ worse.
   certificates generated for the test (`test/core/pinning_fixtures/`, a test
   root and an "interceptor" root, each with a `localhost` leaf, valid for a
   century; their private keys are test material and protect nothing): a chain
-  ending in the pinned root succeeds, a chain ending in any other root fails
+  ending in the pinned root succeeds, so does a root → intermediate → leaf
+  chain with only the root pinned (the shape Cloud Run serves), a chain ending in any other root fails
   with `HandshakeException`, and the production pins refuse a certificate
   Google didn't issue.
 
