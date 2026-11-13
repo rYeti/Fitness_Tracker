@@ -90,6 +90,51 @@ test.describe('third parties', () => {
   });
 });
 
+test.describe('content security policy', () => {
+  // A policy that is too strict fails silently: the browser refuses a font, a worker or
+  // a wasm module and the app just looks broken. docs/security-low-findings-infra.md §6.
+  test('boots and reaches login with no CSP violation but the one it is for', async ({ page }) => {
+    // Recorded in the page itself, from before its first script, so nothing is missed.
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { __cspViolations: string[] }).__cspViolations = seen;
+      document.addEventListener('securitypolicyviolation', (e) =>
+        seen.push(`${e.effectiveDirective} ${e.blockedURI}`),
+      );
+    });
+    await page.goto('/');
+    await page.locator('flt-semantics-placeholder').waitFor({ state: 'attached', timeout: 60_000 });
+    await page.waitForTimeout(3_000);
+
+    const violations = (await page.evaluate(() =>
+      (window as unknown as { __cspViolations: string[] }).__cspViolations,
+    ))
+      // purchases_flutter's CDN import: refusing it is the point (§17.1 of the legal doc).
+      .filter((v) => !/cdn\.jsdelivr\.net/.test(v));
+    expect(violations, `CSP refused what the app needed:\n${violations.join('\n')}`).toEqual([]);
+  });
+
+  test('keeps an injected inline script and a foreign script from running', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('flutter-view').waitFor({ state: 'attached', timeout: 60_000 });
+    const ran = await page.evaluate(async () => {
+      const w = window as unknown as { __injected?: boolean };
+      const inline = document.createElement('script');
+      inline.textContent = 'window.__injected = true';
+      document.head.appendChild(inline);
+      const foreign = document.createElement('script');
+      foreign.src = 'https://example.com/x.js';
+      const refused = new Promise<boolean>((resolve) => {
+        foreign.onerror = () => resolve(true);
+        foreign.onload = () => resolve(false);
+      });
+      document.head.appendChild(foreign);
+      return { inline: w.__injected === true, foreignRefused: await refused };
+    });
+    expect(ran).toEqual({ inline: false, foreignRefused: true });
+  });
+});
+
 test.describe('hosting contract', () => {
   test('rewrites an unknown deep link to the app shell', async ({ page }) => {
     // Whatever host serves this bundle has to rewrite unknown paths to

@@ -46,6 +46,10 @@ Not done: replacing `upload-google-play` with a script of our own, so the Play
 key never meets community code. Pinning removes the moving part; the code it
 pins was still written by someone else.
 
+(Done since, in issue #201: the release job now runs only GitHub's own
+`actions/*`, and the upload is `.github/scripts/play-publish.sh`. See
+`docs/android-release.md`, "The upload is our own script".)
+
 **Why nothing said anything.** A tag that moves produces a green run. That is
 the attack.
 

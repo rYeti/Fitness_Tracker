@@ -7,3 +7,24 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # The package ecosystems are listed for security updates only (FF-SEC-016,
+  # docs/security-low-findings-infra.md §3): a limit of 0 turns off the weekly
+  # version-bump PRs, each of which would spend a full web.yml run, and leaves
+  # the PRs Dependabot opens when an advisory names a package we use. Those
+  # need "Dependabot security updates" switched on in the repository settings.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: pub
+    directory: /fittnes_tracker
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
