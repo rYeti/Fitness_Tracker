@@ -444,6 +444,17 @@ jobs:
       # wrote from PLAY_NOTES.md, and commits. Everything reaches it through
       # env:, the secret included. See docs/android-release.md, "The upload is
       # our own script".
+      # The build leaves the Gradle and Kotlin daemons running as this user,
+      # with third-party Gradle plugins loaded; a process of the same user can
+      # read another's environment and argv, where the service account and its
+      # token are about to be. Stop them before anything secret is in scope.
+      - name: Stop build daemons
+        if: steps.preflight.outputs.publish == 'true'
+        working-directory: fittnes_tracker/android
+        run: |
+          if [ -x ./gradlew ]; then ./gradlew --stop || true; fi
+          pkill -f 'GradleDaemon|KotlinCompileDaemon' || true
+
       - name: Publish to Google Play
         id: publish
         if: steps.preflight.outputs.publish == 'true'

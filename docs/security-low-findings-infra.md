@@ -415,3 +415,47 @@ blocking only that.
 > **A security header is tested twice: once that it refuses the bad thing,
 > and once that it refuses nothing the app needs. The second is the one that
 > breaks production, so it is the one that needs a browser.**
+
+## 7. What the review found, and the test that was missing
+
+The independent review of this work found one defect that would have reached
+production and three smaller ones.
+
+**`connect-src` refused a picked file.** On the web, `image_picker_for_web`
+hands back an `XFile` that holds only an object URL (`blob:…`), and
+`XFile.readAsBytes()` reads it back with an `XMLHttpRequest`. That request is a
+connection, so `connect-src` governs it, and `'self'` never matches a `blob:`
+URL. With the header as first written, adding a progress photo or sending a
+chat photo or video would have failed in every browser — trainers on the
+console and iPhone owners on the web app — and only there. The header now lists
+`blob:` in `connect-src`.
+
+Why nothing caught it says more than the defect. §6c's probe tried the hosts it
+could think of, and the E2E suite never saw the header at all:
+`e2e/tools/serve-web.mjs` sent only the meta tag's policy, and the meta tag
+deliberately leaves the hosts out. Every `connect-src`, `img-src` or
+`media-src` regression could therefore only ever show up in production. The
+static server now reads the `Content-Security-Policy` and `Permissions-Policy`
+headers out of `fittnes_tracker/nginx.conf` and sends them, so the suite runs
+under exactly the policy nginx sends (a run against a local API names it in
+`E2E_API_ORIGIN`, which takes the production API's place). `app-boot.spec.ts`
+gained a test that reads a `blob:` URL back with XHR, the way the picker does;
+it fails without `blob:` and passes with it.
+
+**The release job.** A 408 or 429 answering the commit can come from a gateway
+in front of Play and says no more than a 502 does, so `play-publish.sh` now
+reports those as "may or may not have shipped" too (`play-publish.test.sh` has a
+408 case). And the build step leaves the Gradle and Kotlin daemons running as
+the same user, with third-party Gradle plugins loaded; a same-user process can
+read another's environment and argv, which is where the service account and its
+token are about to be. A **Stop build daemons** step now ends them before the
+publish step. This was no better under the community action; it is simply the
+next weakest point once that action is gone.
+
+**Left as it is:** `install-flutter.sh` takes the current stable release and
+checks its SHA-256 from the same origin, which catches a corrupt download, not a
+tampered one, and can build a release with a Flutter version web CI never
+tested — the same as `subosito/flutter-action` with `channel: stable` did.
+Pinning a version for both workflows together is a separate decision.
+
+> **A policy the tests never load is not tested, however many tests mention it.**

@@ -7,7 +7,7 @@ play-publish.sh calls, for play-publish.test.sh. Standard library only.
 It checks what the real services check and the script could get wrong: the JWT's
 signature and claims, the bearer token, the order of the calls. Every request is
 appended to LOG_FILE as one JSON line. FAULT makes one call fail:
-bundle-403, commit-502, commit-400, commit-drop (close without answering).
+bundle-403, commit-502, commit-408, commit-400, commit-drop (close without answering).
 """
 import base64
 import json
@@ -111,6 +111,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.answer(400, {"error": {"message": "nothing to commit"}})
             if FAULT == "commit-502":
                 return self.answer(502, b"<!DOCTYPE html><title>Error 502 (Server Error)!!1</title>")
+            if FAULT == "commit-408":
+                return self.answer(408, b"<!DOCTYPE html><title>Error 408 (Request Timeout)</title>")
             if FAULT == "commit-400":
                 return self.answer(400, {"error": {"message": "Changes cannot be sent for review automatically. Please set the query parameter changesNotSentForReview to true."}})
             if FAULT == "commit-drop":

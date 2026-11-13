@@ -94,6 +94,13 @@ check "fails" [ "$code" -ne 0 ]
 check "says it may have shipped" says "may or may not have taken versionCode 57"
 check "the commit was sent exactly once" [ "$(calls :commit)" -eq 1 ]
 
+echo "A gateway times the commit out (408)"
+run commit408 commit-408
+check "fails" [ "$code" -ne 0 ]
+check "says it may have shipped" says "may or may not have taken versionCode 57"
+check "does not say nothing was committed" silent_on "Nothing was committed"
+check "the commit was sent exactly once" [ "$(calls :commit)" -eq 1 ]
+
 echo "Play refuses the commit"
 run commit400 commit-400
 check "fails" [ "$code" -ne 0 ]

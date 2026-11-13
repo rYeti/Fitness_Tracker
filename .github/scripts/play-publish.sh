@@ -132,6 +132,11 @@ if ok; then
   exit 0
 fi
 case "$status" in
+  408 | 429)
+    # A timeout or a throttle can come from a gateway in front of Play, which
+    # says nothing about whether the commit behind it finished.
+    fail "The commit got no usable answer (HTTP $status). Play may or may not have taken versionCode $version_code: check the $PLAY_TRACK track in the Play Console before running again (docs/android-release.md, \"The upload step failed after Committing the Edit\")."
+    ;;
   4??)
     # Play read the commit and said no, so the edit is discarded.
     fail "Play refused to commit the edit (HTTP $status): $(answer). Nothing was committed, so the versionCode is not used."

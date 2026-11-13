@@ -301,6 +301,28 @@ public class ApiErrorShapeTests
         Assert.Equal("", await json.Content.ReadAsStringAsync());
     }
 
+    /// <summary>A form a browser posts gets the browser's own error page for a bodiless
+    /// 415 or 429, never a raw JSON body: every action that takes a form opts out of the
+    /// status-code pages (review of #19).</summary>
+    [Fact]
+    public void Every_action_a_browser_form_posts_to_skips_the_status_code_pages()
+    {
+        var formActions = typeof(ApiErrorShape).Assembly.GetTypes()
+            .Where(t => typeof(Microsoft.AspNetCore.Mvc.ControllerBase).IsAssignableFrom(t))
+            .SelectMany(t => t.GetMethods().Select(m => (Controller: t, Action: m)))
+            .Where(x => x.Action.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.ConsumesAttribute), true)
+                .Cast<Microsoft.AspNetCore.Mvc.ConsumesAttribute>()
+                .Any(c => c.ContentTypes.Contains("application/x-www-form-urlencoded")))
+            .ToList();
+
+        Assert.NotEmpty(formActions);
+        var missing = formActions
+            .Where(x => !x.Action.IsDefined(typeof(Microsoft.AspNetCore.Mvc.SkipStatusCodePagesAttribute), true)
+                && !x.Controller.IsDefined(typeof(Microsoft.AspNetCore.Mvc.SkipStatusCodePagesAttribute), true))
+            .Select(x => $"{x.Controller.Name}.{x.Action.Name}");
+        Assert.Empty(missing);
+    }
+
     /// <summary>Development keeps ASP.NET's own exception page; the generic 500 is for
     /// everyone else.</summary>
     [Fact]

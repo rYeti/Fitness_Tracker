@@ -114,6 +114,28 @@ test.describe('content security policy', () => {
     expect(violations, `CSP refused what the app needed:\n${violations.join('\n')}`).toEqual([]);
   });
 
+  test('serves the production policy and lets a picked file be read back', async ({ page }) => {
+    // A picked photo or video is an object URL the app reads with XHR
+    // (image_picker_for_web via cross_file). connect-src without blob: refused it,
+    // so progress photos and chat media failed in the browser only.
+    const response = await page.goto('/');
+    expect(response?.headers()['content-security-policy'] ?? '').toContain('connect-src');
+    await page.locator('flutter-view').waitFor({ state: 'attached', timeout: 60_000 });
+    const bytes = await page.evaluate(
+      () =>
+        new Promise<number>((done, fail) => {
+          const url = URL.createObjectURL(new Blob([new Uint8Array([1, 2, 3])]));
+          const xhr = new XMLHttpRequest();
+          xhr.open('get', url);
+          xhr.responseType = 'arraybuffer';
+          xhr.onload = () => done((xhr.response as ArrayBuffer).byteLength);
+          xhr.onerror = () => fail(new Error('blob read refused'));
+          xhr.send();
+        }),
+    );
+    expect(bytes).toBe(3);
+  });
+
   test('keeps an injected inline script and a foreign script from running', async ({ page }) => {
     await page.goto('/');
     await page.locator('flutter-view').waitFor({ state: 'attached', timeout: 60_000 });
