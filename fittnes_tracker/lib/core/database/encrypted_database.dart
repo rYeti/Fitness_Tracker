@@ -61,8 +61,11 @@ enum DatabaseOpenPlan {
   /// A first start: make a key and an empty encrypted database.
   create,
 
-  /// The encrypted file exists and its key is gone: delete it, make a new key
-  /// and an empty database, and let the pull bring the account back.
+  /// The encrypted file exists and the keystore answered that it has no key
+  /// for it (or one SQLite says is wrong): store a new key and read it back,
+  /// *then* set the file aside (renamed, never deleted) and start again — from
+  /// the plaintext file if a recent migration left one, otherwise empty, for
+  /// the pull to refill. If the new key can't be stored, nothing is touched.
   startFresh,
 
   /// Nothing can be opened right now without destroying something; throw and
@@ -75,16 +78,18 @@ enum DatabaseOpenPlan {
 ///
 /// [foreground] is false for the WorkManager isolate: it never migrates,
 /// never makes a key (two isolates making one at once would each encrypt with
-/// their own) and never deletes a database, because the app may have the same
-/// file open. [unreadableKeyIsLost] is true where a keystore that throws
-/// stays broken (Android) and false where it passes (iOS before first unlock).
+/// their own) and never moves a database, because the app may have the same
+/// file open.
+///
+/// A keystore that *throws* is never a lost key, on any platform: on iOS it is
+/// a phone not unlocked since boot, on Android a keystore fault that is often
+/// transient. The key may well still be there, so the file is left alone.
 DatabaseOpenPlan planDatabaseOpen({
   required bool cipherAvailable,
   required bool plaintextExists,
   required bool encryptedExists,
   required DatabaseKeyState key,
   required bool foreground,
-  required bool unreadableKeyIsLost,
 }) {
   if (!cipherAvailable) {
     // A build that can't read the encrypted file must not replace it either.
@@ -97,10 +102,7 @@ DatabaseOpenPlan planDatabaseOpen({
       DatabaseKeyState.present => DatabaseOpenPlan.encrypted,
       DatabaseKeyState.absent || DatabaseKeyState.rejected =>
         foreground ? DatabaseOpenPlan.startFresh : DatabaseOpenPlan.unavailable,
-      DatabaseKeyState.unreadable =>
-        foreground && unreadableKeyIsLost
-            ? DatabaseOpenPlan.startFresh
-            : DatabaseOpenPlan.unavailable,
+      DatabaseKeyState.unreadable => DatabaseOpenPlan.unavailable,
     };
   }
   // No encrypted file. Anything that can't keep a key keeps today's file and
@@ -173,14 +175,17 @@ void useSqlCipher() {
 /// without an error, so without this check a build that lost SQLCipher would
 /// "encrypt" into a plaintext file.
 bool sqlCipherAvailable() {
-  final db = sqlite3.openInMemory();
+  Database? db;
   try {
+    // Inside the try: a library that fails to load must leave the device on
+    // plaintext, not crash every start.
+    db = sqlite3.openInMemory();
     final rows = db.select('PRAGMA cipher_version;');
     return rows.isNotEmpty && '${rows.first.values.first}'.isNotEmpty;
   } catch (_) {
     return false;
   } finally {
-    db.dispose();
+    db?.dispose();
   }
 }
 
@@ -387,13 +392,12 @@ void configureConnection(Database db, String? key) {
 ///
 /// [onStartedFresh] runs after a lost key replaced the database with an empty
 /// one, so whatever outside the database describes its contents (the seed
-/// gates in SharedPreferences) can be reset. [cipherAvailable] and
-/// [openFile] are for tests.
+/// gates and the active-workout pointers in SharedPreferences) can be reset.
+/// [cipherAvailable], [openFile] and [busyTimeout] are for tests.
 Future<QueryExecutor> openAppDatabaseExecutor({
   required Directory directory,
   required DatabaseKeyStore keys,
   required bool foreground,
-  required bool unreadableKeyIsLost,
   Future<void> Function()? onStartedFresh,
   bool Function()? cipherAvailable,
   DatabaseFileOpener openFile = openDatabaseFileInBackground,
@@ -425,7 +429,6 @@ Future<QueryExecutor> openAppDatabaseExecutor({
     encryptedExists: encrypted.existsSync(),
     key: keyState,
     foreground: foreground,
-    unreadableKeyIsLost: unreadableKeyIsLost,
   );
 
   var decided = plan();
@@ -451,18 +454,31 @@ Future<QueryExecutor> openAppDatabaseExecutor({
       );
 
     case DatabaseOpenPlan.encrypted:
-      // Left behind by a start that swapped the copy in and stopped before
-      // deleting the original. The copy was checked before the swap.
+      // The plaintext file a migration copied from is kept until a later
+      // start has opened the encrypted file with the key read back from the
+      // keystore — this one. Until then it is the fallback if the key never
+      // reached the disk (flutter_secure_storage writes it asynchronously).
       if (foreground && plain.existsSync()) deleteDatabaseFiles(plain.path);
       return openFile(encrypted, key);
 
     case DatabaseOpenPlan.startFresh:
-      AppLogger.w('Database key lost (${keyState.name}); starting fresh');
-      deleteDatabaseFiles(encrypted.path);
-      deleteDatabaseFiles(plain.path);
+      // The new key first: a keystore that can't keep one now can't be
+      // trusted to have lost the old one either, so nothing is touched.
       final fresh = await _storeNewKey(keys);
+      if (fresh == null) {
+        throw const DatabaseUnavailableException('no key could be stored');
+      }
+      AppLogger.w(
+        'Database key lost (${keyState.name}); setting the file aside',
+      );
+      setAsideLostDatabase(encrypted.path);
+      if (plain.existsSync()) {
+        // A recent migration's source: what it held comes back, and only
+        // what was written to the encrypted file since is missing.
+        return _migrate(plain, encrypted, fresh, openFile);
+      }
       await onStartedFresh?.call();
-      return fresh == null ? openFile(plain, null) : openFile(encrypted, fresh);
+      return openFile(encrypted, fresh);
 
     case DatabaseOpenPlan.create:
       final created = key ?? await _storeNewKey(keys);
@@ -473,25 +489,65 @@ Future<QueryExecutor> openAppDatabaseExecutor({
     case DatabaseOpenPlan.migrate:
       final migrationKey = key ?? await _storeNewKey(keys);
       if (migrationKey == null) return openFile(plain, null);
-      try {
-        final done = migrateToEncrypted(
-          plaintextPath: plain.path,
-          encryptedPath: encrypted.path,
-          key: migrationKey,
-        );
-        if (!done) return openFile(plain, null);
-      } catch (e, st) {
-        AppLogger.e('Database encryption failed; staying on plaintext', e, st);
-        return openFile(plain, null);
-      }
-      deleteDatabaseFiles(plain.path);
-      return openFile(encrypted, migrationKey);
+      return _migrate(plain, encrypted, migrationKey, openFile);
   }
 }
 
-/// Makes a key and stores it, or null when the keystore won't keep it — then
-/// the device stays on plaintext rather than encrypt with a key it can't
-/// read back next start.
+QueryExecutor _migrate(
+  File plain,
+  File encrypted,
+  String key,
+  DatabaseFileOpener openFile,
+) {
+  try {
+    final done = migrateToEncrypted(
+      plaintextPath: plain.path,
+      encryptedPath: encrypted.path,
+      key: key,
+    );
+    if (!done) return openFile(plain, null);
+  } catch (e, st) {
+    AppLogger.e('Database encryption failed; staying on plaintext', e, st);
+    return openFile(plain, null);
+  }
+  // The plaintext file stays until the next start (see the encrypted case).
+  return openFile(encrypted, key);
+}
+
+/// How many set-aside databases are kept; older ones are deleted.
+const keptLostDatabases = 2;
+
+/// Renames a database whose key is gone to `<path>.lost-<ms since epoch>`
+/// (with its journal), instead of deleting it: if the key turns up again —
+/// a keystore that recovers — the data is still on the device. Only the
+/// [keptLostDatabases] newest are kept, so a device that keeps losing its key
+/// doesn't fill up.
+void setAsideLostDatabase(String path) {
+  final stamp = DateTime.now().millisecondsSinceEpoch;
+  for (final suffix in const ['', '-journal', '-wal', '-shm']) {
+    final file = File('$path$suffix');
+    if (file.existsSync()) file.renameSync('$path.lost-$stamp$suffix');
+  }
+  final dir = File(path).parent;
+  final prefix = '${File(path).uri.pathSegments.last}.lost-';
+  final lost =
+      dir
+          .listSync()
+          .whereType<File>()
+          .map((f) => f.uri.pathSegments.last)
+          .where((n) => n.startsWith(prefix))
+          .map((n) => n.substring(prefix.length))
+          .where((s) => int.tryParse(s) != null)
+          .map(int.parse)
+          .toList()
+        ..sort();
+  for (final old in lost.take(max(0, lost.length - keptLostDatabases))) {
+    deleteDatabaseFiles('$path.lost-$old');
+  }
+}
+
+/// Makes a key, stores it and reads it back, or null when the keystore won't
+/// keep it.
 Future<String?> _storeNewKey(DatabaseKeyStore keys) async {
   final key = newDatabaseKey();
   try {

@@ -31,14 +31,12 @@ void main() {
       bool encrypted = false,
       DatabaseKeyState key = DatabaseKeyState.absent,
       bool foreground = true,
-      bool unreadableIsLost = true,
     }) => planDatabaseOpen(
       cipherAvailable: cipher,
       plaintextExists: plain,
       encryptedExists: encrypted,
       key: key,
       foreground: foreground,
-      unreadableKeyIsLost: unreadableIsLost,
     );
 
     test('a first start creates an encrypted database', () {
@@ -87,17 +85,15 @@ void main() {
       );
     });
 
-    test('an unreadable keystore is a lost key only where it stays broken', () {
+    test('an unreadable keystore is never a lost key', () {
+      // Android's keystore faults are often transient, and iOS's pass at
+      // first unlock: the key may still be there.
       expect(
         plan(encrypted: true, key: DatabaseKeyState.unreadable),
-        DatabaseOpenPlan.startFresh,
+        DatabaseOpenPlan.unavailable,
       );
       expect(
-        plan(
-          encrypted: true,
-          key: DatabaseKeyState.unreadable,
-          unreadableIsLost: false,
-        ),
+        plan(plain: true, encrypted: true, key: DatabaseKeyState.unreadable),
         DatabaseOpenPlan.unavailable,
       );
       // Nothing encrypted yet: keep today's file and try again next start.
@@ -145,7 +141,6 @@ void main() {
       directory: dir,
       keys: keys,
       foreground: foreground,
-      unreadableKeyIsLost: true,
       onStartedFresh: onStartedFresh,
       cipherAvailable: cipher == null ? null : () => cipher,
       openFile: openHere,
@@ -208,7 +203,11 @@ void main() {
         addTearDown(db.close);
 
         expect(await syncStatuses(db), [1, 0], reason: 'the unsynced row too');
-        expect(plainFile().existsSync(), isFalse);
+        expect(
+          plainFile().existsSync(),
+          isTrue,
+          reason: 'kept until a later start has opened the copy',
+        );
         expect(encryptedFile().existsSync(), isTrue);
         expect(isPlainSqlite(encryptedFile()), isFalse);
         expect(await keys.read(), isNotNull);
@@ -236,38 +235,40 @@ void main() {
       );
     });
 
-    test('a locked database is not a wrong key, and is never touched',
-        () async {
-      // The WorkManager isolate mid-commit when the user opens the app.
-      await givenAPlaintextInstall();
-      final first = await openApp();
-      await first.customSelect('SELECT 1').get();
-      await first.close();
-      final key = (await keys.read())!;
-      final writer = raw.sqlite3.open(encryptedFile().path);
-      writer.execute(keyPragma(key));
-      writer.execute('BEGIN EXCLUSIVE');
-      writer.execute('UPDATE weight_record SET weight = 79');
-      addTearDown(writer.dispose);
+    test(
+      'a locked database is not a wrong key, and is never touched',
+      () async {
+        // The WorkManager isolate mid-commit when the user opens the app.
+        await givenAPlaintextInstall();
+        final first = await openApp();
+        await first.customSelect('SELECT 1').get();
+        await first.close();
+        final key = (await keys.read())!;
+        final writer = raw.sqlite3.open(encryptedFile().path);
+        writer.execute(keyPragma(key));
+        writer.execute('BEGIN EXCLUSIVE');
+        writer.execute('UPDATE weight_record SET weight = 79');
+        addTearDown(writer.dispose);
 
-      expect(
-        checkKey(
-          encryptedFile().path,
-          key,
-          busyTimeout: const Duration(milliseconds: 50),
-        ),
-        KeyCheck.failed,
-      );
-      await expectLater(
-        openApp(busyTimeout: const Duration(milliseconds: 50)),
-        throwsA(isA<DatabaseUnavailableException>()),
-      );
-      expect(await keys.read(), key, reason: 'the key is not replaced');
-      writer.execute('ROLLBACK');
-      final db = await openApp();
-      addTearDown(db.close);
-      expect(await syncStatuses(db), [1, 0]);
-    });
+        expect(
+          checkKey(
+            encryptedFile().path,
+            key,
+            busyTimeout: const Duration(milliseconds: 50),
+          ),
+          KeyCheck.failed,
+        );
+        await expectLater(
+          openApp(busyTimeout: const Duration(milliseconds: 50)),
+          throwsA(isA<DatabaseUnavailableException>()),
+        );
+        expect(await keys.read(), key, reason: 'the key is not replaced');
+        writer.execute('ROLLBACK');
+        final db = await openApp();
+        addTearDown(db.close);
+        expect(await syncStatuses(db), [1, 0]);
+      },
+    );
 
     test(
       'a copy an interrupted start left behind is discarded and redone',
@@ -384,28 +385,54 @@ void main() {
       },
     );
 
-    test('a lost key starts an empty database and says so', () async {
+    /// Migrated, then opened once more, so the plaintext file is gone.
+    Future<void> givenAnEncryptedInstall() async {
       await givenAPlaintextInstall();
-      final app = await openApp();
-      await app.customSelect('SELECT 1').get();
-      await app.close();
-      keys.value = null; // keystore wiped, or a backup restored elsewhere
+      for (var i = 0; i < 2; i++) {
+        final app = await openApp();
+        await app.customSelect('SELECT 1').get();
+        await app.close();
+      }
+      expect(plainFile().existsSync(), isFalse);
+    }
 
-      var startedFresh = false;
-      final db = await openApp(onStartedFresh: () async => startedFresh = true);
-      addTearDown(db.close);
+    List<String> lostFiles() =>
+        dir
+            .listSync()
+            .map((f) => f.uri.pathSegments.last)
+            .where((n) => n.startsWith('$encryptedDatabaseName.lost-'))
+            .toList();
 
-      expect(startedFresh, isTrue);
-      expect(await syncStatuses(db), isEmpty);
-      expect(await keys.read(), isNotNull);
-      expect(isPlainSqlite(encryptedFile()), isFalse);
-    });
+    test(
+      'the next start deletes the plaintext file a migration kept',
+      () async {
+        await givenAnEncryptedInstall();
+        expect(isPlainSqlite(encryptedFile()), isFalse);
+      },
+    );
+
+    test(
+      'a lost key starts an empty database, setting the old one aside',
+      () async {
+        await givenAnEncryptedInstall();
+        keys.value = null; // keystore wiped, or a backup restored elsewhere
+
+        var startedFresh = false;
+        final db = await openApp(
+          onStartedFresh: () async => startedFresh = true,
+        );
+        addTearDown(db.close);
+
+        expect(startedFresh, isTrue);
+        expect(await syncStatuses(db), isEmpty);
+        expect(await keys.read(), isNotNull);
+        expect(isPlainSqlite(encryptedFile()), isFalse);
+        expect(lostFiles(), hasLength(1), reason: 'renamed, never deleted');
+      },
+    );
 
     test('a key that does not open the file is treated as lost', () async {
-      await givenAPlaintextInstall();
-      final app = await openApp();
-      await app.customSelect('SELECT 1').get();
-      await app.close();
+      await givenAnEncryptedInstall();
       keys.value = newDatabaseKey();
 
       var startedFresh = false;
@@ -414,6 +441,79 @@ void main() {
 
       expect(startedFresh, isTrue);
       expect(await syncStatuses(db), isEmpty);
+      expect(lostFiles(), hasLength(1));
+    });
+
+    test('an unreadable keystore touches nothing', () async {
+      // flutter_secure_storage on Android throws on every read after a
+      // keystore fault, which is often transient.
+      await givenAnEncryptedInstall();
+      final key = keys.value;
+      keys.failReads = true;
+
+      await expectLater(
+        openApp(),
+        throwsA(isA<DatabaseUnavailableException>()),
+      );
+      expect(encryptedFile().existsSync(), isTrue);
+      expect(lostFiles(), isEmpty);
+      expect(plainFile().existsSync(), isFalse, reason: 'no new plaintext');
+
+      keys.failReads = false;
+      expect(keys.value, key);
+      final db = await openApp();
+      addTearDown(db.close);
+      expect(await syncStatuses(db), [1, 0]);
+    });
+
+    test('a lost key with a keystore that cannot store a new one touches '
+        'nothing', () async {
+      await givenAnEncryptedInstall();
+      keys.value = null;
+      keys.failWrites = true;
+
+      await expectLater(
+        openApp(),
+        throwsA(isA<DatabaseUnavailableException>()),
+      );
+      expect(encryptedFile().existsSync(), isTrue);
+      expect(lostFiles(), isEmpty);
+      expect(plainFile().existsSync(), isFalse, reason: 'no new plaintext');
+    });
+
+    test('a key that never reached the disk is recovered from the plaintext '
+        'file the migration kept', () async {
+      // The plugin writes asynchronously; the process died before it landed.
+      await givenAPlaintextInstall();
+      final app = await openApp();
+      await app.customSelect('SELECT 1').get();
+      await app.close();
+      keys.value = null;
+
+      var startedFresh = false;
+      final db = await openApp(onStartedFresh: () async => startedFresh = true);
+      addTearDown(db.close);
+
+      expect(await syncStatuses(db), [1, 0], reason: 'the unsynced row too');
+      expect(startedFresh, isFalse, reason: 'the seeds are in the copy');
+      expect(isPlainSqlite(encryptedFile()), isFalse);
+      expect(lostFiles(), hasLength(1));
+    });
+
+    test('only the two newest set-aside databases are kept', () async {
+      for (final stamp in [1, 2, 3]) {
+        File('${encryptedFile().path}.lost-$stamp').writeAsStringSync('x');
+      }
+      File('${encryptedFile().path}.lost-1-journal').writeAsStringSync('x');
+      encryptedFile().writeAsStringSync('now');
+
+      setAsideLostDatabase(encryptedFile().path);
+
+      final left = lostFiles();
+      expect(left, hasLength(2));
+      expect(left, contains('$encryptedDatabaseName.lost-3'));
+      expect(left, isNot(contains('$encryptedDatabaseName.lost-1-journal')));
+      expect(encryptedFile().existsSync(), isFalse);
     });
 
     test(
@@ -446,12 +546,20 @@ void main() {
 
 class _MemoryKeyStore implements DatabaseKeyStore {
   String? value;
+  bool failReads = false;
+  bool failWrites = false;
 
   @override
-  Future<String?> read() async => value;
+  Future<String?> read() async {
+    if (failReads) throw Exception('keystore fault');
+    return value;
+  }
 
   @override
-  Future<void> write(String key) async => value = key;
+  Future<void> write(String key) async {
+    if (failWrites) throw Exception('keystore fault');
+    value = key;
+  }
 }
 
 DynamicLibrary? _loadSqlCipher() {
