@@ -23,6 +23,7 @@ import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
 import 'package:ForgeForm/feature/chat/data/voice_recorder.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_crypto.dart';
+import 'package:ForgeForm/feature/chat/domain/chat_key_continuity.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_capabilities.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_ref.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_message.dart';
@@ -394,6 +395,13 @@ class FakeChatCrypto implements ChatCrypto {
   /// Every peer passed to [forget], in call order.
   final List<String> forgotten = [];
 
+  /// Peers whose key changed and hasn't been accepted: `encrypt` refuses
+  /// them as the real one does, until [acceptPeerKey].
+  final Set<String> changedKeyPeers = {};
+
+  /// Every peer passed to [acceptPeerKey], in call order.
+  final List<String> accepted = [];
+
   /// Bumped per call so two encryptions of the same text differ, the way a fresh
   /// IV makes them differ for real.
   int _ivCounter = 0;
@@ -405,6 +413,9 @@ class FakeChatCrypto implements ChatCrypto {
   }) async {
     if (keylessPeers.contains(otherPartyId)) {
       throw StateError('$otherPartyId has no published chat key.');
+    }
+    if (changedKeyPeers.contains(otherPartyId)) {
+      throw ChatKeyChangedException(otherPartyId);
     }
     return EncryptedBody(
       ciphertext: '$_marker$plaintext',
@@ -432,6 +443,20 @@ class FakeChatCrypto implements ChatCrypto {
     forgotten.add(otherPartyId);
     undecryptablePeers.remove(otherPartyId);
   }
+
+  @override
+  Future<bool> peerKeyChanged(String otherPartyId) async =>
+      changedKeyPeers.contains(otherPartyId);
+
+  @override
+  Future<void> acceptPeerKey(String otherPartyId) async {
+    accepted.add(otherPartyId);
+    changedKeyPeers.remove(otherPartyId);
+  }
+
+  @override
+  Future<String?> securityCode(String otherPartyId) async =>
+      keylessPeers.contains(otherPartyId) ? null : '1' * 60;
 }
 
 /// Stands in for the raw AES-256-GCM primitive [WebCryptoAttachmentCrypto]

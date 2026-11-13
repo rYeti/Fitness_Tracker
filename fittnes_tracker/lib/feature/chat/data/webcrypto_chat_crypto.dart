@@ -5,6 +5,7 @@ import 'package:webcrypto/webcrypto.dart';
 
 import 'package:ForgeForm/feature/chat/data/chat_key_store.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_crypto.dart';
+import 'package:ForgeForm/feature/chat/domain/chat_key_continuity.dart';
 
 /// ECDH P-256 + AES-256-GCM, over the `webcrypto` package.
 ///
@@ -68,6 +69,15 @@ class WebCryptoChatCrypto implements ChatCrypto {
     // message nobody can read is worse than refusing to send it, per this
     // interface's own contract.
     final peerDevices = await _keys.peerKeys(otherPartyId);
+
+    // Key continuity: a key the server lists that this account hasn't
+    // accepted gets nothing, not even this one message, until the user
+    // accepts it. The server is the key directory, so this check is the only
+    // thing between "the server added a device" and "the server reads what
+    // is sent next" (docs/chat-key-continuity.md).
+    if (await _keys.peerKeyChanged(otherPartyId)) {
+      throw ChatKeyChangedException(otherPartyId);
+    }
 
     final isLegacyOnlyPeer =
         peerDevices.length == 1 &&
@@ -311,6 +321,18 @@ class WebCryptoChatCrypto implements ChatCrypto {
   // isn't a stable per-device identity, and `_sharedKeyFor` already refuses
   // to cache it at all, so there is nothing to invalidate for it either.
   Future<void> forget(String otherPartyId) => _keys.forgetPeer(otherPartyId);
+
+  @override
+  Future<bool> peerKeyChanged(String otherPartyId) =>
+      _keys.peerKeyChanged(otherPartyId);
+
+  @override
+  Future<void> acceptPeerKey(String otherPartyId) =>
+      _keys.acceptPeerKeys(otherPartyId);
+
+  @override
+  Future<String?> securityCode(String otherPartyId) =>
+      _keys.securityCode(otherPartyId);
 
   Future<AesGcmSecretKey> _sharedKeyFor(
     String deviceId,

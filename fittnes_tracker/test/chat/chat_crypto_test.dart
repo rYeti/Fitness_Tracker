@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ForgeForm/feature/chat/data/chat_key_store.dart';
 import 'package:ForgeForm/feature/chat/data/webcrypto_chat_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_crypto.dart';
+import 'package:ForgeForm/feature/chat/domain/chat_key_continuity.dart';
 
 import 'fakes.dart';
 
@@ -756,5 +757,106 @@ void main() {
         );
       },
     );
+  });
+
+  // FF-SEC-018: nothing is encrypted to a key the server introduced until the
+  // user accepts it. See docs/chat-key-continuity.md.
+  group('key continuity', () {
+    late Map<String, Map<String, String>> server;
+
+    Future<(ChatKeyStore, WebCryptoChatCrypto)> device(String user) async {
+      final keys = ChatKeyStore(
+        vault: InMemoryChatKeyVault(),
+        api: FakeChatKeyApi(userId: user, published: server),
+      );
+      await keys.ensureRegistered();
+      return (keys, WebCryptoChatCrypto(keys: keys));
+    }
+
+    setUp(() => server = {});
+
+    test('a peer\'s new key holds the send; accepting sends to it', () async {
+      final (_, aliceCrypto) = await device(alice);
+      await device(bob);
+
+      // First contact: trusted and pinned with no question.
+      await aliceCrypto.encrypt(otherPartyId: bob, plaintext: 'hi');
+      expect(await aliceCrypto.peerKeyChanged(bob), isFalse);
+
+      // Bob reinstalls, or somebody publishes a device on his account.
+      final (_, bobCrypto) = await device(bob);
+      // What a failed decrypt's recovery does: refetch Bob's keys.
+      await aliceCrypto.forget(bob);
+
+      expect(await aliceCrypto.peerKeyChanged(bob), isTrue);
+      await expectLater(
+        aliceCrypto.encrypt(otherPartyId: bob, plaintext: 'held'),
+        throwsA(isA<ChatKeyChangedException>()),
+      );
+
+      // Receiving is not held: what the new device sends still reads.
+      final fromNew = await bobCrypto.encrypt(
+        otherPartyId: alice,
+        plaintext: 'new phone',
+      );
+      expect(
+        await aliceCrypto.decrypt(
+          otherPartyId: bob,
+          ciphertext: fromNew.ciphertext,
+          iv: fromNew.iv,
+          version: fromNew.version,
+        ),
+        'new phone',
+      );
+
+      await aliceCrypto.acceptPeerKey(bob);
+      final sealed = await aliceCrypto.encrypt(otherPartyId: bob, plaintext: 'ok');
+      expect(
+        await bobCrypto.decrypt(
+          otherPartyId: alice,
+          ciphertext: sealed.ciphertext,
+          iv: sealed.iv,
+          version: sealed.version,
+        ),
+        'ok',
+      );
+    });
+
+    test('both sides compute the same security code', () async {
+      final (aliceKeys, _) = await device(alice);
+      final (bobKeys, _) = await device(bob);
+
+      final aliceSees = await aliceKeys.securityCode(bob);
+      expect(aliceSees, matches(RegExp(r'^\d{60}$')));
+      expect(await bobKeys.securityCode(alice), aliceSees);
+    });
+
+    test('pins outlive an account switch, filed under their owner', () async {
+      final vault = InMemoryChatKeyVault();
+      ChatKeyStore storeFor(String user) => ChatKeyStore(
+        vault: vault,
+        api: FakeChatKeyApi(userId: user, published: server),
+      );
+      await device(bob);
+      const carol = '33333333-3333-3333-3333-333333333333';
+
+      final asAlice = storeFor(alice);
+      await asAlice.ensureRegistered();
+      expect(await asAlice.peerKeyChanged(bob), isFalse);
+
+      // Carol signs in on the same device; the account switch wipes the key
+      // pair and the cached peers, not Alice's pins.
+      final asCarol = storeFor(carol);
+      await asCarol.ensureRegistered();
+      expect(
+        vault.entries.keys.where((k) => k.startsWith(ChatKeyPins.prefix)),
+        [ChatKeyPins.entryFor(alice, bob)],
+      );
+      expect(await asCarol.peerKeyChanged(bob), isFalse);
+      expect(
+        vault.entries.keys,
+        contains(ChatKeyPins.entryFor(carol, bob)),
+      );
+    });
   });
 }

@@ -6,6 +6,7 @@ import 'package:webcrypto/webcrypto.dart';
 import 'package:ForgeForm/feature/chat/data/chat_identity_key.dart';
 import 'package:ForgeForm/feature/chat/data/chat_key_api.dart';
 import 'package:ForgeForm/feature/chat/data/chat_key_vault.dart';
+import 'package:ForgeForm/feature/chat/domain/chat_key_continuity.dart';
 
 /// This device's chat identity, and the public keys of everyone it talks to.
 ///
@@ -75,6 +76,10 @@ class ChatKeyStore {
   /// *each* of them — see `WebCryptoChatCrypto`, which is what actually reads
   /// this map's values.
   final Map<String, Map<String, EcdhPublicKey>> _peers = {};
+
+  /// The same devices as [_peers], as published: the JWKs the pins and the
+  /// security code are computed from.
+  final Map<String, List<ChatKeyDevice>> _peerDevices = {};
 
   /// This account's own other devices, by device id. Same shape as [_peers],
   /// kept separate because it answers a different question — not "who else
@@ -264,8 +269,19 @@ class ChatKeyStore {
     final cached = _peers[otherPartyId];
     if (cached != null) return cached;
 
+    return _peers[otherPartyId] = await _importAll(
+      await _peerDeviceList(otherPartyId),
+    );
+  }
+
+  /// [otherPartyId]'s published devices, from memory, the vault or the
+  /// server, in that order. Throws as [peerKeys] does.
+  Future<List<ChatKeyDevice>> _peerDeviceList(String otherPartyId) async {
+    final cached = _peerDevices[otherPartyId];
+    if (cached != null) return cached;
+
     final entry = '$peerKeyPrefix$otherPartyId';
-    var stored = await _vault.read(entry);
+    final stored = await _vault.read(entry);
 
     List<ChatKeyDevice> devices;
     if (stored != null) {
@@ -288,8 +304,52 @@ class ChatKeyStore {
         jsonEncode([for (final d in devices) d.toJson()]),
       );
     }
+    return _peerDevices[otherPartyId] = devices;
+  }
 
-    return _peers[otherPartyId] = await _importAll(devices);
+  /// Whether [otherPartyId]'s keys include one this account hasn't accepted
+  /// — the key-continuity check `WebCryptoChatCrypto.encrypt` makes before
+  /// it wraps anything for them. See docs/chat-key-continuity.md.
+  ///
+  /// The first time it is asked about a partner it accepts what it finds
+  /// (trust on first use) and answers false. Throws as [peerKeys] does when
+  /// the partner has no key at all. False when no account has registered on
+  /// this device yet: there is no owner to file a pin under, and nothing can
+  /// be encrypted before [ensureRegistered] anyway.
+  Future<bool> peerKeyChanged(String otherPartyId) async {
+    final owner = await _vault.read(identityOwnerEntry);
+    if (owner == null) return false;
+    final devices = await _peerDeviceList(otherPartyId);
+    return ChatKeyPins(_vault).changed(owner, otherPartyId, [
+      for (final d in devices) d.publicKeyJwk,
+    ]);
+  }
+
+  /// Accepts [otherPartyId]'s current keys, so the next send encrypts to
+  /// them.
+  Future<void> acceptPeerKeys(String otherPartyId) async {
+    final owner = await _vault.read(identityOwnerEntry);
+    if (owner == null) return;
+    final devices = await _peerDeviceList(otherPartyId);
+    await ChatKeyPins(_vault).accept(owner, otherPartyId, [
+      for (final d in devices) d.publicKeyJwk,
+    ]);
+  }
+
+  /// The security code for the conversation with [otherPartyId]: this
+  /// account's devices and theirs, as each side knows them. Null until both
+  /// have a key.
+  Future<String?> securityCode(String otherPartyId) async {
+    final own = await _vault.read(ownKeysEntry);
+    if (own == null) return null;
+    final ownKeys = [
+      for (final entry in jsonDecode(own) as List)
+        ChatKeyDevice.fromJson(entry as Map<String, dynamic>).publicKeyJwk,
+    ];
+    final peer = await _peerDeviceList(otherPartyId);
+    return ChatKeyFingerprint.securityCode(ownKeys, [
+      for (final d in peer) d.publicKeyJwk,
+    ]);
   }
 
   /// Drops every cached device key for [otherPartyId] so the next
@@ -300,6 +360,7 @@ class ChatKeyStore {
   /// seen. One forget-and-refetch fixes everything from that point on.
   Future<void> forgetPeer(String otherPartyId) async {
     _peers.remove(otherPartyId);
+    _peerDevices.remove(otherPartyId);
     await _vault.delete('$peerKeyPrefix$otherPartyId');
   }
 
@@ -346,6 +407,7 @@ class ChatKeyStore {
   Future<void> _forgetEverything() async {
     _identity = null;
     _peers.clear();
+    _peerDevices.clear();
     _ownDevices = null;
     await deleteIdentity(_vault);
     await _vault.delete(identityPublicEntry);
@@ -353,7 +415,9 @@ class ChatKeyStore {
     await _vault.delete(ownKeysEntry);
     await _vault.deletePrefixed(peerKeyPrefix);
     // identityDeviceEntry is deliberately not cleared — see its own doc
-    // comment. This physical install keeps its own id across an account
+    // comment. Nor are the key pins (`ChatKeyPins.prefix`): they are filed
+    // under their owner's id, so the next account never reads them, and the
+    // previous one finds them again when it signs back in. This physical install keeps its own id across an account
     // switch; only the identity *key*, the cached peers and the previous
     // account's own-device list belong to the account.
   }
