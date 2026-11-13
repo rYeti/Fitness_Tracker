@@ -34,4 +34,33 @@ void main() {
     // A code that isn't a string must not throw where a cast once would.
     expect(apiErrorCode(refused({'error': 7})), isNull);
   });
+
+  // docs/api-error-shapes.md: the API adds status, message and errors beside a
+  // body's own fields, and a bodiless error now answers a ProblemDetails object.
+  test('reads the code from a body that also carries the shared fields', () {
+    expect(
+      apiErrorCode(
+        refused({
+          'error': 'subscription_not_cancelled',
+          'status': 503,
+          'message': 'Service Unavailable',
+          'errors': <String, dynamic>{},
+        }, status: 503),
+      ),
+      'subscription_not_cancelled',
+    );
+    expect(
+      apiErrorCode(
+        refused({
+          'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.5',
+          'title': 'Not Found',
+          'status': 404,
+          'message': 'Not Found',
+          'errors': <String, dynamic>{},
+        }, status: 404),
+      ),
+      isNull,
+      reason: 'a bodiless error gains no code',
+    );
+  });
 }

@@ -37,6 +37,8 @@ public class TrainerClientController(
         // account made before registration asked for health consent is asked once.
         var user = await _users.GetUserByIdAsync(userId.Value);
         status.HealthConsentRequired = user?.HealthConsentAt == null;
+        // The same answer tells the app whether to show "confirm your email" (issue #200).
+        status.EmailUnconfirmed = user != null && user.EmailConfirmedAt == null;
         return Ok(status);
     }
 

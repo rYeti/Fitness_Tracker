@@ -46,6 +46,7 @@ public class RetentionSweeper(IServiceScopeFactory scopeFactory, ILogger<Retenti
         return await db.RefreshTokens.Where(t => t.ExpiresAt < now).ExecuteDeleteAsync(ct)
              + await db.PasswordResetTokens.Where(t => t.ExpiresAt < now).ExecuteDeleteAsync(ct)
              + await db.EmailChangeTokens.Where(t => t.ExpiresAt < now).ExecuteDeleteAsync(ct)
+             + await db.EmailConfirmationTokens.Where(t => t.ExpiresAt < now).ExecuteDeleteAsync(ct)
              + await db.DeviceTokens.Where(t => t.LastSeenAt < deviceCutoff).ExecuteDeleteAsync(ct);
     }
 }

@@ -88,6 +88,7 @@ void main() {
           ChangeNotifierProvider<ChatProvider>.value(value: chat),
         ],
         child: MaterialApp(
+          builder: withAccount,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           locale: locale,
@@ -366,6 +367,7 @@ void main() {
       // chat.
       await tester.pumpWidget(
         MaterialApp(
+          builder: withAccount,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: TrainerConsoleHome(

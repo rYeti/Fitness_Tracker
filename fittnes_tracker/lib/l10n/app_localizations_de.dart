@@ -5641,4 +5641,18 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get emailChangeNotSent =>
       'Wir konnten die Bestätigungs-E-Mail nicht senden. Versuch es später noch einmal.';
+
+  @override
+  String get emailConfirmationBanner =>
+      'Bestätige deine E-Mail-Adresse mit dem Link, den wir dir geschickt haben.';
+
+  @override
+  String get emailConfirmationResend => 'Erneut senden';
+
+  @override
+  String get emailConfirmationSent => 'Link gesendet. Sieh in dein Postfach.';
+
+  @override
+  String get emailConfirmationTooMany =>
+      'Du hast heute schon mehrere Links angefordert. Versuch es morgen wieder.';
 }

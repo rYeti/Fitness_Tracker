@@ -9492,6 +9492,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We couldn\'t send the confirmation email. Try again later.'**
   String get emailChangeNotSent;
+
+  /// Banner while the account's email address is unconfirmed (issue #200).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email address with the link we sent you.'**
+  String get emailConfirmationBanner;
+
+  /// Banner action: mail a new confirmation link.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend'**
+  String get emailConfirmationResend;
+
+  /// No description provided for @emailConfirmationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Link sent. Check your inbox.'**
+  String get emailConfirmationSent;
+
+  /// No description provided for @emailConfirmationTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve asked for several links today. Try again tomorrow.'**
+  String get emailConfirmationTooMany;
 }
 
 class _AppLocalizationsDelegate

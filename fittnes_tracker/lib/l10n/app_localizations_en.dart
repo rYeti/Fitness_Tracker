@@ -5578,4 +5578,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get emailChangeNotSent =>
       'We couldn\'t send the confirmation email. Try again later.';
+
+  @override
+  String get emailConfirmationBanner =>
+      'Confirm your email address with the link we sent you.';
+
+  @override
+  String get emailConfirmationResend => 'Resend';
+
+  @override
+  String get emailConfirmationSent => 'Link sent. Check your inbox.';
+
+  @override
+  String get emailConfirmationTooMany =>
+      'You\'ve asked for several links today. Try again tomorrow.';
 }

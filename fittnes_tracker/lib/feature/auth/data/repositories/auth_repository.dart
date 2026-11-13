@@ -101,6 +101,16 @@ class AuthRepository {
     );
   }
 
+  /// Asks the API to mail a new link that confirms this account's address.
+  /// Returns the status: 202 sent, 204 already confirmed (429/503 throw).
+  Future<int?> resendEmailConfirmation({required String token}) async {
+    final response = await _apiClient.post(
+      'api/auth/email-confirmation',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    return response.statusCode;
+  }
+
   Future<void> deleteAccount({required String token, required String password}) async {
     await _apiClient.delete(
       'api/auth/account',

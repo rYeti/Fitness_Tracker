@@ -55,6 +55,12 @@ public class User
     /// was issued under and is refused once they differ: see <c>SessionVersions</c>.</summary>
     public int SessionVersion { get; set; }
 
+    /// <summary>When the user proved the address reaches them: the registration link's button,
+    /// a confirmed email change, or (for accounts from before the check existed) the migration
+    /// that introduced it. Null until then. Nothing is refused while it is null (the gentle rule,
+    /// issue #200); the status answer tells the app to ask (<c>EmailUnconfirmed</c>).</summary>
+    public DateTime? EmailConfirmedAt { get; set; }
+
     /// <summary>Which wording of the consent was accepted: a <see cref="ConsentVersions"/> value.</summary>
     public string? HealthConsentVersion { get; set; }
 }

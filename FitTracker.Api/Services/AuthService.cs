@@ -85,7 +85,7 @@ public class AuthService : IAuthService
     }
 
     /// <inheritdoc/>
-    public async Task<AuthResponseDto?> RegisterAsync(string username, string email, string password, string firstName, string lastName, DateTime dateOfBirth, string? healthConsentVersion, AccountType accountType = AccountType.Trainee)
+    public async Task<AuthResponseDto?> RegisterAsync(string username, string email, string password, string firstName, string lastName, DateTime dateOfBirth, string? healthConsentVersion, AccountType accountType = AccountType.Trainee, string? verifyBaseUrl = null)
     {
         // Health data may be processed only on explicit consent (Art. 9(2)(a) GDPR), so an
         // account is never created without it, whatever the client screen did.
@@ -144,7 +144,93 @@ public class AuthService : IAuthService
             await _licences.CreateFreeAsync(newUser.Id);
         }
 
+        // A trainer gets the same mail. A failed send never fails the registration: the account
+        // exists, and the app's banner offers a resend (SendConfirmationLinkAsync logs it).
+        if (verifyBaseUrl != null) await SendConfirmationLinkAsync(newUser, verifyBaseUrl);
+
         return await IssueTokensAsync(newUser);
+    }
+
+    /// <summary>How long an address-confirmation link works. At least
+    /// <see cref="ConfirmationBudgetWindow"/>: the rows are the resend budget, and the sweeper
+    /// deletes expired ones.</summary>
+    public static readonly TimeSpan ConfirmationLinkLifetime = TimeSpan.FromDays(7);
+
+    /// <summary>Links a user may be sent per <see cref="ConfirmationBudgetWindow"/>, the
+    /// registration's included. Counted from the table, so it holds across instances and restarts.</summary>
+    public const int ConfirmationLinksPerDay = 5;
+
+    private static readonly TimeSpan ConfirmationBudgetWindow = TimeSpan.FromDays(1);
+
+    /// <inheritdoc/>
+    public async Task<EmailConfirmationResendResult> ResendEmailConfirmationAsync(Guid userId, string verifyBaseUrl)
+    {
+        var user = await _userRepository.GetUserByIdAsync(userId);
+        if (user == null) return EmailConfirmationResendResult.UserNotFound;
+        if (user.EmailConfirmedAt != null) return EmailConfirmationResendResult.AlreadyConfirmed;
+
+        // The address may be a stranger's (a typo at registration), so a signed-in caller must
+        // not be able to fill their inbox.
+        var since = DateTime.UtcNow - ConfirmationBudgetWindow;
+        if (await _db.EmailConfirmationTokens.CountAsync(t => t.UserId == userId && t.CreatedAt > since) >= ConfirmationLinksPerDay)
+            return EmailConfirmationResendResult.TooMany;
+
+        return await SendConfirmationLinkAsync(user, verifyBaseUrl)
+            ? EmailConfirmationResendResult.Sent
+            : EmailConfirmationResendResult.NotSent;
+    }
+
+    /// <summary>Mints a link for the user's current address and mails it. False when the mail
+    /// could not be sent; the link is then dropped, so it neither lingers nor uses the budget.</summary>
+    private async Task<bool> SendConfirmationLinkAsync(User user, string verifyBaseUrl)
+    {
+        var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var row = new EmailConfirmationToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            Token = HashToken(rawToken),
+            ExpiresAt = DateTime.UtcNow + ConfirmationLinkLifetime,
+        };
+        _db.EmailConfirmationTokens.Add(row);
+        await _db.SaveChangesAsync();
+
+        var link = $"{verifyBaseUrl}?token={Uri.EscapeDataString(rawToken)}";
+        try
+        {
+            await _emailService.SendTextAsync(user.Email, "Confirm your ForgeForm email address / Bestätige deine E-Mail-Adresse",
+                "Open this link to confirm that this address belongs to your ForgeForm account. It works for 7 days.\n" +
+                "Öffne diesen Link, um zu bestätigen, dass diese Adresse zu deinem ForgeForm-Konto gehört. Er gilt 7 Tage.\n\n" +
+                $"{link}\n\n" +
+                "If you didn't create a ForgeForm account, ignore this email.\n" +
+                "Hast du kein ForgeForm-Konto angelegt, ignoriere diese E-Mail.\n\nForgeForm");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not send the address confirmation for {UserId}.", user.Id);
+            _db.EmailConfirmationTokens.Remove(row);
+            await _db.SaveChangesAsync();
+            return false;
+        }
+        _logger.LogInformation("auth.email_confirmation_sent for {UserId}", user.Id);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> ConfirmEmailAsync(string token)
+    {
+        if (string.IsNullOrEmpty(token)) return false;
+        var tokenHash = HashToken(token);
+        var row = await _db.EmailConfirmationTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.Token == tokenHash);
+        if (row == null || row.UsedAt != null || row.ExpiresAt <= DateTime.UtcNow) return false;
+
+        var now = DateTime.UtcNow;
+        row.UsedAt = now;
+        // A second link of the same user confirms nothing new; the first proof's time stays.
+        row.User.EmailConfirmedAt ??= now;
+        await _db.SaveChangesAsync();
+        _logger.LogInformation("auth.email_confirmed for {UserId}", row.UserId);
+        return true;
     }
 
     /// <inheritdoc/>
@@ -289,6 +375,10 @@ public class AuthService : IAuthService
 
         change.User.Email = change.NewEmail;
         change.UsedAt = DateTime.UtcNow;
+        // The new mailbox just proved it reaches the owner: that is a confirmation (issue #200).
+        // Every way the address changes goes through here, so a link mailed to an earlier
+        // address can never be what confirms the current one.
+        change.User.EmailConfirmedAt = change.UsedAt;
         try
         {
             await _db.SaveChangesAsync();

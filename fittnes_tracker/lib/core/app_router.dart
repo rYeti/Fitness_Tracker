@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:ForgeForm/feature/auth/data/reset_link.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
 import 'package:ForgeForm/main.dart' show PostAuthHome;
 import 'package:ForgeForm/feature/dashboard/view/dashboard_screen.dart';
@@ -64,6 +65,11 @@ class AppRouter {
       // wrong — reproduced in a new place. A redirect is the one construct
       // that cannot be duplicated per route.
       redirect: (context, state) {
+        // The reset link (`/reset#token=…`) is read before the router exists
+        // (`_MyAppState`), and Flutter also hands an App Link's path to the
+        // router; it has no screen of its own. Going to `/` also takes the
+        // token out of a browser's address bar.
+        if (state.uri.path == kResetLinkPath) return '/';
         if (isSignedIn()) return null;
         return state.uri.path == '/' ? null : '/';
       },
