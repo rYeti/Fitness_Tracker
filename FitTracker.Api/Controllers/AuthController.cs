@@ -375,13 +375,26 @@ public class AuthController : ControllerBase
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request)
     {
-        var resetBaseUrl = $"{PublicBaseUrl()}/api/Auth/reset-password-redirect";
-        await _authService.ForgotPasswordAsync(request.Email, resetBaseUrl);
+        await _authService.ForgotPasswordAsync(request.Email, ResetLinkBaseUrl());
         return Ok("If an account with that email exists, a reset link has been sent.");
     }
 
+    /// <summary>Where the reset email points; the token follows in the fragment
+    /// (<c>#token=</c>). <c>App:ResetLinkUrl</c> when set: the verified Android App Link
+    /// (<c>https://app.forgeform.de/reset</c>), which Android opens in ForgeForm and every
+    /// other device in the web app (docs/email-confirmation-and-app-links.md §2). It is set only
+    /// once <c>assetlinks.json</c> carries the real certificate fingerprint, because before that
+    /// an Android 11 or older would offer the link to any app claiming the host. Unset, the API's
+    /// own page below, as before. Configuration either way, never the Host header.</summary>
+    private string ResetLinkBaseUrl()
+    {
+        var appLink = _configuration["App:ResetLinkUrl"]?.TrimEnd('/');
+        return !string.IsNullOrEmpty(appLink) ? appLink : $"{PublicBaseUrl()}/api/Auth/reset-password-redirect";
+    }
+
     /// <summary>
-    /// The page the reset email links to (FF-SEC-003). It used to redirect to
+    /// The page the reset email links to (FF-SEC-003), and still where links already mailed and
+    /// an unset <c>App:ResetLinkUrl</c> lead. It used to redirect to
     /// <c>forgeform://reset-password?token=…</c>, and any installed app can claim that scheme
     /// and receive a live token. Now, on Android, its button is an <c>intent:</c> link naming
     /// ForgeForm's package, which no other app can receive (and which falls back to the web app
