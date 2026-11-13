@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:ForgeForm/core/providers/access_provider.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/feature/food_tracking/data/models/meal_template.dart';
@@ -1021,3 +1024,13 @@ TrainerMealTemplate fakeMealTemplate({
     ),
   ],
 );
+
+
+/// A signed-in account's state above the console, as the app provides it at
+/// the root: the Dashboard's email-confirmation notice reads it. Pass as a
+/// `MaterialApp.builder`.
+Widget withAccount(BuildContext context, Widget? child) =>
+    ChangeNotifierProvider<AccessProvider>.value(
+      value: AccessProvider.withState(),
+      child: child ?? const SizedBox.shrink(),
+    );

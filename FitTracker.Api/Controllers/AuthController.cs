@@ -95,7 +95,7 @@ public class AuthController : ControllerBase
             });
         }
 
-        var result = await _authService.RegisterAsync(request.Username, request.Email, request.Password, request.FirstName, request.LastName, request.DateOfBirth, request.HealthConsentVersion, accountType);
+        var result = await _authService.RegisterAsync(request.Username, request.Email, request.Password, request.FirstName, request.LastName, request.DateOfBirth, request.HealthConsentVersion, accountType, VerifyEmailUrl());
         if (result == null)
         {
             return BadRequest("Registration failed. Please check the provided information.");
@@ -220,6 +220,61 @@ public class AuthController : ControllerBase
             _ => Page(de, de ? "Link ungültig" : "Link not valid", StatusCodes.Status400BadRequest,
                 $"<p>{(de ? "Der Link ist abgelaufen oder wurde schon verwendet. Fordere die Änderung in der App neu an." : "The link has expired or was already used. Ask for the change again in the app.")}</p>"),
         };
+    }
+
+    /// <summary>Mails the caller a new link that confirms their address (issue #200).</summary>
+    /// <returns>202 Accepted once sent; 204 No Content when the address is already confirmed;
+    /// 429 <c>too_many_requests</c> once the day's links are used; 503 <c>email_not_sent</c>.</returns>
+    [Authorize]
+    [HttpPost("email-confirmation")]
+    public async Task<IActionResult> ResendEmailConfirmation()
+    {
+        if (!User.TryGetUserId(out var userId))
+            return Unauthorized();
+
+        return await _authService.ResendEmailConfirmationAsync(userId, VerifyEmailUrl()) switch
+        {
+            EmailConfirmationResendResult.Sent => Accepted(),
+            EmailConfirmationResendResult.AlreadyConfirmed => NoContent(),
+            EmailConfirmationResendResult.UserNotFound => NotFound("User not found."),
+            EmailConfirmationResendResult.TooMany => StatusCode(StatusCodes.Status429TooManyRequests, new { error = "too_many_requests", message = $"At most {AuthService.ConfirmationLinksPerDay} links a day." }),
+            _ => StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "email_not_sent", message = "The confirmation email could not be sent. Try again later." }),
+        };
+    }
+
+    private string VerifyEmailUrl() => $"{PublicBaseUrl()}/api/Auth/verify-email";
+
+    /// <summary>The page the address-confirmation link opens: a button that posts the token back.
+    /// Not applied on GET, for the reason <see cref="ConfirmEmailPage"/> gives: mail scanners
+    /// open links, and a mistyped address is a stranger's whose scanner would confirm it.</summary>
+    [AllowAnonymous]
+    [HttpGet("verify-email")]
+    public IActionResult VerifyEmailPage([FromQuery] string? token)
+    {
+        var de = GermanReader();
+        var form = $"""
+            <form method="post" action="verify-email">
+            <input type="hidden" name="token" value="{System.Net.WebUtility.HtmlEncode(token ?? "")}">
+            <button type="submit">{(de ? "Adresse bestätigen" : "Confirm address")}</button>
+            </form>
+            """;
+        return Page(de, de ? "E-Mail-Adresse bestätigen" : "Confirm your email address", StatusCodes.Status200OK,
+            $"<p>{(de ? "Bestätige, dass diese Adresse zu deinem ForgeForm-Konto gehört." : "Confirm that this address belongs to your ForgeForm account.")}</p>{form}");
+    }
+
+    /// <summary>Confirms the address the posted token was mailed to.</summary>
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [HttpPost("verify-email")]
+    [Consumes("application/x-www-form-urlencoded")]
+    public async Task<IActionResult> VerifyEmail([FromForm] string? token)
+    {
+        var de = GermanReader();
+        return await _authService.ConfirmEmailAsync(token ?? "")
+            ? Page(de, de ? "E-Mail-Adresse bestätigt" : "Email address confirmed", StatusCodes.Status200OK,
+                $"<p>{(de ? "Danke. Du kannst diese Seite schließen." : "Thank you. You can close this page.")}</p>")
+            : Page(de, de ? "Link ungültig" : "Link not valid", StatusCodes.Status400BadRequest,
+                $"<p>{(de ? "Der Link ist abgelaufen oder wurde schon verwendet. In der App kannst du einen neuen anfordern." : "The link has expired or was already used. You can ask for a new one in the app.")}</p>");
     }
 
     private bool GermanReader() =>

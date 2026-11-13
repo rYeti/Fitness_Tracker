@@ -15,6 +15,7 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/feature/dashboard/widgets/greeting_card.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
+import 'package:ForgeForm/feature/auth/presentation/widgets/email_confirmation_notice.dart';
 import 'package:ForgeForm/feature/food_tracking/presentation/view/food_tracking_screen.dart';
 import 'package:ForgeForm/feature/progress/presentation/view/progress_dashboard_view.dart';
 import 'package:go_router/go_router.dart';
@@ -188,6 +189,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Only while the address is unconfirmed (issue #200).
+                  const EmailConfirmationNotice(),
                   GreetingCard(
                     name: goalsProvider.name,
                     todayCalories: _todayCalories,

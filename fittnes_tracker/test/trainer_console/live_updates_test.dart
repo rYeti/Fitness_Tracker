@@ -78,6 +78,7 @@ Future<_Hub> _pump(
   final hub = _Hub();
   await tester.pumpWidget(
     MaterialApp(
+      builder: withAccount,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: TrainerConsoleHome(

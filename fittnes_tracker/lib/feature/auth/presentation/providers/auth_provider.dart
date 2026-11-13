@@ -203,6 +203,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Mails a new address-confirmation link (issue #200).
+  Future<EmailConfirmationResend> resendEmailConfirmation() async {
+    final token = state.user?.token;
+    if (token == null) return EmailConfirmationResend.notSent;
+    try {
+      final status = await _authRepository.resendEmailConfirmation(
+        token: token,
+      );
+      return classifyEmailConfirmationResend(statusCode: status);
+    } catch (e) {
+      return classifyEmailConfirmationResend(error: e);
+    }
+  }
+
   Future<bool> forgotPassword(String email) async {
     try {
       await _authRepository.forgotPassword(email);

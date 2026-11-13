@@ -101,6 +101,9 @@ public class AppDbContext : DbContext
     public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
     public DbSet<EmailChangeToken> EmailChangeTokens { get; set; }
 
+    /// <summary>Links that confirm a user's address (issue #200); hashes only.</summary>
+    public DbSet<EmailConfirmationToken> EmailConfirmationTokens { get; set; }
+
     /// <summary>Refresh tokens table.</summary>
     public DbSet<RefreshToken> RefreshTokens { get; set; }
 
@@ -507,6 +510,18 @@ public class AppDbContext : DbContext
                   .HasForeignKey(t => t.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(t => t.Token).IsUnique();
+        });
+
+        modelBuilder.Entity<EmailConfirmationToken>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.HasOne(t => t.User)
+                  .WithMany()
+                  .HasForeignKey(t => t.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(t => t.Token).IsUnique();
+            // The resend budget counts a user's recent links.
+            entity.HasIndex(t => new { t.UserId, t.CreatedAt });
         });
 
         modelBuilder.Entity<EmailChangeToken>(entity =>
