@@ -2542,5 +2542,9 @@
   "emailChangeSent": "Öffne den Link in der E-Mail an {email}, um die Änderung abzuschließen.",
   "emailChangeWrongPassword": "Das Passwort stimmt nicht.",
   "emailChangeTaken": "Diese E-Mail-Adresse wird schon von einem anderen Konto verwendet.",
-  "emailChangeNotSent": "Wir konnten die Bestätigungs-E-Mail nicht senden. Versuch es später noch einmal."
+  "emailChangeNotSent": "Wir konnten die Bestätigungs-E-Mail nicht senden. Versuch es später noch einmal.",
+  "emailConfirmationBanner": "Bestätige deine E-Mail-Adresse mit dem Link, den wir dir geschickt haben.",
+  "emailConfirmationResend": "Erneut senden",
+  "emailConfirmationSent": "Link gesendet. Sieh in dein Postfach.",
+  "emailConfirmationTooMany": "Du hast heute schon mehrere Links angefordert. Versuch es morgen wieder."
 }

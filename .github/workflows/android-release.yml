@@ -225,6 +225,16 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Ready to build $version (publish to Play: $publish)"
 
+      # The reset App Link opens this app only once web/.well-known/assetlinks.json
+      # names the Play app-signing certificate. Until then it opens the web app,
+      # which works, so this warns rather than fails: it must not hold a release
+      # back. docs/email-confirmation-and-app-links.md §2.
+      - name: App Link fingerprint
+        run: |
+          if grep -q 'REPLACE_WITH_' web/.well-known/assetlinks.json; then
+            echo "::warning::web/.well-known/assetlinks.json still has the placeholder fingerprint: reset links open in the browser, not the app. See docs/email-confirmation-and-app-links.md §2."
+          fi
+
       # ubuntu-latest ships about 14 GB free, and this job needs most of it:
       # the Flutter SDK and pub cache, webcrypto's BoringSSL build for the
       # tests, then Gradle with an NDK, CMake and media_kit's libmpv for four

@@ -153,7 +153,8 @@ English text, and `localized_errors_test.dart` covers it.
 Registration still doesn't confirm the address. Doing that properly means a
 "confirm your email" banner, a resend button, and a rule that resets go only
 to confirmed addresses, which needs every existing account marked confirmed
-first. It is a separate change.
+first. It is a separate change. (Done since, with the gentle rule: resets still
+go to an unconfirmed address. See `docs/email-confirmation-and-app-links.md` §1.)
 
 **Why nothing said anything.** The profile endpoint did what its name says:
 it updated the profile. Nothing in the type system marks one field of a DTO
@@ -201,7 +202,8 @@ Not done: Android App Links (`assetlinks.json` with the Play signing
 certificate's fingerprint, and an `autoVerify` `https` intent filter). They
 would also cover a browser that ignores `intent:` links. The package-named
 intent needs neither a domain file nor a fingerprint, and Chrome and Samsung
-Internet, the browsers a Gmail link opens in on Android, honour it.
+Internet, the browsers a Gmail link opens in on Android, honour it. (Built
+since, waiting only for the fingerprint: `docs/email-confirmation-and-app-links.md` §2.)
 
 **Why nothing said anything.** On a test phone, ForgeForm is the only app that
 claims `forgeform://`, so the redirect always worked.
