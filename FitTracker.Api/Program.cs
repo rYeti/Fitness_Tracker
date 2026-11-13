@@ -243,6 +243,8 @@ builder.Services.AddSignalR();
 // See docs/mobile-data-usage.md.
 builder.Services.AddApiResponseCompression();
 builder.Services.AddValidationFailureLogging();
+// status/message/errors on every JSON error, beside its own fields. docs/api-error-shapes.md.
+builder.Services.AddApiErrorShapes();
 
 // ChatHub remembers which callers hold a trainer licence, per instance.
 builder.Services.AddMemoryCache();
@@ -516,6 +518,9 @@ if (app.Environment.IsDevelopment())
 // First, so everything after it (the rate limiter above all) sees the client's address.
 app.UseCloudRunClientAddress(ClientAddress.OnCloudRun);
 app.UseSecurityHeaders();
+// After the security headers (written on start, so a handled 500 keeps them), before
+// everything that can fail or answer without a body (routing, auth, the rate limiter).
+app.UseApiErrorShapes(app.Environment);
 app.UseHttpsRedirection();
 app.UseApiResponseCompression();
 app.UseRouting();
