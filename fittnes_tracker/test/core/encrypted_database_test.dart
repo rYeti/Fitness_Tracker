@@ -139,6 +139,7 @@ void main() {
     bool foreground = true,
     bool? cipher,
     Future<void> Function()? onStartedFresh,
+    Duration busyTimeout = const Duration(seconds: 5),
   }) async => AppDatabase.test(
     await openAppDatabaseExecutor(
       directory: dir,
@@ -148,6 +149,7 @@ void main() {
       onStartedFresh: onStartedFresh,
       cipherAvailable: cipher == null ? null : () => cipher,
       openFile: openHere,
+      busyTimeout: busyTimeout,
     ),
   );
 
@@ -225,13 +227,46 @@ void main() {
       await db.close();
 
       expect(
-        encryptedDatabaseOpens(encryptedFile().path, newDatabaseKey()),
-        isFalse,
+        checkKey(encryptedFile().path, newDatabaseKey()),
+        KeyCheck.wrongKey,
       );
       expect(
-        encryptedDatabaseOpens(encryptedFile().path, (await keys.read())!),
-        isTrue,
+        checkKey(encryptedFile().path, (await keys.read())!),
+        KeyCheck.opens,
       );
+    });
+
+    test('a locked database is not a wrong key, and is never touched',
+        () async {
+      // The WorkManager isolate mid-commit when the user opens the app.
+      await givenAPlaintextInstall();
+      final first = await openApp();
+      await first.customSelect('SELECT 1').get();
+      await first.close();
+      final key = (await keys.read())!;
+      final writer = raw.sqlite3.open(encryptedFile().path);
+      writer.execute(keyPragma(key));
+      writer.execute('BEGIN EXCLUSIVE');
+      writer.execute('UPDATE weight_record SET weight = 79');
+      addTearDown(writer.dispose);
+
+      expect(
+        checkKey(
+          encryptedFile().path,
+          key,
+          busyTimeout: const Duration(milliseconds: 50),
+        ),
+        KeyCheck.failed,
+      );
+      await expectLater(
+        openApp(busyTimeout: const Duration(milliseconds: 50)),
+        throwsA(isA<DatabaseUnavailableException>()),
+      );
+      expect(await keys.read(), key, reason: 'the key is not replaced');
+      writer.execute('ROLLBACK');
+      final db = await openApp();
+      addTearDown(db.close);
+      expect(await syncStatuses(db), [1, 0]);
     });
 
     test(

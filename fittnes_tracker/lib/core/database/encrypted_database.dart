@@ -29,8 +29,22 @@ enum DatabaseKeyState {
   /// unlocked since boot, which passes; it is not a lost key.
   unreadable,
 
-  /// A key was read but the encrypted file doesn't open with it.
+  /// A key was read and SQLite said the file is not a database with it
+  /// (`SQLITE_NOTADB`). Nothing else counts: a locked or unreadable file says
+  /// nothing about the key.
   rejected,
+}
+
+/// What opening the encrypted file with a key found.
+enum KeyCheck {
+  opens,
+
+  /// `SQLITE_NOTADB`: this key does not decrypt this file.
+  wrongKey,
+
+  /// Anything else — busy, locked, I/O, can't open. Try again later; never a
+  /// reason to touch the file.
+  failed,
 }
 
 /// What this start does with the database files.
@@ -185,19 +199,36 @@ String newDatabaseKey() {
 String keyPragma(String key) => "PRAGMA key = \"x'$key'\";";
 
 /// Whether [path] opens with [key]: SQLCipher only finds out on the first read.
-bool encryptedDatabaseOpens(String path, String key) {
+///
+/// Only `SQLITE_NOTADB` (26) means the key is wrong. The WorkManager isolate
+/// may hold a write lock when the app starts, so the check waits for it like
+/// every other connection ([busyTimeout]); a lock it still can't get, or any
+/// other error, is [KeyCheck.failed] — which once read as "wrong key" and
+/// deleted a healthy database.
+KeyCheck checkKey(
+  String path,
+  String key, {
+  Duration busyTimeout = const Duration(seconds: 5),
+}) {
   Database? db;
   try {
     db = sqlite3.open(path, mode: OpenMode.readOnly);
+    db.execute('PRAGMA busy_timeout = ${busyTimeout.inMilliseconds};');
     db.execute(keyPragma(key));
     db.select('SELECT count(*) FROM sqlite_master;');
-    return true;
-  } on SqliteException {
-    return false;
+    return KeyCheck.opens;
+  } on SqliteException catch (e) {
+    return (e.extendedResultCode & 0xff) == _sqliteNotADb
+        ? KeyCheck.wrongKey
+        : KeyCheck.failed;
+  } catch (_) {
+    return KeyCheck.failed;
   } finally {
     db?.dispose();
   }
 }
+
+const _sqliteNotADb = 26;
 
 /// Deletes a database file and whatever SQLite left beside it.
 void deleteDatabaseFiles(String path) {
@@ -301,7 +332,7 @@ bool migrateToEncrypted({
     }
     db.execute('DETACH DATABASE enc;');
 
-    if (!encryptedDatabaseOpens(tmpPath, key)) {
+    if (checkKey(tmpPath, key) != KeyCheck.opens) {
       throw StateError('The encrypted copy does not open with its key');
     }
     File(tmpPath).renameSync(encryptedPath);
@@ -366,6 +397,7 @@ Future<QueryExecutor> openAppDatabaseExecutor({
   Future<void> Function()? onStartedFresh,
   bool Function()? cipherAvailable,
   DatabaseFileOpener openFile = openDatabaseFileInBackground,
+  Duration busyTimeout = const Duration(seconds: 5),
 }) async {
   final plain = File(
     '${directory.path}${Platform.pathSeparator}$plaintextDatabaseName',
@@ -397,10 +429,16 @@ Future<QueryExecutor> openAppDatabaseExecutor({
   );
 
   var decided = plan();
-  if (decided == DatabaseOpenPlan.encrypted &&
-      !encryptedDatabaseOpens(encrypted.path, key!)) {
-    keyState = DatabaseKeyState.rejected;
-    decided = plan();
+  if (decided == DatabaseOpenPlan.encrypted) {
+    switch (checkKey(encrypted.path, key!, busyTimeout: busyTimeout)) {
+      case KeyCheck.opens:
+        break;
+      case KeyCheck.wrongKey:
+        keyState = DatabaseKeyState.rejected;
+        decided = plan();
+      case KeyCheck.failed:
+        decided = DatabaseOpenPlan.unavailable;
+    }
   }
 
   switch (decided) {
