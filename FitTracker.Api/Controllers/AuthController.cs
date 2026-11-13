@@ -269,6 +269,8 @@ public class AuthController : ControllerBase
     [EnableRateLimiting("auth")]
     [HttpPost("verify-email")]
     [Consumes("application/x-www-form-urlencoded")]
+    // A browser posts here: its bodiless 415/429 stays bodiless rather than turning into JSON.
+    [SkipStatusCodePages]
     public async Task<IActionResult> VerifyEmail([FromForm] string? token)
     {
         var de = GermanReader();
