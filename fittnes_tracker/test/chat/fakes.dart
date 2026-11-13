@@ -300,6 +300,9 @@ class FakeChatApi implements ChatApi {
   @override
   Future<void> markRead(String otherPartyId) async =>
       markedRead.add(otherPartyId);
+
+  @override
+  Future<String?> fetchHubTicket() async => null;
 }
 
 /// One server-side message in the JSON shape `ChatMessageDto` serialises to.
