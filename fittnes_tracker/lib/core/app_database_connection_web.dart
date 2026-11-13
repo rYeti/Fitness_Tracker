@@ -3,6 +3,6 @@ import 'package:drift/web.dart';
 
 /// Not encrypted: in a browser the key would live in the same origin as the
 /// script that reads the data. docs/device-encryption-and-pinning.md §1.
-LazyDatabase connect({bool background = false}) {
+QueryExecutor connect({bool background = false}) {
   return LazyDatabase(() async => WebDatabase('fittracker_db'));
 }

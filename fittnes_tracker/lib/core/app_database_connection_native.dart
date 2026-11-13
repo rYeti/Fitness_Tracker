@@ -10,8 +10,8 @@ import 'seed_verified_foods.dart';
 /// The app's database, encrypted with SQLCipher where it can be. The app and
 /// the WorkManager isolate ([background]) both come through here, so both use
 /// the same key and the same file. docs/device-encryption-and-pinning.md §1.
-LazyDatabase connect({bool background = false}) {
-  return LazyDatabase(() async {
+QueryExecutor connect({bool background = false}) {
+  return RetryingLazyDatabase(() async {
     return openAppDatabaseExecutor(
       directory: await getApplicationDocumentsDirectory(),
       keys: const SecureDatabaseKeyStore(),

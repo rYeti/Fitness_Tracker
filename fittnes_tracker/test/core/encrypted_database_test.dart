@@ -113,6 +113,27 @@ void main() {
     });
   });
 
+  test('an unavailable database opens on a later query', () async {
+    // iOS before first unlock: the first open throws, the next one works.
+    var attempts = 0;
+    final db = AppDatabase.test(
+      RetryingLazyDatabase(() {
+        if (attempts++ == 0) {
+          throw const DatabaseUnavailableException('locked phone');
+        }
+        return NativeDatabase.memory();
+      }),
+    );
+    addTearDown(db.close);
+
+    await expectLater(
+      db.customSelect('SELECT 1').get(),
+      throwsA(isA<DatabaseUnavailableException>()),
+    );
+    expect(await db.customSelect('SELECT 1 AS one').getSingle(), isNotNull);
+    expect(attempts, 2);
+  });
+
   late Directory dir;
   late _MemoryKeyStore keys;
 

@@ -558,3 +558,66 @@ Future<String?> _storeNewKey(DatabaseKeyStore keys) async {
   }
   return null;
 }
+
+/// A [LazyDatabase] that tries again after [DatabaseUnavailableException].
+///
+/// drift's `LazyDatabase` keeps a failed open forever, so an iOS start before
+/// first unlock (a push-launched app, say) would leave the database failing
+/// until the app was killed. drift asks [ensureOpen] before every statement,
+/// so replacing the inner `LazyDatabase` after that one failure is enough for
+/// the next query to open it afresh. Any other failure stays as drift has it.
+class RetryingLazyDatabase extends QueryExecutor {
+  RetryingLazyDatabase(this._opener) : _current = LazyDatabase(_opener);
+
+  final DatabaseOpener _opener;
+  LazyDatabase _current;
+
+  @override
+  SqlDialect get dialect => SqlDialect.sqlite;
+
+  @override
+  Future<bool> ensureOpen(QueryExecutorUser user) async {
+    final attempt = _current;
+    try {
+      return await attempt.ensureOpen(user);
+    } on DatabaseUnavailableException {
+      if (identical(_current, attempt)) _current = LazyDatabase(_opener);
+      rethrow;
+    }
+  }
+
+  @override
+  QueryExecutor beginExclusive() => _current.beginExclusive();
+
+  @override
+  TransactionExecutor beginTransaction() => _current.beginTransaction();
+
+  @override
+  Future<void> runBatched(BatchedStatements statements) =>
+      _current.runBatched(statements);
+
+  @override
+  Future<void> runCustom(String statement, [List<Object?>? args]) =>
+      _current.runCustom(statement, args);
+
+  @override
+  Future<int> runDelete(String statement, List<Object?> args) =>
+      _current.runDelete(statement, args);
+
+  @override
+  Future<int> runInsert(String statement, List<Object?> args) =>
+      _current.runInsert(statement, args);
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    String statement,
+    List<Object?> args,
+  ) => _current.runSelect(statement, args);
+
+  @override
+  Future<int> runUpdate(String statement, List<Object?> args) =>
+      _current.runUpdate(statement, args);
+
+  @override
+  Future<void> close() => _current.close();
+}
