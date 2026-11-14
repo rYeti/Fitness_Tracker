@@ -106,7 +106,7 @@ void _backgroundSyncDispatcher() {
 
     // Background isolate has its own memory — re-initialise the locator and db.
     setupLocator();
-    final db = AppDatabase();
+    final db = AppDatabase(background: true);
     registerDatabase(db);
 
     final syncService = SyncService(

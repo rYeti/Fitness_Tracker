@@ -1,24 +1,38 @@
-import 'dart:io';
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart' show Database;
+import 'package:shared_preferences/shared_preferences.dart';
 
-LazyDatabase connect() {
-  return LazyDatabase(() async {
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dir.path, 'fittracker.sqlite'));
-    return NativeDatabase.createInBackground(file, setup: _setup);
+import 'database/encrypted_database.dart';
+import 'network/server_config.dart';
+import 'seed_exercises.dart';
+import 'seed_verified_foods.dart';
+
+/// The app's database, encrypted with SQLCipher where it can be. The app and
+/// the WorkManager isolate ([background]) both come through here, so both use
+/// the same key and the same file. docs/device-encryption-and-pinning.md §1.
+QueryExecutor connect({bool background = false}) {
+  return RetryingLazyDatabase(() async {
+    return openAppDatabaseExecutor(
+      directory: await getApplicationDocumentsDirectory(),
+      keys: const SecureDatabaseKeyStore(),
+      foreground: !background,
+      onStartedFresh: _forgetWhatTheOldDatabaseHeld,
+    );
   });
 }
 
-/// The WorkManager task opens a second connection to this same file from its
-/// own isolate. SQLite lets only one connection write at a time, and its
-/// default is to fail a write that finds the file locked rather than wait —
-/// so a save made while the background sync held a transaction threw
-/// "database is locked". Waiting up to five seconds covers any transaction
-/// this app runs.
-void _setup(Database rawDb) {
-  rawDb.execute('PRAGMA busy_timeout = 5000;');
+/// A new, empty database: the seeds must run again (their gates say "done"
+/// for the file that was set aside), the next start pulls at once, and an
+/// active workout that pointed at a row of the old file is forgotten.
+Future<void> _forgetWhatTheOldDatabaseHeld() async {
+  final prefs = await SharedPreferences.getInstance();
+  await Future.wait([
+    prefs.remove(exerciseSeedVersionPrefsKey),
+    prefs.remove(verifiedFoodsSeedVersionPrefsKey),
+    prefs.remove(lastPullPrefsKey),
+    prefs.remove('active_workout_scheduled_id'),
+    prefs.remove('active_workout_scheduled_date'),
+    prefs.remove('active_workout_exercise_index'),
+    prefs.remove('active_workout_set_index'),
+  ]);
 }
