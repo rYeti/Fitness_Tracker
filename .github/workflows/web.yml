@@ -28,6 +28,17 @@ jobs:
 
       - run: flutter pub get
 
+      # The App Link file this bundle serves (docs/email-confirmation-and-app-links.md
+      # §2). A placeholder fingerprint warns and never fails: until it is real the
+      # reset link opens the web app, and the API sends that link only once
+      # RESET_LINK_URL is set. A malformed file fails in `flutter test`
+      # (test/auth/reset_link_test.dart).
+      - name: App Link fingerprint
+        run: |
+          if grep -q 'REPLACE_WITH_' web/.well-known/assetlinks.json; then
+            echo "::warning::web/.well-known/assetlinks.json still has the placeholder fingerprint. Fill it in before setting RESET_LINK_URL. See docs/email-confirmation-and-app-links.md §2."
+          fi
+
       # Errors fail the build; the repo still carries pre-existing warnings and
       # infos, so those don't. Tighten once they're cleared.
       - run: flutter analyze --no-fatal-warnings --no-fatal-infos
@@ -39,6 +50,11 @@ jobs:
       # use the browser or the platform's own crypto. Needs cmake and a C
       # compiler, both of which ubuntu-latest already has.
       - run: flutter pub run webcrypto:setup
+
+      # The same for SQLCipher: the app bundles it per platform, but the host
+      # VM has only plain SQLite, so the database-encryption tests (migration,
+      # lost key) would skip without it. docs/device-encryption-and-pinning.md.
+      - run: sudo apt-get install -y --no-install-recommends libsqlcipher1
 
       - run: flutter test
 
@@ -110,3 +126,20 @@ jobs:
           curl -fsS -X POST "${DOKPLOY_URL%/}/api/application.deploy" \
             -H "x-api-key: $DOKPLOY_API_KEY" -H "Content-Type: application/json" \
             -d "{\"applicationId\":\"$DOKPLOY_CONSOLE_APP_ID\"}"
+
+      # FF-SEC-016 (docs/security-low-findings-infra.md §3). Last on purpose: an
+      # advisory published today must not stop this run deploying an unrelated
+      # fix, but it does turn the run red. pub reports no severity, so any
+      # advisory against a locked version counts; npm from High up.
+      - name: Known-vulnerable pub and npm packages
+        run: |
+          failed=0
+          dart pub outdated --json > "$RUNNER_TEMP/pub.json"
+          found=$(jq -r '.packages[] | select(.isCurrentAffectedByAdvisory) | "\(.package) \(.current.version)"' "$RUNNER_TEMP/pub.json")
+          if [ -n "$found" ]; then
+            echo "::error::pub packages with a security advisory (dart pub outdated names the fixed versions)."
+            echo "$found"
+            failed=1
+          fi
+          (cd ../e2e && npm audit --audit-level=high) || failed=1
+          exit "$failed"

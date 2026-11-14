@@ -1164,4 +1164,59 @@ void main() {
       },
     );
   });
+
+  // FF-SEC-018. See docs/chat-key-continuity.md.
+  group('a changed key', () {
+    test('holds the send: pending, nothing on the wire, the notice raised',
+        () async {
+      crypto.changedKeyPeers.add(otherParty);
+      final repository = build();
+      final changes = <String>[];
+      repository.keyChanges.listen(changes.add);
+      await repository.openThread(otherParty);
+
+      final sent = await repository.sendMessage(
+        otherPartyId: otherParty,
+        body: 'see you at 6',
+      );
+      await pumpEventQueue();
+
+      expect(sent.status, ChatMessageStatus.pending);
+      expect(signalR.sent, isEmpty);
+      expect(changes, [otherParty]);
+      expect(await repository.peerKeyChanged(otherParty), isTrue);
+    });
+
+    test('a held message is not used up by reconnects', () async {
+      crypto.changedKeyPeers.add(otherParty);
+      await seedOutboxRow(db,
+          messageId: 'm1', otherPartyId: otherParty, body: 'first', createdAt: DateTime.utc(2026, 8, 1));
+      final repository = build(maxReplayAttempts: 3);
+
+      for (var attempt = 0; attempt < 5; attempt++) {
+        await repository.replayPending(otherParty);
+      }
+
+      expect(await db.chatoutboxDao.getPendingMessages(otherParty), hasLength(1));
+      expect(signalR.sent, isEmpty);
+    });
+
+    test('accepting re-pins and sends what was held, in order', () async {
+      crypto.changedKeyPeers.add(otherParty);
+      final repository = build();
+      await repository.openThread(otherParty);
+      await repository.sendMessage(otherPartyId: otherParty, body: 'one');
+      await repository.sendMessage(otherPartyId: otherParty, body: 'two');
+      expect(signalR.sent, isEmpty);
+
+      await repository.acceptPeerKey(otherParty);
+
+      expect(crypto.accepted, [otherParty]);
+      expect(
+        signalR.sent.map((s) => s.body),
+        [FakeChatCrypto.sealed('one'), FakeChatCrypto.sealed('two')],
+      );
+      expect(await db.chatoutboxDao.getPendingMessages(otherParty), isEmpty);
+    });
+  });
 }

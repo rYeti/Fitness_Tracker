@@ -94,7 +94,11 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(connect());
+  /// [background] is the WorkManager isolate's connection: the same file and
+  /// key, but it never migrates or replaces the file, because the app may
+  /// have it open (docs/device-encryption-and-pinning.md §1).
+  AppDatabase({bool background = false})
+    : super(connect(background: background));
 
   /// Test constructor that allows providing a custom [QueryExecutor],
   /// useful for in-memory tests.

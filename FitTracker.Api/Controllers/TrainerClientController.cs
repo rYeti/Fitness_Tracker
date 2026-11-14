@@ -37,6 +37,8 @@ public class TrainerClientController(
         // account made before registration asked for health consent is asked once.
         var user = await _users.GetUserByIdAsync(userId.Value);
         status.HealthConsentRequired = user?.HealthConsentAt == null;
+        // The same answer tells the app whether to show "confirm your email" (issue #200).
+        status.EmailUnconfirmed = user != null && user.EmailConfirmedAt == null;
         return Ok(status);
     }
 
@@ -112,6 +114,13 @@ public class TrainerClientController(
         if (result.Relationship is { } joined)
         {
             await _liveUpdates.RosterChangedAsync(joined.TrainerId, joined.ClientId);
+            // One trainer per client: the join ended any other, and its chat with it. A second
+            // code from the same trainer replaces that trainer's own relationship, but the chat
+            // carries on under the new one, so its group is left alone.
+            foreach (var replaced in result.ReplacedTrainerIds.Where(t => t != joined.TrainerId))
+            {
+                await _liveUpdates.ConversationEndedAsync(replaced, userId.Value);
+            }
         }
         return result.Status switch
         {
@@ -287,6 +296,7 @@ public class TrainerClientController(
         if (removed.ClientId is { } clientId)
         {
             await _liveUpdates.RosterChangedAsync(removed.TrainerId, clientId);
+            await _liveUpdates.ConversationEndedAsync(removed.TrainerId, clientId);
         }
         return NoContent();
     }

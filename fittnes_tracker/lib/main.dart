@@ -19,6 +19,7 @@ import 'package:ForgeForm/core/network/token_refresh_service.dart';
 import 'package:ForgeForm/core/seed_exercises.dart';
 import 'package:ForgeForm/core/seed_verified_foods.dart';
 import 'package:ForgeForm/feature/auth/data/models/auth_response_model.dart';
+import 'package:ForgeForm/feature/auth/data/reset_link.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
@@ -105,7 +106,7 @@ void _backgroundSyncDispatcher() {
 
     // Background isolate has its own memory — re-initialise the locator and db.
     setupLocator();
-    final db = AppDatabase();
+    final db = AppDatabase(background: true);
     registerDatabase(db);
 
     final syncService = SyncService(
@@ -550,11 +551,14 @@ class _MyAppState extends State<MyApp> {
     // shortcut: the query stays in the address bar, so a reload offers the join
     // screen again (a second join is refused); strip it if anyone trips over it.
     if (kIsWeb) _holdInvite(Uri.base.queryParameters['invite']);
-    // A reset link off Android lands here as `/#reset=TOKEN`: in the fragment, which
-    // no server receives (docs/security-medium-findings.md, FF-SEC-003).
+    // A reset link off Android (or on an Android without the app) lands here as
+    // `/reset#token=TOKEN`, or from the API page as `/#reset=TOKEN`: in the
+    // fragment, which no server receives (docs/email-confirmation-and-app-links.md
+    // §2). Read now, before the router exists: its signed-out redirect drops
+    // the path and the fragment.
     if (kIsWeb) {
-      final token = Uri.splitQueryString(Uri.base.fragment)['reset'];
-      if (token != null && token.isNotEmpty) {
+      final token = resetTokenFromLink(Uri.base, web: true);
+      if (token != null) {
         _pendingResetToken = token;
         _tryNavigateToReset();
       }
@@ -579,14 +583,18 @@ class _MyAppState extends State<MyApp> {
   }
 
   void _handleDeepLink(Uri uri) {
-    if (uri.scheme != 'forgeform') return;
-    if (uri.host == 'join-trainer') {
+    // On the web app_links reports the page's own address, twice (initial link
+    // and stream); initState has already read it once.
+    if (kIsWeb) return;
+    if (uri.scheme == 'forgeform' && uri.host == 'join-trainer') {
       _holdInvite(uri.queryParameters['code']);
       return;
     }
-    if (uri.host != 'reset-password') return;
-    final token = uri.queryParameters['token'];
-    if (token == null || token.isEmpty) return;
+    // The verified App Link (`https://app.forgeform.de/reset#token=…`) or the
+    // older `forgeform://reset-password?token=…`. Held like the old one was
+    // until the navigator exists: a cold start delivers it before the router.
+    final token = resetTokenFromLink(uri, web: false);
+    if (token == null) return;
 
     _pendingResetToken = token;
     _tryNavigateToReset();

@@ -80,6 +80,25 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
     };
   }
 
+  /// The current programme, over a session `sw` and its plan `wp`: no plan, the
+  /// active plan, or anything the user did (completed, skipped, a logged set).
+  /// The server's `ScheduledWorkoutRepository.InCurrentProgramme`.
+  static const _inCurrentProgramme = '''
+    (sw.workout_plan_id IS NULL OR wp.is_active = 1
+      OR sw.is_completed = 1 OR sw.is_skipped = 1
+      OR EXISTS (SELECT 1 FROM workout_set_table ws
+        JOIN scheduled_workout_exercise_table se
+          ON se.id = ws.scheduled_workout_exercise_id
+        WHERE se.scheduled_workout_id = sw.id))''';
+
+  /// What the Gym tab's calendar and day list show: the current programme, and
+  /// every session while no plan is active. They used to show only the active
+  /// plan's own, which hid a logged session once its plan was deleted or left
+  /// (docs/gym-tab-and-plan-limit-fixes.md).
+  static const _onGymTab = '''
+    ($_inCurrentProgramme OR NOT EXISTS (SELECT 1 FROM workout_plan_table ap
+      WHERE ap.is_active = 1 AND ap.sync_status != 3))''';
+
   /// The sessions in `[from, to)` that count as training, per
   /// [trainingDaysIn]. The one place the rule is written on this side.
   Future<List<QueryRow>> _trainingSessions(DateTime from, DateTime to) =>
@@ -89,12 +108,7 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
       LEFT JOIN workout_plan_table wp ON wp.id = sw.workout_plan_id
       WHERE sw.scheduled_date >= ? AND sw.scheduled_date < ?
         AND sw.sync_status != 3
-        AND (sw.workout_plan_id IS NULL OR wp.is_active = 1
-          OR sw.is_completed = 1 OR sw.is_skipped = 1
-          OR EXISTS (SELECT 1 FROM workout_set_table ws
-            JOIN scheduled_workout_exercise_table se
-              ON se.id = ws.scheduled_workout_exercise_id
-            WHERE se.scheduled_workout_id = sw.id))
+        AND $_inCurrentProgramme
         AND EXISTS (SELECT 1 FROM workout_exercise_table we
           WHERE we.workout_id = sw.workout_id AND we.sync_status NOT IN (3, 4))
       ''',
@@ -180,20 +194,16 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
       FROM scheduled_workout_table sw
       LEFT JOIN workout_table w ON w.id = sw.workout_id
       LEFT JOIN workout_table tw ON tw.id = sw.template_workout_id
+      LEFT JOIN workout_plan_table wp ON wp.id = sw.workout_plan_id
       WHERE sw.scheduled_date >= ? AND sw.scheduled_date < ?
+        AND sw.sync_status != 3
+        AND $_onGymTab
       ''',
           variables: [Variable.withDateTime(start), Variable.withDateTime(end)],
         ).get();
 
-    // Fetch active plan to filter
-    final db2 = attachedDatabase;
-    final activePlans = await db2.workoutPlanDao.getActivePlans();
-    final activePlanId = activePlans.isNotEmpty ? activePlans.first.id : null;
-
     final map = <DateTime, ({int? color, bool isCompleted, bool isSkipped})>{};
     for (final row in results) {
-      final planId = row.readNullable<int>('workout_plan_id');
-      if (activePlanId != null && planId != activePlanId) continue;
       final rawDate = row.read<DateTime>('scheduled_date');
       final date = DateTime(rawDate.year, rawDate.month, rawDate.day);
       final color = row.readNullable<int>('color');
@@ -342,6 +352,8 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
         LEFT JOIN workout_table tw ON tw.id = sw.template_workout_id
         LEFT JOIN workout_plan_table wp ON wp.id = sw.workout_plan_id
         WHERE sw.scheduled_date >= ? AND sw.scheduled_date < ?
+          AND sw.sync_status != 3
+          AND $_onGymTab
         ORDER BY sw.created_at DESC
         ''',
             variables: [
@@ -417,12 +429,16 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
     final planStream = select(workoutPlanTable).watch();
     // Also watch the workout table so edits to workouts trigger a refresh
     final workoutStream = select(workoutTable).watch();
+    // A logged set decides whether a left plan's session is shown
+    // (`_inCurrentProgramme`), so a set logged elsewhere must refresh the list.
+    final setStream = select(attachedDatabase.workoutSetTable).watch();
 
     // Use async* generator to create a stream that responds to either table
     return Stream.multi((controller) {
       StreamSubscription? scheduledSub;
       StreamSubscription? planSub;
       StreamSubscription? workoutSub;
+      StreamSubscription? setSub;
       Timer? debounceTimer;
 
       void emitData() async {
@@ -449,12 +465,16 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
       workoutSub = workoutStream.listen((_) {
         emitData();
       });
+      setSub = setStream.listen((_) {
+        emitData();
+      });
 
       controller.onCancel = () {
         debounceTimer?.cancel();
         scheduledSub?.cancel();
         planSub?.cancel();
         workoutSub?.cancel();
+        setSub?.cancel();
       };
 
       // Emit initial data

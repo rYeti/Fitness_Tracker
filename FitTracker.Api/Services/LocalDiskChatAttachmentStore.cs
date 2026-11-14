@@ -38,6 +38,16 @@ public class LocalDiskChatAttachmentStore : IChatAttachmentStore
         Directory.CreateDirectory(_root);
     }
 
+    /// <summary>The key to sign with: the configured one, or in Development a constant.</summary>
+    /// <remarks>FF-SEC-024: the constant is in the source, so anywhere but a developer's machine
+    /// a missing key stops the API at boot instead of signing URLs anyone could forge.</remarks>
+    /// <exception cref="InvalidOperationException">No key is configured outside Development.</exception>
+    public static string SigningKeyFor(string? configured, bool isDevelopment) =>
+        !string.IsNullOrWhiteSpace(configured) ? configured
+        : isDevelopment ? "local-dev-signing-key-not-for-production"
+        : throw new InvalidOperationException(
+            "Attachments:Provider=local needs Attachments:Local:SigningKey outside Development.");
+
     public bool IsConfigured => true;
 
     // The content type is not enforced here: this dev store keeps bytes, not headers.

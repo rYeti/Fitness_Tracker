@@ -17,6 +17,7 @@ public class ChatHub(
     ITrainerLicenceRepository licences,
     IMemoryCache cache,
     ChatSendLimiter sends,
+    ChatConnections connections,
     ILogger<ChatHub> logger) : Hub
 {
     private ITrainerClientService TrainerClientService { get; } = trainerClientService;
@@ -27,7 +28,26 @@ public class ChatHub(
     private IMemoryCache Cache { get; } = cache;
     private ChatSendLimiter Sends { get; } = sends;
     private ILogger<ChatHub> Logger { get; } = logger;
-    private static string GroupName(Guid trainerId, Guid clientId) => $"chat:{trainerId}:{clientId}";
+    private ChatConnections Connections { get; } = connections;
+
+    /// <summary>The group of one trainer's chat with one client. Named by the two user ids, so
+    /// only a send made while that pair is Active reaches it (<see cref="SendMessageV2"/>).</summary>
+    public static string GroupName(Guid trainerId, Guid clientId) => $"chat:{trainerId}:{clientId}";
+
+    /// <summary>Remembers the connection under its user, so a relationship that ends can take
+    /// it out of the conversation's group (<see cref="LiveUpdateNotifier.ConversationEndedAsync"/>).
+    /// Nothing is joined and nothing is read here.</summary>
+    public override Task OnConnectedAsync()
+    {
+        if (Context.User.TryGetUserId(out var userId)) Connections.Add(userId, Context.ConnectionId);
+        return base.OnConnectedAsync();
+    }
+
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        if (Context.User.TryGetUserId(out var userId)) Connections.Remove(userId, Context.ConnectionId);
+        return base.OnDisconnectedAsync(exception);
+    }
 
     /// <summary>The group a trainer's console connections join (<see cref="JoinTrainerGroup"/>),
     /// which <c>ClientDataChanged</c> is sent to. See docs/sync-architecture.md, part four.</summary>

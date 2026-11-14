@@ -131,7 +131,7 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         invite.AcceptedAt = DateTime.UtcNow;
         invite.SharingConsentVersion = sharingConsentVersion;
         await _context.SaveChangesAsync();
-        return new AcceptInviteResult(AcceptInviteStatus.Ok, invite);
+        return new AcceptInviteResult(AcceptInviteStatus.Ok, invite, [.. existing.Select(t => t.TrainerId)]);
     }
 
     /// <summary>Withdraws an unredeemed invite, freeing its seat. Only the trainer

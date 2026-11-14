@@ -74,6 +74,11 @@ abstract class ChatCrypto {
   ///
   /// Throws if the peer has no published key. That is a real failure: sending a
   /// message nobody can read is worse than refusing to send it.
+  ///
+  /// Throws `ChatKeyChangedException` if the peer's keys include one this
+  /// account hasn't accepted ([peerKeyChanged]): nothing is encrypted to a
+  /// key the server introduced until the user says so
+  /// (docs/chat-key-continuity.md).
   Future<EncryptedBody> encrypt({
     required String otherPartyId,
     required String plaintext,
@@ -104,4 +109,15 @@ abstract class ChatCrypto {
   /// changed, so everything they send now fails to decrypt against the one this
   /// device cached, and nothing improves until the cache is dropped.
   Future<void> forget(String otherPartyId);
+
+  /// Whether the peer's keys include one this account hasn't accepted yet.
+  /// The first answer about a peer accepts what it finds and is false.
+  Future<bool> peerKeyChanged(String otherPartyId);
+
+  /// Accepts the peer's current keys, so [encrypt] uses them again.
+  Future<void> acceptPeerKey(String otherPartyId);
+
+  /// The 60-digit code both people in this conversation see, or null while
+  /// either has no key.
+  Future<String?> securityCode(String otherPartyId);
 }

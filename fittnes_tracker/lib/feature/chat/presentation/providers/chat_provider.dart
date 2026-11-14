@@ -45,6 +45,45 @@ class ChatProvider extends ChangeNotifier {
     // Subscribed for the provider's whole life, not per thread: the point of it
     // is the conversation you do *not* have open.
     _inboxSubscription = _repository.allIncoming.listen(_applyToConversations);
+
+    _keyChangeSubscription = _repository.keyChanges.listen(_markKeyChanged);
+  }
+
+  /// Peers whose keys changed and haven't been accepted, so a send to them
+  /// waits (docs/chat-key-continuity.md).
+  final Set<String> _keyChanged = {};
+  StreamSubscription<String>? _keyChangeSubscription;
+
+  /// Whether [otherPartyId]'s thread shows the key-change notice.
+  bool keyChangedFor(String otherPartyId) =>
+      _keyChanged.contains(otherPartyId);
+
+  void _markKeyChanged(String otherPartyId) {
+    if (_keyChanged.add(otherPartyId)) notifyListeners();
+  }
+
+  /// Accepts [otherPartyId]'s new keys and sends what was waiting.
+  Future<void> acceptKeyChange(String otherPartyId) async {
+    _keyChanged.remove(otherPartyId);
+    notifyListeners();
+    try {
+      await _repository.acceptPeerKey(otherPartyId);
+    } catch (_) {
+      // Accepting is a write to this device's key vault. If it failed the
+      // next send is held again and brings the notice back.
+    }
+  }
+
+  /// The security code for [otherPartyId]'s conversation, or null.
+  ///
+  /// Working it out reads the partner's keys again, so a change found that
+  /// way raises the notice here rather than at the next send.
+  Future<String?> securityCode(String otherPartyId) async {
+    final code = await _repository.securityCode(otherPartyId);
+    if (await _repository.peerKeyChanged(otherPartyId)) {
+      _markKeyChanged(otherPartyId);
+    }
+    return code;
   }
 
   List<ConversationSummary> _conversations = [];
@@ -198,6 +237,11 @@ class ChatProvider extends ChangeNotifier {
       _thread = [...loaded, ...live]
         ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
       _markConversationRead(otherPartyId);
+      // Asked on opening, not only when a send is held, so the notice is up
+      // before the user writes anything.
+      if (await _repository.peerKeyChanged(otherPartyId)) {
+        _keyChanged.add(otherPartyId);
+      }
     } catch (_) {
       _threadError = 'Could not load this conversation.';
     } finally {
@@ -380,6 +424,7 @@ class ChatProvider extends ChangeNotifier {
     _incomingSubscription?.cancel();
     _statusSubscription?.cancel();
     _inboxSubscription?.cancel();
+    _keyChangeSubscription?.cancel();
     _repository.dispose();
     super.dispose();
   }

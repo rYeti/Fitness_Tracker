@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
 
@@ -7,6 +9,7 @@ import 'package:ForgeForm/core/network/api_client.dart';
 ///   GET  api/chat/{otherPartyId}/history?range={n} -> `List<ChatMessageDto>`
 ///   GET  api/chat/conversations                   -> `List<ChatConversationDto>`
 ///   POST api/chat/{otherPartyId}/read             -> 204
+///   POST api/chat/hub-ticket                      -> { ticket, expiresInSeconds }
 ///
 /// `otherPartyId` is whoever is on the far side of the thread: a client's id
 /// when a trainer calls, the trainer's id when the client does. The controller
@@ -35,5 +38,22 @@ class ChatApi {
 
   Future<void> markRead(String otherPartyId) async {
     await _client.post('api/chat/$otherPartyId/read');
+  }
+
+  /// A one-minute ticket that opens `/hubs/chat` and nothing else, for the
+  /// socket's URL in place of the access token (FF-SEC-010,
+  /// `docs/chat-key-continuity.md` §8).
+  ///
+  /// Null when the API is older than the endpoint (404), so the caller can
+  /// fall back to the access token. Every other failure throws, and the
+  /// connect it was for fails like any other.
+  Future<String?> fetchHubTicket() async {
+    try {
+      final response = await _client.post('api/chat/hub-ticket');
+      return (response.data as Map)['ticket'] as String;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      rethrow;
+    }
   }
 }

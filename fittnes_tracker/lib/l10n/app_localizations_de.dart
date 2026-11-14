@@ -2723,6 +2723,41 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chatDismiss => 'Schließen';
 
   @override
+  String chatKeyChanged(String name) {
+    return 'Der Sicherheitscode von $name hat sich geändert. Das passiert bei einer Neuinstallation oder einem neuen Gerät.';
+  }
+
+  @override
+  String get chatKeyChangedHeld =>
+      'Neue Nachrichten warten, bis du bestätigst.';
+
+  @override
+  String get chatKeyCompare => 'Codes vergleichen';
+
+  @override
+  String get chatKeyAccept => 'Akzeptieren';
+
+  @override
+  String get chatSecurityCode => 'Sicherheitscode';
+
+  @override
+  String chatSecurityCodeBody(String name) {
+    return 'Vergleiche diesen Code mit $name persönlich oder am Telefon. Stimmt er überein, seht ihr beide dieselben Schlüssel. Frag $name vor dem Akzeptieren, ob ein neues Gerät oder eine Neuinstallation dahintersteckt.';
+  }
+
+  @override
+  String get chatSecurityCodeUnavailable =>
+      'Der Sicherheitscode ist noch nicht verfügbar. Öffne den Chat erneut, wenn du online bist.';
+
+  @override
+  String get chatSecurityCodeAcceptNew => 'Neuen Code akzeptieren';
+
+  @override
+  String chatSecurityCodeDigits(String code) {
+    return 'Sicherheitscode: $code';
+  }
+
+  @override
   String get chatAttachmentsUnavailable => 'Anhänge sind noch nicht verfügbar';
 
   @override
@@ -5606,4 +5641,18 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get emailChangeNotSent =>
       'Wir konnten die Bestätigungs-E-Mail nicht senden. Versuch es später noch einmal.';
+
+  @override
+  String get emailConfirmationBanner =>
+      'Bestätige deine E-Mail-Adresse mit dem Link, den wir dir geschickt haben.';
+
+  @override
+  String get emailConfirmationResend => 'Erneut senden';
+
+  @override
+  String get emailConfirmationSent => 'Link gesendet. Sieh in dein Postfach.';
+
+  @override
+  String get emailConfirmationTooMany =>
+      'Du hast heute schon mehrere Links angefordert. Versuch es morgen wieder.';
 }

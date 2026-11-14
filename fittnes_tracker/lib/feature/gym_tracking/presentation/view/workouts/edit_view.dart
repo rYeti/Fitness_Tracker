@@ -3,6 +3,7 @@ import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
+import 'package:ForgeForm/feature/premium/plan_limit.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/edit_single_view.dart';
@@ -1451,6 +1452,7 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
   }
 
   Future<void> _createNewWorkoutPlan() async {
+    if (!await mayCreatePlan(context) || !mounted) return;
     final planNameController = TextEditingController();
 
     final l10n = AppLocalizations.of(context)!;

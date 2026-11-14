@@ -36,6 +36,11 @@ public class TrainerClientStatusDto
     /// server for on every start. Set by the controller, which reads the user.</summary>
     public bool HealthConsentRequired { get; set; }
 
+    /// <summary>True while this user's address has not been confirmed (issue #200). Nothing is
+    /// refused meanwhile; the app shows a banner with a resend action. Here, not on the login
+    /// response, for the reason <see cref="HealthConsentRequired"/> gives. Set by the controller.</summary>
+    public bool EmailUnconfirmed { get; set; }
+
     /// <summary>Whether this user gets Pro from a licence: either their trainer's
     /// paid, current one, or their own.
     ///

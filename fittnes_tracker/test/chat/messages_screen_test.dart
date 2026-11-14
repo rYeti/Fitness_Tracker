@@ -10,6 +10,7 @@ import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_provider.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/chat_composer.dart';
+import 'package:ForgeForm/feature/chat/presentation/widgets/chat_security_code.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/conversation_row.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
@@ -60,6 +61,8 @@ void main() {
     FakeChatApi? api,
     Size size = desktopSize,
     bool openThread = false,
+    FakeChatCrypto? crypto,
+    Locale? locale,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -70,7 +73,7 @@ void main() {
         db: db,
         api: api ?? FakeChatApi(),
         signalR: signalR,
-        crypto: FakeChatCrypto(),
+        crypto: crypto ?? FakeChatCrypto(),
         attachmentSender: FakeChatAttachmentSender(),
       ),
     );
@@ -85,8 +88,10 @@ void main() {
           ChangeNotifierProvider<ChatProvider>.value(value: chat),
         ],
         child: MaterialApp(
+          builder: withAccount,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          locale: locale,
           home: const MessagesScreen(),
         ),
       ),
@@ -362,6 +367,7 @@ void main() {
       // chat.
       await tester.pumpWidget(
         MaterialApp(
+          builder: withAccount,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: TrainerConsoleHome(
@@ -376,6 +382,79 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('ForgeForm'), findsOneWidget);
+    });
+  });
+
+  // FF-SEC-018. See docs/chat-key-continuity.md.
+  group('a changed security code', () {
+    const notice =
+        "Robert Meyer's security code changed. This happens when they "
+        'reinstall or use a new device. Your new messages wait until you accept.';
+
+    testWidgets('desktop: the thread says so, and Accept sends what waited',
+        (tester) async {
+      final crypto = FakeChatCrypto()..changedKeyPeers.add(otherParty);
+      await pump(
+        tester,
+        api: FakeChatApi(conversations: [conversationJson()]),
+        size: desktopSize,
+        openThread: true,
+        crypto: crypto,
+      );
+
+      expect(find.text(notice), findsOneWidget);
+      expect(find.bySemanticsLabel(notice), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'moved to 7pm');
+      await tester.tap(find.byTooltip('Send message'));
+      await tester.pumpAndSettle();
+      expect(signalR.sent, isEmpty);
+
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(notice), findsNothing);
+      expect(crypto.accepted, [otherParty]);
+      expect(signalR.sent.single.body, FakeChatCrypto.sealed('moved to 7pm'));
+    });
+
+    testWidgets('mobile: the notice shows, and the header opens the code',
+        (tester) async {
+      final crypto = FakeChatCrypto()..changedKeyPeers.add(otherParty);
+      await pump(
+        tester,
+        api: FakeChatApi(conversations: [conversationJson()]),
+        size: mobileSize,
+        crypto: crypto,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ConversationRow));
+      await tester.pumpAndSettle();
+
+      expect(find.text(notice), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Security code'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatSecurityCodeDialog), findsOneWidget);
+      expect(find.text('11111'), findsNWidgets(12));
+      expect(find.text('Accept new code'), findsOneWidget);
+    });
+
+    testWidgets('desktop: the context panel opens the code, with no accept '
+        'when nothing changed', (tester) async {
+      await pump(
+        tester,
+        api: FakeChatApi(conversations: [conversationJson()]),
+        size: desktopSize,
+        openThread: true,
+      );
+
+      await tester.tap(find.text('Security code'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatSecurityCodeDialog), findsOneWidget);
+      expect(find.text('Accept new code'), findsNothing);
     });
   });
 }

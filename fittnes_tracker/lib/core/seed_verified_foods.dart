@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _kSeedVersionKey = 'verified_foods_seed_version';
+const verifiedFoodsSeedVersionPrefsKey = 'verified_foods_seed_version';
 
 /// The `version` field of `assets/data/verified_foods_de.json`.
 ///
@@ -27,7 +27,8 @@ const kVerifiedFoodsSeedVersion = 3;
 Future<void> seedVerifiedFoodsIfNeeded(AppDatabase db) async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    if ((prefs.getInt(_kSeedVersionKey) ?? 0) >= kVerifiedFoodsSeedVersion) {
+    if ((prefs.getInt(verifiedFoodsSeedVersionPrefsKey) ?? 0) >=
+        kVerifiedFoodsSeedVersion) {
       return;
     }
 
@@ -54,7 +55,10 @@ Future<void> seedVerifiedFoodsIfNeeded(AppDatabase db) async {
           ),
       ]);
     });
-    await prefs.setInt(_kSeedVersionKey, kVerifiedFoodsSeedVersion);
+    await prefs.setInt(
+      verifiedFoodsSeedVersionPrefsKey,
+      kVerifiedFoodsSeedVersion,
+    );
     AppLogger.i(
       'Seeded ${foods.length} verified foods (v$kVerifiedFoodsSeedVersion)',
     );

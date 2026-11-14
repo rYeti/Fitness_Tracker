@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using MimeKit;
@@ -18,6 +19,8 @@ namespace FitTracker.Api.Controllers;
 /// See docs/legal-compliance-eu-de.md §20.
 /// </summary>
 [Route("api/cancellation")]
+// A browser posts here: a bodiless 415 or 429 stays bodiless rather than turning into JSON.
+[SkipStatusCodePages]
 [AllowAnonymous]
 public class CancellationController(
     IEmailService email,

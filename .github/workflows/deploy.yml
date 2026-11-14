@@ -80,6 +80,10 @@ jobs:
           # Settings -> Secrets and variables -> Actions -> Variables.
           WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
           WEB_ORIGIN_ALT: ${{ vars.WEB_ORIGIN_ALT }}
+          # Optional (FF-SEC-028): the host names the API answers to, separated by
+          # semicolons, never commas. Unset keeps "*". A wrong value answers every
+          # request 400, so read docs/security-low-findings-data-chat-platform.md §5 first.
+          API_ALLOWED_HOSTS: ${{ vars.API_ALLOWED_HOSTS }}
           # Firebase Cloud Messaging — the push transport for a closed app.
           # Secrets, not variables: the service account can send as this project.
           FCM_SERVICE_ACCOUNT_BASE64: ${{ secrets.FCM_SERVICE_ACCOUNT_BASE64 }}
@@ -147,6 +151,12 @@ jobs:
           # Optional: without it they go to the Gmail sender address (GMAIL_FROM).
           # See docs/legal-compliance-eu-de.md §20.
           CANCELLATION_NOTIFY_EMAIL: ${{ vars.CANCELLATION_NOTIFY_EMAIL }}
+          # Where password-reset emails point, e.g. https://app.forgeform.de/reset: the
+          # verified Android App Link. Set it only once web/.well-known/assetlinks.json
+          # carries the Play signing fingerprint and `adb shell pm get-app-links` shows
+          # the host verified. Unset, resets go through the API's own page, as before.
+          # See docs/email-confirmation-and-app-links.md §2.
+          RESET_LINK_URL: ${{ vars.RESET_LINK_URL }}
         run: |
           set -euo pipefail
 
@@ -188,6 +198,10 @@ jobs:
           fi
           if [ -n "${WEB_ORIGIN_ALT:-}" ]; then
             env_vars="$env_vars,Cors__AllowedOrigins__1=$WEB_ORIGIN_ALT"
+          fi
+
+          if [ -n "${API_ALLOWED_HOSTS:-}" ]; then
+            env_vars="$env_vars,AllowedHosts=$API_ALLOWED_HOSTS"
           fi
 
           if [ -z "${WEB_ORIGIN:-}" ]; then
@@ -275,6 +289,9 @@ jobs:
           fi
           if [ -n "${CANCELLATION_NOTIFY_EMAIL:-}" ]; then
             env_vars="$env_vars,Cancellation__NotifyEmail=$CANCELLATION_NOTIFY_EMAIL"
+          fi
+          if [ -n "${RESET_LINK_URL:-}" ]; then
+            env_vars="$env_vars,App__ResetLinkUrl=$RESET_LINK_URL"
           fi
           if [ -n "${REVENUECAT_PROJECT_ID:-}" ]; then
             env_vars="$env_vars,RevenueCat__ProjectId=$REVENUECAT_PROJECT_ID"

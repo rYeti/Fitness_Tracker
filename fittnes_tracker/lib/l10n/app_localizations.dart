@@ -4771,6 +4771,60 @@ abstract class AppLocalizations {
   /// **'Dismiss'**
   String get chatDismiss;
 
+  /// No description provided for @chatKeyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s security code changed. This happens when they reinstall or use a new device.'**
+  String chatKeyChanged(String name);
+
+  /// No description provided for @chatKeyChangedHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Your new messages wait until you accept.'**
+  String get chatKeyChangedHeld;
+
+  /// No description provided for @chatKeyCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare codes'**
+  String get chatKeyCompare;
+
+  /// No description provided for @chatKeyAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get chatKeyAccept;
+
+  /// No description provided for @chatSecurityCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Security code'**
+  String get chatSecurityCode;
+
+  /// No description provided for @chatSecurityCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare this code with {name} in person or on a call. A match means you both see the same keys. Before you accept a new code, ask {name} whether they reinstalled or added a device.'**
+  String chatSecurityCodeBody(String name);
+
+  /// No description provided for @chatSecurityCodeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The security code isn\'t available yet. Open the chat again once you\'re online.'**
+  String get chatSecurityCodeUnavailable;
+
+  /// No description provided for @chatSecurityCodeAcceptNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept new code'**
+  String get chatSecurityCodeAcceptNew;
+
+  /// No description provided for @chatSecurityCodeDigits.
+  ///
+  /// In en, this message translates to:
+  /// **'Security code: {code}'**
+  String chatSecurityCodeDigits(String code);
+
   /// No description provided for @chatAttachmentsUnavailable.
   ///
   /// In en, this message translates to:
@@ -9438,6 +9492,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We couldn\'t send the confirmation email. Try again later.'**
   String get emailChangeNotSent;
+
+  /// Banner while the account's email address is unconfirmed (issue #200).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email address with the link we sent you.'**
+  String get emailConfirmationBanner;
+
+  /// Banner action: mail a new confirmation link.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend'**
+  String get emailConfirmationResend;
+
+  /// No description provided for @emailConfirmationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Link sent. Check your inbox.'**
+  String get emailConfirmationSent;
+
+  /// No description provided for @emailConfirmationTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve asked for several links today. Try again tomorrow.'**
+  String get emailConfirmationTooMany;
 }
 
 class _AppLocalizationsDelegate

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/feature/auth/presentation/widgets/email_confirmation_notice.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
@@ -202,6 +203,8 @@ class _Body extends StatelessWidget {
             ),
           ),
         ],
+        // Only while the trainer's address is unconfirmed (issue #200).
+        const EmailConfirmationNotice(padding: EdgeInsets.only(top: 16)),
         const SizedBox(height: 20),
         // No empty state for the KPI row: zeroes are a real answer, not an absence of one.
         if (provider.kpis != null)

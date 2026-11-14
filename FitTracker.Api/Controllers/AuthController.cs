@@ -95,7 +95,7 @@ public class AuthController : ControllerBase
             });
         }
 
-        var result = await _authService.RegisterAsync(request.Username, request.Email, request.Password, request.FirstName, request.LastName, request.DateOfBirth, request.HealthConsentVersion, accountType);
+        var result = await _authService.RegisterAsync(request.Username, request.Email, request.Password, request.FirstName, request.LastName, request.DateOfBirth, request.HealthConsentVersion, accountType, VerifyEmailUrl());
         if (result == null)
         {
             return BadRequest("Registration failed. Please check the provided information.");
@@ -127,7 +127,8 @@ public class AuthController : ControllerBase
     /// <summary>Updates the authenticated user's profile information.</summary>
     /// <param name="request">The updated profile fields. <c>Email</c> must be the current address.</param>
     /// <returns>An updated <see cref="AuthResponseDto"/> on success, 400 <c>email_change_needs_confirmation</c>
-    /// for a different address (that goes through <c>email-change</c>), or 404 Not Found if the user does not exist.</returns>
+    /// for a different address (that goes through <c>email-change</c>), 400 <c>too_young</c> for a date of birth
+    /// changed to one under the minimum age, or 404 Not Found if the user does not exist.</returns>
     [Authorize]
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequestDto request)
@@ -146,6 +147,14 @@ public class AuthController : ControllerBase
             {
                 error = "email_change_needs_confirmation",
                 message = "Change the email address through api/Auth/email-change.",
+            });
+        }
+        catch (TooYoungException)
+        {
+            return BadRequest(new
+            {
+                error = "too_young",
+                message = $"An account needs an age of at least {MinimumAge.Years}.",
             });
         }
         if (result == null) return NotFound("User not found.");
@@ -199,6 +208,8 @@ public class AuthController : ControllerBase
     [EnableRateLimiting("auth")]
     [HttpPost("confirm-email")]
     [Consumes("application/x-www-form-urlencoded")]
+    // A browser posts here: its bodiless 415/429 stays bodiless rather than turning into JSON.
+    [SkipStatusCodePages]
     public async Task<IActionResult> ConfirmEmail([FromForm] string? token)
     {
         var de = GermanReader();
@@ -211,6 +222,63 @@ public class AuthController : ControllerBase
             _ => Page(de, de ? "Link ungültig" : "Link not valid", StatusCodes.Status400BadRequest,
                 $"<p>{(de ? "Der Link ist abgelaufen oder wurde schon verwendet. Fordere die Änderung in der App neu an." : "The link has expired or was already used. Ask for the change again in the app.")}</p>"),
         };
+    }
+
+    /// <summary>Mails the caller a new link that confirms their address (issue #200).</summary>
+    /// <returns>202 Accepted once sent; 204 No Content when the address is already confirmed;
+    /// 429 <c>too_many_requests</c> once the day's links are used; 503 <c>email_not_sent</c>.</returns>
+    [Authorize]
+    [HttpPost("email-confirmation")]
+    public async Task<IActionResult> ResendEmailConfirmation()
+    {
+        if (!User.TryGetUserId(out var userId))
+            return Unauthorized();
+
+        return await _authService.ResendEmailConfirmationAsync(userId, VerifyEmailUrl()) switch
+        {
+            EmailConfirmationResendResult.Sent => Accepted(),
+            EmailConfirmationResendResult.AlreadyConfirmed => NoContent(),
+            EmailConfirmationResendResult.UserNotFound => NotFound("User not found."),
+            EmailConfirmationResendResult.TooMany => StatusCode(StatusCodes.Status429TooManyRequests, new { error = "too_many_requests", message = $"At most {AuthService.ConfirmationLinksPerDay} links a day." }),
+            _ => StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "email_not_sent", message = "The confirmation email could not be sent. Try again later." }),
+        };
+    }
+
+    private string VerifyEmailUrl() => $"{PublicBaseUrl()}/api/Auth/verify-email";
+
+    /// <summary>The page the address-confirmation link opens: a button that posts the token back.
+    /// Not applied on GET, for the reason <see cref="ConfirmEmailPage"/> gives: mail scanners
+    /// open links, and a mistyped address is a stranger's whose scanner would confirm it.</summary>
+    [AllowAnonymous]
+    [HttpGet("verify-email")]
+    public IActionResult VerifyEmailPage([FromQuery] string? token)
+    {
+        var de = GermanReader();
+        var form = $"""
+            <form method="post" action="verify-email">
+            <input type="hidden" name="token" value="{System.Net.WebUtility.HtmlEncode(token ?? "")}">
+            <button type="submit">{(de ? "Adresse bestätigen" : "Confirm address")}</button>
+            </form>
+            """;
+        return Page(de, de ? "E-Mail-Adresse bestätigen" : "Confirm your email address", StatusCodes.Status200OK,
+            $"<p>{(de ? "Bestätige, dass diese Adresse zu deinem ForgeForm-Konto gehört." : "Confirm that this address belongs to your ForgeForm account.")}</p>{form}");
+    }
+
+    /// <summary>Confirms the address the posted token was mailed to.</summary>
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [HttpPost("verify-email")]
+    [Consumes("application/x-www-form-urlencoded")]
+    // A browser posts here: its bodiless 415/429 stays bodiless rather than turning into JSON.
+    [SkipStatusCodePages]
+    public async Task<IActionResult> VerifyEmail([FromForm] string? token)
+    {
+        var de = GermanReader();
+        return await _authService.ConfirmEmailAsync(token ?? "")
+            ? Page(de, de ? "E-Mail-Adresse bestätigt" : "Email address confirmed", StatusCodes.Status200OK,
+                $"<p>{(de ? "Danke. Du kannst diese Seite schließen." : "Thank you. You can close this page.")}</p>")
+            : Page(de, de ? "Link ungültig" : "Link not valid", StatusCodes.Status400BadRequest,
+                $"<p>{(de ? "Der Link ist abgelaufen oder wurde schon verwendet. In der App kannst du einen neuen anfordern." : "The link has expired or was already used. You can ask for a new one in the app.")}</p>");
     }
 
     private bool GermanReader() =>
@@ -311,13 +379,26 @@ public class AuthController : ControllerBase
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request)
     {
-        var resetBaseUrl = $"{PublicBaseUrl()}/api/Auth/reset-password-redirect";
-        await _authService.ForgotPasswordAsync(request.Email, resetBaseUrl);
+        await _authService.ForgotPasswordAsync(request.Email, ResetLinkBaseUrl());
         return Ok("If an account with that email exists, a reset link has been sent.");
     }
 
+    /// <summary>Where the reset email points; the token follows in the fragment
+    /// (<c>#token=</c>). <c>App:ResetLinkUrl</c> when set: the verified Android App Link
+    /// (<c>https://app.forgeform.de/reset</c>), which Android opens in ForgeForm and every
+    /// other device in the web app (docs/email-confirmation-and-app-links.md §2). It is set only
+    /// once <c>assetlinks.json</c> carries the real certificate fingerprint, because before that
+    /// an Android 11 or older would offer the link to any app claiming the host. Unset, the API's
+    /// own page below, as before. Configuration either way, never the Host header.</summary>
+    private string ResetLinkBaseUrl()
+    {
+        var appLink = _configuration["App:ResetLinkUrl"]?.TrimEnd('/');
+        return !string.IsNullOrEmpty(appLink) ? appLink : $"{PublicBaseUrl()}/api/Auth/reset-password-redirect";
+    }
+
     /// <summary>
-    /// The page the reset email links to (FF-SEC-003). It used to redirect to
+    /// The page the reset email links to (FF-SEC-003), and still where links already mailed and
+    /// an unset <c>App:ResetLinkUrl</c> lead. It used to redirect to
     /// <c>forgeform://reset-password?token=…</c>, and any installed app can claim that scheme
     /// and receive a live token. Now, on Android, its button is an <c>intent:</c> link naming
     /// ForgeForm's package, which no other app can receive (and which falls back to the web app

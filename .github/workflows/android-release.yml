@@ -51,7 +51,9 @@ on:
         required: true
         default: completed
         type: choice
-        options: [completed, draft, inProgress]
+        # No inProgress: a staged rollout needs a user fraction, which nothing
+        # here supplies, so it was always refused. Start one from the Console.
+        options: [completed, draft]
       send_for_review:
         description: 'Send for review automatically (untick if Play says changes cannot be sent for review automatically, then send from Publishing overview)'
         required: true
@@ -209,7 +211,7 @@ jobs:
           elif ! printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" \
                  | jq -e 'has("client_email") and has("private_key")' >/dev/null 2>&1; then
             # A JSON pasted partially, or base64-encoded by mistake, otherwise
-            # surfaces as an opaque failure inside the upload action.
+            # surfaces as an opaque failure inside the publish step.
             fail "PLAY_SERVICE_ACCOUNT_JSON is not the service-account JSON (no client_email/private_key). Paste the whole file, unencoded."
           fi
 
@@ -222,6 +224,16 @@ jobs:
             echo "publish=$publish"
           } >> "$GITHUB_OUTPUT"
           echo "Ready to build $version (publish to Play: $publish)"
+
+      # The reset App Link opens this app only once web/.well-known/assetlinks.json
+      # names the Play app-signing certificate. Until then it opens the web app,
+      # which works, so this warns rather than fails: it must not hold a release
+      # back. docs/email-confirmation-and-app-links.md §2.
+      - name: App Link fingerprint
+        run: |
+          if grep -q 'REPLACE_WITH_' web/.well-known/assetlinks.json; then
+            echo "::warning::web/.well-known/assetlinks.json still has the placeholder fingerprint: reset links open in the browser, not the app. See docs/email-confirmation-and-app-links.md §2."
+          fi
 
       # ubuntu-latest ships about 14 GB free, and this job needs most of it:
       # the Flutter SDK and pub cache, webcrypto's BoringSSL build for the
@@ -257,10 +269,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          cache: true
+      # Not a setup action: this job decodes the upload keystore and holds the
+      # Play service account, so nothing in it runs code from a repository that
+      # isn't this one or GitHub's own (`actions/*`). The script downloads the
+      # stable SDK from Flutter's release archive and checks its SHA-256.
+      # Uncached, which costs a release about a minute.
+      - name: Install Flutter
+        working-directory: .
+        run: bash .github/scripts/install-flutter.sh "$RUNNER_TEMP"
 
       - run: flutter pub get
 
@@ -431,16 +447,36 @@ jobs:
           [ "$misaligned" -eq 0 ] || exit 1
           echo "All $checked 64-bit native libraries are aligned for 16 KB pages."
 
+      # Our own script, not a community action, so the service account is read
+      # only by code in this repository: it opens an edit, uploads the bundle
+      # and the R8 mapping (without which every Play Console stack trace is
+      # obfuscated), sets the track's release with the notes the preflight step
+      # wrote from PLAY_NOTES.md, and commits. Everything reaches it through
+      # env:, the secret included. See docs/android-release.md, "The upload is
+      # our own script".
+      # The build leaves the Gradle and Kotlin daemons running as this user,
+      # with third-party Gradle plugins loaded; a process of the same user can
+      # read another's environment and argv, where the service account and its
+      # token are about to be. Stop them before anything secret is in scope.
+      - name: Stop build daemons
+        if: steps.preflight.outputs.publish == 'true'
+        working-directory: fittnes_tracker/android
+        run: |
+          if [ -x ./gradlew ]; then ./gradlew --stop || true; fi
+          pkill -f 'GradleDaemon|KotlinCompileDaemon' || true
+
       - name: Publish to Google Play
         id: publish
         if: steps.preflight.outputs.publish == 'true'
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.forgeform.app
-          releaseFiles: fittnes_tracker/build/app/outputs/bundle/release/app-release.aab
-          track: ${{ inputs.track || env.DEFAULT_TRACK }}
-          status: ${{ inputs.status || 'completed' }}
+        working-directory: .
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_PACKAGE: com.forgeform.app
+          PLAY_BUNDLE: fittnes_tracker/build/app/outputs/bundle/release/app-release.aab
+          PLAY_MAPPING: fittnes_tracker/build/app/outputs/mapping/release/mapping.txt
+          PLAY_NOTES_DIR: whatsnew
+          PLAY_TRACK: ${{ inputs.track || env.DEFAULT_TRACK }}
+          PLAY_STATUS: ${{ inputs.status || 'completed' }}
           # Play refuses to commit with "Changes cannot be sent for review
           # automatically" while the Console holds changes waiting for a manual
           # send (a policy issue, a rejected update). The edit then commits
@@ -448,13 +484,8 @@ jobs:
           # event_name because a tag push has no inputs, and in an expression
           # null == false is true. See docs/android-release.md, "Changes cannot
           # be sent for review automatically".
-          changesNotSentForReview: ${{ github.event_name == 'workflow_dispatch' && !inputs.send_for_review }}
-          # Written by the preflight step from PLAY_NOTES.md's '## Unreleased'
-          # section, so the notes on Play and the notes in the repo can't drift.
-          whatsNewDirectory: whatsnew
-          # The release build runs R8 (isMinifyEnabled), so without this every
-          # Play Console stack trace is obfuscated.
-          mappingFile: fittnes_tracker/build/app/outputs/mapping/release/mapping.txt
+          PLAY_NOT_SENT_FOR_REVIEW: ${{ github.event_name == 'workflow_dispatch' && !inputs.send_for_review }}
+        run: bash .github/scripts/play-publish.sh
 
       # A published versionCode is burned forever, so the fact that it went out
       # has to outlive the run. The tag is what the next release computes from;

@@ -93,6 +93,40 @@ extension EmailChangeFailureMessage on EmailChangeFailure {
   };
 }
 
+/// What `POST api/auth/email-confirmation` did (issue #200).
+enum EmailConfirmationResend { sent, alreadyConfirmed, tooMany, notSent, network }
+
+extension EmailConfirmationResendMessage on EmailConfirmationResend {
+  /// The snackbar for this outcome; null when there is nothing to say (the
+  /// address turned out to be confirmed, and the banner just goes).
+  String? localizedMessage(AppLocalizations l10n) => switch (this) {
+    EmailConfirmationResend.sent => l10n.emailConfirmationSent,
+    EmailConfirmationResend.alreadyConfirmed => null,
+    EmailConfirmationResend.tooMany => l10n.emailConfirmationTooMany,
+    EmailConfirmationResend.notSent => l10n.emailChangeNotSent,
+    EmailConfirmationResend.network => l10n.authFailureNetwork,
+  };
+}
+
+/// Reads a resend's answer: 202 sent, 204 already confirmed, 429 the day's
+/// links are used, anything else not sent.
+EmailConfirmationResend classifyEmailConfirmationResend({
+  int? statusCode,
+  Object? error,
+}) {
+  if (error is DioException && error.response == null) {
+    return EmailConfirmationResend.network;
+  }
+  final status = statusCode ??
+      (error is DioException ? error.response?.statusCode : null);
+  return switch (status) {
+    202 => EmailConfirmationResend.sent,
+    204 => EmailConfirmationResend.alreadyConfirmed,
+    429 => EmailConfirmationResend.tooMany,
+    _ => EmailConfirmationResend.notSent,
+  };
+}
+
 /// Reads the `error` code `POST api/auth/email-change` answers with.
 EmailChangeFailure classifyEmailChangeError(Object error) {
   if (error is DioException && error.response == null) {

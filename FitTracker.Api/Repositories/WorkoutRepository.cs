@@ -228,11 +228,25 @@ public class WorkoutRepository : IWorkoutRepository
             e.OrderPosition == we.OrderPosition &&
             e.RemovedAt == null);
         if (existing != null) return existing;
+        if (await IsAnotherUsersExerciseAsync(we.ExerciseId, userId)) return null;
 
         _context.WorkoutExercises.Add(we);
         await _context.SaveNewAsync();
         return we;
     }
+
+    /// <summary>Whether <paramref name="exerciseId"/> is a custom exercise in someone else's
+    /// library (FF-SEC-012).</summary>
+    /// <remarks>
+    /// Only an exercise that exists and has another owner is refused. A built-in has no owner.
+    /// An id the server has never seen is stored as before: the column has no foreign key,
+    /// because built-ins are seeded on the device and may not exist here. A trainer's write
+    /// arrives with the client's id and the client's copy of the trainer's exercise
+    /// (docs/trainer-workout-builder.md). So nothing a device or the console sends is refused;
+    /// a refused push would hold the workout on the phone for good (docs/mobile-data-usage.md).
+    /// </remarks>
+    private Task<bool> IsAnotherUsersExerciseAsync(Guid exerciseId, Guid userId) =>
+        _context.Exercise.AnyAsync(e => e.Id == exerciseId && e.UserId != null && e.UserId != userId);
 
     /// <inheritdoc/>
     public async Task<WorkoutExercise?> UpdateWorkoutExerciseAsync(Guid weId, Guid userId, WorkoutExerciseRequestDto dto)
@@ -241,6 +255,8 @@ public class WorkoutRepository : IWorkoutRepository
             .Include(e => e.Workout)
             .FirstOrDefaultAsync(e => e.Id == weId && e.Workout.UserId == userId);
         if (we == null) return null;
+        // Checked when it is introduced, not each time it is carried: most updates keep the exercise.
+        if (we.ExerciseId != dto.ExerciseId && await IsAnotherUsersExerciseAsync(dto.ExerciseId, userId)) return null;
 
         we.ExerciseId = dto.ExerciseId;
         we.OrderPosition = dto.OrderPosition;
