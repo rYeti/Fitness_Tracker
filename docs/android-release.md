@@ -6,6 +6,7 @@ uploads it to Google Play. Once the secrets below exist, releasing is:
 ```bash
 # 1. write the notes under `## Unreleased` in CHANGELOG.md  — engineering record
 # 2. write the notes under `## Unreleased` in PLAY_NOTES.md — what users read
+#    and the same blurb in German under `## Unreleased` in PLAY_NOTES.de.md
 git commit -am "Notes for the next release"
 git push origin main
 # 3. Actions -> Android Release -> Run workflow
@@ -55,7 +56,8 @@ with no notes written at all.
 ### `PLAY_NOTES.md` — the blurb users read on the store listing
 
 The workflow extracts the `## Unreleased` section and publishes it verbatim as
-the `en-US` release notes:
+the `en-US` release notes, and does the same with `PLAY_NOTES.de.md` for
+`de-DE`:
 
 ```markdown
 ## Unreleased
@@ -63,7 +65,7 @@ the `en-US` release notes:
 - Fixed the calorie ring not refreshing after editing a meal.
 ```
 
-Two rules the preflight step enforces:
+Two rules the preflight step enforces, in both files:
 
 - **The section must exist and be non-empty.** On a successful publish the
   workflow renames the heading to the version it went out as, so
@@ -78,8 +80,25 @@ Two rules the preflight step enforces:
 Play renders the notes as plain text, so write prose and bullets — Markdown
 links, headings and emphasis all show up as literal punctuation.
 
-To publish notes in more locales, write additional `whatsnew-<locale>` files;
-the workflow currently generates only `whatsnew-en-US`, from `PLAY_LOCALE`.
+The languages are listed once, in the workflow's `PLAY_NOTES_FILES`
+(`en-US=PLAY_NOTES.md de-DE=PLAY_NOTES.de.md`); each pair becomes one
+`whatsnew-<locale>` file and one entry in the release's notes. Adding a
+language is a new file and a new pair, nothing else — the stamp step lists the
+files too, so add it there as well.
+
+German is the second language because the app itself ships in German, and
+until 1.0.2+40 a German phone was shown the English blurb (Play falls back to
+the default language when a release has no notes in the reader's).
+Making the German file **mandatory** rather than optional is deliberate: an
+optional translation is one that silently stops being written, and nothing
+would report it — the release would still publish, just in English again. A
+German blurb is usually longer than its English source, so expect to cut the
+translation, not the original, to fit 500.
+
+Play only accepts notes in a language the app's store listing has. `de-DE`
+must therefore stay a translation under **Grow users → Store presence → Main
+store listing**; if it is removed, the release step fails at the track update
+rather than publishing without it.
 
 ## Two rules Play enforces that bite hardest
 
@@ -161,7 +180,8 @@ replacing the key with Workload Identity would take.
 tests, builds and signs the bundle, and attaches it to the run as the
 **app-release-aab** artifact — it just skips the upload, and says so in the run
 summary rather than looking like it published. Download the artifact, upload it
-in the Play Console, and paste the notes from `PLAY_NOTES.md` into the release.
+in the Play Console, and paste the notes from `PLAY_NOTES.md` (English) and
+`PLAY_NOTES.de.md` (German) into the release.
 
 That's a working release path, not a broken one, and it's the right one while
 the service account doesn't exist yet. It is also the only path for an app Play
@@ -1192,5 +1212,5 @@ that touches it should be short enough to read and live where it is reviewed.
 - **iOS / App Store.** This workflow is Android only. iOS needs a macOS
   runner, an Apple Developer account, certificates and provisioning profiles,
   and upload via `altool`/Fastlane — a separate piece of work.
-- **Localised release notes.** Only `en-US` is generated, from `PLAY_NOTES.md`.
-  Other locales fall back to whatever the Console has.
+- **Release notes beyond English and German.** Only `en-US` and `de-DE` are
+  generated; other locales fall back to the default language.

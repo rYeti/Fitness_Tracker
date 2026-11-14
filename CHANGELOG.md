@@ -3,7 +3,8 @@
 Engineering record of what changed in each release. Newest first.
 
 There is no length limit here. The short blurb users actually see on the store
-listing lives in `PLAY_NOTES.md` — a release needs a section in both.
+listing lives in `PLAY_NOTES.md`, and in German in `PLAY_NOTES.de.md` — a
+release needs a section in all three.
 
 Work in progress goes under `## Unreleased`. The release workflow renames that
 heading to the version it went out as, so a `## <version>` section is history:
@@ -12,6 +13,7 @@ it is what those users have, and nothing new belongs in it. See
 
 ## Unreleased
 
+- Release notes are published to Google Play in German (`de-DE`) as well as English, from the new `PLAY_NOTES.de.md`; a release without a German `## Unreleased` section fails the preflight.
 - API: trainer-plan invoices carry the Kleinunternehmer note ("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."). Each checkout sets it as the Stripe customer's invoice footer while `Stripe:CollectTax` is off, and clears it once tax is collected (`TrainerLicenceService.InvoiceFooter`, pinned by `TrainerCheckoutOptionsTests`). See `docs/legal-compliance-eu-de.md` §3, item 2.
 - API: trainer checkout no longer fails on a Stripe account with Managed Payments on by default. Stripe refused every Checkout that turned automatic tax off (500, "Could not open checkout"). The session now sends `managed_payments[enabled]=false`, because ForgeForm is the seller (`docs/legal-compliance-eu-de.md` §8c). The request is built in `TrainerLicenceService.CheckoutOptions`, and `TrainerCheckoutOptionsTests` checks the seller, tax and trial-card fields as Stripe receives them.
 - API: the per-IP sign-in limits now see the client's address. Behind Cloud Run every request came from Google's front end, so `auth` and `invite` were one bucket for everyone, and five bad logins a minute locked every user out of sign-in, registration and reset (FF-SEC-001, rYeti/Fitness_Tracker#187). `UseCloudRunClientAddress` takes the last `X-Forwarded-For` entry, only when `K_SERVICE` is set. Login also has a per-username budget (10 per 15 minutes, `LoginAttemptLimiter`), and the §312k cancellation form has its own `cancellation` policy instead of sharing `auth`'s. Pinned by `RateLimitTests`. Not checked: Cloud Run's real header shape, which needs a check after deploy (`docs/security-rate-limits-and-dotnet10.md` §1g).
