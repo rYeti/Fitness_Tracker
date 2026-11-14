@@ -17,6 +17,7 @@ void main() {
     WidgetTester tester,
     AccessProvider access, {
     Future<EmailConfirmationResend> Function()? resend,
+    Future<void> Function()? recheck,
     Locale locale = const Locale('en'),
     double width = 360,
   }) async {
@@ -38,6 +39,7 @@ void main() {
                   EmailConfirmationNotice(
                     resend:
                         resend ?? () async => EmailConfirmationResend.sent,
+                    recheck: recheck ?? () async {},
                   ),
                 ],
               ),
@@ -64,6 +66,36 @@ void main() {
     access.applyStatusPayload({'emailUnconfirmed': false});
     await tester.pump();
     expect(find.text('Resend'), findsNothing);
+  });
+
+  testWidgets('coming back to the app re-reads the status while unconfirmed', (
+    tester,
+  ) async {
+    // Confirmed in the browser: the banner goes when the user switches back,
+    // not at the next start.
+    final access = AccessProvider.withState();
+    access.applyStatusPayload({'emailUnconfirmed': true});
+    var rechecks = 0;
+    await pump(
+      tester,
+      access,
+      recheck: () async {
+        rechecks++;
+        access.applyStatusPayload({'emailUnconfirmed': false});
+      },
+    );
+    expect(find.text('Resend'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(rechecks, 1);
+    expect(find.text('Resend'), findsNothing);
+
+    // Confirmed now: further returns cost no request.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(rechecks, 1);
   });
 
   testWidgets('an older API that never sends the field shows nothing', (

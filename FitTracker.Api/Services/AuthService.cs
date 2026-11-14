@@ -184,20 +184,24 @@ public class AuthService : IAuthService
     /// could not be sent; the link is then dropped, so it neither lingers nor uses the budget.</summary>
     private async Task<bool> SendConfirmationLinkAsync(User user, string verifyBaseUrl)
     {
-        var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        var row = new EmailConfirmationToken
-        {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            Token = HashToken(rawToken),
-            ExpiresAt = DateTime.UtcNow + ConfirmationLinkLifetime,
-        };
-        _db.EmailConfirmationTokens.Add(row);
-        await _db.SaveChangesAsync();
-
-        var link = $"{verifyBaseUrl}?token={Uri.EscapeDataString(rawToken)}";
+        // Everything inside the try, the token's own save included: registration calls this
+        // after the account is committed, so nothing here may fail it (a 500 there made the
+        // retry answer "email taken" for an account that existed).
+        EmailConfirmationToken? row = null;
         try
         {
+            var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            row = new EmailConfirmationToken
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                Token = HashToken(rawToken),
+                ExpiresAt = DateTime.UtcNow + ConfirmationLinkLifetime,
+            };
+            _db.EmailConfirmationTokens.Add(row);
+            await _db.SaveChangesAsync();
+
+            var link = $"{verifyBaseUrl}?token={Uri.EscapeDataString(rawToken)}";
             await _emailService.SendTextAsync(user.Email, "Confirm your ForgeForm email address / Bestätige deine E-Mail-Adresse",
                 "Open this link to confirm that this address belongs to your ForgeForm account. It works for 7 days.\n" +
                 "Öffne diesen Link, um zu bestätigen, dass diese Adresse zu deinem ForgeForm-Konto gehört. Er gilt 7 Tage.\n\n" +
@@ -208,12 +212,33 @@ public class AuthService : IAuthService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not send the address confirmation for {UserId}.", user.Id);
-            _db.EmailConfirmationTokens.Remove(row);
-            await _db.SaveChangesAsync();
+            if (row != null)
+            {
+                // Drop the link, so it neither lingers nor uses the budget. Best effort: a
+                // second failure here is logged, never thrown.
+                try
+                {
+                    _db.EmailConfirmationTokens.Remove(row);
+                    await _db.SaveChangesAsync();
+                }
+                catch (Exception cleanup)
+                {
+                    _logger.LogWarning(cleanup, "Could not drop the unsent confirmation link for {UserId}.", user.Id);
+                }
+            }
             return false;
         }
         _logger.LogInformation("auth.email_confirmation_sent for {UserId}", user.Id);
         return true;
+    }
+
+    /// <summary>Marks every other confirmation link of <paramref name="userId"/> for deletion, so
+    /// a link mailed earlier can never confirm the address the account has later. Saved by the
+    /// caller.</summary>
+    private async Task ForgetOtherConfirmationLinksAsync(Guid userId, Guid? keep = null)
+    {
+        _db.EmailConfirmationTokens.RemoveRange(await _db.EmailConfirmationTokens
+            .Where(t => t.UserId == userId && t.Id != keep).ToListAsync());
     }
 
     /// <inheritdoc/>
@@ -228,6 +253,7 @@ public class AuthService : IAuthService
         row.UsedAt = now;
         // A second link of the same user confirms nothing new; the first proof's time stays.
         row.User.EmailConfirmedAt ??= now;
+        await ForgetOtherConfirmationLinksAsync(row.UserId, keep: row.Id);
         await _db.SaveChangesAsync();
         _logger.LogInformation("auth.email_confirmed for {UserId}", row.UserId);
         return true;
@@ -379,6 +405,7 @@ public class AuthService : IAuthService
         // Every way the address changes goes through here, so a link mailed to an earlier
         // address can never be what confirms the current one.
         change.User.EmailConfirmedAt = change.UsedAt;
+        await ForgetOtherConfirmationLinksAsync(change.UserId);
         try
         {
             await _db.SaveChangesAsync();

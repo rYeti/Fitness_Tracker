@@ -9,6 +9,7 @@ using FitTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -30,17 +31,17 @@ public class EmailConfirmationTests : IDisposable
 
     public void Dispose() => _fx.Dispose();
 
-    private AuthService Auth() => new(
-        new UserRepository(_fx.Db),
+    private AuthService Auth(FitTracker.Api.Data.AppDbContext? db = null) => new(
+        new UserRepository(db ?? _fx.Db),
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Jwt:Key"] = "test-signing-key-that-is-long-enough-for-hs256",
             ["Jwt:Issuer"] = "forgeform-tests",
             ["Jwt:Audience"] = "forgeform-tests",
         }).Build(),
-        _fx.Db,
+        db ?? _fx.Db,
         _mail,
-        new TrainerLicenceRepository(_fx.Db),
+        new TrainerLicenceRepository(db ?? _fx.Db),
         new InMemoryChatAttachmentStore(),
         NullLogger<AuthService>.Instance,
         null!,
@@ -118,6 +119,34 @@ public class EmailConfirmationTests : IDisposable
 
         Assert.NotNull(await _fx.Db.Users.FindAsync(id));
         Assert.Empty(_fx.Db.EmailConfirmationTokens);
+    }
+
+    [Fact]
+    public async Task A_link_that_cannot_be_saved_still_makes_the_account()
+    {
+        // The account is committed before the link: a failure after it must not answer 500,
+        // or the retry says the email is taken for an account that exists.
+        using var db = _fx.NewContext(new FailTokenSaves());
+
+        var session = await Auth(db).RegisterAsync("sam", "sam@example.com", "correct-horse", "Sam", "Reyes",
+            new DateTime(1990, 1, 1), ConsentVersions.Health, AccountType.Trainee, VerifyUrl);
+
+        Assert.NotNull(session);
+        Assert.True(await _fx.Db.Users.AnyAsync(u => u.UserName == "sam"));
+        Assert.Empty(_mail.Sent);
+    }
+
+    [Fact]
+    public async Task Confirming_forgets_the_users_other_links()
+    {
+        var id = await Register();
+        Assert.Equal(EmailConfirmationResendResult.Sent, await Auth().ResendEmailConfirmationAsync(id, VerifyUrl));
+
+        Assert.True(await Auth().ConfirmEmailAsync(LinkToken(1)));
+
+        // Only the link that was used is left, and the other one confirms nothing.
+        Assert.Single(_fx.Db.EmailConfirmationTokens.AsNoTracking());
+        Assert.False(await Auth().ConfirmEmailAsync(LinkToken(0)));
     }
 
     [Fact]
@@ -227,6 +256,9 @@ public class EmailConfirmationTests : IDisposable
         Assert.Equal(EmailChangeConfirmResult.Changed, await Auth().ConfirmEmailChangeAsync(token));
 
         Assert.NotNull(await ConfirmedAt(id));
+        // A link mailed to the old address can never confirm the new one.
+        Assert.Empty(_fx.Db.EmailConfirmationTokens.AsNoTracking());
+        Assert.False(await Auth().ConfirmEmailAsync(LinkToken()));
     }
 
     [Fact]
@@ -311,5 +343,17 @@ public class EmailConfirmationTests : IDisposable
             ResetLinks.Add(resetLink);
             return Task.CompletedTask;
         }
+    }
+}
+
+/// <summary>Fails any save that adds an address-confirmation link.</summary>
+internal sealed class FailTokenSaves : SaveChangesInterceptor
+{
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        if (eventData.Context!.ChangeTracker.Entries<EmailConfirmationToken>().Any(e => e.State == EntityState.Added))
+            throw new DbUpdateException("simulated failure");
+        return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 }

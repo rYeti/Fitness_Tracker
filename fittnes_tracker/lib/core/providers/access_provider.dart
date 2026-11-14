@@ -275,6 +275,15 @@ class AccessProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Reads the status answer again and nothing else: no store check, no
+  /// cached flags written. For a screen that waits on a server-side change it
+  /// can't be told about, such as the address confirmed in a browser (issue
+  /// #200). A failure keeps what was known.
+  Future<void> recheckStatus({
+    required String serverBaseUrl,
+    required String bearerToken,
+  }) => _checkTrainerClient(serverBaseUrl, bearerToken);
+
   /// Clears all access flags. Call on logout.
   Future<void> reset() async {
     _isPremium = false;

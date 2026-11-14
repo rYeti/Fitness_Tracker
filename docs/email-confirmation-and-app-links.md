@@ -391,3 +391,43 @@ who the recipient is. A browser's check is a browser's promise; a verified App
 Link is the operating system's, and it is worth having, but only once the one
 fact it rests on (the certificate) is really there. Until then, the switch that
 sends people to it stays off.
+
+## 3. What the review changed
+
+An independent review found nothing that broke the rule, and four things that
+made it behave worse than it should.
+
+**Registration could fail after it had succeeded.** `SendConfirmationLinkAsync`
+saved the link's row outside its `try`, and dropped it again inside the
+`catch`. Registration calls it after the account is committed, so a database
+error on either save answered 500 for an account that already existed — and the
+user's retry was told the email was taken. Everything the confirmation path
+does is now inside the `try`, and dropping an unsent link is a best effort of
+its own that logs and never throws. `A_link_that_cannot_be_saved_still_makes_the_account`
+fails that save on purpose and expects a session back. The mail provider's own
+timeout is still the only bound on how long registration waits for the mail.
+
+**Old links outlived what they proved.** A link stayed live after a resend, a
+confirmation and an email change. That was harmless only because nothing yet
+changes the address without confirming it; but the row doesn't record which
+address it was mailed to, so a future path that did would let an old link
+confirm the new address. Confirming now deletes the user's other links, and a
+confirmed email change deletes all of them
+(`Confirming_forgets_the_users_other_links`, and the email-change test).
+
+**The banner outlived the confirmation.** The status answer was read at start,
+sign-in and registration only, and the address is usually confirmed in a
+browser, so the banner stayed until the next start. While it shows, coming back
+to the app now reads the status answer again (`AccessProvider.recheckStatus`,
+which reads that answer and nothing else, never the store), and the banner goes
+once the server says so. A confirmed account costs no request: the banner only
+listens while it is shown
+(`coming back to the app re-reads the status while unconfirmed`).
+
+**Two things left as they are, on purpose.** The resend budget is counted, then
+inserted, so requests in parallel can go past five by their own number; it only
+ever mails the account's own address, so that is accepted. And a reset App Link
+arriving while the app is already running may be handled both by `app_links`
+(which opens the reset screen) and by go_router's `/reset` redirect to `/`; a
+cold start is fine, but the warm case needs the on-device check already listed
+in §2f before `RESET_LINK_URL` is set.
