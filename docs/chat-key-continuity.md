@@ -263,6 +263,57 @@ reading.
 
 ---
 
+## 7a. What the review changed
+
+An independent review of this work found one thing that misled users and three
+that weakened the check, and named two gaps this section records.
+
+**The code's promise.** The dialog first said that a matching code meant "your
+messages reach only your devices and theirs". In the very attack this exists
+for — a key really published on the partner's account, by someone holding a
+stolen session — both people see that key, so the codes *match*, and the dialog
+then offered "Accept new code". The careful path ended in pinning the attacker.
+A matching code proves only that both of you see the same keys; it says nothing
+about whose devices they are. The text now says that, and tells the user to ask
+the partner whether they reinstalled or added a device before accepting
+(`chatSecurityCodeBody`, both languages).
+
+**One list, not two.** `encrypt` read the partner's keys for wrapping, then
+asked separately whether they had changed. A `forgetPeer` between the two (the
+server can cause one by sending a message the device can't decrypt) refetched
+the list, so the check could pass on one list while another was wrapped.
+`ChatKeyStore.peerKeysForSending` now reads the list once and answers both, and
+`encrypt` wraps exactly what was checked
+(`the keys checked are the keys wrapped: one read answers both`).
+
+**Fail closed.** With no account recorded on the device, the check answered "no
+change" and let the send through. Nothing reachable encrypted in that state, but
+a check that can't be made must hold, not pass: the store now throws, the send
+stays pending, and the screens (which ask through `ChatRepository`, which
+already turns a failure into "can't tell") are unaffected
+(`with no account on the device the check holds, never passes`).
+
+**A code that differed for no reason.** The security code used the cached list,
+refreshed only after a message failed to decrypt, so a partner who had added a
+device saw a different code from yours with no notice on either side. Opening
+the code view now reads the partner's list again when online; a new key found
+that way is not accepted by being looked at — the notice appears and the next
+send is held (`the security code view reads the partner's keys again`).
+
+**Gaps that remain**, and are the open part of FF-SEC-018:
+
+- *Clearing a browser's site data drops the pins too.* Pins live in
+  `flutter_secure_storage`, which is `localStorage` on the web. A trainer who
+  clears the console's site data loses their own key (which their clients then
+  see change) and every pin with it, so the console re-trusts each client's
+  current key list on first contact afterwards. Nothing warns about that.
+- *The sender's own device list is not pinned* (§7). Every send also wraps for
+  this account's other devices as the server lists them, so a key added to your
+  own account reads what you send, with no notice. Closing that needs the
+  server-side half of the finding — revoking other device keys on a password
+  reset, and a Devices list the user can see and prune — plus a pin on one's own
+  list.
+
 ## 8. The hub ticket (FF-SEC-010, the app half)
 
 `docs/security-low-findings-data-chat-platform.md` §1 added `POST

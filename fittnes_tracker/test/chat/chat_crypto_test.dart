@@ -822,6 +822,65 @@ void main() {
       );
     });
 
+    test('the keys checked are the keys wrapped: one read answers both', () async {
+      final (aliceKeys, _) = await device(alice);
+      await device(bob);
+      expect((await aliceKeys.peerKeysForSending(bob)).changed, isFalse);
+
+      // Bob gains a second device the server lists; Alice's next read sees it.
+      final second = ChatKeyStore(
+        vault: InMemoryChatKeyVault(),
+        api: FakeChatKeyApi(userId: bob, published: server),
+      );
+      await second.ensureRegistered();
+      await aliceKeys.forgetPeer(bob);
+
+      final checked = await aliceKeys.peerKeysForSending(bob);
+      // The unaccepted key is in the very list the answer is about.
+      expect(checked.changed, isTrue);
+      expect(checked.keys.length, 2);
+    });
+
+    test('with no account on the device the check holds, never passes', () async {
+      await device(bob);
+      final unregistered = ChatKeyStore(
+        vault: InMemoryChatKeyVault(),
+        api: FakeChatKeyApi(userId: alice, published: server),
+      );
+
+      await expectLater(
+        unregistered.peerKeysForSending(bob),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        WebCryptoChatCrypto(keys: unregistered)
+            .encrypt(otherPartyId: bob, plaintext: 'never sent'),
+        throwsA(anything),
+      );
+    });
+
+    test('the security code view reads the partner\'s keys again', () async {
+      final (aliceKeys, _) = await device(alice);
+      await device(bob);
+      // First contact pins Bob's one device.
+      expect(await aliceKeys.peerKeyChanged(bob), isFalse);
+      final before = await aliceKeys.securityCode(bob);
+
+      // Bob adds a device; Alice's cached list doesn't know it yet.
+      final second = ChatKeyStore(
+        vault: InMemoryChatKeyVault(),
+        api: FakeChatKeyApi(userId: bob, published: server),
+      );
+      await second.ensureRegistered();
+
+      final after = await aliceKeys.securityCode(bob);
+      expect(after, isNot(before));
+      // The same code Bob's new device, which knows both of his, shows.
+      expect(await second.securityCode(alice), after);
+      // Seen is not accepted: the next send is held.
+      expect(await aliceKeys.peerKeyChanged(bob), isTrue);
+    });
+
     test('both sides compute the same security code', () async {
       final (aliceKeys, _) = await device(alice);
       final (bobKeys, _) = await device(bob);

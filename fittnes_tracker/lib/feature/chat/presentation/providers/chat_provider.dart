@@ -75,8 +75,16 @@ class ChatProvider extends ChangeNotifier {
   }
 
   /// The security code for [otherPartyId]'s conversation, or null.
-  Future<String?> securityCode(String otherPartyId) =>
-      _repository.securityCode(otherPartyId);
+  ///
+  /// Working it out reads the partner's keys again, so a change found that
+  /// way raises the notice here rather than at the next send.
+  Future<String?> securityCode(String otherPartyId) async {
+    final code = await _repository.securityCode(otherPartyId);
+    if (await _repository.peerKeyChanged(otherPartyId)) {
+      _markKeyChanged(otherPartyId);
+    }
+    return code;
+  }
 
   List<ConversationSummary> _conversations = [];
   List<ThreadMessage> _thread = [];

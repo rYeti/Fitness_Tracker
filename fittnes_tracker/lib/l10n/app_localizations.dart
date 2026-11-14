@@ -4804,7 +4804,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatSecurityCodeBody.
   ///
   /// In en, this message translates to:
-  /// **'Compare this code with {name} in person or on a call. If it matches, your messages reach only your devices and theirs.'**
+  /// **'Compare this code with {name} in person or on a call. A match means you both see the same keys. Before you accept a new code, ask {name} whether they reinstalled or added a device.'**
   String chatSecurityCodeBody(String name);
 
   /// No description provided for @chatSecurityCodeUnavailable.

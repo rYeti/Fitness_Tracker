@@ -1577,7 +1577,7 @@
   "@chatKeyAccept": {},
   "chatSecurityCode": "Security code",
   "@chatSecurityCode": {},
-  "chatSecurityCodeBody": "Compare this code with {name} in person or on a call. If it matches, your messages reach only your devices and theirs.",
+  "chatSecurityCodeBody": "Compare this code with {name} in person or on a call. A match means you both see the same keys. Before you accept a new code, ask {name} whether they reinstalled or added a device.",
   "@chatSecurityCodeBody": {"placeholders": {"name": {"type": "String"}}},
   "chatSecurityCodeUnavailable": "The security code isn't available yet. Open the chat again once you're online.",
   "@chatSecurityCodeUnavailable": {},

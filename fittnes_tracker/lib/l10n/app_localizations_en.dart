@@ -2723,7 +2723,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String chatSecurityCodeBody(String name) {
-    return 'Compare this code with $name in person or on a call. If it matches, your messages reach only your devices and theirs.';
+    return 'Compare this code with $name in person or on a call. A match means you both see the same keys. Before you accept a new code, ask $name whether they reinstalled or added a device.';
   }
 
   @override

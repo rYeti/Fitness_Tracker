@@ -68,16 +68,15 @@ class WebCryptoChatCrypto implements ChatCrypto {
     // Throws if the peer has never published anything at all — sending a
     // message nobody can read is worse than refusing to send it, per this
     // interface's own contract.
-    final peerDevices = await _keys.peerKeys(otherPartyId);
-
     // Key continuity: a key the server lists that this account hasn't
     // accepted gets nothing, not even this one message, until the user
     // accepts it. The server is the key directory, so this check is the only
     // thing between "the server added a device" and "the server reads what
-    // is sent next" (docs/chat-key-continuity.md).
-    if (await _keys.peerKeyChanged(otherPartyId)) {
-      throw ChatKeyChangedException(otherPartyId);
-    }
+    // is sent next" (docs/chat-key-continuity.md). The list that is checked
+    // is the list that is wrapped: one read gives both.
+    final checked = await _keys.peerKeysForSending(otherPartyId);
+    if (checked.changed) throw ChatKeyChangedException(otherPartyId);
+    final peerDevices = checked.keys;
 
     final isLegacyOnlyPeer =
         peerDevices.length == 1 &&

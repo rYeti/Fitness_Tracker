@@ -1492,7 +1492,7 @@
   "chatKeyCompare": "Codes vergleichen",
   "chatKeyAccept": "Akzeptieren",
   "chatSecurityCode": "Sicherheitscode",
-  "chatSecurityCodeBody": "Vergleiche diesen Code mit {name} persönlich oder am Telefon. Stimmt er überein, erreichen eure Nachrichten nur eure eigenen Geräte.",
+  "chatSecurityCodeBody": "Vergleiche diesen Code mit {name} persönlich oder am Telefon. Stimmt er überein, seht ihr beide dieselben Schlüssel. Frag {name} vor dem Akzeptieren, ob ein neues Gerät oder eine Neuinstallation dahintersteckt.",
   "chatSecurityCodeUnavailable": "Der Sicherheitscode ist noch nicht verfügbar. Öffne den Chat erneut, wenn du online bist.",
   "chatSecurityCodeAcceptNew": "Neuen Code akzeptieren",
   "chatSecurityCodeDigits": "Sicherheitscode: {code}",

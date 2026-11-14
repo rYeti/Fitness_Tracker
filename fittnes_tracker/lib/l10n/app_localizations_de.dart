@@ -2742,7 +2742,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String chatSecurityCodeBody(String name) {
-    return 'Vergleiche diesen Code mit $name persönlich oder am Telefon. Stimmt er überein, erreichen eure Nachrichten nur eure eigenen Geräte.';
+    return 'Vergleiche diesen Code mit $name persönlich oder am Telefon. Stimmt er überein, seht ihr beide dieselben Schlüssel. Frag $name vor dem Akzeptieren, ob ein neues Gerät oder eine Neuinstallation dahintersteckt.';
   }
 
   @override

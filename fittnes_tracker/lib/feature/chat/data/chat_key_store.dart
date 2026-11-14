@@ -307,18 +307,36 @@ class ChatKeyStore {
     return _peerDevices[otherPartyId] = devices;
   }
 
-  /// Whether [otherPartyId]'s keys include one this account hasn't accepted
-  /// — the key-continuity check `WebCryptoChatCrypto.encrypt` makes before
-  /// it wraps anything for them. See docs/chat-key-continuity.md.
+  /// [otherPartyId]'s keys for a send, with whether any of them is one this
+  /// account hasn't accepted — the key-continuity check
+  /// `WebCryptoChatCrypto.encrypt` makes before it wraps anything. See
+  /// docs/chat-key-continuity.md.
+  ///
+  /// One read of the list answers both, so the keys that are wrapped are
+  /// exactly the keys that were checked: asked separately, a `forgetPeer`
+  /// between the two could have the check pass on one list while another is
+  /// wrapped.
   ///
   /// The first time it is asked about a partner it accepts what it finds
-  /// (trust on first use) and answers false. Throws as [peerKeys] does when
-  /// the partner has no key at all. False when no account has registered on
-  /// this device yet: there is no owner to file a pin under, and nothing can
-  /// be encrypted before [ensureRegistered] anyway.
+  /// (trust on first use). Throws as [peerKeys] does when the partner has no
+  /// key, and when no account has registered on this device: with no owner
+  /// there is nowhere to read a pin from, and a check that can't be made
+  /// holds the send rather than passing it.
+  Future<({Map<String, EcdhPublicKey> keys, bool changed})> peerKeysForSending(
+    String otherPartyId,
+  ) async {
+    final owner = await _owner();
+    final devices = await _peerDeviceList(otherPartyId);
+    final changed = await ChatKeyPins(_vault).changed(owner, otherPartyId, [
+      for (final d in devices) d.publicKeyJwk,
+    ]);
+    return (keys: await _importAll(devices), changed: changed);
+  }
+
+  /// Whether [otherPartyId]'s keys include one this account hasn't accepted.
+  /// For the screen; a send asks [peerKeysForSending].
   Future<bool> peerKeyChanged(String otherPartyId) async {
-    final owner = await _vault.read(identityOwnerEntry);
-    if (owner == null) return false;
+    final owner = await _owner();
     final devices = await _peerDeviceList(otherPartyId);
     return ChatKeyPins(_vault).changed(owner, otherPartyId, [
       for (final d in devices) d.publicKeyJwk,
@@ -328,17 +346,32 @@ class ChatKeyStore {
   /// Accepts [otherPartyId]'s current keys, so the next send encrypts to
   /// them.
   Future<void> acceptPeerKeys(String otherPartyId) async {
-    final owner = await _vault.read(identityOwnerEntry);
-    if (owner == null) return;
+    final owner = await _owner();
     final devices = await _peerDeviceList(otherPartyId);
     await ChatKeyPins(_vault).accept(owner, otherPartyId, [
       for (final d in devices) d.publicKeyJwk,
     ]);
   }
 
+  Future<String> _owner() async {
+    final owner = await _vault.read(identityOwnerEntry);
+    if (owner == null) {
+      throw StateError(
+        'No chat account on this device. Call ensureRegistered() first.',
+      );
+    }
+    return owner;
+  }
+
   /// The security code for the conversation with [otherPartyId]: this
   /// account's devices and theirs, as each side knows them. Null until both
   /// have a key.
+  ///
+  /// The partner's list is read again from the server first, when it can
+  /// be: the cached one is only refreshed after a message fails to decrypt,
+  /// so a partner who added a device would otherwise see a different code
+  /// for no bad reason. A new key found this way is not accepted by being
+  /// looked at; the next send is held as for any other.
   Future<String?> securityCode(String otherPartyId) async {
     final own = await _vault.read(ownKeysEntry);
     if (own == null) return null;
@@ -346,6 +379,19 @@ class ChatKeyStore {
       for (final entry in jsonDecode(own) as List)
         ChatKeyDevice.fromJson(entry as Map<String, dynamic>).publicKeyJwk,
     ];
+    try {
+      final fresh = await _api?.fetchPeer(otherPartyId);
+      if (fresh != null && fresh.devices.isNotEmpty) {
+        await _vault.write(
+          '$peerKeyPrefix$otherPartyId',
+          jsonEncode([for (final d in fresh.devices) d.toJson()]),
+        );
+        _peerDevices[otherPartyId] = fresh.devices;
+        _peers.remove(otherPartyId);
+      }
+    } catch (_) {
+      // Offline: the cached list is the best there is.
+    }
     final peer = await _peerDeviceList(otherPartyId);
     return ChatKeyFingerprint.securityCode(ownKeys, [
       for (final d in peer) d.publicKeyJwk,
