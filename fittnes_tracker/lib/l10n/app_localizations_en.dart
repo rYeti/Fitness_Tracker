@@ -2705,6 +2705,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatDismiss => 'Dismiss';
 
   @override
+  String chatKeyChanged(String name) {
+    return '$name\'s security code changed. This happens when they reinstall or use a new device.';
+  }
+
+  @override
+  String get chatKeyChangedHeld => 'Your new messages wait until you accept.';
+
+  @override
+  String get chatKeyCompare => 'Compare codes';
+
+  @override
+  String get chatKeyAccept => 'Accept';
+
+  @override
+  String get chatSecurityCode => 'Security code';
+
+  @override
+  String chatSecurityCodeBody(String name) {
+    return 'Compare this code with $name in person or on a call. A match means you both see the same keys. Before you accept a new code, ask $name whether they reinstalled or added a device.';
+  }
+
+  @override
+  String get chatSecurityCodeUnavailable =>
+      'The security code isn\'t available yet. Open the chat again once you\'re online.';
+
+  @override
+  String get chatSecurityCodeAcceptNew => 'Accept new code';
+
+  @override
+  String chatSecurityCodeDigits(String code) {
+    return 'Security code: $code';
+  }
+
+  @override
   String get chatAttachmentsUnavailable => 'Attachments are not available yet';
 
   @override

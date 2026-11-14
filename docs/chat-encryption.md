@@ -136,6 +136,7 @@ chat_identity_public    the matching public JWK
 chat_identity_device    this install's own device id (survives an account switch — see below)
 chat_own_keys           this account's other devices, cached from the server's `me.devices`
 chat_peer_keys:<id>     every currently-known device of one peer, as a JSON list
+chat_key_pins:<owner>:<id>  the peer keys this account has accepted (docs/chat-key-continuity.md)
 ```
 
 (`chat_identity_device` and `chat_own_keys` postdate this document's original
@@ -435,7 +436,11 @@ The standard mitigation is a safety number: a fingerprint of both public keys,
 displayed in the app, that two people compare over some other channel. It is
 maybe a hundred lines and a screen.
 
-It is **not built**, and that is a decision rather than an omission. For this
+*Since November 2026 it is built*, with a trust-on-first-use check in front of
+every send: see `docs/chat-key-continuity.md`. The paragraph below is the
+reasoning it was left out with at first.
+
+It was **not built**, and that was a decision rather than an omission. For this
 product the realistic adversary is a database dump, a backup left somewhere, or
 a subpoena — all of which this design defeats completely — rather than the
 operator of the API actively attacking their own users with a modified server

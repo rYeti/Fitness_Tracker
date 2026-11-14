@@ -71,6 +71,9 @@ class _FailingChatApi implements ChatApi {
   @override
   Future<void> markRead(String otherPartyId) async =>
       throw UnimplementedError();
+
+  @override
+  Future<String?> fetchHubTicket() async => throw UnimplementedError();
 }
 
 void main() {

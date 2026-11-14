@@ -12,6 +12,7 @@ import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_provider.dart';
 import 'package:ForgeForm/feature/chat/presentation/view/coach_chat_screen.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/chat_composer.dart';
+import 'package:ForgeForm/feature/chat/presentation/widgets/chat_security_code.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
 
 import 'fakes.dart';
@@ -37,8 +38,11 @@ void main() {
     FakeChatApi? api,
     String? coachId = trainerId,
     String? coachName = 'Dana Ruiz',
+    FakeChatCrypto? crypto,
+    Locale? locale,
+    Size? sizeOverride,
   }) async {
-    tester.view.physicalSize = const Size(420, 900);
+    tester.view.physicalSize = sizeOverride ?? const Size(420, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -47,7 +51,7 @@ void main() {
         db: db,
         api: api ?? FakeChatApi(),
         signalR: signalR,
-        crypto: FakeChatCrypto(),
+        crypto: crypto ?? FakeChatCrypto(),
         attachmentSender: FakeChatAttachmentSender(),
       ),
     );
@@ -66,6 +70,7 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          locale: locale,
           home: const CoachChatScreen(),
         ),
       ),
@@ -197,4 +202,67 @@ void main() {
 
     expect(find.byType(ErrorStateView), findsOneWidget);
   });
+
+  // FF-SEC-018, in both languages, at the narrowest phone the app is
+  // checked at (docs/text-wrap-check.md). See docs/chat-key-continuity.md.
+  for (final (locale, notice, accept, compare, title, acceptNew) in [
+    (
+      const Locale('en'),
+      "Dana Ruiz's security code changed. This happens when they reinstall "
+          'or use a new device. Your new messages wait until you accept.',
+      'Accept',
+      'Compare codes',
+      'Security code',
+      'Accept new code',
+    ),
+    (
+      const Locale('de'),
+      'Der Sicherheitscode von Dana Ruiz hat sich geändert. Das passiert bei '
+          'einer Neuinstallation oder einem neuen Gerät. Neue Nachrichten '
+          'warten, bis du bestätigst.',
+      'Akzeptieren',
+      'Codes vergleichen',
+      'Sicherheitscode',
+      'Neuen Code akzeptieren',
+    ),
+  ]) {
+    testWidgets('${locale.languageCode}: the notice and the code fit at 360 px',
+        (tester) async {
+      final crypto = FakeChatCrypto()..changedKeyPeers.add(trainerId);
+      // CoachChatScreen opens the thread itself, which asks about the key.
+      await pump(
+        tester,
+        crypto: crypto,
+        locale: locale,
+        sizeOverride: const Size(360, 780),
+      );
+
+      expect(find.text(notice), findsOneWidget);
+      for (final label in [accept, compare]) {
+        final button = find.widgetWithText(TextButton, label);
+        expect(button, findsOneWidget);
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+        // One line: a label that wraps is a label that didn't fit.
+        expect(
+          tester.getSize(find.text(label)).height,
+          lessThan(24),
+          reason: '"$label" wrapped',
+        );
+      }
+
+      await tester.tap(find.text(compare));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatSecurityCodeDialog), findsOneWidget);
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(acceptNew), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text(acceptNew));
+      await tester.pumpAndSettle();
+
+      expect(crypto.accepted, [trainerId]);
+      expect(find.text(notice), findsNothing);
+    });
+  }
 }
