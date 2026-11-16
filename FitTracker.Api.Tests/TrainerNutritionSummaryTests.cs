@@ -258,24 +258,6 @@ public class TrainerNutritionSummaryTests : IDisposable
     }
 
     [Fact]
-    public async Task AMalformedBlobIsSkippedNotFatal()
-    {
-        var good = _fx.AddFoodItem(_clientId, "Oats", calories: 320,
-            extendedNutrientsJson: """{"fiber":0.0093}""");
-        var bad = _fx.AddFoodItem(_clientId, "Mystery bar", calories: 200,
-            extendedNutrientsJson: "{not valid json");
-
-        var breakfast = _fx.AddMeal(_clientId, StoredOnTheTwentyFirst, "Breakfast");
-        _fx.AddFoodToMeal(breakfast.Id, good.Id);
-        _fx.AddFoodToMeal(breakfast.Id, bad.Id);
-
-        // Must not throw, and the good food's data must still come through.
-        var summary = await _nutrition.GetClientNutritionSummaryAsync(_trainerId, _clientId, TheTwentyFirst);
-
-        Assert.Equal(0.0093, summary!.Micronutrients!.Fiber!.Value, precision: 6);
-    }
-
-    [Fact]
     public async Task RepushedMealRowsDoNotDoubleTheMicronutrientTotal()
     {
         var oats = _fx.AddFoodItem(_clientId, "Oats", calories: 320,

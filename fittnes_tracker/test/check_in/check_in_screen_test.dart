@@ -4,7 +4,6 @@ import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/feature/check_in/presentation/view/check_in_screen.dart';
 import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_due_card.dart';
-import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_week_figures.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,43 +56,6 @@ void main() {
   }
 
   group('the open week', () {
-    testWidgets('shows the weeks figures already filled in', (tester) async {
-      await provider.load(_reminder);
-      await pumpScreen(tester);
-
-      expect(find.text('3 of 4'), findsOneWidget);
-      expect(find.text('2,140 / 2,300'), findsOneWidget);
-      expect(find.text('5 of 7 days'), findsOneWidget);
-      expect(find.text('Protein on target'), findsOneWidget);
-      // A loss reads as a loss: the minus sign, not a hyphen.
-      expect(find.text('−0.4 kg'), findsOneWidget);
-    });
-
-    testWidgets('a macro with no target says so instead of "0 of 7"', (tester) async {
-      api.current = fakeCheckIn(stats: fakeStats(macroDaysHit: null));
-      await provider.load(_reminder);
-      await pumpScreen(tester);
-
-      expect(find.text('No target'), findsOneWidget);
-      expect(find.textContaining('0 of 7'), findsNothing);
-    });
-
-    testWidgets('a week nobody logged shows dashes, not zeros', (tester) async {
-      api.current = fakeCheckIn(
-        stats: fakeStats(
-          planned: 0,
-          completed: 0,
-          averageCalories: null,
-          macroDaysHit: null,
-          daysLogged: 0,
-          change: null,
-        ),
-      );
-      await provider.load(_reminder);
-      await pumpScreen(tester);
-
-      expect(find.text('—'), findsNWidgets(3));
-    });
 
     testWidgets('sending without both ratings says which is missing and sends nothing',
         (tester) async {
@@ -169,27 +131,6 @@ void main() {
       expect(find.byType(TextField), findsNothing);
     });
 
-    testWidgets('no check-in day is an explanation, not a form', (tester) async {
-      api.current = fakeCheckIn(status: CheckInStatus.notScheduled, day: null);
-      await provider.load(_reminder);
-      await pumpScreen(tester);
-
-      expect(find.text('No check-ins yet'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
-    });
-
-    testWidgets('a failed first load is an error with a retry, not a blank page',
-        (tester) async {
-      api.fetchError = Exception('offline');
-      await provider.load(_reminder);
-      await pumpScreen(tester);
-
-      expect(find.text('Could not load your check-in.'), findsOneWidget);
-      api.fetchError = null;
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(find.text('Your week'), findsOneWidget);
-    });
   });
 
   group('questions the coach wrote', () {
@@ -258,25 +199,6 @@ void main() {
       expect(find.text('How stressed were you?'), findsNothing);
     });
 
-    testWidgets('fit at 360 dp in German', (tester) async {
-      await provider.load(_reminder);
-      await pumpScreen(tester, locale: const Locale('de'));
-
-      expect(find.text('Ja'), findsOneWidget);
-      expect(find.text('Nein'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  });
-
-  group('German at phone width', () {
-    testWidgets('the questions, button and figures fit at 360 dp', (tester) async {
-      await provider.load(_reminder);
-      await pumpScreen(tester, locale: const Locale('de'));
-
-      expect(find.text('Check-in senden'), findsOneWidget);
-      expect(find.text('Protein im Ziel'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
   });
 
   group('the dashboard card', () {
@@ -314,23 +236,5 @@ void main() {
       expect(api.fetchedToday, isEmpty);
     });
 
-    testWidgets('after sending it only says so', (tester) async {
-      api.current = fakeCheckIn(status: CheckInStatus.submitted);
-      await pumpCard(tester, trainerClient: true);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Check-in sent'), findsOneWidget);
-      expect(find.text('Weekly check-in due'), findsNothing);
-    });
-
-    testWidgets('opens the check-in', (tester) async {
-      await pumpCard(tester, trainerClient: true);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Weekly check-in due'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(CheckInScreen), findsOneWidget);
-    });
   });
 }

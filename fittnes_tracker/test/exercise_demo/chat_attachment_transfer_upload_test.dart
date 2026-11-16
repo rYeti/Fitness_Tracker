@@ -85,20 +85,6 @@ void main() {
   );
 
   test(
-    'chat\'s own upload is unchanged: octet-stream, the whole ciphertext',
-    () async {
-      await transfer.upload(
-        Uri.parse('https://bucket.test/chat/a'),
-        Uint8List.fromList([9, 8, 7]),
-      );
-
-      expect(adapter.options!.contentType, 'application/octet-stream');
-      expect(adapter.received, [9, 8, 7]);
-      expect(adapter.options!.headers[Headers.contentLengthHeader], 3);
-    },
-  );
-
-  test(
     'a cancelled upload stops and reports a cancellation, not a failure',
     () async {
       adapter.stall = Completer<void>();

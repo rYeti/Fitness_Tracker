@@ -1,5 +1,7 @@
 # The shape of the codebase, October 2026
 
+> **Note (2026-11-16):** `active_workout_layout_test`, `EverySyncRootIsDeletedInTheTestAboveOrNamedAsAnException` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 An architecture review of both halves of ForgeForm (the ASP.NET Core API and the
 Flutter client) and the seam between them. It asks whether the code is in the right
 place and what it would cost to move it, not whether it is correct. Every finding

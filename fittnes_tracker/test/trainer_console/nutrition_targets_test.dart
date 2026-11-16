@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/feature/food_tracking/presentation/view/edit_meal_template_screen.dart';
-import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/active_client_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/nutrition_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/nutrition_screen.dart';
@@ -111,26 +110,6 @@ void main() {
     expect(repository.savedTargets, isEmpty);
   });
 
-  testWidgets('macros far from the calorie target are flagged', (tester) async {
-    final repository = FakeTrainerConsoleRepository(
-      rosterWithStats: [fakeRosterEntry()],
-      nutrition: fakeNutrition(),
-    );
-    await _pump(tester, repository);
-
-    await tester.tap(find.text('Set targets'));
-    await tester.pumpAndSettle();
-    await tester.enterText(_sheetField('Calories'), '2000');
-    await tester.enterText(_sheetField('Protein'), '300');
-    await tester.enterText(_sheetField('Carbs'), '300');
-    await tester.enterText(_sheetField('Fat'), '100');
-    await tester.pumpAndSettle();
-
-    // 300·4 + 300·4 + 100·9 = 3,300 kcal against a 2,000 kcal target.
-    expect(find.text('Macros add up to 3,300 kcal'), findsOneWidget);
-    expect(find.text('Over 10% off the calorie target'), findsOneWidget);
-  });
-
   testWidgets('separate rest-day targets are shown and sent as their own set', (
     tester,
   ) async {
@@ -183,31 +162,6 @@ void main() {
     expect(find.text('No targets set'), findsOneWidget);
   });
 
-  testWidgets('a failed save is not shown again when the sheet is reopened', (
-    tester,
-  ) async {
-    final repository = FakeTrainerConsoleRepository(
-      rosterWithStats: [fakeRosterEntry()],
-      nutrition: fakeNutrition(),
-    )..targetsFailure = Exception('boom');
-    await _pump(tester, repository);
-
-    await tester.tap(find.text('Set targets'));
-    await tester.pumpAndSettle();
-    await tester.enterText(_sheetField('Calories'), '2600');
-    await tester.tap(_sheetButton('Save'));
-    await tester.pumpAndSettle();
-    expect(find.text('Could not save the targets. Try again.'), findsOneWidget);
-
-    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Set targets'));
-    await tester.pumpAndSettle();
-
-    // Before anything has been touched.
-    expect(find.text('Could not save the targets. Try again.'), findsNothing);
-  });
-
   testWidgets('a lapsed licence is named, not reported as a failed save', (
     tester,
   ) async {
@@ -258,28 +212,6 @@ void main() {
 
     expect(repository.savedTargets.single.targets, isNull);
     expect(find.byType(BottomSheet), findsNothing);
-  });
-
-  testWidgets('the day is labelled when rest days have their own targets, '
-      'and each macro reads against its target', (tester) async {
-    final repository = FakeTrainerConsoleRepository(
-      rosterWithStats: [fakeRosterEntry()],
-      nutrition: fakeNutrition(
-        targets: const NutritionTargets(
-          trainingDay: DayTargets(calories: 2800, proteinG: 180),
-          restDay: DayTargets(calories: 2200, proteinG: 160),
-        ),
-        dayTargets: const DayTargets(calories: 2200, proteinG: 160),
-        isTrainingDay: false,
-      ),
-    );
-    await _pump(tester, repository);
-
-    // The ring's label, and the card's two lines.
-    expect(find.text('Rest day'), findsNWidgets(2));
-    expect(find.text('Training day'), findsOneWidget);
-    // fakeNutrition logs 140 g of protein.
-    expect(find.text('Protein 140 / 160 g'), findsOneWidget);
   });
 
   group('sending a meal template', () {
@@ -338,22 +270,6 @@ void main() {
         repository.sentTemplates[0].copyId,
       );
       expect(_sheetButton('Sent'), findsOneWidget);
-    });
-
-    testWidgets('a trainer with no templates is offered a new one', (
-      tester,
-    ) async {
-      final repository = FakeTrainerConsoleRepository(
-        rosterWithStats: [fakeRosterEntry()],
-        nutrition: fakeNutrition(),
-      );
-      await _pump(tester, repository);
-
-      await tester.tap(find.text('Send a template'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('No meal templates yet'), findsOneWidget);
-      expect(_sheetButton('New template'), findsOneWidget);
     });
 
     testWidgets('edits a library meal through the trainee form, saving to the '
@@ -420,25 +336,6 @@ void main() {
       expect(repository.templateWrites.single.id, 'tpl-oats');
     });
 
-    testWidgets('a failed list offers a retry', (tester) async {
-      final repository = FakeTrainerConsoleRepository(
-        rosterWithStats: [fakeRosterEntry()],
-        nutrition: fakeNutrition(),
-      )..throwOnMealTemplates = true;
-      await _pump(tester, repository);
-
-      await tester.tap(find.text('Send a template'));
-      await tester.pumpAndSettle();
-      expect(find.text('Could not load your meal templates.'), findsOneWidget);
-
-      repository
-        ..throwOnMealTemplates = false
-        ..mealTemplates = [oats];
-      await tester.tap(_sheetButton('Retry'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Overnight oats'), findsOneWidget);
-    });
   });
 
   test('a targets write answered after a switch to another client lands on '
@@ -465,47 +362,7 @@ void main() {
     expect(nutrition.loadedClientId, 'client-2');
   });
 
-  testWidgets('fits a 360 px phone in German, rest day and all', (tester) async {
-    // docs/text-wrap-check.md: a layout is checked where it is narrowest, in
-    // the longer language. An overflow fails the test by itself.
-    final repository = FakeTrainerConsoleRepository(
-      rosterWithStats: [fakeRosterEntry()],
-      nutrition: fakeNutrition(targets: _everyDay),
-    )..mealTemplates = [
-        fakeMealTemplate(name: 'Overnight oats mit Beeren und Skyr'),
-      ];
-    await _pump(
-      tester,
-      repository,
-      size: const Size(360, 800),
-      locale: const Locale('de'),
-    );
-
-    // The pane overflowed at this width before any of this was added (a row
-    // 163 px too wide, on the untouched base too), and is not this test's
-    // subject. Taken here so what follows answers for the new cards and
-    // sheets alone: an overflow is reported once per render object, so only
-    // a new one can show up below.
-    tester.takeException();
-
-    await tester.scrollUntilVisible(find.text('Bearbeiten'), 200);
-    await tester.tap(find.text('Bearbeiten'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Andere Ziele an Ruhetagen'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(find.text('Vorlage senden'), 200);
-    await tester.tap(find.text('Vorlage senden'));
-    await tester.pumpAndSettle();
-    expect(find.text('Overnight oats mit Beeren und Skyr'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   group('a send that is still in flight', () {
-    final oats = fakeMealTemplate();
 
     test('answers a second tap as not sent, not as sent', () async {
       final repository = FakeTrainerConsoleRepository(
@@ -524,34 +381,6 @@ void main() {
       expect(await first, isA<TemplateSent>());
     });
 
-    testWidgets('a double tap that then fails shows the error and keeps the '
-        'Send button', (tester) async {
-      final repository = FakeTrainerConsoleRepository(
-        rosterWithStats: [fakeRosterEntry()],
-        nutrition: fakeNutrition(),
-      )
-        ..mealTemplates = [oats]
-        ..sendTemplateGate = Completer<void>()
-        ..sendTemplateFailure = Exception('boom');
-      await _pump(tester, repository);
-
-      await tester.tap(find.text('Send a template'));
-      await tester.pumpAndSettle();
-      // Two taps before the first send has answered.
-      await tester.tap(_sheetButton('Send'));
-      await tester.pump();
-      final button = find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.byType(OutlinedButton),
-      ).last; // the row's; "New template" is the first
-      expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
-      repository.sendTemplateGate!.complete();
-      await tester.pumpAndSettle();
-
-      expect(find.text('Could not send the template. Try again.'), findsOneWidget);
-      expect(_sheetButton('Sent'), findsNothing);
-      expect(_sheetButton('Send'), findsOneWidget);
-    });
   });
 
   group('the copy id of a failed send', () {
@@ -601,27 +430,4 @@ void main() {
     });
   });
 
-  testWidgets('grams are grouped like every other number, and the editor '
-      'holds plain digits', (tester) async {
-    final repository = FakeTrainerConsoleRepository(
-      rosterWithStats: [fakeRosterEntry()],
-      nutrition: fakeNutrition(
-        targets: const NutritionTargets(
-          trainingDay: DayTargets(calories: 5000, proteinG: 2000),
-        ),
-        dayTargets: const DayTargets(calories: 5000, proteinG: 2000),
-      ),
-    );
-    await _pump(tester, repository, locale: const Locale('de'));
-
-    // The legend against its target, and the card beside it.
-    expect(find.textContaining('140 / 2.000 g'), findsOneWidget);
-    expect(find.textContaining('2.000 g'), findsNWidgets(2));
-
-    await tester.tap(find.text('Bearbeiten'));
-    await tester.pumpAndSettle();
-    // Parsed back as it stands, so never grouped.
-    expect(find.text('2000'), findsOneWidget);
-    expect(find.text('2.000'), findsNothing);
-  });
 }

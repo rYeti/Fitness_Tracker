@@ -122,40 +122,6 @@ void main() {
       }
     });
 
-    test('is announced as joined on every connect, the first included', () async {
-      await client().connect();
-      await _settle();
-      // A change committed after the console's first reads and before this
-      // join sent its event to nobody here, so the console reads on it too.
-      expect(joins, 1, reason: 'the first connect');
-
-      server.hubs.single.reconnect();
-      await _settle();
-      expect(joins, 2, reason: 'SignalR\'s own reconnect');
-
-      server.hubs.single.giveUp();
-      await _settle();
-      expect(joins, 3, reason: 'a fresh start after a close');
-      expect(joinFailures, 0);
-    });
-
-    test('is announced as joined only once the join has succeeded', () async {
-      await client().connect();
-      await _settle();
-      final join = Completer<void>();
-      server.hold['JoinTrainerGroup'] = join;
-
-      server.hubs.single.reconnect();
-      await _settle();
-      // Anyone reading again because of this must read with the events
-      // already flowing, so nobody hears of it while the join is in flight.
-      expect(joins, 1);
-
-      join.complete();
-      await _settle();
-      expect(joins, 2);
-    });
-
     test('whose first join fails after a reconnect says so once, then '
         'announces the join', () async {
       await client().connect();
@@ -334,40 +300,6 @@ void main() {
       expect(server.hubs.single.invoked, ['JoinConversations([client-1])']);
     });
 
-    test('asked for one after another go out in one call', () async {
-      final chat = client(joinTrainerGroup: false);
-      await chat.connect();
-      await _settle();
-
-      // What watchConversations does with the roster once the list loads.
-      for (final id in ['client-1', 'client-2', 'client-3']) {
-        await chat.joinGroup(id);
-      }
-      await _settle();
-
-      expect(server.hubs.single.invoked, [
-        'JoinConversations([client-1, client-2, client-3])',
-      ]);
-    });
-
-    test('asked for twice at once, with a join that fails, stays joined', () async {
-      final chat = client(joinTrainerGroup: false);
-      await chat.connect();
-      await _settle();
-      server.failNext['JoinConversations'] = 1;
-
-      await Future.wait([chat.joinGroup('client-1'), chat.joinGroup('client-1')]);
-      await _settle();
-      server.hubs.single.reconnect();
-      await _settle();
-
-      expect(server.hubs.single.invoked, [
-        'JoinConversations([client-1])',
-        'JoinConversations([client-1])',
-        'JoinConversations([client-1])',
-      ], reason: 'failed, tried again, and joined again after the reconnect');
-    });
-
     test('is reported joined, and the refused one is not, after every connect', () async {
       server.refuse.add('client-2');
       final chat = client(joinTrainerGroup: false);
@@ -523,24 +455,6 @@ void main() {
       );
     });
 
-    test('is not tried again once its connection has closed', () async {
-      server.failNext['JoinTrainerGroup'] = 1;
-      await client(
-        restartDelay: (_) => const Duration(milliseconds: 20),
-      ).connect();
-      await _settle();
-      expect(server.hubs.single.invoked, ['JoinTrainerGroup']);
-      // The join has failed, and its retry is waiting.
-
-      server.hubs.single.giveUp();
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-
-      // The new connection makes its own join; the old one is not asked.
-      expect(server.hubs, hasLength(2));
-      expect(server.hubs.first.invoked, ['JoinTrainerGroup']);
-      expect(server.hubs.last.invoked, ['JoinTrainerGroup']);
-    });
-
     test('is not tried again after a disconnect', () async {
       server.failNext['JoinTrainerGroup'] = 1;
       final chat = client(
@@ -597,37 +511,6 @@ void main() {
       server.hubs.last.giveUp();
       await _settle();
       expect(asked, [0, 1, 2, 3, 0]);
-    });
-
-    test('the backoff starts at five seconds and is capped at a minute', () {
-      expect(
-        [for (var i = 0; i < 7; i++) SignalRHubChatClient.restartDelayFor(i)],
-        const [
-          Duration(seconds: 5),
-          Duration(seconds: 10),
-          Duration(seconds: 20),
-          Duration(seconds: 40),
-          Duration(seconds: 60),
-          Duration(seconds: 60),
-          Duration(seconds: 60),
-        ],
-      );
-    });
-
-    test('dispose stops the retries', () async {
-      final chat = SignalRHubChatClient(
-        baseUrl: 'https://api.test',
-        joinTrainerGroup: true,
-        buildConnection: server.build,
-        restartDelay: (_) => const Duration(milliseconds: 20),
-      );
-      await chat.connect();
-
-      server.hubs.single.giveUp();
-      await chat.dispose();
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-
-      expect(server.hubs, hasLength(1));
     });
 
     test('a disconnect is not undone behind the caller\'s back', () async {

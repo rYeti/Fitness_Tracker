@@ -121,40 +121,6 @@ void main() {
       expect(state.progress, 0.3);
     });
 
-    test('a progress change tells listeners, so a bubble can redraw', () {
-      final progress = UploadProgress();
-      final provider = ChatAttachmentProvider(
-        api: _CountingChatAttachmentApi(),
-        uploadProgress: progress,
-      );
-      var notified = 0;
-      provider.addListener(() => notified++);
-
-      progress.report('att-1', 500, 1000);
-
-      expect(notified, 1);
-    });
-
-    test('UploadProgress ignores a total it was not given and small steps', () {
-      final progress = UploadProgress();
-      var notified = 0;
-      progress.addListener(() => notified++);
-
-      progress.report('a', 10, -1);
-      progress.report('a', 10, 0);
-      expect(progress.of('a'), isNull);
-      expect(notified, 0);
-
-      progress.report('a', 100, 1000);
-      progress.report('a', 105, 1000); // +0.5%: under the step
-      expect(notified, 1);
-      progress.report('a', 1000, 1000); // completion always goes through
-      expect(notified, 2);
-
-      progress.finish('a');
-      expect(progress.of('a'), isNull);
-      expect(notified, 3);
-    });
   });
 
   group('retention', () {

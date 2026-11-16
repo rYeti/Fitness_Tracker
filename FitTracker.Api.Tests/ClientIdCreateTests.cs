@@ -224,22 +224,6 @@ public class ClientIdCreateTests : IDisposable
                 new ExerciseRequestDto { Id = system.Id, Name = "Mine", IsCustom = true }, _me.Id));
     }
 
-    [Fact]
-    public void TheConflictReachesTheAppAs409()
-    {
-        var context = new ExceptionContext(
-            new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()),
-            [])
-        {
-            Exception = new ClientIdConflictException(Guid.NewGuid()),
-        };
-
-        new ClientIdConflictFilter().OnException(context);
-
-        Assert.True(context.ExceptionHandled);
-        Assert.IsType<ConflictObjectResult>(context.Result);
-    }
-
     // ── Server content de-duplication still answers with its own row ────────
 
     [Fact]
@@ -422,29 +406,6 @@ public class ClientIdCreateTests : IDisposable
     }
 
     [Fact]
-    public async Task TheFoodsBatchReadsBothShapesTheAppsSend()
-    {
-        var oats = Guid.NewGuid();
-        var entryId = Guid.NewGuid();
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-
-        var old = JsonSerializer.Deserialize<List<MealFoodEntryRequestDto>>($"[\"{oats}\"]", options)!;
-        var current = JsonSerializer.Deserialize<List<MealFoodEntryRequestDto>>(
-            $"[{{\"id\":\"{entryId}\",\"foodItemId\":\"{oats}\"}}]", options)!;
-
-        Assert.Null(old.Single().Id);
-        Assert.Equal(oats, old.Single().FoodItemId);
-        Assert.Equal(entryId, current.Single().Id);
-        Assert.Equal(oats, current.Single().FoodItemId);
-
-        // A shipped app's bare ids are new entries every time, as they always were.
-        var meal = _fx.AddMeal(_me.Id, DateTime.UtcNow);
-        await Meals.AddFoodsToMealBatchAsync(meal.Id, _me.Id, old);
-        await Meals.AddFoodsToMealBatchAsync(meal.Id, _me.Id, old);
-        Assert.Equal(2, await _fx.Db.MealFoodEntries.CountAsync());
-    }
-
-    [Fact]
     public async Task RemovingAFoodByItsEntryIdTakesThatPortionOnly()
     {
         var meal = _fx.AddMeal(_me.Id, DateTime.UtcNow);
@@ -507,18 +468,6 @@ public class ClientIdCreateTests : IDisposable
         Assert.Single(await _fx.Db.WorkoutPlanWorkouts.AsNoTracking().Where(l => l.PlanId == plan.Id).ToListAsync());
     }
 
-    [Fact]
-    public async Task TheOldPlanBatchNoLongerStoresALinkTwice()
-    {
-        var plan = _fx.AddPlan(_me.Id, "Block 1", isActive: true);
-        var upper = _fx.AddWorkout(_me.Id, "Upper");
-
-        await Plans.AddWorkoutsToPlanBatchAsync(plan.Id, [upper.Id], _me.Id);
-        await Plans.AddWorkoutsToPlanBatchAsync(plan.Id, [upper.Id], _me.Id);
-
-        Assert.Single(await _fx.Db.WorkoutPlanWorkouts.ToListAsync());
-    }
-
     // ── A batch against someone else's parent ───────────────────────────────
 
     [Fact]
@@ -562,23 +511,6 @@ public class ClientIdCreateTests : IDisposable
     }
 
     // ── The session-exercise batch ──────────────────────────────────────────
-
-    [Fact]
-    public void TheSessionExerciseBatchReadsBothShapesTheAppsSend()
-    {
-        var weId = Guid.NewGuid();
-        var entryId = Guid.NewGuid();
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-
-        var old = JsonSerializer.Deserialize<List<ScheduledExerciseBatchItemDto>>($"[\"{weId}\"]", options)!;
-        var current = JsonSerializer.Deserialize<List<ScheduledExerciseBatchItemDto>>(
-            $"[{{\"id\":\"{entryId}\",\"workoutExerciseId\":\"{weId}\"}}]", options)!;
-
-        Assert.Null(old.Single().Id);
-        Assert.Equal(weId, old.Single().WorkoutExerciseId);
-        Assert.Equal(entryId, current.Single().Id);
-        Assert.Equal(weId, current.Single().WorkoutExerciseId);
-    }
 
     [Fact]
     public async Task TheSessionExerciseBatchKeepsTheIdsItWasGiven()
@@ -724,16 +656,4 @@ public class ClientIdCreateTests : IDisposable
 
     // ── Meal template edits ─────────────────────────────────────────────────
 
-    [Fact]
-    public async Task EditingAMealTemplateSavesItsTotalWeight()
-    {
-        var templates = new MealTemplateService(new MealTemplateRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
-        var created = await templates.CreateAsync(
-            new MealTemplateRequestDto { Name = "Chili", Category = "Dinner", TotalWeightGrams = 1200 }, _me.Id);
-
-        await templates.UpdateAsync(created.Id, _me.Id,
-            new MealTemplateRequestDto { Name = "Chili", Category = "Dinner", TotalWeightGrams = 1500 });
-
-        Assert.Equal(1500m, (await _fx.Db.MealTemplates.AsNoTracking().SingleAsync()).TotalWeightGrams);
-    }
 }

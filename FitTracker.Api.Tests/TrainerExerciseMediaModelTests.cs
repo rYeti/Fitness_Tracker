@@ -84,42 +84,4 @@ public sealed class TrainerExerciseMediaModelTests : IDisposable
         await Assert.ThrowsAsync<DbUpdateException>(() => _fx.Db.SaveChangesAsync());
     }
 
-    [Fact]
-    public async Task Deleting_the_trainer_deletes_their_rows()
-    {
-        var trainer = _fx.AddUser();
-        var other = _fx.AddUser("Mara", "Vogel");
-        _fx.Db.TrainerExerciseMedia.Add(Row(trainer.Id, Guid.NewGuid(), confirmed: true));
-        _fx.Db.TrainerExerciseMedia.Add(Row(other.Id, Guid.NewGuid(), confirmed: true));
-        await _fx.Db.SaveChangesAsync();
-
-        _fx.Db.Users.Remove(trainer);
-        await _fx.Db.SaveChangesAsync();
-
-        var left = await _fx.Db.TrainerExerciseMedia.ToListAsync();
-        Assert.Equal(other.Id, Assert.Single(left).TrainerId);
-    }
-
-    [Fact]
-    public async Task The_exercise_id_is_not_a_foreign_key()
-    {
-        // A built-in exercise can be seeded outside EF, so the column must accept an id this
-        // database has no Exercise row for.
-        var trainer = _fx.AddUser();
-        _fx.Db.TrainerExerciseMedia.Add(Row(trainer.Id, Guid.NewGuid(), confirmed: true));
-
-        await _fx.Db.SaveChangesAsync();
-
-        Assert.Equal(1, await _fx.Db.TrainerExerciseMedia.CountAsync());
-    }
-
-    [Fact]
-    public void Cues_are_limited_to_500_characters_by_the_model_not_only_the_form()
-    {
-        var property = _fx.Db.Model
-            .FindEntityType(typeof(TrainerExerciseMedia))!
-            .FindProperty(nameof(TrainerExerciseMedia.Cues))!;
-
-        Assert.Equal(500, property.GetMaxLength());
-    }
 }

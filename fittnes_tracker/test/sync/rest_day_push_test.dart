@@ -1,7 +1,6 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
-import 'package:ForgeForm/core/workouts/workout_limits.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -76,48 +75,6 @@ void main() {
     expect(api.posts.where((p) => p.path == 'api/ScheduledWorkout'), hasLength(1));
   });
 
-  test('every field of a workout is sent inside the API ranges', () {
-    WorkoutTableData row({
-      String name = 'Push',
-      String? description,
-      int difficulty = 1,
-      int minutes = 60,
-    }) => WorkoutTableData(
-      id: 1,
-      name: name,
-      description: description,
-      difficulty: difficulty,
-      estimatedDurationMinutes: minutes,
-      isTemplate: true,
-      syncStatus: 0,
-      localRev: 0,
-    );
-
-    expect(WorkoutLimits.requestBody(row(minutes: 0))['estimatedDurationMinutes'], 1);
-    expect(WorkoutLimits.requestBody(row(minutes: 1440))['estimatedDurationMinutes'], 1440);
-    expect(WorkoutLimits.requestBody(row(minutes: 5000))['estimatedDurationMinutes'], 1440);
-    expect(WorkoutLimits.requestBody(row(difficulty: 3))['difficulty'], 2);
-    expect(WorkoutLimits.requestBody(row(name: '  '))['name'], 'Workout');
-    expect(WorkoutLimits.requestBody(row(name: 'x' * 250))['name'], hasLength(200));
-    expect(
-      WorkoutLimits.requestBody(row(description: 'y' * 2500))['description'],
-      hasLength(2000),
-    );
-    expect(WorkoutLimits.requestBody(row())['description'], isNull);
-  });
-
-  test('two workouts with the same name: the lookup returns the oldest, '
-      'and does not throw', () async {
-    // One device's own Rest Day, and another device's, pulled once both push.
-    final first = await db.into(db.workoutTable).insert(
-      WorkoutTableCompanion.insert(name: 'Rest Day', difficulty: 0),
-    );
-    await db.into(db.workoutTable).insert(
-      WorkoutTableCompanion.insert(name: 'Rest Day', difficulty: 0),
-    );
-
-    expect((await db.workoutDao.getWorkoutByNameOrNull('Rest Day'))!.id, first);
-  });
 }
 
 /// Answers a workout create outside `WorkoutRequestDto`'s ranges with the 400

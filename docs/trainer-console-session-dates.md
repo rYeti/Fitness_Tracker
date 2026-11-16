@@ -1,5 +1,7 @@
 # Session dates: the day that was stored as a moment
 
+> **Note (2026-11-16):** `trainer-session-dates.spec.ts` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 A trainer opened Session Review for a client in Germany and saw a workout dated
 **Wed 30 Sept**. The client had trained on **Thu 1 Oct**. Every session in the
 list was one day early, for every client in Europe.

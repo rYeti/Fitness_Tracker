@@ -1,5 +1,7 @@
 # The weekly check-in that arrives already filled in
 
+> **Note (2026-11-16):** `text-wrap.spec.ts` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 A coach's weekly check-in is usually a form the client types into by hand, and
 the coach then pieces the week together from screenshots. ForgeForm already
 holds the week: the client's sessions, their meals and their weigh-ins are in

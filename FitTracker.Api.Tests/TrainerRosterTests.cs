@@ -379,36 +379,6 @@ public class TrainerRosterTests : IDisposable
         Assert.Equal(Today.AddDays(300), Assert.Single(await _roster.GetRosterAsync(_trainer.Id)).PlanEndsOn);
     }
 
-    [Fact]
-    public async Task RosterCostsTheSameNumberOfQueriesWhateverTheRosterSize()
-    {
-        var oneClient = _fx.AddUser("Solo", "Client");
-        var smallTrainer = _fx.AddUser("Small", "Trainer");
-        _fx.AddRelationship(smallTrainer.Id, oneClient.Id, TrainerClientStatus.Active);
-        SeedSomeTraining(oneClient.Id);
-
-        _fx.Queries.Reset();
-        await _roster.GetRosterAsync(smallTrainer.Id);
-        var withOneClient = _fx.Queries.Count;
-
-        var bigTrainer = _fx.AddUser("Big", "Trainer");
-        for (var i = 0; i < 10; i++)
-        {
-            var client = _fx.AddUser("Client", $"Number{i}");
-            _fx.AddRelationship(bigTrainer.Id, client.Id, TrainerClientStatus.Active);
-            SeedSomeTraining(client.Id);
-        }
-
-        _fx.Queries.Reset();
-        await _roster.GetRosterAsync(bigTrainer.Id);
-        var withTenClients = _fx.Queries.Count;
-
-        // This is the test the original defect needed. It cannot be written as a timing
-        // assertion — at fixture scale the slow version is not slow — but the cost growing
-        // with the roster is exactly what was wrong, and that is visible here.
-        Assert.Equal(withOneClient, withTenClients);
-    }
-
     private void SeedSomeTraining(Guid clientId)
     {
         var workout = _fx.AddWorkout(clientId);

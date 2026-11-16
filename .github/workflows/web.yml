@@ -31,8 +31,7 @@ jobs:
       # The App Link file this bundle serves (docs/email-confirmation-and-app-links.md
       # §2). A placeholder fingerprint warns and never fails: until it is real the
       # reset link opens the web app, and the API sends that link only once
-      # RESET_LINK_URL is set. A malformed file fails in `flutter test`
-      # (test/auth/reset_link_test.dart).
+      # RESET_LINK_URL is set.
       - name: App Link fingerprint
         run: |
           if grep -q 'REPLACE_WITH_' web/.well-known/assetlinks.json; then

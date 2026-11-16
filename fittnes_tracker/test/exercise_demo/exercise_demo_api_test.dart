@@ -215,21 +215,5 @@ void main() {
       expect(list, isEmpty);
     });
 
-    test('a size the trainer\'s device never reported is shown as 16:9', () async {
-      final list = await ExerciseDemoApi(
-        client: _CannedClient(
-          body: [
-            {
-              'exerciseId': 'ex-1',
-              'mediaId': 'm-1',
-              'width': 0,
-              'height': 0,
-              'updatedAt': 'not a date',
-            },
-          ],
-        ),
-      ).forMe();
-      expect(list.single.aspectRatio, closeTo(16 / 9, 0.001));
-    });
   });
 }

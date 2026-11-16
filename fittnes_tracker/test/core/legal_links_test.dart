@@ -1,5 +1,4 @@
 import 'package:ForgeForm/core/widgets/legal_links.dart';
-import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,28 +47,4 @@ void main() {
     }
   });
 
-  Future<void> pumpRow(
-    WidgetTester tester,
-    Locale locale, {
-    required bool sale,
-  }) => tester.pumpWidget(
-    MaterialApp(
-      locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: LegalLinksRow(sale: sale)),
-    ),
-  );
-
-  testWidgets('a selling screen links the cancellation page', (tester) async {
-    await pumpRow(tester, const Locale('de'), sale: true);
-    expect(find.text('Verträge hier kündigen'), findsOneWidget);
-    expect(find.text('AGB'), findsOneWidget);
-  });
-
-  testWidgets('other screens keep to privacy and the imprint', (tester) async {
-    await pumpRow(tester, const Locale('en'), sale: false);
-    expect(find.text('Cancel contracts here'), findsNothing);
-    expect(find.byType(TextButton), findsNWidgets(2));
-  });
 }

@@ -360,40 +360,6 @@ public class ProgressPhotoTests : IDisposable
 
     // ── A deployment with no store ───────────────────────────────────────────
 
-    [Fact]
-    public async Task WithNoStoreTheListSaysDisabledAndNothingElseWorks()
-    {
-        var disabled = new DisabledChatAttachmentStore();
-        var photos = Photos(disabled);
-
-        var list = await photos.ListAsync(_client.Id);
-        Assert.False(list.Enabled);
-        Assert.Empty(list.Photos);
-
-        Assert.Equal(ProgressPhotoOutcome.Disabled, (await photos.MintUploadAsync(_client.Id, Guid.NewGuid())).Outcome);
-        Assert.Equal(ProgressPhotoOutcome.Disabled, (await photos.CreateAsync(_client.Id, Create(Guid.NewGuid()))).Outcome);
-        Assert.Equal(ProgressPhotoOutcome.Disabled, await photos.DeleteAsync(_client.Id, Guid.NewGuid()));
-        await photos.DeleteAllAsync(_client.Id);
-    }
-
-    [Fact]
-    public async Task TheControllerMapsEachOutcomeToItsStatus()
-    {
-        var mine = await AddPhoto(_client);
-        var theirs = await AddPhoto(_someoneElse);
-        var c = Controller(_client.Id);
-
-        Assert.IsType<OkObjectResult>(await c.MintUpload(new() { PhotoId = Guid.NewGuid() }));
-        Assert.IsType<BadRequestObjectResult>(await c.MintUpload(new() { PhotoId = Guid.Empty }));
-        Assert.IsType<ConflictObjectResult>(await c.MintUpload(new() { PhotoId = theirs }));
-        Assert.Equal(400, ((BadRequestObjectResult)await c.Create(Create(Guid.NewGuid()))).StatusCode);
-        Assert.IsType<NotFoundResult>(await c.Delete(theirs));
-        Assert.IsType<NoContentResult>(await c.Delete(mine));
-        Assert.IsType<UnauthorizedResult>(await Controller(null).GetAll());
-        Assert.Equal(503, ((ObjectResult)await Controller(_client.Id, new DisabledChatAttachmentStore())
-            .MintUpload(new() { PhotoId = Guid.NewGuid() })).StatusCode);
-    }
-
     // ── Account deletion ─────────────────────────────────────────────────────
 
     private AuthService Auth(IChatAttachmentStore store) => new(

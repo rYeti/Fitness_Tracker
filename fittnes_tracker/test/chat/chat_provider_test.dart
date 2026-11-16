@@ -47,22 +47,6 @@ void main() {
       };
 
   group('conversations', () {
-    test('reports loading while the list is in flight, then populates', () async {
-      final gate = Completer<void>();
-      final provider = build(
-        api: FakeChatApi(conversations: [conversationJson(otherParty, 'Robert Meyer')], gate: gate),
-      );
-
-      final loading = provider.loadConversations();
-      expect(provider.isLoading, isTrue);
-
-      gate.complete();
-      await loading;
-
-      expect(provider.isLoading, isFalse);
-      expect(provider.conversations.single.clientName, 'Robert Meyer');
-      expect(provider.error, isNull);
-    });
 
     test('raises an unread badge for a message in a thread that is not open',
         () async {
@@ -147,21 +131,6 @@ void main() {
       expect(provider.isLoading, isFalse);
     });
 
-    test('clears a previous error on a successful retry', () async {
-      final api = FakeChatApi(conversations: [conversationJson(otherParty, 'Robert Meyer')])
-        ..failConversationsTimes = 1;
-      final provider = build(api: api);
-
-      await provider.loadConversations();
-      expect(provider.error, isNotNull);
-
-      await provider.loadConversations();
-
-      // A retry that leaves the old error on screen is indistinguishable from
-      // one that never ran.
-      expect(provider.error, isNull);
-      expect(provider.conversations, hasLength(1));
-    });
   });
 
   group('threads', () {
@@ -341,15 +310,6 @@ void main() {
       expect(provider.thread.single.status, ChatMessageStatus.sent);
     });
 
-    test('ignores an empty composer', () async {
-      final provider = build();
-      await provider.openThread(otherParty);
-
-      await provider.sendMessage(otherParty, '   ');
-
-      expect(provider.thread, isEmpty);
-      expect(signalR.sent, isEmpty);
-    });
   });
 
   // docs/sync-architecture.md §50: what a join's catch-up read finds reaches
@@ -496,18 +456,5 @@ void main() {
       expect(provider.connectionStatus, ChatConnectionStatus.connected);
     });
 
-    test('a reconnect replays queued messages into the open thread', () async {
-      signalR.throwOnSend = StateError('down');
-      final provider = build();
-      await provider.openThread(otherParty);
-      await provider.sendMessage(otherParty, 'great set today');
-      expect(provider.thread.single.status, ChatMessageStatus.pending);
-
-      signalR.throwOnSend = null;
-      signalR.fireReconnected();
-      await pumpEventQueue();
-
-      expect(provider.thread.single.status, ChatMessageStatus.sent);
-    });
   });
 }

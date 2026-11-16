@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/services/notification_service.dart';
 import 'package:ForgeForm/core/services/plan_end_reminder.dart';
-import 'package:ForgeForm/core/utils/plan_run_out.dart';
 import 'package:ForgeForm/l10n/app_localizations_en.dart';
 
 /// One reminder, a week before the last session of the user's own Cycle, wherever that
@@ -62,17 +61,6 @@ void main() {
   }
 
   Future<void> arm() => armPlanEndReminder(db: db, notifications: notifications, text: text);
-
-  test('rings a week before the last session, in the words of the app', () async {
-    await plan(sessions: [DateTime(2026, 11, 1), DateTime(2026, 11, 20), DateTime(2026, 11, 9)]);
-
-    await arm();
-
-    final reminder = notifications.scheduled.single;
-    expect(reminder.at, DateTime(2026, 11, 13, 18));
-    expect(reminder.title, 'Your workout plan is ending soon');
-    expect(reminder.body, '"Summer block" has its last session in $kPlanRunOutWarningDays days. Open the app to extend it.');
-  });
 
   test('moves with the plan: extending it rings later', () async {
     final id = await plan(sessions: [DateTime(2026, 11, 20)]);

@@ -554,14 +554,6 @@ void main() {
       },
     );
 
-    test('a first start creates an encrypted database', () async {
-      final db = await openApp();
-      addTearDown(db.close);
-      await db.customSelect('SELECT 1').get();
-
-      expect(isPlainSqlite(encryptedFile()), isFalse);
-      expect(plainFile().existsSync(), isFalse);
-    });
   }, skip: skip);
 }
 

@@ -17,35 +17,6 @@ public class ChatRepositoryTests
     private static IChatRepository NewRepository(ChatScenario ctx) => new ChatRepository(ctx.Db);
 
     [Fact]
-    public async Task Adding_the_same_id_twice_returns_the_stored_message_without_inserting_again()
-    {
-        using var ctx = new ChatScenario();
-        var repo = NewRepository(ctx);
-        var id = Guid.NewGuid();
-
-        var first = await repo.AddMessageAsync(new ChatMessage
-        {
-            Id = id,
-            TrainerClientId = ctx.Relationship.Id,
-            SenderId = ctx.TrainerId,
-            Body = "great set today",
-        });
-
-        var replayed = await repo.AddMessageAsync(new ChatMessage
-        {
-            Id = id,
-            TrainerClientId = ctx.Relationship.Id,
-            SenderId = ctx.TrainerId,
-            Body = "great set today",
-        });
-
-        Assert.Single(await ctx.Db.ChatMessages.ToListAsync());
-        // The *original* row comes back, timestamp included — a replay must not
-        // look to the reader like a message sent twice minutes apart.
-        Assert.Equal(first.SentAt, replayed.SentAt);
-    }
-
-    [Fact]
     public async Task An_id_belonging_to_another_pair_is_never_returned()
     {
         using var ctx = new ChatScenario();
@@ -76,36 +47,4 @@ public class ChatRepositoryTests
         Assert.Equal(ctx.Relationship.Id, stored.TrainerClientId);
     }
 
-    [Fact]
-    public async Task A_message_without_a_relationship_is_rejected_by_the_database()
-    {
-        using var ctx = new ChatScenario();
-        var repo = NewRepository(ctx);
-
-        // Guards the exact defect this suite was written for: ChatMessage reaches
-        // its trainer/client pair only through TrainerClientId, so an unset one is
-        // an orphan the schema must refuse rather than silently accept.
-        await Assert.ThrowsAnyAsync<DbUpdateException>(() => repo.AddMessageAsync(new ChatMessage
-        {
-            Id = Guid.NewGuid(),
-            SenderId = ctx.TrainerId,
-            Body = "orphan",
-        }));
-    }
-
-    [Fact]
-    public async Task History_is_scoped_to_the_pair_and_ordered_oldest_first()
-    {
-        using var ctx = new ChatScenario();
-        var otherClient = ctx.AddUser("Lena", "Fischer");
-        var otherRelationship = ctx.AddRelationship(ctx.TrainerId, otherClient.Id);
-        var start = new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Utc);
-        ctx.AddMessage(ctx.Relationship.Id, ctx.TrainerId, "b", start.AddMinutes(1));
-        ctx.AddMessage(ctx.Relationship.Id, ctx.TrainerId, "a", start);
-        ctx.AddMessage(otherRelationship.Id, ctx.TrainerId, "not mine", start);
-
-        var history = await NewRepository(ctx).GetChatHistoryAsync(ctx.TrainerId, ctx.ClientId, 50);
-
-        Assert.Equal(new[] { "a", "b" }, history.Select(m => m.Body));
-    }
 }

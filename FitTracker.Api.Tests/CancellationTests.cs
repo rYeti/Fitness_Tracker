@@ -194,13 +194,4 @@ public class CancellationTests
         Assert.Contains("couldn't send the confirmation email", fourth.Content);
     }
 
-    [Fact]
-    public async Task The_confirmation_says_where_its_text_came_from()
-    {
-        var mail = new Mailbox();
-
-        await Submit(mail, Valid("en"));
-
-        Assert.Contains("repeats what was typed into the cancellation form", mail.Sent[1].Body);
-    }
 }

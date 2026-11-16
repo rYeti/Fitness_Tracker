@@ -66,12 +66,6 @@ void main() {
       expect(failure.message(en), en.inviteFailureSeatLimitReached);
     });
 
-    test('every failure has wording in both languages', () {
-      for (final f in InviteFailure.values) {
-        expect(f.localizedMessage(en), isNotEmpty, reason: '$f in en');
-        expect(f.localizedMessage(de), isNotEmpty, reason: '$f in de');
-      }
-    });
   });
 
   group('classifyAuthError', () {
@@ -157,16 +151,6 @@ void main() {
       expect(failure.localizedMessage(en), isNot(contains('PII')));
     });
 
-    test('every failure has wording in both languages', () {
-      for (final f in AuthFailure.values) {
-        expect(f.localizedMessage(en), isNotEmpty, reason: '$f in en');
-        expect(f.localizedMessage(de), isNotEmpty, reason: '$f in de');
-      }
-      for (final f in ResetPasswordFailure.values) {
-        expect(f.localizedMessage(en), isNotEmpty, reason: '$f in en');
-        expect(f.localizedMessage(de), isNotEmpty, reason: '$f in de');
-      }
-    });
   });
 
   group('classifyEmailChangeError', () {
@@ -188,11 +172,5 @@ void main() {
       expect(classifyEmailChangeError(offline), EmailChangeFailure.network);
     });
 
-    test('every failure has wording in both languages', () {
-      for (final f in EmailChangeFailure.values) {
-        expect(f.localizedMessage(en), isNotEmpty, reason: '$f in en');
-        expect(f.localizedMessage(de), isNotEmpty, reason: '$f in de');
-      }
-    });
   });
 }

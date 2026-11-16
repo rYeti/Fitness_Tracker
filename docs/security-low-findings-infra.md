@@ -1,5 +1,7 @@
 # The Low findings in the infrastructure: files nothing reads back
 
+> **Note (2026-11-16):** `InfrastructureFilesTests` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 The infrastructure half of the Low and Info findings of the November 2026
 security review (issues rYeti/Fitness_Tracker#189, #190 and #201). The Medium
 findings are in `docs/security-medium-findings.md`.

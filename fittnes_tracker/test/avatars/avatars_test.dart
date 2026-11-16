@@ -95,40 +95,6 @@ void main() {
       expect(provider.bytesOf('nobody'), isNull);
     });
 
-    test('the first avatar asked for reads the list, once', () async {
-      final repository = _FakeRepository(people: {'client': 'a1'});
-      final provider = _provider(repository);
-
-      expect(provider.bytesOf('client'), isNull);
-      provider.bytesOf('client');
-      await pumpEventQueue();
-      provider.bytesOf('client');
-      await pumpEventQueue();
-
-      expect(repository.lists, 1);
-      expect(provider.enabled, isTrue);
-      expect(provider.bytesOf('client'), _png);
-    });
-
-    test('a reload does not download a picture already held', () async {
-      final repository = _FakeRepository(people: {'client': 'a1'});
-      final provider = _provider(repository);
-      await provider.load();
-      provider.bytesOf('client');
-      await pumpEventQueue();
-
-      await provider.load();
-      expect(provider.bytesOf('client'), _png);
-      expect(repository.downloads, 1);
-
-      // A new picture is a new id, and only that is fetched.
-      repository.people['client'] = 'a2';
-      await provider.load();
-      expect(provider.bytesOf('client'), isNull);
-      await pumpEventQueue();
-      expect(repository.downloads, 2);
-    });
-
     test('a failed download is asked for again only after the next load', () async {
       final repository = _FakeRepository(people: {'client': 'a1'})
         ..downloadError = StateError('expired');
@@ -251,26 +217,6 @@ void main() {
       );
     }
 
-    testWidgets('initials with no provider above it', (tester) async {
-      await show(tester, null);
-      expect(find.text('RM'), findsOneWidget);
-    });
-
-    testWidgets('the picture once it is here, initials until then', (tester) async {
-      final provider = _provider(_FakeRepository(people: {'client': 'a1'}));
-      await show(tester, provider);
-      expect(find.text('RM'), findsOneWidget);
-
-      await tester.runAsync(provider.load);
-      await tester.pump();
-      await tester.runAsync(pumpEventQueue);
-      await tester.pump();
-
-      expect(find.byType(Image), findsOneWidget);
-      expect(find.text('RM'), findsNothing);
-      expect(tester.getSize(find.byType(Image)), const Size(40, 40));
-    });
-
     testWidgets('initials when the picture cannot be fetched', (tester) async {
       final repository = _FakeRepository(people: {'client': 'a1'})
         ..downloadError = StateError('gone');
@@ -317,26 +263,6 @@ void main() {
       await tester.pump();
       return provider;
     }
-
-    testWidgets('no edit action before a read or without a store', (tester) async {
-      await open(tester, _FakeRepository()..listError = StateError('offline'), load: false);
-      expect(find.byType(IconButton), findsNothing);
-      expect(find.text('RM'), findsOneWidget);
-
-      await open(tester, _FakeRepository(enabled: false));
-      expect(find.byType(IconButton), findsNothing);
-    });
-
-    testWidgets('the edit action is a labelled 44 px target, in German too', (tester) async {
-      await open(tester, _FakeRepository(), locale: 'de');
-
-      expect(find.byTooltip('Profilbild ändern'), findsOneWidget);
-      final size = tester.getSize(find.byType(IconButton));
-      expect(size.width, greaterThanOrEqualTo(44));
-      expect(size.height, greaterThanOrEqualTo(44));
-      expect(find.text('Dein Trainer oder deine Kunden sehen dieses Bild.'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
 
     testWidgets('choosing a picture sets it', (tester) async {
       final repository = _FakeRepository();

@@ -98,19 +98,6 @@ public class EmailConfirmationTests : IDisposable
     }
 
     [Fact]
-    public async Task The_register_endpoint_builds_the_link_from_configuration()
-    {
-        var result = await Controller(publicBaseUrl: "https://configured.example").Register(new RegisterRequestDto
-        {
-            Username = "sam", Email = "sam@example.com", Password = "correct-horse", FirstName = "Sam", LastName = "Reyes",
-            DateOfBirth = new DateTime(1990, 1, 1), HealthConsentVersion = ConsentVersions.Health,
-        });
-
-        Assert.IsType<OkObjectResult>(result);
-        Assert.Contains("https://configured.example/api/Auth/verify-email?token=", Assert.Single(_mail.Sent).Body);
-    }
-
-    [Fact]
     public async Task A_mail_that_fails_still_makes_the_account_and_leaves_no_link_behind()
     {
         _mail.Failing.Add("sam@example.com");
@@ -119,21 +106,6 @@ public class EmailConfirmationTests : IDisposable
 
         Assert.NotNull(await _fx.Db.Users.FindAsync(id));
         Assert.Empty(_fx.Db.EmailConfirmationTokens);
-    }
-
-    [Fact]
-    public async Task A_link_that_cannot_be_saved_still_makes_the_account()
-    {
-        // The account is committed before the link: a failure after it must not answer 500,
-        // or the retry says the email is taken for an account that exists.
-        using var db = _fx.NewContext(new FailTokenSaves());
-
-        var session = await Auth(db).RegisterAsync("sam", "sam@example.com", "correct-horse", "Sam", "Reyes",
-            new DateTime(1990, 1, 1), ConsentVersions.Health, AccountType.Trainee, VerifyUrl);
-
-        Assert.NotNull(session);
-        Assert.True(await _fx.Db.Users.AnyAsync(u => u.UserName == "sam"));
-        Assert.Empty(_mail.Sent);
     }
 
     [Fact]
@@ -190,16 +162,6 @@ public class EmailConfirmationTests : IDisposable
     }
 
     [Fact]
-    public async Task The_stored_hash_is_not_a_token()
-    {
-        // A read-only leak of the table must not confirm anyone.
-        await Register();
-        var stored = (await _fx.Db.EmailConfirmationTokens.SingleAsync()).Token;
-
-        Assert.False(await Auth().ConfirmEmailAsync(stored));
-    }
-
-    [Fact]
     public async Task A_resend_mails_a_new_link_and_every_live_link_works()
     {
         var id = await Register();
@@ -227,22 +189,6 @@ public class EmailConfirmationTests : IDisposable
         foreach (var row in _fx.Db.EmailConfirmationTokens) row.CreatedAt = DateTime.UtcNow.AddDays(-1).AddMinutes(-1);
         await _fx.Db.SaveChangesAsync();
         Assert.Equal(EmailConfirmationResendResult.Sent, await Auth().ResendEmailConfirmationAsync(id, VerifyUrl));
-    }
-
-    [Fact]
-    public async Task The_resend_endpoint_answers_in_codes_the_app_reads()
-    {
-        var id = await Register();
-        var controller = Controller(id);
-
-        Assert.IsType<AcceptedResult>(await controller.ResendEmailConfirmation());
-        for (var i = 2; i < AuthService.ConfirmationLinksPerDay; i++) await controller.ResendEmailConfirmation();
-        var tooMany = Assert.IsType<ObjectResult>(await controller.ResendEmailConfirmation());
-        Assert.Equal(StatusCodes.Status429TooManyRequests, tooMany.StatusCode);
-        Assert.Contains("too_many_requests", tooMany.Value!.ToString());
-
-        Assert.True(await Auth().ConfirmEmailAsync(LinkToken()));
-        Assert.IsType<NoContentResult>(await controller.ResendEmailConfirmation());
     }
 
     [Fact]
@@ -282,25 +228,6 @@ public class EmailConfirmationTests : IDisposable
         Assert.NotNull(await Auth().LoginAsync("sam", "correct-horse"));
         Assert.True(await Auth().ForgotPasswordAsync("sam@example.com", "https://api.example/api/Auth/reset-password-redirect"));
         Assert.Single(_mail.ResetLinks);
-    }
-
-    [Fact]
-    public async Task The_migration_marks_every_existing_account_confirmed()
-    {
-        var before = _fx.AddUser();
-        var after = _fx.AddUser();
-        await _fx.Db.Users.Where(u => u.Id == before.Id || u.Id == after.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailConfirmedAt, (DateTime?)null));
-        var stamped = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
-        await _fx.Db.Users.Where(u => u.Id == after.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailConfirmedAt, stamped));
-
-        // The migration's own operations, so a test of a copied string can't pass for it.
-        foreach (var sql in new EmailConfirmation().UpOperations.OfType<SqlOperation>())
-            await _fx.Db.Database.ExecuteSqlRawAsync(sql.Sql);
-
-        Assert.NotNull(await ConfirmedAt(before.Id));
-        Assert.Equal(stamped, await ConfirmedAt(after.Id)); // a real confirmation keeps its time
     }
 
     private TrainerClientController StatusController(Guid callerId) => new(

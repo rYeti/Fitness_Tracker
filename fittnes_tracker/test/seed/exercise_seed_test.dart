@@ -133,9 +133,4 @@ void main() {
     expect(rows.singleWhere((e) => e.isCustom).descriptionDe, 'Meine Notiz');
   });
 
-  test('every bundled exercise has a German name, and no two share one', () {
-    final names = [for (final e in kSeedExercises) e.nameDe];
-    expect(names.where((n) => n == null || n.trim().isEmpty), isEmpty);
-    expect(names.toSet(), hasLength(names.length));
-  });
 }

@@ -1,5 +1,7 @@
 # ForgeForm on an iPhone, through the browser
 
+> **Note (2026-11-16):** `web_barcode_reader_test` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 ForgeForm has an Android app and a web app. The web app was built for trainers:
 it is how the Trainer Console ships (`docs/web-hosting-dokploy.md`). It also
 runs the whole trainee tracker for anyone who signs in without a licence

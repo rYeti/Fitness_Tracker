@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_licence.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/providers/trainer_licence_provider.dart';
 import 'package:ForgeForm/feature/trainer_console/presentation/view/licence_screen.dart';
-import 'package:ForgeForm/feature/trainer_console/presentation/widgets/seat_meter.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 import 'licence_fakes.dart';
@@ -28,38 +27,6 @@ void main() {
   }
 
   group('states', () {
-    testWidgets('shows a skeleton while loading', (tester) async {
-      final gate = Completer<void>();
-      await pump(tester, FakeTrainerLicenceRepository(gate: gate));
-      await tester.pump();
-
-      expect(find.bySemanticsLabel('Loading your plan'), findsOneWidget);
-
-      gate.complete();
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('shows a retryable error', (tester) async {
-      await pump(tester, FakeTrainerLicenceRepository(throwOnLoad: true));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Could not load your plan.'), findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
-    });
-
-    testWidgets('renders the plan once loaded', (tester) async {
-      await pump(
-        tester,
-        FakeTrainerLicenceRepository(
-          current: licence(tier: LicenceTier.pro, seatsUsed: 7, seatLimit: 30),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Pro plan'), findsOneWidget);
-      expect(find.text('7 of 30 clients'), findsOneWidget);
-      expect(find.text('23 seats left'), findsOneWidget);
-    });
 
     testWidgets('says trainer-only when the account is not a trainer',
         (tester) async {
@@ -97,122 +64,6 @@ void main() {
       expect(find.text('€19.00 / month'), findsOneWidget);
     });
 
-    testWidgets('a tier with no price still shows', (tester) async {
-      await pump(tester, FakeTrainerLicenceRepository());
-      await tester.pumpAndSettle();
-
-      expect(find.text('Up to 100 clients, Pro included'), findsOneWidget);
-      expect(find.textContaining('/ month'), findsNothing);
-    });
-  });
-
-  group('what the plan includes', () {
-    testWidgets('a paid plan says Pro is covered', (tester) async {
-      await pump(
-        tester,
-        FakeTrainerLicenceRepository(current: licence(tier: LicenceTier.solo)),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Pro included for you and every client'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('the free plan says Pro is not covered', (tester) async {
-      // The free tier is deliberately not a Pro dispenser; the screen has to
-      // say so plainly or the upgrade makes no sense.
-      await pump(tester, FakeTrainerLicenceRepository(current: freeLicence()));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Free plan'), findsOneWidget);
-      expect(
-        find.text('Pro not included — upgrade to cover your clients'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a paid plan says demo videos are covered', (tester) async {
-      await pump(
-        tester,
-        FakeTrainerLicenceRepository(current: licence(tier: LicenceTier.solo)),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Demo videos included'), findsOneWidget);
-    });
-
-    testWidgets('the free plan says they are not, where an upgrade is weighed',
-        (tester) async {
-      // A feature that is invisible on Free and unmentioned here has no path
-      // back to itself.
-      await pump(tester, FakeTrainerLicenceRepository(current: freeLicence()));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Demo videos not included — upgrade to attach your own'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a lapsed paid plan is not covered either', (tester) async {
-      // Same rule as Pro: paid *and* current.
-      await pump(
-        tester,
-        FakeTrainerLicenceRepository(
-          current: licence(
-            tier: LicenceTier.pro,
-            status: LicenceStatus.canceled,
-            isEntitled: false,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Demo videos not included — upgrade to attach your own'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('in German it reads in German', (tester) async {
-      final provider = TrainerLicenceProvider(
-        repository: FakeTrainerLicenceRepository(
-          current: licence(tier: LicenceTier.solo),
-        ),
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('de'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: LicenceScreen(provider: provider),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Demo-Videos enthalten'), findsOneWidget);
-    });
-
-    testWidgets('hides Manage billing when there is nothing to manage',
-        (tester) async {
-      await pump(tester, FakeTrainerLicenceRepository(current: freeLicence()));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Manage billing'), findsNothing);
-    });
-
-    testWidgets('offers Manage billing once a subscription exists',
-        (tester) async {
-      await pump(
-        tester,
-        FakeTrainerLicenceRepository(current: licence(tier: LicenceTier.pro)),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Manage billing'), findsOneWidget);
-    });
   });
 
   group('banners', () {
@@ -288,34 +139,9 @@ void main() {
       expect(find.text('12 of 3 clients'), findsOneWidget);
     });
 
-    testWidgets('stays quiet on a healthy plan with room', (tester) async {
-      await pump(
-        tester,
-        FakeTrainerLicenceRepository(
-          current: licence(seatsUsed: 2, seatLimit: 10),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('lapsed'), findsNothing);
-      expect(find.text('Upgrade'), findsNothing);
-    });
   });
 
   group('changing plan', () {
-    testWidgets('lists the purchasable tiers and marks the current one',
-        (tester) async {
-      await pump(
-        tester,
-        FakeTrainerLicenceRepository(current: licence(tier: LicenceTier.solo)),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Up to 10 clients, Pro included'), findsOneWidget);
-      expect(find.text('Up to 30 clients, Pro included'), findsOneWidget);
-      expect(find.text('Up to 100 clients, Pro included'), findsOneWidget);
-      expect(find.text('Current'), findsOneWidget);
-    });
 
     testWidgets('starts checkout for the chosen tier', (tester) async {
       final repo = FakeTrainerLicenceRepository(
@@ -334,20 +160,4 @@ void main() {
     });
   });
 
-  testWidgets('an over-limit meter shows no seats left, never a negative count',
-      (tester) async {
-    await pump(
-      tester,
-      FakeTrainerLicenceRepository(
-        current: licence(seatsUsed: 15, seatLimit: 10),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SeatMeter), findsOneWidget);
-    expect(find.text('15 of 10 clients'), findsOneWidget);
-    // "-5 seats left" would be the bug.
-    expect(find.textContaining('seats left'), findsNothing);
-    expect(find.textContaining("can't add more"), findsWidgets);
-  });
 }

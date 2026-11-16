@@ -51,8 +51,8 @@ class ThemeProvider with ChangeNotifier {
       // Scaffold reads this, NOT colorScheme.background — which Material 3
       // deprecated, so setting `background` alone silently did nothing and
       // every page stayed #FFFFFF behind #FFFFFF cards. Caught by sampling
-      // the rendered pixels, not by a test: contrast_test.dart asserts the
-      // token *pair* is valid and cannot see whether the app uses it.
+      // the rendered pixels, not by a test: a check of the token *pair* cannot
+      // see whether the app uses it.
       scaffoldBackgroundColor: ForgeColors.backgroundLight,
       colorScheme: ColorScheme.light(
         // The AA-safe variant, not the raw brand orange: colorScheme.primary

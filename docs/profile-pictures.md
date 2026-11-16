@@ -1,5 +1,7 @@
 # Profile pictures
 
+> **Note (2026-11-16):** `profile-pictures.spec.ts` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 A user can set a profile picture. Their trainer sees it wherever the Trainer
 Console shows that client, and chat shows it on both sides: the trainer sees the
 client's, the client sees the trainer's. It is free for everyone.

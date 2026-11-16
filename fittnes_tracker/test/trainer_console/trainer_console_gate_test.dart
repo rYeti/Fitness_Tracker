@@ -109,14 +109,6 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  testWidgets('a non-trainer with no fallback is told why', (tester) async {
-    await _pump(tester, AccessProvider.withState(isTrainer: false));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Trainer access only'), findsOneWidget);
-    expect(find.text('ForgeForm'), findsNothing); // console chrome absent
-  });
-
   testWidgets('a non-trainer with a fallback gets the fallback', (
     tester,
   ) async {

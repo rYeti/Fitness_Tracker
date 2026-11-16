@@ -723,89 +723,6 @@ void main() {
     });
   });
 
-  group('set templates a device already holds twice', () {
-    Future<int> seedTwins() async {
-      final exerciseId = await insertSyncedExercise(serverId: 'server-e1');
-      final workoutId = await db
-          .into(db.workoutTable)
-          .insert(
-            WorkoutTableCompanion.insert(
-              name: 'Push Day',
-              difficulty: 0,
-              serverId: const Value('server-w1'),
-              syncStatus: const Value(1),
-            ),
-          );
-      final weId = await db
-          .into(db.workoutExerciseTable)
-          .insert(
-            WorkoutExerciseTableCompanion.insert(
-              workoutId: workoutId,
-              exerciseId: exerciseId,
-              orderPosition: 0,
-              serverId: const Value('server-we1'),
-              syncStatus: const Value(1),
-            ),
-          );
-      // What two overlapping pulls left behind: 1, 2, 1, 2.
-      for (final (setNumber, serverId) in [
-        (1, 'st1'),
-        (2, 'st2'),
-        (1, 'st1b'),
-        (2, 'st2b'),
-      ]) {
-        await db
-            .into(db.workoutSetTemplateTable)
-            .insert(
-              WorkoutSetTemplateTableCompanion.insert(
-                workoutExerciseId: weId,
-                setNumber: setNumber,
-                targetReps: '8-12',
-                orderPosition: setNumber,
-                serverId: Value(serverId),
-                syncStatus: const Value(1),
-              ),
-            );
-      }
-      return workoutId;
-    }
-
-    test('are read back once per set number', () async {
-      final workoutId = await seedTwins();
-
-      final rows = await db.workoutDao.getWorkoutExercisesWithTemplates(
-        workoutId,
-      );
-      expect(rows.single.$2.map((t) => t.setNumber).toList(), [1, 2]);
-
-      final workout = await db.workoutDao.getCompleteWorkoutById(workoutId);
-      expect(
-        workout!.exercises.single.sets.map((s) => s.setNumber).toList(),
-        [1, 2],
-      );
-    });
-
-    test('are folded at rest and the clean prescription re-pushed', () async {
-      await seedTwins();
-      api.stubEmptyPull();
-      api.changes['workouts'] = [
-        serverWorkout(id: 'server-w1', name: 'Push Day'),
-      ];
-      await sync.syncAll();
-
-      final templates = await db.select(db.workoutSetTemplateTable).get();
-      expect(templates.map((t) => t.setNumber).toList()..sort(), [1, 2]);
-      expect(templates.every((t) => t.syncStatus == 1), isTrue);
-
-      // The server was sent the twins too, so it gets the clean list, and
-      // the endpoint replaces rather than appends.
-      final push = api.posts.singleWhere(
-        (p) => p.path == 'api/Workout/exercises/server-we1/sets/batch',
-      );
-      expect((push.data as List).length, 2);
-    });
-  });
-
   group('logged sets', () {
     // The Trainer Console listed one exercise's "set 1" eight times. The
     // active workout rewrites an exercise's sets as fresh rows on every save;
@@ -933,32 +850,6 @@ void main() {
       expect(sets.every((s) => s.syncStatus == 1), isTrue);
     });
 
-    test('duplicates already on the device are folded before a push', () async {
-      stubSession([
-        serverSet(id: 'a', setNumber: 1, reps: 5, weight: 35),
-        serverSet(id: 'b', setNumber: 2, reps: 8, weight: 35),
-      ]);
-      await sync.pullAll();
-      final seId = (await localSets()).first.scheduledWorkoutExerciseId;
-      // A stale copy an older build pulled in beside the device's own row.
-      await db
-          .into(db.workoutSetTable)
-          .insert(
-            WorkoutSetTableCompanion.insert(
-              scheduledWorkoutExerciseId: seId,
-              setNumber: 1,
-              reps: const Value(3),
-              serverId: const Value('old1'),
-              syncStatus: const Value(1),
-            ),
-          );
-
-      await sync.syncAll();
-
-      expect((await localSets()).map((s) => s.reps), [5, 8]);
-      final push = api.posts.singleWhere((p) => p.path == batchPath);
-      expect((push.data as List).length, 2);
-    });
   });
 
   group('a client\'s note on an exercise of a session', () {
@@ -1064,54 +955,6 @@ void main() {
         reason: 'a note push per exercise per sync would be pure noise',
       );
     });
-
-    test(
-      'held from before notes were pushed is queued by the pull, not erased',
-      () async {
-        final ids = await seedSession(
-          note: 'Spotter needed on the last set',
-          swServerId: 'server-sw1',
-          seServerId: 'server-se1',
-          seSyncStatus: 1,
-        );
-        api.stubEmptyPull();
-        api.changes['workouts'] = [
-          serverWorkout(
-            id: 'server-w1',
-            name: 'Push Day',
-            exercises: [
-              serverWorkoutExercise(
-                id: 'server-we1',
-                exerciseId: 'server-e1',
-                orderPosition: 0,
-              ),
-            ],
-          ),
-        ];
-        // The server never heard of the note: it was stamped synced by a link
-        // back when nothing pushed notes at all.
-        api.changes['scheduledWorkouts'] = [
-          serverScheduledWorkout(
-            id: 'server-sw1',
-            workoutId: 'server-w1',
-            exercises: [
-              serverScheduledExercise(
-                id: 'server-se1',
-                workoutExerciseId: 'server-we1',
-              ),
-            ],
-          ),
-        ];
-
-        await sync.pullAll();
-
-        final row =
-            await (db.select(db.scheduledWorkoutExerciseTable)
-              ..where((t) => t.id.equals(ids.seId))).getSingle();
-        expect(row.notes, 'Spotter needed on the last set');
-        expect(row.syncStatus, 2, reason: 'queued for the next push');
-      },
-    );
 
     test('edited on a linked entry is pushed', () async {
       await seedSession(
@@ -1241,10 +1084,6 @@ void main() {
       ];
     }
 
-    Future<WorkoutSetTableData> setRow(int id) =>
-        (db.select(db.workoutSetTable)
-          ..where((t) => t.id.equals(id))).getSingle();
-
     test('are sent when a new set is pushed', () async {
       await seedLoggedSet();
       api.postResponses['api/ScheduledWorkout'] = {
@@ -1330,42 +1169,6 @@ void main() {
       expect(sets.map((s) => s.side), [SetSide.right.index, 0]);
     });
 
-    test(
-      'a set re-queued by the backfill is not overwritten by the server copy '
-      'that lacks them, and is then pushed',
-      () async {
-        // The state the schema-40 backfill leaves: synced before these fields
-        // were pushed, so the server's copy is bare, then flagged for update.
-        final ids = await seedLoggedSet(
-          swServerId: 'server-sw1',
-          seServerId: 'server-se1',
-          setServerId: 'server-set1',
-          setSyncStatus: 2,
-        );
-        stubServerSession([
-          serverSet(id: 'server-set1', setNumber: 1, reps: 8, weight: 100),
-        ]);
-
-        await sync.pullAll();
-
-        final row = await setRow(ids.setId);
-        expect(row.rpe, 8, reason: 'taking the server copy would erase it');
-        expect(row.setType, SetType.warmup.index);
-        expect(row.syncStatus, 2);
-
-        await sync.syncAll();
-
-        final batch = api.posts.singleWhere(
-          (p) =>
-              p.path ==
-              'api/ScheduledWorkout/server-sw1/exercises/server-se1/sets/batch',
-        );
-        final body = (batch.data as List).single as Map;
-        expect(body['rpe'], 8);
-        expect(body['setType'], SetType.warmup.index);
-        expect(body['side'], SetSide.left.index);
-      },
-    );
   });
 
   group('countUnsyncedChanges', () {

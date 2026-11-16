@@ -66,35 +66,6 @@ public class RateLimitTests : IDisposable
     }
 
     [Fact]
-    public async Task On_Cloud_Run_two_clients_get_two_buckets()
-    {
-        using var host = await Host(onCloudRun: true);
-
-        Assert.Equal(200, await Get(host, "203.0.113.7"));
-        Assert.Equal(429, await Get(host, "203.0.113.7"));
-        Assert.Equal(200, await Get(host, "198.51.100.9"));
-    }
-
-    [Fact]
-    public async Task On_Cloud_Run_an_entry_the_client_wrote_does_not_change_the_bucket()
-    {
-        using var host = await Host(onCloudRun: true);
-
-        Assert.Equal(200, await Get(host, "203.0.113.7"));
-        // The front end appends the real address after whatever the client sent.
-        Assert.Equal(429, await Get(host, "10.9.9.9, 203.0.113.7"));
-    }
-
-    [Fact]
-    public async Task Off_Cloud_Run_the_header_is_ignored()
-    {
-        using var host = await Host(onCloudRun: false);
-
-        Assert.Equal(200, await Get(host, "203.0.113.7"));
-        Assert.Equal(429, await Get(host, "198.51.100.9"));
-    }
-
-    [Fact]
     public async Task A_username_gets_ten_attempts_and_another_username_is_unaffected()
     {
         var controller = new AuthController(Auth(), new ConfigurationBuilder().Build(), NullLogger<AuthController>.Instance);

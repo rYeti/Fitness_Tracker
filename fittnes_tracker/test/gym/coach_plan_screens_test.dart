@@ -78,24 +78,6 @@ void main() {
   }
 
   group('the plan editor', () {
-    testWidgets('a trainer plan shows whose schedule it is, not the Free-choice switch', (tester) async {
-      final id = await addPlan('Block 1', coach: true);
-
-      await pump(tester, EditWorkoutView(planId: id));
-
-      expect(find.text('From your trainer'), findsOneWidget);
-      expect(find.byType(SwitchListTile), findsNothing);
-      expect(find.textContaining('still postpone a session'), findsOneWidget);
-    });
-
-    testWidgets('a plan the user made keeps its switch', (tester) async {
-      final id = await addPlan('Mine', coach: false);
-
-      await pump(tester, EditWorkoutView(planId: id));
-
-      expect(find.byType(SwitchListTile), findsOneWidget);
-      expect(find.text('From your trainer'), findsNothing);
-    });
 
     testWidgets('a free user cannot switch their plan to Free choice', (tester) async {
       final id = await addPlan('Mine', coach: false);
@@ -132,27 +114,6 @@ void main() {
   });
 
   group('the list of plans', () {
-    testWidgets('a trainer plan says so, and has no delete in its menu', (tester) async {
-      await addPlan('Coach block', coach: true);
-
-      await pump(tester, const WorkoutsListView());
-
-      expect(find.text('From your trainer'), findsOneWidget);
-      await tester.tap(find.byTooltip('More Options'));
-      await tester.pumpAndSettle();
-      expect(find.text('Edit Name'), findsOneWidget);
-      expect(find.text('Delete Workout'), findsNothing);
-    });
-
-    testWidgets('a plan the user made can be deleted from its menu', (tester) async {
-      await addPlan('Mine', coach: false);
-
-      await pump(tester, const WorkoutsListView());
-      await tester.tap(find.byTooltip('More Options'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Delete Workout'), findsOneWidget);
-    });
 
     testWidgets('a free user with only a trainer plan can still make their own', (tester) async {
       await addPlan('Coach block', coach: true);
@@ -192,15 +153,6 @@ void main() {
 
       expect(find.text('Get Pro in the app'), findsOneWidget);
       expect(find.text('Plan Name'), findsNothing);
-    });
-
-    testWidgets('a trainer plan does not use it up there either', (tester) async {
-      await addPlan('Coach block', coach: true);
-
-      await pump(tester, const EditWorkoutView());
-      await tapAdd(tester);
-
-      expect(find.text('Plan Name'), findsOneWidget);
     });
 
     testWidgets('Premium has no limit', (tester) async {

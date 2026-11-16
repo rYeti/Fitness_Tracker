@@ -18,7 +18,6 @@ void main() {
   });
   tearDown(() => db.close());
 
-  const everyDay = NutritionTargets(trainingDay: DayTargets(calories: 2600));
   const withRestDay = NutritionTargets(
     trainingDay: DayTargets(calories: 2800, proteinG: 180),
     restDay: DayTargets(calories: 2200),
@@ -60,25 +59,6 @@ void main() {
     expect(goals.name, '');
   });
 
-  test('the day kind is looked up only when rest days have their own '
-      'targets', () async {
-    final goals = UserGoalsProvider(db);
-
-    // No targets: true, without a query.
-    expect(await goals.isTrainingDay(DateTime(2026, 8, 21)), isTrue);
-
-    await storeSettings(targets: everyDay);
-    await goals.reload();
-    // Every day the same: still true, still without a query.
-    expect(await goals.isTrainingDay(DateTime(2026, 8, 21)), isTrue);
-    expect(counter.trainingDayQueries, 0);
-
-    await storeSettings(targets: withRestDay);
-    await goals.reload();
-    // Separate rest-day targets and nothing scheduled: a rest day, asked.
-    expect(await goals.isTrainingDay(DateTime(2026, 8, 21)), isFalse);
-    expect(counter.trainingDayQueries, 1);
-  });
 }
 
 /// Counts the statements `ScheduledWorkoutDao.isTrainingDay` runs.

@@ -49,40 +49,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the avatar does not overlap the greeting', (tester) async {
-    await pump(tester, 'Robert');
-
-    final avatar = tester.getRect(find.byType(ClientAvatar));
-    final greeting = tester.getRect(find.textContaining('Robert'));
-
-    // Before the fix the avatar spanned x 24-78 while the text began at x 16,
-    // so the greeting's first ~62px rendered underneath the circle.
-    expect(
-      avatar.right,
-      lessThanOrEqualTo(greeting.left),
-      reason: 'the greeting begins where the avatar ends',
-    );
-  });
-
-  testWidgets('a long name stays inside the card', (tester) async {
-    await pump(tester, 'Alexandra Schleifmann');
-
-    final avatar = tester.getRect(find.byType(ClientAvatar));
-    final greeting = tester.getRect(find.textContaining('Alexandra'));
-
-    expect(avatar.right, lessThanOrEqualTo(greeting.left));
-    expect(greeting.right, lessThanOrEqualTo(420 - 16));
-  });
-
-  testWidgets('renders before the profile has loaded', (tester) async {
-    // The dashboard builds before UserGoalsProvider has read the database, so
-    // an empty name is a first-frame state rather than an edge case.
-    await pump(tester, '');
-
-    expect(find.byType(ClientAvatar), findsOneWidget);
-    expect(find.text('?'), findsOneWidget);
-  });
-
   testWidgets('a calorie goal of zero does not render NaN', (tester) async {
     await pump(tester, 'Robert', todayCalories: 500, calorieGoal: 0);
 

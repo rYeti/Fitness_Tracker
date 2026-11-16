@@ -1,5 +1,7 @@
 # The food detail screen: what a German phone showed, and why nothing caught it
 
+> **Note (2026-11-16):** `web_int_portability_test`, `contrast_test`, `app_chrome_test`, `text-wrap.spec.ts` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 A walkthrough of the rework of `FoodDetailsScreen`
 (`fittnes_tracker/lib/feature/food_tracking/presentation/view/food_detail_view.dart`),
 written to be read on its own. It starts from one screenshot and goes through

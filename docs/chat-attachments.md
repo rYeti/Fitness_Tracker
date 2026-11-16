@@ -1,5 +1,7 @@
 # Attachments the server cannot open: what an encrypted file costs
 
+> **Note (2026-11-16):** `chat-attachments.spec.ts` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 Chat could only carry text. This is the write path, the storage, and the
 rendering for photos, videos, voice notes, audio files and documents — and
 the handful of decisions that are not obvious from reading the diff.

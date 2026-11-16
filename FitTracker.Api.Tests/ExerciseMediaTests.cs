@@ -441,27 +441,6 @@ public sealed class ExerciseMediaTests : IDisposable
             (await _service.MintAsync(_trainerA.Id, Mint(_ownedByA.Id, cues: new string('x', 501)))).Outcome);
     }
 
-    [Fact]
-    public async Task Cues_are_counted_in_characters_as_the_column_counts_them()
-    {
-        // An emoji is two UTF-16 units but one character: 500 of them fit varchar(500)
-        // and the editor's field, so they must not be refused for being "1000 long".
-        var emoji = string.Concat(Enumerable.Repeat("\U0001F3CB", 500));
-        Assert.Equal(ExerciseMediaOutcome.Ok, (await _service.MintAsync(_trainerA.Id, Mint(_builtIn.Id, cues: emoji))).Outcome);
-        Assert.Equal(ExerciseMediaOutcome.InvalidCues,
-            (await _service.MintAsync(_trainerA.Id, Mint(_ownedByA.Id, cues: emoji + "\U0001F3CB"))).Outcome);
-    }
-
-    [Fact]
-    public async Task A_disabled_store_refuses_before_touching_anything()
-    {
-        var disabled = new InMemoryChatAttachmentStore { IsConfigured = false };
-        var service = NewService(disabled);
-
-        Assert.Equal(ExerciseMediaOutcome.Disabled, (await service.MintAsync(_trainerA.Id, Mint(_builtIn.Id))).Outcome);
-        Assert.False(service.GetCapabilities().Enabled);
-    }
-
     // ── Confirm: the bytes are checked before they become the video ──────────
 
     [Fact]

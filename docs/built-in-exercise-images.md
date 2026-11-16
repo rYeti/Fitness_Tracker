@@ -1,5 +1,7 @@
 # Built-in exercise pictures: a key, a bucket of their own, and nothing when in doubt
 
+> **Note (2026-11-16):** `active_workout_layout_test` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 None of the 873 built-in exercises showed a picture. The pictures had been in
 the repository all along. This document explains why nothing noticed, what the
 change does, and the rules it leaves behind. It also covers what has to happen

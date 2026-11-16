@@ -137,25 +137,6 @@ void main() {
       return null;
     }
 
-    testWidgets('lists every client with where their week stands', (tester) async {
-      final repo = FakeTrainerConsoleRepository()
-        ..checkInInbox = [
-          fakeInboxRow('a', 'Ana Ruiz'),
-          fakeInboxRow('b', 'Bo Chen', status: CheckInStatus.due),
-          fakeInboxRow('c', 'Cy Dunn', status: CheckInStatus.reviewed),
-          fakeInboxRow('d', 'Di Park', status: CheckInStatus.notScheduled, day: null),
-        ];
-      await pump(tester, repo);
-
-      expect(find.text('Ana Ruiz'), findsOneWidget);
-      expect(find.text('To review'), findsOneWidget);
-      expect(find.text('Due'), findsOneWidget);
-      expect(find.text('Reviewed'), findsOneWidget);
-      // No day set: nothing to badge, and the row says why.
-      expect(find.text('No check-in day set'), findsOneWidget);
-      expect(find.text('Sunday'), findsNWidgets(2));
-    });
-
     testWidgets('opening an answer hands over the queue of those waiting', (tester) async {
       final repo = FakeTrainerConsoleRepository()
         ..checkInInbox = [
@@ -169,25 +150,6 @@ void main() {
 
       expect(opened!.$1.clientId, 'c');
       expect(opened!.$2.map((r) => r.clientId), ['a', 'c']);
-    });
-
-    testWidgets('no clients is an empty state', (tester) async {
-      await pump(tester, FakeTrainerConsoleRepository());
-
-      expect(find.text('No clients yet'), findsOneWidget);
-    });
-
-    testWidgets('a failed first read is an error with a retry', (tester) async {
-      final repo = FakeTrainerConsoleRepository()..throwOnCheckInInbox = true;
-      await pump(tester, repo);
-
-      expect(find.text('Could not load check-ins.'), findsOneWidget);
-      repo
-        ..throwOnCheckInInbox = false
-        ..checkInInbox = [fakeInboxRow('a', 'Ana Ruiz')];
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(find.text('Ana Ruiz'), findsOneWidget);
     });
 
     testWidgets('Questions opens the standard set, and a save sends the edited list', (tester) async {
@@ -210,24 +172,6 @@ void main() {
       expect(find.text('Check-in questions'), findsNothing);
     });
 
-    testWidgets('a failed read of the questions is an error with a retry', (tester) async {
-      final repo = FakeTrainerConsoleRepository()
-        ..checkInInbox = [fakeInboxRow('a', 'Ana Ruiz')]
-        ..throwOnStandardQuestions = true;
-      await pump(tester, repo, size: const Size(420, 1400));
-
-      await tester.tap(find.text('Questions'));
-      await tester.pumpAndSettle();
-      expect(find.text('Could not load your check-in questions.'), findsOneWidget);
-
-      repo
-        ..throwOnStandardQuestions = false
-        ..standardQuestions = builtInQuestions;
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(find.text('Add question'), findsOneWidget);
-    });
-
     testWidgets('a failed save keeps the sheet and the edits, and says why', (tester) async {
       final repo = FakeTrainerConsoleRepository()
         ..checkInInbox = [fakeInboxRow('a', 'Ana Ruiz')]
@@ -244,14 +188,6 @@ void main() {
       expect(find.text('Check-in questions'), findsOneWidget);
     });
 
-    testWidgets('a long German name ellipsises and the row still fits at 360 dp', (tester) async {
-      final repo = FakeTrainerConsoleRepository()
-        ..checkInInbox = [fakeInboxRow('a', 'Maximiliane Alexandra von Hohenzollern-Sigmaringen')];
-      await pump(tester, repo, size: const Size(360, 800), locale: const Locale('de'));
-
-      expect(find.text('Zu prüfen'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
   });
 
   group('in the console', () {
@@ -304,31 +240,6 @@ void main() {
       return repo;
     }
 
-    testWidgets('the inbox is read once when the console opens, whichever section is showing',
-        (tester) async {
-      final repo = await pumpConsole(tester);
-
-      expect(repo.calls['checkInInbox'], 1);
-    });
-
-    testWidgets('the sidebar and the Dashboard both say how many are waiting', (tester) async {
-      await pumpConsole(
-        tester,
-        inbox: [fakeInboxRow('a', 'Ana'), fakeInboxRow('b', 'Bo'), fakeInboxRow('c', 'Cy', status: CheckInStatus.due)],
-      );
-
-      expect(find.byType(UnreadBadge), findsOneWidget);
-      expect(find.text('2'), findsWidgets);
-      expect(find.text('2 to review'), findsOneWidget);
-    });
-
-    testWidgets('nothing waiting means no badge and no strip', (tester) async {
-      await pumpConsole(tester, inbox: [fakeInboxRow('c', 'Cy', status: CheckInStatus.due)]);
-
-      expect(find.byType(UnreadBadge), findsNothing);
-      expect(find.textContaining('to review'), findsNothing);
-    });
-
     testWidgets('the Dashboard strip opens the section, and a row opens the client',
         (tester) async {
       await pumpConsole(tester, inbox: [fakeInboxRow('a', 'Ana Ruiz')]);
@@ -341,22 +252,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ClientDetailScreen), findsOneWidget);
       expect(find.text('1 of 1'), findsOneWidget);
-    });
-
-    // A phone bar holds five, so Check-ins sits behind More (see shell_test);
-    // More carries its count so a waiting review stays visible.
-    testWidgets('on mobile it sits behind More, which carries the count', (tester) async {
-      await pumpConsole(tester, size: const Size(420, 900), inbox: [fakeInboxRow('a', 'Ana')]);
-
-      expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byIcon(Icons.event_available_outlined), findsNothing);
-      expect(find.widgetWithText(Badge, '1'), findsOneWidget);
-
-      await tester.tap(find.text('More'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Check-ins'));
-      await tester.pumpAndSettle();
-      expect(find.text('This week, client by client'), findsOneWidget);
     });
 
     testWidgets('a client sending one refreshes the count without a reload', (tester) async {

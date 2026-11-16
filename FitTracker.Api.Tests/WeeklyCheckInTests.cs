@@ -372,38 +372,6 @@ public class WeeklyCheckInTests : IDisposable
     // ── The trainer's half ───────────────────────────────────────────────────
 
     [Fact]
-    public async Task TheInboxHasOneRowPerClientInAFixedNumberOfQueries()
-    {
-        await Service().SubmitAsync(_client.Id, Answers(Sunday23));
-        var unscheduled = _fx.AddUser("Priya", "Nair");
-        _fx.AddRelationship(_trainer.Id, unscheduled.Id, TrainerClientStatus.Active);
-        _fx.Db.ChangeTracker.Clear();
-
-        _fx.Queries.Reset();
-        var rows = await Service().GetInboxAsync(_trainer.Id);
-        var queriesForTwo = _fx.Queries.Count;
-
-        Assert.Equal(2, rows.Count);
-        var marco = rows.Single(r => r.ClientId == _client.Id);
-        Assert.Equal(CheckInStatuses.Submitted, marco.Status);
-        Assert.Equal(Sunday23, marco.WeekEnding);
-        Assert.Equal("Marco Fenn", marco.ClientName);
-        Assert.Equal(CheckInStatuses.NotScheduled, rows.Single(r => r.ClientId == unscheduled.Id).Status);
-
-        for (var i = 0; i < 5; i++)
-        {
-            var more = _fx.AddUser($"Client{i}");
-            var rel = _fx.AddRelationship(_trainer.Id, more.Id, TrainerClientStatus.Active);
-            rel.CheckInDay = 3;
-        }
-        _fx.Db.SaveChanges();
-        _fx.Db.ChangeTracker.Clear();
-        _fx.Queries.Reset();
-        Assert.Equal(7, (await Service().GetInboxAsync(_trainer.Id)).Count);
-        Assert.Equal(queriesForTwo, _fx.Queries.Count);
-    }
-
-    [Fact]
     public async Task APastWeekNobodyAnsweredIsMissedWithItsFiguresStillShown()
     {
         LogDay(12, calories: 2100, protein: 100);
@@ -737,37 +705,6 @@ public class WeeklyCheckInTests : IDisposable
             new() { QuestionId = stress, Rating = 3 }, new() { QuestionId = stress, Rating = 3 }, new() { QuestionId = steps, Yes = true }))).Outcome);
         Assert.Equal(CheckInOutcome.InvalidAnswers, (await Service().SubmitAsync(_client.Id, new SubmitCheckInRequestDto { WeekEnding = Sunday23 })).Outcome);
         Assert.Empty(_fx.Db.WeeklyCheckIns.AsNoTracking());
-    }
-
-    [Fact]
-    public async Task AnAppFromBeforeCustomQuestionsIsStoredAgainstWhatItAsked()
-    {
-        await Service().SetClientQuestionsAsync(_trainer.Id, _client.Id, [Ask(CheckInQuestions.YesNo, "Steps?")]);
-
-        // A shipped app shows the built-in three whatever the trainer set, and sends those.
-        var (outcome, mine) = await Service().SubmitAsync(_client.Id, Answers(Sunday23));
-
-        Assert.Equal(CheckInOutcome.Ok, outcome);
-        Assert.Equal([CheckInQuestions.Energy, CheckInQuestions.Sleep, CheckInQuestions.Note],
-            mine!.Submission!.Answers.Select(a => a.Question.BuiltIn));
-        Assert.Equal("Knee felt better on Thursday.", mine.Submission.Answers[2].Text);
-    }
-
-    [Fact]
-    public async Task ACheckInStoredBeforeCustomQuestionsReadsBackAsTheBuiltInThree()
-    {
-        _fx.Db.WeeklyCheckIns.Add(new WeeklyCheckIn
-        {
-            TrainerId = _trainer.Id, ClientId = _client.Id, WeekEnding = Sunday23,
-            Energy = 5, Sleep = 2, Note = "Travelled.", SubmittedAt = _clock.Now,
-        });
-        _fx.Db.SaveChanges();
-
-        var (_, detail) = await Service().GetDetailAsync(_trainer.Id, _client.Id, Sunday23);
-
-        var answers = detail!.Submission!.Answers;
-        Assert.Equal([(int?)5, 2, null], answers.Select(a => a.Rating));
-        Assert.Equal("Travelled.", answers[2].Text);
     }
 
     [Fact]

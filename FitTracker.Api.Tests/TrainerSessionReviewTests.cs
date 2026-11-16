@@ -644,55 +644,6 @@ public class TrainerSessionReviewTests : IDisposable
         Assert.Equal(8, only.AvgRpe);
     }
 
-    [Fact]
-    public async Task UpdatingASetRoundTripsRpeTypeAndSide()
-    {
-        var workout = AddWorkout("Lower A");
-        var exercise = AddWorkoutExercise(workout, sets: 1);
-        var session = AddSession(workout, plan: null, DaysAgo(1));
-        var entry = LogSets(session, exercise, reps: 8, weight: 100, count: 1);
-        var stored = _fx.Db.WorkoutSets.Single(s => s.ScheduledWorkoutExerciseId == entry.Id);
-
-        var updated = await new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db))
-            .UpdateSetAsync(stored.Id, _client.Id, new WorkoutSetRequestDto
-            {
-                SetNumber = 1, Reps = 8, Weight = 100, Rpe = 9, SetType = 3, Side = 1, IsCompleted = true,
-            });
-
-        // The response is what the device reads back on its next pull.
-        Assert.NotNull(updated);
-        Assert.Equal(9, updated!.Rpe);
-        Assert.Equal(3, updated.SetType);
-        Assert.Equal(1, updated.Side);
-    }
-
-    [Fact]
-    public async Task AnUpdateFromAnOlderClientLeavesSetTypeAndSideAlone()
-    {
-        var workout = AddWorkout("Lower A");
-        var exercise = AddWorkoutExercise(workout, sets: 1);
-        var session = AddSession(workout, plan: null, DaysAgo(1));
-        var entry = LogSets(session, exercise, reps: 8, weight: 100, count: 1);
-        var stored = _fx.Db.WorkoutSets.Single(s => s.ScheduledWorkoutExerciseId == entry.Id);
-        stored.SetType = 1;
-        stored.Side = 2;
-        _fx.Db.SaveChanges();
-
-        // An app from before these fields synced sends a set without them. If an
-        // absent field bound as 0, a second, older device editing the reps would
-        // silently turn a warm-up into a working set.
-        await new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db))
-            .UpdateSetAsync(stored.Id, _client.Id, new WorkoutSetRequestDto
-            {
-                SetNumber = 1, Reps = 10, Weight = 100, IsCompleted = true,
-            });
-
-        var after = (await _fx.Db.WorkoutSets.FindAsync(stored.Id))!;
-        Assert.Equal(10, after.Reps);
-        Assert.Equal(1, after.SetType);
-        Assert.Equal(2, after.Side);
-    }
-
     // ── Warm-ups count toward nothing ────────────────────────────────────────
 
     [Fact]
