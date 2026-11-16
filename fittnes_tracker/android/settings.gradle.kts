@@ -17,9 +17,9 @@ pluginManagement {
 }
 
 // Three versions the Flutter Gradle plugin version-checks on every build, and
-// hard-fails below its floor. The release workflow tracks the stable channel
-// unpinned, so a Flutter release can raise a floor with nothing here having
-// changed — which is what broke the 1.0.2+11 release build: Gradle 8.11.1 was
+// hard-fails below its floor. The release workflow used to track the stable
+// channel unpinned, so a Flutter release could raise a floor with nothing here
+// having changed — which is what broke the 1.0.2+11 release build: Gradle 8.11.1 was
 // "lower than Flutter's minimum supported version of 8.14.0". AGP 8.9.1 and
 // Kotlin 2.1.0 were below their floors too and would have failed the next two
 // runs in turn, since the checks run one after another.
@@ -40,6 +40,11 @@ pluginManagement {
 // applies. It also requires Gradle >= 9.1. That is a migration to make on its
 // own, not a side effect of unblocking a release — so the remaining warn
 // thresholds stay unmet for now.
+//
+// Flutter 3.50 made that migration a floor (Gradle 9.3.1, AGP 9.1.1, KGP
+// 2.4.10), so the release workflow now pins Flutter 3.47.9, whose floors are
+// the table above. Do the migration and move the pin together; see
+// docs/android-release.md, "Flutter is pinned".
 //
 // The three versions above are inside each other's supported ranges: AGP 8.13
 // needs Gradle >= 8.13 and JDK 17 (the workflow installs 17), and KGP 2.3.21

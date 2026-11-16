@@ -278,11 +278,16 @@ jobs:
       # Not a setup action: this job decodes the upload keystore and holds the
       # Play service account, so nothing in it runs code from a repository that
       # isn't this one or GitHub's own (`actions/*`). The script downloads the
-      # stable SDK from Flutter's release archive and checks its SHA-256.
+      # SDK from Flutter's release archive and checks its SHA-256.
       # Uncached, which costs a release about a minute.
+      #
+      # Pinned, not "current stable": Flutter 3.50 raised its Android floors to
+      # Gradle 9.3.1 / AGP 9.1.1 / Kotlin 2.4.10, which is the AGP 9 migration
+      # android/settings.gradle.kts defers. Move this pin with that migration.
+      # See docs/android-release.md, "Flutter is pinned".
       - name: Install Flutter
         working-directory: .
-        run: bash .github/scripts/install-flutter.sh "$RUNNER_TEMP"
+        run: bash .github/scripts/install-flutter.sh "$RUNNER_TEMP" 3.47.9
 
       - run: flutter pub get
 

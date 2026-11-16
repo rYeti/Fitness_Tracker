@@ -1089,8 +1089,9 @@ GitHub's own `actions/*` (checkout, setup-java, upload-artifact).
 `InfrastructureFilesTests` fails if another appears.
 
 **`install-flutter.sh`** asks Flutter's release list
-(`storage.googleapis.com/flutter_infra_release`) for the current stable
-archive, downloads it with retries, checks it against the SHA-256 the list
+(`storage.googleapis.com/flutter_infra_release`) for the stable archive of the
+version the workflow names (see [Flutter is pinned](#flutter-is-pinned)),
+downloads it with retries, checks it against the SHA-256 the list
 names, unpacks it into `$RUNNER_TEMP` and adds it to `GITHUB_PATH`. It is the
 install the Flutter documentation describes. There is no cache, so a release
 spends about a minute more; a release is rare, and a cache is one more thing
@@ -1206,6 +1207,78 @@ Pinning answers "can this code change under me?". It doesn't answer "should
 this code hold this credential?". The second question has a short answer for
 the few secrets that can't be taken back, and a release key is one: the code
 that touches it should be short enough to read and live where it is reviewed.
+
+## Flutter is pinned
+
+The release of 16 November 2026 failed in `bundleRelease`, two minutes into
+Gradle, before any of our code compiled:
+
+```
+Your project's Gradle version (8.14.5) is lower than Flutter's minimum
+supported version of 9.3.1.
+```
+
+Nothing in the repository had changed. Flutter 3.50.0 had become stable on
+11 November, and the workflow installed whatever stable was current.
+
+### What moved
+
+The Flutter Gradle plugin checks three versions on every build and fails
+below a floor (`DependencyVersionChecker.kt` in `flutter_tools`). Between
+3.47.9 and 3.50.0 every floor jumped a major line:
+
+|        | ours   | 3.47.9 fails below | 3.50.0 fails below |
+|--------|--------|--------------------|--------------------|
+| Gradle | 8.14.5 | 8.14.0             | 9.3.1              |
+| AGP    | 8.13.0 | 8.11.1             | 9.1.1              |
+| Kotlin | 2.3.21 | 2.2.20             | 2.4.10             |
+
+The log names only Gradle because the checks run one after another and the
+first one throws. Raising the wrapper alone would have spent another release
+run to learn about AGP, and a third to learn about Kotlin.
+
+AGP 9 is not a version bump. `android/settings.gradle.kts` explains why it was
+deferred when the 1.0.2+11 build hit the previous floors: AGP 9 turns on
+`android.newDsl` and `android.builtInKotlin`, the second replacing the
+`kotlin-android` plugin `app/build.gradle.kts` applies, and every third-party
+plugin in `pubspec.yaml` builds its Android half under the same AGP. That is a
+migration to make on a branch and prove with a full build, not something to
+find out about in the release job, which is the only place this repository
+builds Android.
+
+### The fix
+
+`install-flutter.sh` takes the version as its second argument and installs
+exactly that stable release, still checked against the SHA-256 Flutter's list
+names for it. The workflow passes `3.47.9`, the last stable before 3.50 and the
+release whose floors the versions in `settings.gradle.kts` were chosen
+against. A version the list doesn't have fails the step with
+`Flutter's release list has no stable <version>`, before anything downloads.
+
+Only the release job is pinned. `web.yml` still takes the current stable from
+`subosito/flutter-action`; the web build has no Gradle and none of these
+floors. The two can now differ by a Flutter release, which matters only if
+the app starts depending on something new in the SDK — `flutter test` in the
+release job runs on 3.47.9 and would show it.
+
+### Moving the pin
+
+Move it as part of the AGP 9 migration, in the same change: Gradle, AGP and
+Kotlin to the new Flutter's floors (its `DependencyVersionChecker.kt`, and its
+app template's versions in `gradle_utils.dart`), `kotlin-android` removed, the
+three version comments in `settings.gradle.kts` and this workflow line
+updated, then a manual run of the workflow before the next tag. Moving it
+without the migration repeats this failure; doing the migration without moving
+it changes nothing the release builds.
+
+### The shape of the mistake
+
+An unpinned toolchain is a dependency that updates itself on a schedule
+nobody here controls, and a release is the first thing to run it. The
+settings comment had already recorded one floor raised under us; the answer
+then was to meet the floor, which kept the workflow open to the next one. A
+pin turns "Flutter released" into a change someone makes on purpose, with a
+build to prove it.
 
 ## Not covered
 
