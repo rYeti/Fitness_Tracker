@@ -18,9 +18,10 @@ name: Android Release
 #
 # One thing must be updated before a release, checked by the preflight step
 # below so a forgotten one fails in seconds rather than being rejected by Play
-# minutes later: a `## Unreleased` section in both CHANGELOG.md (the
-# engineering record, any length) and PLAY_NOTES.md (the short blurb published
-# to Play, capped at 500 characters — Play's own per-locale limit). Publishing
+# minutes later: a `## Unreleased` section in CHANGELOG.md (the engineering
+# record, any length), PLAY_NOTES.md and PLAY_NOTES.de.md (the short English and
+# German blurbs published to Play, each capped at 500 characters — Play's own
+# per-locale limit). Publishing
 # renames those headings to the version they went out as, so a release
 # physically cannot reuse the previous one's notes.
 #
@@ -73,16 +74,16 @@ env:
   # different track. Nothing here ever auto-ships to production by default.
   DEFAULT_TRACK: internal
 
-  # Locale the PLAY_NOTES.md blurb is published under. Play keys release notes
-  # by locale; add more files under whatsnew/ if the notes get translated.
-  PLAY_LOCALE: en-US
+  # Play keys release notes by locale: each <locale>=<file> pair here is one
+  # language of notes, read from that file's `## Unreleased` section.
+  PLAY_NOTES_FILES: en-US=PLAY_NOTES.md de-DE=PLAY_NOTES.de.md
 
 jobs:
   release:
     runs-on: ubuntu-latest
 
     # The run records what it published back into the repo: a play/<version>
-    # tag, and a commit stamping pubspec.yaml and both note files.
+    # tag, and a commit stamping pubspec.yaml and all three note files.
     permissions:
       contents: write
 
@@ -160,6 +161,7 @@ jobs:
           # the moment it has shipped.
           #   CHANGELOG.md  the engineering record. No length limit.
           #   PLAY_NOTES.md the short blurb Play shows users. Capped at 500.
+          #   PLAY_NOTES.de.md the same blurb in German, same rules.
           section() {
             awk '
               $0 == "## Unreleased" { inside = 1; next }
@@ -174,20 +176,24 @@ jobs:
 
           notes_dir="$GITHUB_WORKSPACE/whatsnew"
           mkdir -p "$notes_dir"
-          section "$GITHUB_WORKSPACE/PLAY_NOTES.md" > "$notes_dir/whatsnew-$PLAY_LOCALE"
+          for pair in $PLAY_NOTES_FILES; do
+            locale="${pair%%=*}"
+            file="${pair#*=}"
+            section "$GITHUB_WORKSPACE/$file" > "$notes_dir/whatsnew-$locale"
 
-          if [ ! -s "$notes_dir/whatsnew-$PLAY_LOCALE" ]; then
-            fail "PLAY_NOTES.md has no '## Unreleased' section. Write the short user-facing blurb — it is what Play shows on the store listing, and the previous one was renamed to its version when it published."
-          else
-            # Play rejects release notes over 500 characters per locale.
-            # Truncating would cut a sentence in half in front of real users,
-            # so this is a hard stop: shorten the blurb instead.
-            chars="$(LC_ALL=C.UTF-8 wc -m < "$notes_dir/whatsnew-$PLAY_LOCALE" | tr -d ' ')"
-            echo "Play notes: $chars characters"
-            if [ "$chars" -gt 500 ]; then
-              fail "The '## Unreleased' section of PLAY_NOTES.md is $chars characters; Play allows 500 per locale. Shorten it — the long version belongs in CHANGELOG.md."
+            if [ ! -s "$notes_dir/whatsnew-$locale" ]; then
+              fail "$file has no '## Unreleased' section. Write the short user-facing $locale blurb — it is what Play shows on the store listing, and the previous one was renamed to its version when it published."
+            else
+              # Play rejects release notes over 500 characters per locale.
+              # Truncating would cut a sentence in half in front of real users,
+              # so this is a hard stop: shorten the blurb instead.
+              chars="$(LC_ALL=C.UTF-8 wc -m < "$notes_dir/whatsnew-$locale" | tr -d ' ')"
+              echo "Play notes ($locale): $chars characters"
+              if [ "$chars" -gt 500 ]; then
+                fail "The '## Unreleased' section of $file is $chars characters; Play allows 500 per locale. Shorten it — the long version belongs in CHANGELOG.md."
+              fi
             fi
-          fi
+          done
 
           # --- Signing secrets -----------------------------------------------
           # Reported together: finding these one run at a time is what makes a
@@ -451,7 +457,7 @@ jobs:
       # only by code in this repository: it opens an edit, uploads the bundle
       # and the R8 mapping (without which every Play Console stack trace is
       # obfuscated), sets the track's release with the notes the preflight step
-      # wrote from PLAY_NOTES.md, and commits. Everything reaches it through
+      # wrote from PLAY_NOTES.md and PLAY_NOTES.de.md, and commits. Everything reaches it through
       # env:, the secret included. See docs/android-release.md, "The upload is
       # our own script".
       # The build leaves the Gradle and Kotlin daemons running as this user,
@@ -514,7 +520,7 @@ jobs:
           sed -i -E "s/^version: .*/version: $VERSION/" pubspec.yaml
 
           # First '## Unreleased' only — every older section is already stamped.
-          for f in "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md"; do
+          for f in "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md" "$GITHUB_WORKSPACE/PLAY_NOTES.de.md"; do
             awk -v stamped="## $VERSION" '
               !seen && $0 == "## Unreleased" { print stamped; seen = 1; next }
               { print }
@@ -524,18 +530,18 @@ jobs:
           # A half-applied stamp is worse than none: the next release would find
           # a '## Unreleased' section holding notes that have already shipped
           # and publish them again. Check the rename actually took.
-          for f in "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md"; do
+          for f in "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md" "$GITHUB_WORKSPACE/PLAY_NOTES.de.md"; do
             if grep -qx '## Unreleased' "$f"; then
               echo "::error::$VERSION was published to Play — the release shipped and play/$VERSION records it — but the '## Unreleased' heading in $(basename "$f") could not be renamed. Rename it to '## $VERSION' by hand, or the next release will republish these notes."
               exit 1
             fi
           done
 
-          git add pubspec.yaml "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md"
+          git add pubspec.yaml "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md" "$GITHUB_WORKSPACE/PLAY_NOTES.de.md"
           # [skip ci]: deploy.yml ships the API on every push to main, and this
           # commit changes nothing any of the other workflows build.
           if ! git commit -m "Release $VERSION [skip ci]"; then
-            echo "::error::$VERSION was published to Play — the release shipped and play/$VERSION records it — but the stamp could not be committed. On $TARGET_BRANCH, set 'version: $VERSION' in fittnes_tracker/pubspec.yaml and rename '## Unreleased' to '## $VERSION' in CHANGELOG.md and PLAY_NOTES.md."
+            echo "::error::$VERSION was published to Play — the release shipped and play/$VERSION records it — but the stamp could not be committed. On $TARGET_BRANCH, set 'version: $VERSION' in fittnes_tracker/pubspec.yaml and rename '## Unreleased' to '## $VERSION' in CHANGELOG.md, PLAY_NOTES.md and PLAY_NOTES.de.md."
             exit 1
           fi
 
@@ -553,7 +559,7 @@ jobs:
           done
 
           if [ "$pushed" -ne 1 ]; then
-            echo "::error::$VERSION was published to Play — the release shipped, versionCode $BUILD is burned and play/$VERSION records it. Only the repo stamp failed. On $TARGET_BRANCH: set 'version: $VERSION' in fittnes_tracker/pubspec.yaml and rename the '## Unreleased' heading to '## $VERSION' in CHANGELOG.md and PLAY_NOTES.md. Until that is done the next release will republish these same notes."
+            echo "::error::$VERSION was published to Play — the release shipped, versionCode $BUILD is burned and play/$VERSION records it. Only the repo stamp failed. On $TARGET_BRANCH: set 'version: $VERSION' in fittnes_tracker/pubspec.yaml and rename the '## Unreleased' heading to '## $VERSION' in CHANGELOG.md, PLAY_NOTES.md and PLAY_NOTES.de.md. Until that is done the next release will republish these same notes."
             exit 1
           fi
           echo "Stamped $VERSION on $TARGET_BRANCH and tagged play/$VERSION."
@@ -626,7 +632,7 @@ jobs:
               echo
               echo "No \`PLAY_SERVICE_ACCOUNT_JSON\` secret, so nothing was uploaded to Play."
               echo "$bundle Upload it in the Play Console by hand. Release notes for this version"
-              echo "are in \`PLAY_NOTES.md\`, under \`## Unreleased\`."
+              echo "are in \`PLAY_NOTES.md\` (German: \`PLAY_NOTES.de.md\`), under \`## Unreleased\`."
               echo
               echo "The bundle carries versionCode \`${{ steps.preflight.outputs.build }}\`. Nothing was"
               echo "recorded in the repo, because nothing was burned — **if you do upload it by hand**,"
@@ -636,7 +642,7 @@ jobs:
               echo "git tag play/$version && git push origin play/$version"
               echo '```'
               echo
-              echo "and stamp \`$version\` into \`fittnes_tracker/pubspec.yaml\` and both note headings."
+              echo "and stamp \`$version\` into \`fittnes_tracker/pubspec.yaml\` and every note heading."
               echo
               echo "See \`docs/android-release.md\` to set the service account up."
             } >> "$GITHUB_STEP_SUMMARY"
