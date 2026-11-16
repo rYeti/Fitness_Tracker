@@ -1,5 +1,7 @@
 # Invite links: joining a trainer without typing a code
 
+> **Note (2026-11-16):** `InviteLinkTests` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 Until this change a client joined their trainer by typing twelve hexadecimal
 characters. The trainer minted a code in the console, sent it by WhatsApp or
 email, and the client copied it into Settings → Join a trainer. The market

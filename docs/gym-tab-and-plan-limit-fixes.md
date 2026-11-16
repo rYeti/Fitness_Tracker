@@ -1,5 +1,7 @@
 # Gym tab and plan-limit fixes (issues #155, #154, #153, #24, #23, #146)
 
+> **Note (2026-11-16):** `completed_workout_view_scroll_test`, `edit_single_workout_test` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 Six open issues were worked through in November 2026. Two were bugs in the
 trainee app and are fixed here. One asked for a gate on something that turned out
 not to exist. Two were eight months old: one of those was fixed long ago and now

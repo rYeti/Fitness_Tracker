@@ -1,5 +1,7 @@
 # The trainer landing page
 
+> **Note (2026-11-16):** `contrast_test` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 ForgeForm had a product and no front door. A trainer who heard about the Trainer
 Console had nowhere to read what it does before signing up, and the app's own
 screens cannot do that job: the console opens on a login form. This document

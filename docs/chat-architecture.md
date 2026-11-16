@@ -1,5 +1,7 @@
 # Chat: how it works and why
 
+> **Note (2026-11-16):** `chat_outbox_migration_test` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 A walkthrough of the chat feature as built, written to be read on its own. It
 covers the two backend defects that had to be fixed first, the delivery
 guarantee the client is built around, and the handful of decisions that are not

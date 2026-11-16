@@ -1,5 +1,7 @@
 # Six findings from a test phone, and what each was really about
 
+> **Note (2026-11-16):** `contrast_test`, `food_row_tap_target_test`, `test-phone-findings.spec.ts`, `seed-review-data.mjs` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 A test-phone pass in October 2026 turned up six small-looking problems.
 Checking the fixes in a browser turned up a seventh (§7), and six smaller
 ones besides (§8). The six:

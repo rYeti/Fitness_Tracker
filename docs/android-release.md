@@ -1,5 +1,7 @@
 # Releasing to Google Play
 
+> **Note (2026-11-16):** `InfrastructureFilesTests` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 `.github/workflows/android-release.yml` builds the signed app bundle and
 uploads it to Google Play. Once the secrets below exist, releasing is:
 

@@ -1,5 +1,7 @@
 # Legal compliance: where ForgeForm stands against EU and German law
 
+> **Note (2026-11-16):** `contrast_test` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 This is a review of the repository against the rules that apply to a fitness
 app and trainer console offered to people in Germany. It covers data protection
 (GDPR, BDSG), device storage and the "cookie banner" question (TDDDG), the

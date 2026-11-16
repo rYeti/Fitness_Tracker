@@ -1,5 +1,7 @@
 # Progress photos
 
+> **Note (2026-11-16):** `client-detail-photos.spec.ts`, `progress-photos.spec.ts`, `text-wrap.spec.ts`, `seed-review-data.mjs` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 A trainee can add photos of their progress, from the camera or the gallery, and
 see them newest first; a trainer sees their client's photos on the client's
 Client Detail page. They are free for everyone. Until now the console had a

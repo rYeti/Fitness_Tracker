@@ -1,5 +1,7 @@
 # Consistent error response shapes (issue #19)
 
+> **Note (2026-11-16):** `ApiErrorShapeTests` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 Issue #19 was filed in March 2026, before most of the API existed. It asked that every
 error look like `{ "status": 400, "message": "...", "errors": [] }`, that validation
 errors fill `errors` field by field, that an unhandled exception answer a generic 500 with

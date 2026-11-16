@@ -1,5 +1,7 @@
 # The trainer's programme library
 
+> **Note (2026-11-16):** `EverySyncedRootHasAnArea` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 A trainer can now build a programme once, keep it in their own library, and hand
 a copy of it to as many clients as they like. Until now every plan was built
 per client: the Workout Builder created an empty plan for one client and the

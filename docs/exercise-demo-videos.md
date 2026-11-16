@@ -1,5 +1,7 @@
 # Trainer demo videos: one table, and a design built around who may ask
 
+> **Note (2026-11-16):** `exercise-demo.spec.ts`, `text-wrap.spec.ts` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 A trainer can attach their own demonstration video to an exercise, and their
 Active clients see it where they train that exercise. ForgeForm may not
 license a third-party video library, and coaches prefer their own cues anyway.

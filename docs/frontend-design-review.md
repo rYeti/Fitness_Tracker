@@ -1,5 +1,7 @@
 # Frontend design review: two codebases wearing one brand
 
+> **Note (2026-11-16):** `contrast_test`, `audit-flows.spec.ts`, `audit.spec.ts` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 A full pass over `fittnes_tracker/lib` against the design tokens and UI/UX
 conventions in `CLAUDE.md`. Written to be read on its own.
 

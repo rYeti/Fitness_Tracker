@@ -1,5 +1,7 @@
 # Selling Pro in the web app
 
+> **Note (2026-11-16):** `web_checkout_dialog_test` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 Until this change ForgeForm Pro could be bought in one place: Google Play,
 inside the Android app. The web app, which is all an iPhone owner has
 (`docs/iphone-web-app.md`), could *show* Pro but not *sell* it: "Upgrade" opened

@@ -1,5 +1,7 @@
 # End-to-end tests for the web bundle: how they work and why
 
+> **Note (2026-11-16):** `audit.spec.ts`, `test-phone-findings.spec.ts`, `text-wrap.spec.ts`, `seed-review-data.mjs` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 A walkthrough of the Playwright suite in `e2e/`, written to be read on its own.
 It covers why the web target is the one that needed E2E, the single fact about
 Flutter web that determines how every test in this repo must be written, and

@@ -1,5 +1,7 @@
 # Plan schedules: Free choice, a Cycle, and who owns the calendar
 
+> **Note (2026-11-16):** `trainer-plan-schedules.spec.ts` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 A trainer can now decide, every time a plan reaches a client, whether the client
 picks a workout each day (**Free choice**) or follows a **Cycle** the trainer lays
 out: a repeating list of days, rest days included, run for a number of weeks from a

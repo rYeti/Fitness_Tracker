@@ -1,5 +1,7 @@
 # Mobile data: why one food cost 70 MB a day
 
+> **Note (2026-11-16):** `shared_connection_test`, `sync_refetch_migration_test` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 The app used 214 MB of mobile data in September on one phone, all of it while
 the app was open. This document explains where that came from, what has been
 fixed, and the rules the fixes leave behind. It is written to be read on its
