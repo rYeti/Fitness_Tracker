@@ -1242,9 +1242,10 @@ own with PyJWT against a fresh key, and the token decoded and verified. So
 what Google rejected was the key in `PLAY_SERVICE_ACCOUNT_JSON`. Google answers
 `Invalid JWT Signature` when the key id in the file has been deleted,
 disabled or expired on the service account (an organisation policy can make
-keys expire), or when the secret holds an older key's file. The community
-action that published run 63 read the same secret a week earlier, so the key
-changed in Google Cloud in between, not in the repository.
+keys expire), or when the secret holds an older key's file. Unless the secret was replaced
+since, the community action that published run 63 read the same file a week
+earlier, so the key's state changed in Google Cloud in between, not in the
+repository.
 
 The fix is outside the code: in Google Cloud, open the service account named
 by `client_email`, look under **Keys** for the `private_key_id` the run
