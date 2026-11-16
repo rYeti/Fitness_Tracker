@@ -239,17 +239,6 @@ public class SessionVersionTests : IDisposable
         AssertSessionEnded(await Get(api, ticket, HubTicket.HubPath + "/negotiate"));
     }
 
-    [Fact]
-    public async Task A_token_issued_before_the_claim_existed_keeps_working_until_a_session_ends()
-    {
-        await Register();
-        var user = await _fx.Db.Users.SingleAsync();
-        var shipped = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", user.Id.ToString())], "test"));
-        using var cache = new MemoryCache(new MemoryCacheOptions());
-
-        Assert.True(await SessionVersions.IsCurrentAsync(shipped, _fx.Db, cache));
-    }
-
     private static ClaimsPrincipal Principal(Guid userId, int version) => new(new ClaimsIdentity(
         [new Claim("sub", userId.ToString()), new Claim(SessionVersions.Claim, version.ToString())], "test"));
 

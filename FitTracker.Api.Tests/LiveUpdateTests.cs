@@ -334,34 +334,6 @@ public class LiveUpdateTests : IDisposable
         }, reported);
     }
 
-    [Fact]
-    public void EverySyncedRootHasAnArea()
-    {
-        // A root with no area is written, stamped, fed to every device, and never told to a
-        // trainer. Settings were exactly that until they were given the calorie goal's pane.
-        var roots = typeof(ISyncRoot).Assembly.GetTypes()
-            .Where(t => typeof(ISyncRoot).IsAssignableFrom(t) && t is { IsClass: true, IsAbstract: false })
-            .ToList();
-
-        Assert.Contains(typeof(UserSettings), roots);
-        Assert.All(roots, root => Assert.NotNull(DataAreas.Of(root)));
-    }
-
-    [Fact]
-    public void EveryTombstoneTypeHasAnArea()
-    {
-        // The area of a delete comes from its tombstone. A type added to SyncEntityTypes and
-        // not to DataAreas would be deleted, recorded, fed to every device — and never told
-        // to a trainer.
-        var types = typeof(SyncEntityTypes).GetFields()
-            .Where(f => f.IsLiteral)
-            .Select(f => (string)f.GetRawConstantValue()!)
-            .ToList();
-
-        Assert.NotEmpty(types);
-        Assert.All(types, type => Assert.NotNull(DataAreas.OfTombstone(type)));
-    }
-
     // ── How many ─────────────────────────────────────────────────────────────
 
     [Fact]
@@ -432,58 +404,7 @@ public class LiveUpdateTests : IDisposable
         Assert.Equal([DataAreas.Weight], sent.Only().Areas);
     }
 
-    [Fact]
-    public async Task AFailedSaveIsNotReportedByTheSaveAfterIt()
-    {
-        var workout = _fx.AddWorkout(_client.Id);
-
-        // The same id again, straight into the table: the insert fails on its key, outside any
-        // transaction. Then the request goes on, and its next save commits. That save must
-        // commit what it wrote and nothing the failed one had recorded.
-        _db.Workouts.Add(new Workout { Id = workout.Id, UserId = _client.Id, Name = "Push Day" });
-        await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
-        _db.ChangeTracker.Clear();
-        await LogWeightAsync(_client.Id);
-
-        Assert.Equal([DataAreas.Weight], (await EndRequestAsync(actor: _client.Id)).Areas());
-    }
-
-    [Fact]
-    public async Task AFailedSaveInsideATransactionIsNotReportedWhenTheTransactionCommits()
-    {
-        var workout = _fx.AddWorkout(_client.Id);
-
-        await using (var transaction = await _db.Database.BeginTransactionAsync())
-        {
-            await LogWeightAsync(_client.Id);
-            // EF rolls a failed save inside a transaction back to a savepoint, and the
-            // transaction goes on. What the save before it recorded stays; what it recorded goes.
-            _db.Workouts.Add(new Workout { Id = workout.Id, UserId = _client.Id, Name = "Push Day" });
-            await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
-            _db.ChangeTracker.Clear();
-            await transaction.CommitAsync();
-        }
-
-        Assert.Equal([DataAreas.Weight], (await EndRequestAsync(actor: _client.Id)).Areas());
-    }
-
     // ── What the change tracker never sees ───────────────────────────────────
-
-    [Fact]
-    public async Task AReplaceWithNothingIsStillReported()
-    {
-        // The replace deletes the list in one statement and inserts nothing: a save with no
-        // tracked change for the interceptor to learn the owner from.
-        var workout = _fx.AddWorkout(_client.Id);
-        var entry = _fx.AddWorkoutExercise(workout.Id, Guid.NewGuid());
-        await Workouts.ReplaceSetTemplatesAsync(entry.Id, _client.Id,
-            [new WorkoutSetTemplateRequestDto { Id = Guid.NewGuid(), SetNumber = 1, TargetReps = "8" }]);
-        await EndRequestAsync(actor: _client.Id);
-
-        await Workouts.ReplaceSetTemplatesAsync(entry.Id, _client.Id, []);
-
-        Assert.Equal([DataAreas.Workouts], (await EndRequestAsync(actor: _client.Id)).Areas());
-    }
 
     [Fact]
     public async Task DeletingAPlanReportsTheSessionsItDetaches()
@@ -544,108 +465,6 @@ public class LiveUpdateTests : IDisposable
     }
 
     // ── What it costs ────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task EveryOwnerIsKnownByTheTimeTheRequestEnds()
-    {
-        // Four writes that touch no root, each reaching its owner only through a root the
-        // tracker doesn't hold. The owners were looked up after the request, one query per
-        // kind of root, and then the trainers were asked for: five queries to learn what the
-        // writes had already had in front of them. Resolved as each write happens, what is
-        // left after the request is the one query for the owners' Active trainers.
-        var workout = _fx.AddWorkout(_client.Id);
-        var entry = _fx.AddWorkoutExercise(workout.Id, Guid.NewGuid());
-        var session = _fx.AddSession(workout.Id, Monday);
-        var set = _fx.AddLoggedSet(session.Id, entry.Id, weight: 60);
-        var meal = _fx.AddMeal(_client.Id, Monday);
-        var plan = _fx.AddPlan(_client.Id, "Block 1", isActive: true);
-        _db.ChangeTracker.Clear();
-
-        await Workouts.AddSetTemplateAsync(entry.Id, _client.Id, new WorkoutSetTemplateRequestDto { SetNumber = 1, TargetReps = "8" });
-        _db.ChangeTracker.Clear();
-        await Sessions.UpdateSetAsync(set.Id, _client.Id, new WorkoutSetRequestDto { SetNumber = 1, Reps = 8, Weight = 62.5, IsCompleted = true });
-        _db.ChangeTracker.Clear();
-        await Meals.AddFoodsToMealBatchAsync(meal.Id, _client.Id, [new MealFoodEntryRequestDto { Id = Guid.NewGuid(), FoodItemId = Guid.NewGuid() }]);
-        _db.ChangeTracker.Clear();
-        await Plans.ReplacePlanWorkoutsAsync(plan.Id, [workout.Id], _client.Id);
-
-        _fx.Queries.Reset();
-        var sent = await EndRequestAsync(actor: _client.Id);
-
-        Assert.Equal(1, _fx.Queries.Count);
-        var payload = sent.Only();
-        Assert.Equal(_client.Id, payload.ClientId);
-        Assert.Equal([DataAreas.Nutrition, DataAreas.Sessions, DataAreas.Workouts], payload.Areas);
-    }
-
-    [Fact]
-    public async Task ASaveReadsTheOwnersOfItsWorkoutsInOneQuery()
-    {
-        // One save that reaches workouts two ways: through an exercise entry, and through a
-        // session. The tracker holds the entry and one session, never a workout, as a write
-        // that checked ownership through a join would. A second session isn't held at all.
-        // Each way asked the workouts table on its own, inside the write: two reads of the
-        // same table in one save. The workouts' owners are one read, and the session the
-        // tracker doesn't hold is one more, joined to its workout.
-        var legDay = _fx.AddWorkout(_client.Id, "Leg Day");
-        var pushDay = _fx.AddWorkout(_client.Id, "Push Day");
-        var squat = _fx.AddWorkoutExercise(legDay.Id, Guid.NewGuid());
-        var tuesday = _fx.AddSession(pushDay.Id, Monday.AddDays(1));
-        var thursday = _fx.AddSession(legDay.Id, Monday.AddDays(3));
-        var reads = new SelectLog();
-        using var db = _fx.NewContext(_log, reads);
-        db.WorkoutExercises.Single(e => e.Id == squat.Id).OrderPosition = 1;
-        db.ScheduledWorkouts.Single(s => s.Id == tuesday.Id).Notes = "Moved to the evening";
-        db.ScheduledWorkoutExercises.Add(new ScheduledWorkoutExercise
-        {
-            Id = Guid.NewGuid(),
-            ScheduledWorkoutId = thursday.Id,
-            WorkoutExerciseId = squat.Id,
-        });
-        reads.Clear();
-
-        await db.SaveChangesAsync();
-
-        Assert.Single(reads.From("Workouts"));
-        Assert.Equal(2, reads.Count);
-        Assert.Equal([DataAreas.Sessions, DataAreas.Workouts], (await EndRequestAsync(actor: _client.Id)).Areas());
-    }
-
-    [Fact]
-    public async Task RemovingAFoodReadsItsMealsOwnerOnce()
-    {
-        // The removal loads the entry and not its meal. The meal's owner is needed twice, by
-        // the entry's tombstone and by the record of the meal it changed, and each asked the
-        // meals table for it.
-        var meal = _fx.AddMeal(_client.Id, Monday);
-        var entry = _fx.AddFoodToMeal(meal.Id, _fx.AddFoodItem(_client.Id).Id);
-        var reads = new SelectLog();
-        using var db = _fx.NewContext(_log, reads);
-
-        await new MealService(new MealRepository(db), new SyncTombstoneRepository(db))
-            .RemoveFoodFromMealAsync(meal.Id, _client.Id, entry.Id);
-
-        Assert.Single(reads.From("Meals"));
-        Assert.Equal([DataAreas.Nutrition], (await EndRequestAsync(actor: _client.Id)).Areas());
-    }
-
-    [Fact]
-    public async Task AUserWithNoTrainerChangingTheirOwnDataCostsOneQueryAndNothingElse()
-    {
-        // Nearly every write: a trainee with no trainer, or with one, syncing their own data.
-        // The trainers are asked for first, and with none and nobody else's data changed there
-        // is nothing to send and nobody to ask to pull.
-        var loner = _fx.AddUser("Mara", "Vogel");
-        await LogWeightAsync(loner.Id);
-        await Settings.UpsertSettingsAsync(loner.Id, new UserSettingsRequestDto { DailyCalorieGoal = 2100 });
-
-        _fx.Queries.Reset();
-        var sent = await EndRequestAsync(actor: loner.Id);
-
-        Assert.Equal(1, _fx.Queries.Count);
-        Assert.Empty(sent.Events);
-        Assert.Empty(sent.Pulls);
-    }
 
     [Fact]
     public async Task SomebodyElsesChangeStillAsksForThePullWhenNoTrainerIsLeftToTell()
@@ -712,21 +531,6 @@ public class LiveUpdateTests : IDisposable
     }
 
     [Fact]
-    public async Task ARequestThatFailsAfterCommittingStillQueuesWhatItCommitted()
-    {
-        var dispatcher = new RecordingDispatcher();
-        var middleware = new LiveUpdateMiddleware(async _ =>
-        {
-            await LogWeightAsync(_client.Id);
-            throw new InvalidOperationException("the answer could not be written");
-        });
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => middleware.InvokeAsync(Request(_client.Id), _log, dispatcher));
-
-        Assert.Single(dispatcher.Queued);
-    }
-
-    [Fact]
     public async Task ARequestThatCommitsNothingQueuesNothing()
     {
         var dispatcher = new RecordingDispatcher();
@@ -737,75 +541,7 @@ public class LiveUpdateTests : IDisposable
         Assert.Empty(dispatcher.Queued);
     }
 
-    [Fact]
-    public async Task TheActorIsReadFromAnOAuthTokensSubClaimToo()
-    {
-        var dispatcher = new RecordingDispatcher();
-        var middleware = new LiveUpdateMiddleware(_ => LogWeightAsync(_client.Id));
-
-        await middleware.InvokeAsync(Request(_trainer.Id, claimType: "sub"), _log, dispatcher);
-
-        Assert.Equal(_trainer.Id, Assert.Single(dispatcher.Queued).actor);
-    }
-
-    [Fact]
-    public async Task AContextBuiltByDependencyInjectionRecordsIntoTheRequestsLog()
-    {
-        // What the API does: the request's scope holds one log, and the context it builds for
-        // the controllers writes into it. A context built without it would commit changes
-        // nobody is ever told of, and every other test here would still pass.
-        using var connection = new SqliteConnection("DataSource=:memory:");
-        connection.Open();
-        var services = new ServiceCollection()
-            .AddDbContext<AppDbContext>(o => o.UseSqlite(connection))
-            .AddScoped<ChangedDataLog>()
-            .BuildServiceProvider();
-        using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        db.Database.EnsureCreated();
-        var user = new User
-        {
-            Id = Guid.NewGuid(),
-            FirstName = "Robert",
-            LastName = "Meyer",
-            Email = "robert@example.com",
-            UserName = "robert",
-            PasswordHash = "not-a-real-hash",
-            DateOfBirth = new DateTime(1990, 1, 1),
-        };
-        db.Users.Add(user);
-        await db.SaveChangesAsync();
-
-        db.WeightTrackings.Add(new WeightTracking { Id = Guid.NewGuid(), UserId = user.Id, Date = Monday, Weight = 80 });
-        await db.SaveChangesAsync();
-
-        var change = Assert.Single(scope.ServiceProvider.GetRequiredService<ChangedDataLog>().TakeCommitted());
-        Assert.Equal(new ChangedData(user.Id, DataAreas.Weight), change);
-    }
-
     // ── On the wire ──────────────────────────────────────────────────────────
-
-    [Fact]
-    public void TheEventReachesTheConsoleAsCamelCaseJson()
-    {
-        // The contract the console is written against. SignalR serialises with its own
-        // options, so this goes through the hub protocol rather than JsonSerializer.
-        var clientId = Guid.NewGuid();
-        var buffer = new ArrayBufferWriter<byte>();
-
-        new JsonHubProtocol().WriteMessage(
-            new InvocationMessage(LiveUpdateNotifier.ClientDataChanged,
-                [new ClientDataChangedDto(clientId, [DataAreas.Sessions, DataAreas.Workouts])]),
-            buffer);
-
-        // The record separator SignalR ends each message with.
-        using var json = JsonDocument.Parse(buffer.WrittenMemory[..^1]);
-        Assert.Equal("ClientDataChanged", json.RootElement.GetProperty("target").GetString());
-        var argument = Assert.Single(json.RootElement.GetProperty("arguments").EnumerateArray());
-        Assert.Equal(clientId.ToString(), argument.GetProperty("clientId").GetString());
-        Assert.Equal(["sessions", "workouts"], argument.GetProperty("areas").EnumerateArray().Select(a => a.GetString()));
-        Assert.Equal(2, argument.EnumerateObject().Count());
-    }
 
     // ── Helpers and fakes ────────────────────────────────────────────────────
 

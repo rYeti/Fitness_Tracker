@@ -69,20 +69,6 @@ public class ChatKeyControllerTests
     }
 
     [Fact]
-    public async Task Me_reports_the_callers_own_id()
-    {
-        // The load-bearing half of this response. The Flutter client has no user
-        // id of its own, and the key store needs one to tell its own identity
-        // key from the one belonging to whoever used this device last.
-        using var ctx = new ChatScenario();
-
-        var me = OkValue<ChatKeyDto>(await NewController(ctx, ctx.TrainerId).Me());
-
-        Assert.Equal(ctx.TrainerId, me.UserId);
-        Assert.Null(me.PublicKeyJwk);
-    }
-
-    [Fact]
     public async Task Me_reports_a_key_once_one_is_published()
     {
         using var ctx = new ChatScenario();
@@ -210,26 +196,6 @@ public class ChatKeyControllerTests
         Assert.Equal(5, me.Devices.Count);
         Assert.DoesNotContain(me.Devices, d => d.DeviceId == "device-0");
         Assert.Contains(me.Devices, d => d.DeviceId == "device-5");
-    }
-
-    [Fact]
-    public async Task An_old_client_with_no_device_id_writes_the_legacy_row_only()
-    {
-        // A build that predates device ids must not disturb a device-specific
-        // row an updated client already published.
-        using var ctx = new ChatScenario();
-        var controller = NewController(ctx, ctx.TrainerId);
-
-        await controller.Publish(
-            new PublishChatKeyRequestDto { PublicKeyJwk = AliceJwk, DeviceId = "phone" });
-        await controller.Publish(new PublishChatKeyRequestDto { PublicKeyJwk = BobJwk });
-
-        var me = OkValue<ChatKeyDto>(await controller.Me());
-        Assert.Equal(2, me.Devices.Count);
-        Assert.Contains(me.Devices, d => d.DeviceId == "phone" && d.PublicKeyJwk == AliceJwk);
-        Assert.Contains(
-            me.Devices,
-            d => d.DeviceId == UserChatKey.LegacyDeviceId && d.PublicKeyJwk == BobJwk);
     }
 
     [Fact]

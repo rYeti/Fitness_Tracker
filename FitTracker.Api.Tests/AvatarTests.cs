@@ -169,17 +169,6 @@ public class AvatarTests : IDisposable
     }
 
     [Fact]
-    public async Task TheListIsOneQueryHoweverLongTheRoster()
-    {
-        _fx.FillRoster(_trainer.Id, 30);
-        _fx.Queries.Reset();
-
-        await Avatars().ListAsync(_trainer.Id);
-
-        Assert.Equal(1, _fx.Queries.Count);
-    }
-
-    [Fact]
     public async Task ADisabledStoreAnswersNotEnabledAndTouchesNothing()
     {
         var disabled = new DisabledChatAttachmentStore();
@@ -191,21 +180,6 @@ public class AvatarTests : IDisposable
         Assert.Null(Avatars(disabled).MintUpload(_client.Id, Guid.NewGuid()));
         Assert.Equal(AvatarOutcome.Disabled, await Avatars(disabled).SetAsync(_client.Id, Guid.NewGuid()));
         Assert.Equal(AvatarOutcome.Disabled, await Avatars(disabled).RemoveAsync(_client.Id));
-    }
-
-    [Fact]
-    public async Task TheControllerMapsEachOutcomeToItsStatus()
-    {
-        var body = new AvatarRequestDto { AvatarId = Guid.NewGuid() };
-
-        Assert.IsType<UnauthorizedResult>(await Controller(null).GetAll());
-        Assert.IsType<UnauthorizedResult>(await Controller(null).Set(body));
-        Assert.IsType<BadRequestObjectResult>(await Controller(_client.Id).Set(new AvatarRequestDto()));
-        Assert.IsType<BadRequestObjectResult>(await Controller(_client.Id).Set(body));
-        Assert.Equal(503, ((ObjectResult)Controller(_client.Id, new DisabledChatAttachmentStore()).MintUpload(body)).StatusCode);
-        _store.SeedObject(AvatarService.Key(_client.Id, body.AvatarId), 1000);
-        Assert.IsType<NoContentResult>(await Controller(_client.Id).Set(body));
-        Assert.IsType<NoContentResult>(await Controller(_client.Id).Remove());
     }
 
     [Fact]

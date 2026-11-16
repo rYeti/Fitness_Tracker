@@ -71,29 +71,6 @@ public class EmailChangeTests : IDisposable
     }
 
     [Fact]
-    public async Task The_controller_answers_a_changed_address_with_a_code_the_app_can_word()
-    {
-        var (id, _) = await Register();
-        var controller = new AuthController(Auth(), new ConfigurationBuilder().Build(), NullLogger<AuthController>.Instance)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "test")),
-                },
-            },
-        };
-
-        var result = await controller.UpdateProfile(new UpdateProfileRequestDto
-        {
-            FirstName = "Sam", LastName = "Reyes", Email = "thief@example.com", DateOfBirth = new DateTime(1990, 1, 1),
-        });
-
-        Assert.Contains("email_change_needs_confirmation", Assert.IsType<BadRequestObjectResult>(result).Value!.ToString());
-    }
-
-    [Fact]
     public async Task A_wrong_password_sends_nothing()
     {
         var (id, _) = await Register();

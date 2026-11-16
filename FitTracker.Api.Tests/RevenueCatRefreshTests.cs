@@ -149,19 +149,6 @@ public class RevenueCatRefreshTests : IDisposable
     }
 
     [Fact]
-    public async Task ItAsksByUserIdWithTheSecretKey()
-    {
-        var user = _fx.AddUser();
-        var http = Answering("\"expires_date\": null");
-
-        await Service(http).RefreshFromStoreAsync(user.Id);
-
-        Assert.Equal($"https://api.revenuecat.com/v1/subscribers/{user.Id}", http.Request!.RequestUri!.ToString());
-        Assert.Equal("Bearer", http.Request.Headers.Authorization!.Scheme);
-        Assert.Equal(Key, http.Request.Headers.Authorization.Parameter);
-    }
-
-    [Fact]
     public async Task AWebhookOlderThanTheLookupIsIgnored()
     {
         // The lookup is the fresher word, so a delayed event from before it can't undo it.

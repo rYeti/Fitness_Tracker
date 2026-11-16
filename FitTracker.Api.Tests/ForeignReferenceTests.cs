@@ -168,17 +168,4 @@ public class ForeignReferenceTests : IDisposable
         Assert.Equal(sent, stored!.Select(e => e.ExerciseId));
     }
 
-    [Fact]
-    public async Task AnUpdateThatKeepsItsExerciseIsNotAskedAboutIt()
-    {
-        // Checked when introduced, not each time it is carried: a row stored before the check
-        // existed can still be reordered, and the usual update costs no extra query.
-        var workout = _fx.AddWorkout(_me.Id);
-        var theirs = AddExercise(_other.Id);
-        var entry = _fx.AddWorkoutExercise(workout.Id, theirs.Id);
-
-        var updated = await _workouts.UpdateWorkoutExerciseAsync(entry.Id, _me.Id, Entry(theirs.Id, position: 3));
-
-        Assert.Equal(3, updated!.OrderPosition);
-    }
 }

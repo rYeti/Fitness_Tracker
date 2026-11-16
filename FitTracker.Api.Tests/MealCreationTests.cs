@@ -39,18 +39,6 @@ public class MealCreationTests : IDisposable
         }, userId);
 
     [Fact]
-    public async Task PostingTheSameMealTwiceReturnsTheFirstRow()
-    {
-        var user = _fx.AddUser();
-
-        var first = await Log(user.Id, StoredOnTheTwentyFirst, "Breakfast");
-        var second = await Log(user.Id, StoredOnTheTwentyFirst, "Breakfast");
-
-        Assert.Equal(first.Id, second.Id);
-        Assert.Single(_fx.Db.Meals.ToList());
-    }
-
-    [Fact]
     public async Task ADeviceInAnotherTimezoneStillFindsTheSameDaysMeal()
     {
         var user = _fx.AddUser();

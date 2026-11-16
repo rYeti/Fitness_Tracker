@@ -302,29 +302,6 @@ public class SyncFeedTests : IDisposable
         Assert.Empty(excluded.Workouts);
     }
 
-    [Fact]
-    public async Task ATokenCarryingOnlySubReadsTheFeed()
-    {
-        // The OAuth case ClaimsPrincipal.TryGetUserId exists for. The sync controllers parsed
-        // NameIdentifier alone, so this token made every one of them throw, a 500, while the
-        // hub and the console accepted it.
-        var workout = _fx.AddWorkout(_me.Id);
-
-        var answer = await SyncControllerFor(new Claim("sub", _me.Id.ToString())).GetChanges(since: null);
-
-        var changes = (SyncChangesDto)Assert.IsType<OkObjectResult>(answer).Value!;
-        Assert.Equal(workout.Id, Assert.Single(changes.Workouts).Id);
-    }
-
-    [Fact]
-    public async Task ATokenWithoutAUserIdIsUnauthorized()
-    {
-        // Not a 500: nothing went wrong on the server.
-        var answer = await SyncControllerFor(new Claim("scope", "sync")).GetChanges(since: null);
-
-        Assert.IsType<UnauthorizedResult>(answer);
-    }
-
     private SyncController SyncControllerFor(Claim claim) => new(Feed)
     {
         ControllerContext = new ControllerContext

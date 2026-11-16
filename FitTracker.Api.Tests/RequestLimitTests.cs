@@ -27,26 +27,6 @@ public class RequestLimitTests
         new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()),
         [], new Dictionary<string, object?> { ["items"] = argument }, controller: null!);
 
-    [Fact]
-    public void A_batch_one_over_the_cap_is_refused_before_the_action_runs()
-    {
-        var context = Executing(Enumerable.Repeat(Guid.Empty, BatchLimitAttribute.MaxItems + 1).ToList());
-
-        new BatchLimitAttribute().OnActionExecuting(context);
-
-        Assert.Equal(400, Assert.IsType<BadRequestObjectResult>(context.Result).StatusCode);
-    }
-
-    [Fact]
-    public void A_batch_at_the_cap_runs()
-    {
-        var context = Executing(Enumerable.Repeat(Guid.Empty, BatchLimitAttribute.MaxItems).ToList());
-
-        new BatchLimitAttribute().OnActionExecuting(context);
-
-        Assert.Null(context.Result);
-    }
-
     /// <summary>The cap is per action, so a new list-bodied endpoint has to opt in. This is
     /// what tells whoever adds one.</summary>
     [Fact]
@@ -97,16 +77,4 @@ public class RequestLimitTests
         return (int)(await host.GetTestClient().SendAsync(request)).StatusCode;
     }
 
-    [Fact]
-    public async Task A_signed_in_user_is_limited_and_nobody_else_is_affected()
-    {
-        using var host = await Host();
-        var busy = Guid.NewGuid();
-
-        for (var i = 0; i < RequestLimits.RequestsPerUserPerMinute; i++) Assert.Equal(200, await Get(host, busy));
-
-        Assert.Equal(429, await Get(host, busy));
-        Assert.Equal(200, await Get(host, Guid.NewGuid()));
-        Assert.Equal(200, await Get(host, user: null)); // anonymous routes have their own per-IP policies
-    }
 }

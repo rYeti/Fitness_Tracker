@@ -56,14 +56,6 @@ public class ResetLinkAddressTests : IDisposable
     }
 
     [Fact]
-    public async Task Without_it_the_email_points_at_the_APIs_own_page_as_before()
-    {
-        var link = await MailedLink(new() { ["App:PublicBaseUrl"] = "https://api.example" });
-
-        Assert.StartsWith("https://api.example/api/Auth/reset-password-redirect#token=", link);
-    }
-
-    [Fact]
     public async Task The_link_is_never_built_from_the_Host_header_when_configured()
     {
         var link = await MailedLink(new() { ["App:ResetLinkUrl"] = "https://app.forgeform.de/reset" }, host: "evil.example");

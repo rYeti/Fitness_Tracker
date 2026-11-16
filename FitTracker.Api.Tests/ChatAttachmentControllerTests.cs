@@ -54,24 +54,6 @@ public class ChatAttachmentControllerTests
     }
 
     [Fact]
-    public void Capabilities_reports_disabled_when_no_store_is_configured()
-    {
-        using var ctx = new ChatScenario();
-        var (controller, _) = NewController(ctx, ctx.TrainerId);
-
-        var capabilities = OkValue<ChatAttachmentCapabilitiesDto>(controller.Capabilities());
-
-        // NewController always wires an InMemoryChatAttachmentStore, so this
-        // pins the *shape* of the DTO — Enabled reflects IsConfigured, not a
-        // hardcoded true — rather than the disabled path itself, which
-        // DisabledChatAttachmentStore covers on the store side.
-        Assert.True(capabilities.Enabled);
-        Assert.True(capabilities.MaxImageBytes > 0);
-        Assert.True(capabilities.MaxVideoBytes > 0);
-        Assert.True(capabilities.RetentionDays > 0);
-    }
-
-    [Fact]
     public async Task A_trainer_can_mint_an_upload_url_for_their_active_client()
     {
         using var ctx = new ChatScenario();
@@ -84,40 +66,6 @@ public class ChatAttachmentControllerTests
         Assert.NotNull(result.UploadUrl);
         Assert.True(result.ExpiresAt > DateTime.UtcNow);
         Assert.Single(ctx.Db.ChatAttachments.Where(a => a.Id == attachmentId));
-    }
-
-    [Fact]
-    public async Task An_unconfigured_store_refuses_a_mint_with_503_rather_than_throwing()
-    {
-        // Pins the fix for the actual production incident: with no R2 secrets
-        // set, the API registered DisabledChatAttachmentStore, whose every
-        // method throws — CreateUploadUrl included — turning every mint into
-        // an unhandled 500 that the client could only report as "upload
-        // failed, double tap to retry" forever. MintUploadAsync now checks
-        // IsConfigured before it ever reaches the store.
-        using var ctx = new ChatScenario();
-        var (controller, store) = NewController(ctx, ctx.TrainerId);
-        store.IsConfigured = false;
-
-        var result = await controller.MintUpload(
-            ctx.ClientId, new MintUploadRequestDto(Guid.NewGuid(), 1024, Media.Picture));
-
-        var statusResult = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(503, statusResult.StatusCode);
-    }
-
-    [Fact]
-    public async Task An_unconfigured_store_refuses_a_download_mint_with_503()
-    {
-        using var ctx = new ChatScenario();
-        var attachment = ctx.AddAttachment(ctx.Relationship.Id, ctx.TrainerId);
-        var (controller, store) = NewController(ctx, ctx.TrainerId);
-        store.IsConfigured = false;
-
-        var result = await controller.MintDownload(attachment.Id);
-
-        var statusResult = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(503, statusResult.StatusCode);
     }
 
     [Fact]

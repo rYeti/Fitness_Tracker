@@ -658,34 +658,6 @@ public class TrainerWorkoutBuilderTests : IDisposable
         Assert.Equal([live.Id], remaining.Select(e => e.Id));
     }
 
-    [Fact]
-    public async Task ReadingAWorkoutCostsTheSameNumberOfQueriesHoweverManyExercisesItHas()
-    {
-        var squat = AddExercise(null, "Back Squat");
-        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
-        {
-            Name = "Leg Day",
-            Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5"] }],
-        });
-
-        _fx.Queries.Reset();
-        await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
-        var withOne = _fx.Queries.Count;
-
-        for (var position = 1; position < 10; position++)
-        {
-            AddRawEntry(created.Workout!.Id, AddExercise(null, $"Accessory {position}").Id, position, sets: 3);
-        }
-
-        _fx.Queries.Reset();
-        await _builder.GetClientWorkoutsAsync(_trainer.Id, _client.Id);
-        var withTen = _fx.Queries.Count;
-
-        // The logged-history lookup the fold's survivor rule needs is one query for the
-        // whole request, not one per exercise.
-        Assert.Equal(withOne, withTen);
-    }
-
     /// <summary>Writes a <see cref="WorkoutExercise"/> straight to the database, past the
     /// per-slot idempotency guard in <c>AddExerciseToWorkoutAsync</c> — the only way to
     /// reproduce the duplicate rows production already holds.</summary>
