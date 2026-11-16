@@ -1224,6 +1224,45 @@ as one streamed request, and of Play's own error bodies. If it fails before
 after a fix; reverting the commit that introduced this section brings the
 old step back.
 
+### The first real run: a key Google doesn't hold
+
+Run 66 (16 November 2026) was the first time the script reached the real
+Google. It built the bundle and stopped at step 1:
+
+```
+Google refused the service account (HTTP 400): Invalid JWT Signature.. Nothing was uploaded.
+```
+
+That message has two possible causes. One is the script signing the claim
+wrongly. The other is a correctly signed claim from a key Google no longer
+holds for that account. The self-test already rules out the first: the fake
+verifies every claim's RS256 signature, audience, scope and lifetime with the
+public half of a throwaway key. The script's sign-in was also checked on its
+own with PyJWT against a fresh key, and the token decoded and verified. So
+what Google rejected was the key in `PLAY_SERVICE_ACCOUNT_JSON`. Google answers
+`Invalid JWT Signature` when the key id in the file has been deleted,
+disabled or expired on the service account (an organisation policy can make
+keys expire), or when the secret holds an older key's file. The community
+action that published run 63 read the same secret a week earlier, so the key
+changed in Google Cloud in between, not in the repository.
+
+The fix is outside the code: in Google Cloud, open the service account named
+by `client_email`, look under **Keys** for the `private_key_id` the run
+printed, create a new JSON key if it isn't there and active, and replace the
+`PLAY_SERVICE_ACCOUNT_JSON` secret with the whole new file. Play Console
+access belongs to the account, not the key, so it carries over.
+
+What the script changed is the message. It now recognises that answer and
+names the key id and account to look for, because "Invalid JWT Signature" on
+its own reads like a bug in the code that signed it, which is where this
+investigation started. The key id is not a secret: it is the name the console
+shows for the key. The self-test's "key Google doesn't know" case now gets
+Google's exact wording from the fake and checks the message names the key.
+
+The general lesson: a credential has a lifetime of its own, managed somewhere
+the repository can't see. When the first real run fails at sign-in, check
+the credential before the code, and make the error point at the credential.
+
 ### Workload Identity, not done
 
 The service-account JSON is still a long-lived key in a GitHub secret.

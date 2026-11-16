@@ -45,7 +45,7 @@ def jwt_problem(assertion, audience):
             ["openssl", "dgst", "-sha256", "-verify", PUBLIC_KEY, "-signature", sig.name],
             input=f"{header}.{claim}".encode(), capture_output=True)
     if verified.returncode != 0:
-        return "bad signature"
+        return "Invalid JWT Signature."  # Google's own words for a key it doesn't hold
     claims = json.loads(unb64(claim))
     if claims.get("scope") != "https://www.googleapis.com/auth/androidpublisher":
         return "wrong scope"

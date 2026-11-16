@@ -72,7 +72,16 @@ signature="$(printf '%s' "$unsigned" |
 call POST "$token_uri" \
   --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
   --data-urlencode "assertion=$unsigned.$signature"
-ok || fail "Google refused the service account (HTTP $status): $(answer). Nothing was uploaded."
+if ! ok; then
+  # Google's answer when the claim is signed correctly but by a key it doesn't
+  # hold for this account: the key was deleted, disabled or expired in Google
+  # Cloud, or the secret is an older key's file. The key id isn't secret (it
+  # names the key in the console's Keys tab), so it's printed to look for.
+  if [ "$status" = 400 ] && [[ "$(answer)" == *"Invalid JWT Signature"* ]]; then
+    fail "Google refused the service account (HTTP 400): Invalid JWT Signature. Google holds no active key $(jq -r '.private_key_id // "(no private_key_id)"' <<<"$PLAY_SERVICE_ACCOUNT_JSON") for $client_email: it was deleted, disabled or expired in Google Cloud, or PLAY_SERVICE_ACCOUNT_JSON is an older key's file. Create a new JSON key for that service account and paste it into the secret. Nothing was uploaded."
+  fi
+  fail "Google refused the service account (HTTP $status): $(answer). Nothing was uploaded."
+fi
 token="$(jq -er '.access_token' "$body")" || fail "Google's sign-in answer held no access token. Nothing was uploaded."
 echo "::add-mask::$token"
 auth=(-H "Authorization: Bearer $token")

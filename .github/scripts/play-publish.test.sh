@@ -33,7 +33,7 @@ run() {
   local origin="http://127.0.0.1:$(cat "$tmp/port")"
   out="$(env \
     PLAY_SERVICE_ACCOUNT_JSON="$(jq -n --rawfile key "$tmp/${KEY:-key}.pem" --arg uri "$origin/token" \
-      '{client_email: "ci@example.iam.gserviceaccount.com", private_key: $key, token_uri: $uri}')" \
+      '{client_email: "ci@example.iam.gserviceaccount.com", private_key_id: "k-123", private_key: $key, token_uri: $uri}')" \
     PLAY_API="$origin" PLAY_PACKAGE=com.forgeform.app PLAY_BUNDLE="$tmp/app.aab" \
     PLAY_TRACK=internal PLAY_STATUS=completed PLAY_NOTES_DIR="$tmp/whatsnew" PLAY_MAPPING="$tmp/mapping.txt" \
     no_proxy=127.0.0.1 NO_PROXY=127.0.0.1 "$@" bash "$here/play-publish.sh" 2>&1)"
@@ -119,6 +119,7 @@ echo "A key Google doesn't know"
 KEY=other run wrongkey ""
 check "fails" [ "$code" -ne 0 ]
 check "says the service account was refused" says "refused the service account"
+check "names the key Google doesn't hold" says "no active key k-123 for ci@example.iam.gserviceaccount.com"
 check "opens no edit" [ "$(calls /edits)" -eq 0 ]
 
 echo "A private key that isn't one"
