@@ -259,6 +259,7 @@ builder.Services.AddScoped<IBodyMeasurementRepository, BodyMeasurementRepository
 builder.Services.AddScoped<IBodyMeasurementService, BodyMeasurementService>();
 builder.Services.AddScoped<IProgressPhotoRepository, ProgressPhotoRepository>();
 builder.Services.AddScoped<IProgressPhotoService, ProgressPhotoService>();
+builder.Services.AddScoped<IAvatarService, AvatarService>();
 builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
 builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();

@@ -3739,5 +3739,19 @@
   "emailConfirmationSent": "Link sent. Check your inbox.",
   "@emailConfirmationSent": {},
   "emailConfirmationTooMany": "You've asked for several links today. Try again tomorrow.",
-  "@emailConfirmationTooMany": {}
+  "@emailConfirmationTooMany": {},
+  "profilePictureChange": "Change profile picture",
+  "@profilePictureChange": {},
+  "profilePictureRemove": "Remove picture",
+  "@profilePictureRemove": {},
+  "profilePictureRemoveConfirm": "Remove your profile picture?",
+  "@profilePictureRemoveConfirm": {},
+  "profilePictureVisibility": "Your trainer or your clients see this picture.",
+  "@profilePictureVisibility": {},
+  "profilePictureSaving": "Saving picture",
+  "@profilePictureSaving": {},
+  "profilePictureFailed": "Couldn't save the picture. Check your connection and try again.",
+  "@profilePictureFailed": {},
+  "profilePictureRemoveFailed": "Couldn't remove the picture. Check your connection and try again.",
+  "@profilePictureRemoveFailed": {}
 }

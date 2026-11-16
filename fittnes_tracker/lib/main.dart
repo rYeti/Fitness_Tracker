@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/avatars/avatar_provider.dart';
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/feature/check_in/presentation/view/check_in_screen.dart';
 import 'dart:convert';
@@ -338,6 +339,7 @@ void main() async {
                 ClientDemoProvider(store: ExerciseDemoStore())..restore(),
           ),
           provider.ChangeNotifierProvider(create: (_) => CheckInProvider()),
+          provider.ChangeNotifierProvider(create: (_) => AvatarProvider()),
         ],
         child: const MyApp(),
       ),
@@ -685,6 +687,14 @@ class PostAuthHome extends StatefulWidget {
 
 class _PostAuthHomeState extends State<PostAuthHome> {
   bool _showTraineeApp = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // A sign-in: the pictures this account may see, not the last one's. A
+    // session restored on another route is covered by the provider's own first read.
+    provider.Provider.of<AvatarProvider>(context, listen: false).load();
+  }
 
   Widget _home() {
     if (_showTraineeApp) return const HomeScreen();

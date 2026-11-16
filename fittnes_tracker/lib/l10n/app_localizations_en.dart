@@ -5592,4 +5592,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get emailConfirmationTooMany =>
       'You\'ve asked for several links today. Try again tomorrow.';
+
+  @override
+  String get profilePictureChange => 'Change profile picture';
+
+  @override
+  String get profilePictureRemove => 'Remove picture';
+
+  @override
+  String get profilePictureRemoveConfirm => 'Remove your profile picture?';
+
+  @override
+  String get profilePictureVisibility =>
+      'Your trainer or your clients see this picture.';
+
+  @override
+  String get profilePictureSaving => 'Saving picture';
+
+  @override
+  String get profilePictureFailed =>
+      'Couldn\'t save the picture. Check your connection and try again.';
+
+  @override
+  String get profilePictureRemoveFailed =>
+      'Couldn\'t remove the picture. Check your connection and try again.';
 }

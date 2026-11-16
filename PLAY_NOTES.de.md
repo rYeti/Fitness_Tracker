@@ -16,5 +16,6 @@ See `docs/android-release.md`.
 - Eine neue E-Mail-Adresse braucht jetzt dein Passwort und gilt erst, wenn du den Link öffnest, den wir an sie schicken.
 - Links zum Zurücksetzen des Passworts öffnen nur ForgeForm oder, ohne App, den Browser.
 - Abgeschlossene Trainings bleiben im Kalender, wenn du einen Plan löschst oder wechselst.
-- E-Mail bestätigen: Ein Hinweis bietet einen neuen Link an, falls du den ersten verpasst hast.
+- E-Mail bestätigen: Ein Hinweis bietet einen neuen Link an.
 - Der Chat warnt, wenn sich ein Sicherheitscode ändert, und du kannst die Codes vergleichen.
+- Neu: ein Profilbild, das dein Coach sieht.

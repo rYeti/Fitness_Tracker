@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/avatars/avatar_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -36,6 +37,8 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
       if (trainerId != null) {
         context.read<ChatProvider>().openThread(trainerId);
       }
+      // The trainer may have joined, or changed their picture, since sign-in.
+      context.read<AvatarProvider?>()?.load();
     });
   }
 

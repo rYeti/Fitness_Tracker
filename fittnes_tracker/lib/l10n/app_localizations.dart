@@ -9516,6 +9516,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve asked for several links today. Try again tomorrow.'**
   String get emailConfirmationTooMany;
+
+  /// No description provided for @profilePictureChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change profile picture'**
+  String get profilePictureChange;
+
+  /// No description provided for @profilePictureRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove picture'**
+  String get profilePictureRemove;
+
+  /// No description provided for @profilePictureRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove your profile picture?'**
+  String get profilePictureRemoveConfirm;
+
+  /// No description provided for @profilePictureVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Your trainer or your clients see this picture.'**
+  String get profilePictureVisibility;
+
+  /// No description provided for @profilePictureSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving picture'**
+  String get profilePictureSaving;
+
+  /// No description provided for @profilePictureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the picture. Check your connection and try again.'**
+  String get profilePictureFailed;
+
+  /// No description provided for @profilePictureRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t remove the picture. Check your connection and try again.'**
+  String get profilePictureRemoveFailed;
 }
 
 class _AppLocalizationsDelegate

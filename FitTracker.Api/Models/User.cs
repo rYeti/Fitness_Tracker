@@ -45,6 +45,12 @@ public class User
     /// <summary>Optional URL of the user's profile image.</summary>
     public string? ProfileImageUrl { get; set; }
 
+    /// <summary>The user's current profile picture, or null for none. The bytes are in the
+    /// attachment store under <c>avatar/{Id:N}/{AvatarId:N}</c>; a new picture is a new id, so a key
+    /// never changes what it holds and a device may keep a copy by it. Not <see cref="ProfileImageUrl"/>,
+    /// which takes any address a client sends and is shown nowhere. docs/profile-pictures.md.</summary>
+    public Guid? AvatarId { get; set; }
+
     /// <summary>When the user gave explicit consent to the processing of their health
     /// data (Art. 9(2)(a) GDPR). Null for an account that hasn't yet: the app asks
     /// once, and the status endpoint says so (<c>HealthConsentRequired</c>).</summary>

@@ -2555,5 +2555,12 @@
   "emailConfirmationBanner": "Bestätige deine E-Mail-Adresse mit dem Link, den wir dir geschickt haben.",
   "emailConfirmationResend": "Erneut senden",
   "emailConfirmationSent": "Link gesendet. Sieh in dein Postfach.",
-  "emailConfirmationTooMany": "Du hast heute schon mehrere Links angefordert. Versuch es morgen wieder."
+  "emailConfirmationTooMany": "Du hast heute schon mehrere Links angefordert. Versuch es morgen wieder.",
+  "profilePictureChange": "Profilbild ändern",
+  "profilePictureRemove": "Bild entfernen",
+  "profilePictureRemoveConfirm": "Profilbild entfernen?",
+  "profilePictureVisibility": "Dein Trainer oder deine Kunden sehen dieses Bild.",
+  "profilePictureSaving": "Bild wird gespeichert",
+  "profilePictureFailed": "Bild konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
+  "profilePictureRemoveFailed": "Bild konnte nicht entfernt werden. Prüfe deine Verbindung und versuche es erneut."
 }

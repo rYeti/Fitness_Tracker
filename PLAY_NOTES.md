@@ -29,6 +29,7 @@ See `docs/android-release.md`.
 - Finished workouts stay on the Gym calendar after you delete or switch a plan.
 - Confirm your email: a banner offers a new link if you missed the first.
 - Chat now warns when a security code changes and lets you compare codes.
+- New: a profile picture your coach sees.
 
 ## 1.0.2+40
 
