@@ -11,7 +11,7 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+41
 
 - Tests: the three suites were cut from about 2,700 tests to about 1,900, keeping only tests of feature rules. Removed: tests that grep the source or read config files, colour/pixel/tap-target/wrap/semantics-string checks, duplicates of a rule already pinned elsewhere, replays of one old bug's mechanics (call and query counts, call order, schema 37–51 upgrades), and the 15 Playwright specs that only ran by hand. Kept on purpose: the batch-limit, caller-claims and licence-filter guards, the three premium pins, and `app-boot.spec.ts`. Flutter 1,794 → 1,229 cases, C# 853 → 678 methods, Playwright 17 specs → 1. Docs that name a removed test carry a dated note. See `docs/testing-guidelines.md`.
 - Release build: the Android release workflow installs Flutter 3.47.9 instead of whatever stable is current. Flutter 3.50.0 raised its Android floors to Gradle 9.3.1 / AGP 9.1.1 / Kotlin 2.4.10 and failed `bundleRelease` with nothing in the repository changed; meeting them is the AGP 9 migration `settings.gradle.kts` defers, and the pin moves with it. `install-flutter.sh` takes the version as an argument. See `docs/android-release.md`, "Flutter is pinned".

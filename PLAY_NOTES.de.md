@@ -11,7 +11,7 @@ Releases up to 1.0.2+40 went out with English notes only.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+41
 
 - Eine neue E-Mail-Adresse braucht jetzt dein Passwort und gilt erst, wenn du den Link öffnest, den wir an sie schicken.
 - Links zum Zurücksetzen des Passworts öffnen nur ForgeForm oder, ohne App, den Browser.
