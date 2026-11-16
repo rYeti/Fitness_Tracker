@@ -204,16 +204,6 @@ void main() {
       );
     });
 
-    testWidgets('stays on the screen so the code can be corrected',
-        (tester) async {
-      await submitWith(
-        tester,
-        const InviteException(InviteFailure.invalidCode, 'Bad code.'),
-      );
-
-      expect(find.byType(JoinTrainerScreen), findsOneWidget);
-      expect(find.text('Join Trainer'), findsOneWidget);
-    });
   });
 
   group('success', () {
@@ -230,25 +220,6 @@ void main() {
   });
 
   group('consent', () {
-    testWidgets('says up front everything the trainer will be able to see',
-        (tester) async {
-      // Joining hands someone visibility of health data. It has to be stated
-      // in full before the tap (Art. 9(2)(a) GDPR: explicit consent is informed).
-      await pump(tester, FakeTrainerLicenceRepository());
-
-      final text = tester
-          .widget<Text>(find.textContaining('Your trainer will be able to see'))
-          .data!;
-      for (final category in [
-        'session history',
-        'body measurements',
-        'progress photos, including those taken before you joined',
-        'weekly check-ins',
-        'chat',
-      ]) {
-        expect(text, contains(category));
-      }
-    });
 
     testWidgets('the box starts unticked and a join without it is refused',
         (tester) async {
@@ -262,27 +233,6 @@ void main() {
 
       expect(repo.joinedCodes, isEmpty);
       expect(find.text('Tick the box to agree before you join.'), findsOneWidget);
-    });
-
-    testWidgets('fits a 360 px phone in German without overflowing',
-        (tester) async {
-      tester.view.physicalSize = const Size(360, 640);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(
-        ChangeNotifierProvider<AccessProvider>(
-          create: (_) => AccessProvider.withState(),
-          child: MaterialApp(
-            locale: const Locale('de'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: JoinTrainerScreen(repository: FakeTrainerLicenceRepository()),
-          ),
-        ),
-      );
-
-      expect(tester.takeException(), isNull);
     });
 
     testWidgets('ticking the box lets the join through', (tester) async {

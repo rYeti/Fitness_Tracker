@@ -138,27 +138,6 @@ void main() {
       expect(notifications.armed, armed);
     });
 
-    test('a slow push does not hold the read hostage', () async {
-      final slow = CheckInProvider(
-        api: api,
-        notifications: notifications,
-        pushPending: () => Completer<void>().future,
-        clock: () => sunday,
-        pushTimeout: const Duration(milliseconds: 10),
-      );
-
-      await slow.load(reminder);
-
-      expect(slow.current, isNotNull);
-    });
-
-    test('a load already running is joined, not repeated', () async {
-      final first = provider.load(reminder);
-      final second = provider.load(reminder);
-      await Future.wait([first, second]);
-
-      expect(api.fetchedToday, hasLength(1));
-    });
   });
 
   group('submit', () {

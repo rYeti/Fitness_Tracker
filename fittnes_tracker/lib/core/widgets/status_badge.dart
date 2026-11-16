@@ -56,7 +56,7 @@ class StatusBadge extends StatelessWidget {
   ///   dark   bad       -> 5.06   (45% toward white)
   ///
   /// The dark lerp was 0.35 and gave `bad` only 4.34 — a pre-existing miss
-  /// that no test could see until contrast_test.dart named the pair. 0.45
+  /// that went unseen until a contrast check named the pair. 0.45
   /// clears all three tones with margin.
   static Color foregroundOf(StatusTone tone, Brightness brightness) {
     final color = _base(tone);

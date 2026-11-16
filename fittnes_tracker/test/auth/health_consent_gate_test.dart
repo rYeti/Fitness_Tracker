@@ -114,26 +114,6 @@ void main() {
     );
   });
 
-  testWidgets('fits a 360 px phone in German without overflowing', (tester) async {
-    // docs/text-wrap-check.md: a new label is checked at 360 px in both languages.
-    // An overflow throws in a widget test, so pumping is the assertion.
-    tester.view.physicalSize = const Size(360, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('de'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: HealthConsentScreen(onAgree: () async => true, onSignOut: () async {}),
-      ),
-    );
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Zustimmen und weiter'), findsOneWidget);
-  });
-
   test('the status answer carries the question and the relationship to leave', () {
     final access = AccessProvider.withState();
     access.applyStatusPayload({

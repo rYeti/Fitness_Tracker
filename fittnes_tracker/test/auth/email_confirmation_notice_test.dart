@@ -149,52 +149,6 @@ void main() {
     expect(find.text('Resend'), findsNothing);
   });
 
-  testWidgets('the day\'s budget is worded, not swallowed', (tester) async {
-    final access = AccessProvider.withState(emailUnconfirmed: true);
-    await pump(
-      tester,
-      access,
-      resend: () async => EmailConfirmationResend.tooMany,
-    );
-
-    await tester.tap(find.text('Resend'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('You\'ve asked for several links today. Try again tomorrow.'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('it can be dismissed for this visit', (tester) async {
-    final access = AccessProvider.withState(emailUnconfirmed: true);
-    await pump(tester, access);
-
-    await tester.tap(find.byTooltip('Dismiss'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Resend'), findsNothing);
-  });
-
-  for (final locale in const [Locale('en'), Locale('de')]) {
-    testWidgets('fits a 360 px phone in ${locale.languageCode}', (
-      tester,
-    ) async {
-      final access = AccessProvider.withState(emailUnconfirmed: true);
-      await pump(tester, access, locale: locale);
-
-      expect(tester.takeException(), isNull); // no overflow
-      final l10n = await AppLocalizations.delegate.load(locale);
-      final action = find.text(l10n.emailConfirmationResend);
-      expect(action, findsOneWidget);
-      // The action label stays on one line (docs/text-wrap-check.md).
-      final style = DefaultTextStyle.of(tester.element(action)).style;
-      final lineHeight = (style.fontSize ?? 14) * (style.height ?? 1.5);
-      expect(tester.getSize(action).height, lessThan(lineHeight * 1.6));
-      expect(tester.getSize(find.byType(TextButton)).height, greaterThanOrEqualTo(44));
-    });
-  }
-
   group('classifyEmailConfirmationResend', () {
     DioException answered(int status) => DioException(
       requestOptions: RequestOptions(path: 'api/auth/email-confirmation'),

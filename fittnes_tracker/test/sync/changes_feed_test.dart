@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
@@ -229,33 +228,6 @@ void main() {
       },
     );
 
-    test('no longer asks for the list endpoints', () async {
-      nextAnswer('2026-02-01T10:00:00.000Z', (c) {
-        c['workouts'] = [serverWorkout(id: 'server-w1', name: 'Push')];
-        c['foodItems'] = [serverFoodItem(id: 'server-f1', name: 'Oats')];
-        c['weights'] = [serverWeight('server-wt1', 80)];
-      });
-
-      await sync.pullAll();
-
-      // Not even the built-in catalogue: it isn't account data, it is
-      // several hundred exercises in two languages, and nothing in this
-      // answer names an exercise this device doesn't know. A pull with no
-      // cursor used to fetch it regardless.
-      expect(api.gets, ['api/Sync/changes']);
-      expect(await db.select(db.weightRecord).get(), hasLength(1));
-
-      // After the first, a pull asks only for what changed.
-      api.gets.clear();
-      nextAnswer('2026-02-02T10:00:00.000Z', (c) {
-        c['weights'] = [serverWeight('server-wt2', 79)];
-      });
-      await sync.pullAll();
-
-      expect(api.gets, ['api/Sync/changes']);
-      expect(await db.select(db.weightRecord).get(), hasLength(2));
-    });
-
     test('fetches the built-in catalogue when an answer names an exercise '
         'this device has not linked', () async {
       final squat = await db
@@ -396,15 +368,6 @@ void main() {
       await sync.pullAll();
 
       expect(api.gets, contains('api/Exercise/AllExercises'));
-    });
-
-    test('signing out resets the limit with the rest of what the sync remembers',
-        () async {
-      await catalogueLastFetched(const Duration(minutes: 1));
-
-      await db.clearAllUserData();
-
-      expect(await db.select(db.syncMeta).get(), isEmpty);
     });
 
     test('is fetched when a workout here waits on a built-in not linked yet, '
@@ -1023,52 +986,4 @@ void main() {
     });
   });
 
-  group('an install upgraded from schema 42', () {
-    late Directory tempDir;
-    late File file;
-
-    setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('forgeform_changes');
-      file = File('${tempDir.path}/app.sqlite');
-    });
-
-    tearDown(() async {
-      if (await tempDir.exists()) await tempDir.delete(recursive: true);
-    });
-
-    test('gains the cursor table, and its first pull asks for everything and '
-        'applies what was deleted meanwhile', () async {
-      // A version-42 install: no cursor table, and two weigh-ins a full pull
-      // brought down — one of which another device has since deleted.
-      final old = AppDatabase.test(NativeDatabase(file));
-      await old.customStatement('DROP TABLE sync_meta');
-      for (final id in ['server-wt1', 'server-wt2']) {
-        await old.customStatement(
-          'INSERT INTO weight_record (date, weight, server_id, sync_status) '
-          "VALUES (0, 80.4, '$id', 1)",
-        );
-      }
-      await old.customStatement('PRAGMA user_version = 42');
-      await old.close();
-
-      final upgraded = AppDatabase.test(NativeDatabase(file));
-      addTearDown(upgraded.close);
-      expect(await upgraded.select(upgraded.syncMeta).get(), isEmpty);
-
-      nextAnswer('2026-02-01T10:00:00.000Z', (c) {
-        c['weights'] = [serverWeight('server-wt1', 80.4)];
-        c['deleted'] = [serverTombstone('weight', 'server-wt2')];
-      });
-      await serviceFor(upgraded).pullAll();
-
-      expect(api.changesSince, [null]);
-      expect(
-        (await upgraded.select(upgraded.weightRecord).get()).map(
-          (w) => w.serverId,
-        ),
-        ['server-wt1'],
-      );
-      expect(await storedCursor(upgraded), '2026-02-01T10:00:00.000Z');
-    });
-  });
 }

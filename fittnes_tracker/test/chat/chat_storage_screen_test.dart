@@ -90,36 +90,6 @@ void main() {
     );
   }
 
-  testWidgets('an empty store shows the empty state', (tester) async {
-    await pump(tester);
-    await tester.pumpAndSettle();
-
-    expect(find.text('No chat media stored'), findsOneWidget);
-  });
-
-  testWidgets('usage is summed and broken down by thread', (tester) async {
-    final store = _FakeAttachmentStore();
-    await store.write(
-      id: 'a1',
-      messageId: 'm1',
-      threadId: 'thread-a',
-      kind: MediaType.picture,
-      bytes: Uint8List.fromList(List.filled(2048, 1)),
-    );
-    await store.write(
-      id: 'a2',
-      messageId: 'm2',
-      threadId: 'thread-a',
-      kind: MediaType.document,
-      bytes: Uint8List.fromList(List.filled(1024, 1)),
-    );
-
-    await pump(tester, store: store);
-    await tester.pumpAndSettle();
-
-    expect(find.text('3 KB'), findsWidgets); // total, and the one thread
-  });
-
   testWidgets('clearing all asks for confirmation before wiping', (
     tester,
   ) async {

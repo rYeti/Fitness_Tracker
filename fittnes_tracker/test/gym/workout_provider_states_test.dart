@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/database/daos/workout_plan_dao.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/providers/workout_provider.dart';
-import 'package:ForgeForm/core/models/workout_plan.dart';
 
 /// `loadCompletePlans` used to wrap its work in `try { … } finally { … }`.
 /// A `finally` restores the loading flag and lets the exception keep going, so

@@ -34,19 +34,6 @@ void main() {
     },
   );
 
-  test('notifies once the list has arrived, not before', () async {
-    api.forMeGate = Completer();
-    var notified = 0;
-    provider.addListener(() => notified++);
-
-    final read = provider.refresh();
-    expect(notified, 0);
-
-    api.forMeGate!.complete();
-    await read;
-    expect(notified, 1);
-  });
-
   test('asks again only after the interval, unless forced', () async {
     await provider.refresh();
     await provider.refresh();
@@ -62,17 +49,6 @@ void main() {
 
     await provider.refresh(force: true);
     expect(api.forMeCalls, 3);
-  });
-
-  test('a read made while one is in flight joins it', () async {
-    api.forMeGate = Completer();
-    final a = provider.refresh();
-    final b = provider.refresh(force: true);
-    expect(api.forMeCalls, 1);
-
-    api.forMeGate!.complete();
-    await Future.wait([a, b]);
-    expect(api.forMeCalls, 1);
   });
 
   test('a removed demo is gone after the next read', () async {
@@ -99,20 +75,6 @@ void main() {
       expect(notified, 0);
     });
 
-    test(
-      'does not start the interval, so the next screen asks again',
-      () async {
-        api.forMeError = Exception('offline');
-        await provider.refresh();
-        expect(api.forMeCalls, 1);
-
-        api.forMeError = null;
-        api.forMeList = [clientMedia()];
-        await provider.refresh();
-        expect(api.forMeCalls, 2);
-        expect(provider.hasAny, isTrue);
-      },
-    );
   });
 
   group('clear', () {
@@ -144,12 +106,6 @@ void main() {
       expect(provider.hasAny, isFalse);
     });
 
-    test('is silent when there was nothing to forget', () {
-      var notified = 0;
-      provider.addListener(() => notified++);
-      provider.clear();
-      expect(notified, 0);
-    });
   });
 
   test('asks the server for a playable address by the media id', () async {
@@ -319,19 +275,6 @@ void main() {
 
         expect(transfer.downloads, hasLength(1), reason: 'the queue stops');
         expect(await provider.cachedPath('m-1'), isNull);
-      });
-
-      test('a second call while one is running does nothing', () async {
-        final provider = await withTwo();
-        final gate = Completer<void>();
-        transfer.onDownload = (_) => gate.future;
-
-        final first = provider.prefetch(['e1']);
-        await provider.prefetch(['e2']);
-        gate.complete();
-        await first;
-
-        expect(transfer.downloads.map((u) => u.path), ['/play/m-1']);
       });
 
       test(

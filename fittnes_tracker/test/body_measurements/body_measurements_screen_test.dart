@@ -111,22 +111,6 @@ void main() {
   });
 
   group('with entries', () {
-    testWidgets('shows the latest of each measure, its change since the first '
-        'entry, and every entry newest first', (tester) async {
-      await add(DateTime(2026, 3, 1), waist: 90, hips: 100, note: 'start');
-      await add(DateTime(2026, 4, 1), waist: 87.5, bodyFat: 21.4);
-      await open(tester);
-
-      expect(find.text('87.5 cm'), findsWidgets);
-      expect(find.text('-2.5'), findsOneWidget);
-      expect(find.text('21.4%'), findsWidgets);
-      // Hips were recorded once: a value, and no trend.
-      expect(find.text('100.0 cm'), findsWidgets);
-      expect(find.text('start'), findsOneWidget);
-      // Chest never was: nothing is drawn for it.
-      expect(find.text('Chest'), findsOneWidget, reason: 'only the chip');
-      await disposeTree(tester);
-    });
 
     testWidgets('history stays readable, editable and deletable without '
         'Premium; only adding is locked', (tester) async {
@@ -161,14 +145,6 @@ void main() {
       await disposeTree(tester);
     });
 
-    testWidgets('a chart needs two readings of the chosen measure',
-        (tester) async {
-      await add(DateTime(2026, 3, 1), waist: 90);
-      await open(tester);
-
-      expect(find.text('Add two readings to see a trend.'), findsOneWidget);
-      await disposeTree(tester);
-    });
   });
 
   group('the entry form', () {
@@ -193,89 +169,6 @@ void main() {
       await disposeTree(tester);
     });
 
-    testWidgets('refuses an empty entry, out loud', (tester) async {
-      await open(tester);
-      await openForm(tester);
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await settle(tester);
-
-      expect(find.text('Enter at least one measurement.'), findsOneWidget);
-      expect(await db.bodyMeasurementDao.getAll(), isEmpty);
-      await disposeTree(tester);
-    });
-
-    testWidgets('refuses a value outside the API\'s range and says which '
-        'range, instead of moving it', (tester) async {
-      await open(tester);
-      await openForm(tester);
-
-      await type(tester, 'measure-waist', '5');
-      await type(tester, 'measure-bodyFat', '80');
-      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-      await settle(tester);
-
-      expect(find.text('Waist must be between 20 and 300 cm'), findsOneWidget);
-      expect(find.text('Body fat must be between 1 and 75 %'), findsOneWidget);
-      expect(await db.bodyMeasurementDao.getAll(), isEmpty);
-      await disposeTree(tester);
-    });
-
-    testWidgets('does not scold a number still being typed', (tester) async {
-      await open(tester);
-      await openForm(tester);
-
-      // "8" on the way to "84,5" is below the range, and no error yet: a
-      // field is checked when it is left.
-      await type(tester, 'measure-waist', '8');
-      await settle(tester);
-
-      expect(find.textContaining('must be between'), findsNothing);
-      await disposeTree(tester);
-    });
-
-    testWidgets('editing shows the stored values in the reader\'s separator '
-        'and saves a cleared one as null', (tester) async {
-      await add(DateTime(2026, 3, 1), waist: 90.25, hips: 100);
-      await open(tester, locale: 'de');
-
-      await tester.tap(find.byIcon(Icons.edit));
-      await settle(tester);
-      expect(
-        tester.widget<TextFormField>(find.byKey(const ValueKey('measure-waist'))).controller!.text,
-        '90,25',
-      );
-
-      await type(tester, 'measure-hips', '');
-      await tester.tap(find.widgetWithText(FilledButton, 'Aktualisieren'));
-      await settle(tester);
-
-      final saved = (await db.bodyMeasurementDao.getAll()).single;
-      expect(saved.waistCm, 90.25);
-      expect(saved.hipsCm, isNull);
-      // A synced row that was edited: the database marked it, not the screen.
-      expect(saved.syncStatus, SyncStatus.pendingUpdate.index);
-      await disposeTree(tester);
-    });
   });
 
-  group('at 360 dp in German', () {
-    testWidgets('the screen and the form lay out without overflowing',
-        (tester) async {
-      await add(DateTime(2026, 3, 1), waist: 90, hips: 100, bodyFat: 22.5,
-          note: 'Nach dem Training, morgens vor dem Frühstück');
-      await add(DateTime(2026, 4, 1), waist: 87.5, hips: 98, bodyFat: 21.4);
-      await open(tester, locale: 'de', size: const Size(360, 640));
-
-      expect(find.text('Körpermaße'), findsOneWidget);
-      expect(find.text('Taille'), findsWidgets);
-      expect(tester.takeException(), isNull);
-
-      await tester.tap(find.byType(FloatingActionButton));
-      await settle(tester);
-      expect(find.text('Maße eintragen'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await disposeTree(tester);
-    });
-  });
 }

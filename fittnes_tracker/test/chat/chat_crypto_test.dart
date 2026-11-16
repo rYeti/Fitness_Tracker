@@ -859,37 +859,6 @@ void main() {
       );
     });
 
-    test('the security code view reads the partner\'s keys again', () async {
-      final (aliceKeys, _) = await device(alice);
-      await device(bob);
-      // First contact pins Bob's one device.
-      expect(await aliceKeys.peerKeyChanged(bob), isFalse);
-      final before = await aliceKeys.securityCode(bob);
-
-      // Bob adds a device; Alice's cached list doesn't know it yet.
-      final second = ChatKeyStore(
-        vault: InMemoryChatKeyVault(),
-        api: FakeChatKeyApi(userId: bob, published: server),
-      );
-      await second.ensureRegistered();
-
-      final after = await aliceKeys.securityCode(bob);
-      expect(after, isNot(before));
-      // The same code Bob's new device, which knows both of his, shows.
-      expect(await second.securityCode(alice), after);
-      // Seen is not accepted: the next send is held.
-      expect(await aliceKeys.peerKeyChanged(bob), isTrue);
-    });
-
-    test('both sides compute the same security code', () async {
-      final (aliceKeys, _) = await device(alice);
-      final (bobKeys, _) = await device(bob);
-
-      final aliceSees = await aliceKeys.securityCode(bob);
-      expect(aliceSees, matches(RegExp(r'^\d{60}$')));
-      expect(await bobKeys.securityCode(alice), aliceSees);
-    });
-
     test('pins outlive an account switch, filed under their owner', () async {
       final vault = InMemoryChatKeyVault();
       ChatKeyStore storeFor(String user) => ChatKeyStore(

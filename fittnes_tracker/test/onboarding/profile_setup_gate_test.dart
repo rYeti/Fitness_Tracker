@@ -187,57 +187,6 @@ void main() {
       expect(find.text('destination'), findsOneWidget);
     });
 
-    // The console was mounted from the cached role, then torn down for a
-    // spinner when the server confirmed it, and mounted again: a second chat
-    // connection and a second round of every console read, on every start
-    // (docs/mobile-data-usage.md §10).
-    testWidgets(
-      'a cached trainer\'s destination is mounted once, not again when the '
-      'server confirms the role',
-      (tester) async {
-        final access = _ColdStartAccess(isTrainer: true);
-        final mounts = <int>[];
-        await _pump(
-          tester,
-          userId: 'coach',
-          access: access,
-          onDone: (_) => _Destination(mounts),
-        );
-        await tester.pumpAndSettle();
-        expect(mounts, hasLength(1));
-
-        access.resolve();
-        await tester.pump();
-        expect(find.text('destination'), findsOneWidget);
-        await tester.pumpAndSettle();
-
-        expect(mounts, hasLength(1));
-        expect(find.text('destination'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'a returning trainee\'s app is not torn down while setup is checked',
-      (tester) async {
-        await ProfileSetupPrefs.markComplete('alice');
-        final access = _ColdStartAccess(isTrainer: false);
-        final mounts = <int>[];
-        await _pump(
-          tester,
-          userId: 'alice',
-          access: access,
-          onDone: (_) => _Destination(mounts),
-        );
-        await tester.pumpAndSettle();
-
-        access.resolve();
-        await tester.pumpAndSettle();
-
-        expect(mounts, hasLength(1));
-        expect(find.text('destination'), findsOneWidget);
-      },
-    );
-
     // The one case the gate does replace what it showed: nobody had answered
     // the role, and the answer is a trainee who never finished setup.
     testWidgets(

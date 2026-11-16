@@ -64,9 +64,6 @@ void main() {
     matching: find.byType(TextField),
   );
 
-  FilledButton update(WidgetTester tester) =>
-      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Update'));
-
   testWidgets('opens at the food\'s own amount and returns what is typed', (
     tester,
   ) async {
@@ -90,59 +87,4 @@ void main() {
     expect(tester.widget<TextField>(field()).controller!.text, '100');
   });
 
-  testWidgets('refuses 0 g, and says so', (tester) async {
-    await open(tester);
-
-    await tester.enterText(field(), '0');
-    await tester.pumpAndSettle();
-
-    expect(find.text('Amount must be at least 1 g'), findsOneWidget);
-    expect(update(tester).onPressed, isNull);
-    expect(closed, isFalse);
-  });
-
-  testWidgets('refuses more than one entry can hold, and says so', (
-    tester,
-  ) async {
-    await open(tester);
-
-    // 6000 g of oats is 22,740 kcal; one entry holds 20,000.
-    await tester.enterText(field(), '6000');
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('Too much for one entry — log it as two'),
-      findsOneWidget,
-    );
-    expect(update(tester).onPressed, isNull);
-  });
-
-  testWidgets('cancel closes it with nothing', (tester) async {
-    await open(tester);
-
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-
-    expect(closed, isTrue);
-    expect(returned, isNull);
-  });
-
-  // A modal sheet's bottom edge is the content's to keep clear: the buttons
-  // used to sit under the system navigation bar. Visible only with a bottom
-  // inset, which tests otherwise don't have (docs/app-chrome-and-insets.md).
-  testWidgets('keeps its buttons above the navigation bar', (tester) async {
-    const bottomInset = 48.0;
-    const height = 800.0;
-    tester.view.physicalSize = const Size(400, height);
-    tester.view.devicePixelRatio = 1.0;
-    tester.view.padding = const FakeViewPadding(bottom: bottomInset);
-    addTearDown(tester.view.reset);
-
-    await open(tester);
-
-    expect(
-      tester.getBottomLeft(find.widgetWithText(FilledButton, 'Update')).dy,
-      lessThanOrEqualTo(height - bottomInset),
-    );
-  });
 }

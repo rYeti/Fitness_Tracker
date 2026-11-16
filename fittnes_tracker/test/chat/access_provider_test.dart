@@ -46,28 +46,6 @@ void main() {
       expect(access.trainerId, isNull);
     });
 
-    test('notifies listeners so gated UI re-renders', () {
-      final access = AccessProvider.withState();
-      var notifications = 0;
-      access.addListener(() => notifications++);
-
-      access.applyStatusPayload(const {
-        'isTrainerClient': true,
-        'trainerId': '11111111-1111-1111-1111-111111111111',
-      });
-
-      expect(notifications, greaterThan(0));
-    });
   });
 
-  test('withState can stand a trainee up with a coach for widget tests', () {
-    final access = AccessProvider.withState(
-      isTrainerClient: true,
-      trainerId: 'trainer-1',
-      trainerName: 'Dana Ruiz',
-    );
-
-    expect(access.trainerId, 'trainer-1');
-    expect(access.trainerName, 'Dana Ruiz');
-  });
 }

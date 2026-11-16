@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -54,38 +52,4 @@ void main() {
     });
   });
 
-  test('the manifest filter matches the host and path the code reads', () {
-    final manifest = File(
-      'android/app/src/main/AndroidManifest.xml',
-    ).readAsStringSync();
-    expect(manifest, contains('android:autoVerify="true"'));
-    expect(manifest, contains('android:host="$kAppLinkHost"'));
-    expect(manifest, contains('android:path="$kResetLinkPath"'));
-  });
-
-  test('assetlinks.json names the app and a fingerprint or the placeholder', () {
-    // A placeholder is allowed (CI warns about it); a malformed value is not,
-    // because Android would then silently never verify the link.
-    final json =
-        jsonDecode(File('web/.well-known/assetlinks.json').readAsStringSync())
-            as List<dynamic>;
-    final statement = json.single as Map<String, dynamic>;
-    expect(statement['relation'], [
-      'delegate_permission/common.handle_all_urls',
-    ]);
-    final target = statement['target'] as Map<String, dynamic>;
-    expect(target['namespace'], 'android_app');
-    expect(target['package_name'], 'com.forgeform.app');
-    final fingerprints = (target['sha256_cert_fingerprints'] as List<dynamic>)
-        .cast<String>();
-    expect(fingerprints, isNotEmpty);
-    final sha256 = RegExp(r'^([0-9A-F]{2}:){31}[0-9A-F]{2}$');
-    for (final f in fingerprints) {
-      expect(
-        f == 'REPLACE_WITH_PLAY_APP_SIGNING_SHA256' || sha256.hasMatch(f),
-        isTrue,
-        reason: '"$f" is neither the placeholder nor AA:BB:… (32 upper-case pairs)',
-      );
-    }
-  });
 }

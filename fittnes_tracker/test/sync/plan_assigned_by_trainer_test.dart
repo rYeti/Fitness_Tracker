@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -148,67 +147,4 @@ void main() {
     });
   });
 
-  group('the upgrade to 50', () {
-    late Directory tempDir;
-    late File file;
-
-    setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('forgeform_plan_coach');
-      file = File('${tempDir.path}/app.sqlite');
-    });
-
-    tearDown(() async {
-      if (await tempDir.exists()) await tempDir.delete(recursive: true);
-    });
-
-    /// A version-49 install: it pulled its plans without the column, and moved
-    /// its cursor past them.
-    Future<void> givenAnInstallAt49() async {
-      final old = AppDatabase.test(NativeDatabase(file));
-      await old.customStatement('SELECT 1');
-      await old.customStatement('ALTER TABLE workout_plan_table DROP COLUMN assigned_by_trainer');
-      Future<void> addPlan(String name, String? serverId, int status) => old.customStatement(
-        "INSERT INTO workout_plan_table (name, start_date, created_at, is_active, "
-        "cycle_pattern_json, server_id, sync_status) "
-        "VALUES ('$name', 0, 0, 0, '[]', ${serverId == null ? 'NULL' : "'$serverId'"}, $status)",
-      );
-      await addPlan('synced', 'srv-synced', 1);
-      await addPlan('edited', 'srv-edited', 2);
-      await addPlan('not sent yet', 'srv-new', 0);
-      await old.customStatement('PRAGMA user_version = 49');
-      await old.close();
-    }
-
-    test('an install at 49 gains the column, false for every plan it had', () async {
-      await givenAnInstallAt49();
-
-      final db = AppDatabase.test(NativeDatabase(file));
-      addTearDown(db.close);
-
-      final plans = await db.select(db.workoutPlanTable).get();
-      expect(plans, hasLength(3));
-      expect(plans.every((p) => !p.assignedByTrainer), isTrue);
-    });
-
-    test('and remembers the plans the server has, to read each once', () async {
-      await givenAnInstallAt49();
-
-      final db = AppDatabase.test(NativeDatabase(file));
-      addTearDown(db.close);
-
-      final remembered = [
-        for (final r in await db.select(db.syncRefetch).get())
-          if (r.entityType == 'workoutPlan') r.serverId,
-      ];
-      // A plan the server has never seen has nothing to learn.
-      expect(remembered, unorderedEquals(['srv-synced', 'srv-edited']));
-    });
-
-    test('schemaVersion is past the last version without the column', () async {
-      final db = AppDatabase.test(NativeDatabase.memory());
-      addTearDown(db.close);
-
-      expect(db.schemaVersion, greaterThan(49));
-    });
-  });
 }

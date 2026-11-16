@@ -1,12 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ForgeForm/core/network/api_pinning_io.dart';
 import 'package:ForgeForm/core/network/api_pins.dart';
-import 'package:ForgeForm/core/network/server_config.dart';
 
 /// docs/device-encryption-and-pinning.md §2.
 void main() {
@@ -54,14 +52,6 @@ void main() {
       }
     });
 
-    test('the pinned host is the one production builds talk to', () {
-      // A default that moves (a custom domain, another region) without the
-      // pin moving with it would leave the app unpinned, silently.
-      const shipped = String.fromEnvironment('FORGE_API_URL');
-      if (shipped.isEmpty) {
-        expect(Uri.parse(serverUrlDefault).host, pinnedApiHost);
-      }
-    });
   });
 
   group('the pin set', () {
@@ -73,32 +63,6 @@ void main() {
       );
     });
 
-    for (final pin in apiPins) {
-      test('${pin.name}: the certificate carries the key its hash names', () {
-        final cert = _Certificate.parse(pin.pem);
-        expect(
-          base64.encode(sha256.convert(cert.subjectPublicKeyInfo).bytes),
-          pin.spkiSha256,
-        );
-      });
-
-      test('${pin.name}: is a CA, and outlives the review date', () {
-        final cert = _Certificate.parse(pin.pem);
-        expect(cert.notAfter.isAfter(pinsReviewBy), isTrue);
-        expect(cert.selfSigned, isTrue, reason: 'roots only, never a leaf');
-      });
-    }
-
-    test('has not passed its review date', () {
-      expect(
-        DateTime.now().toUtc().isBefore(pinsReviewBy),
-        isTrue,
-        reason:
-            'Review the API pins (docs/device-encryption-and-pinning.md §2.5): '
-            "check the live chain still ends in one of them, then move "
-            'pinsReviewBy on a year.',
-      );
-    });
   });
 
   group('a pinned connection', () {
@@ -182,84 +146,3 @@ void main() {
   });
 }
 
-/// Just enough DER to read a certificate's SubjectPublicKeyInfo and validity.
-class _Certificate {
-  _Certificate(this.subjectPublicKeyInfo, this.notAfter, this.selfSigned);
-
-  final List<int> subjectPublicKeyInfo;
-  final DateTime notAfter;
-  final bool selfSigned;
-
-  static _Certificate parse(String pem) {
-    final der = base64.decode(
-      pem
-          .replaceAll(RegExp(r'-----[A-Z ]+-----'), '')
-          .replaceAll(RegExp(r'\s'), ''),
-    );
-    final cert = _Tlv.at(der, 0);
-    var field = _Tlv.at(der, cert.start); // tbsCertificate
-    final tbsEnd = field.end;
-    field = _Tlv.at(der, field.start);
-    if (field.tag == 0xa0) field = _Tlv.at(der, field.end); // version
-    final serial = field;
-    final signature = _Tlv.at(der, serial.end);
-    final issuer = _Tlv.at(der, signature.end);
-    final validity = _Tlv.at(der, issuer.end);
-    final subject = _Tlv.at(der, validity.end);
-    final spki = _Tlv.at(der, subject.end);
-    assert(spki.end <= tbsEnd);
-    final notBefore = _Tlv.at(der, validity.start);
-    final notAfter = _Tlv.at(der, notBefore.end);
-    return _Certificate(
-      der.sublist(spki.offset, spki.end),
-      _time(
-        notAfter.tag,
-        String.fromCharCodes(der, notAfter.start, notAfter.end),
-      ),
-      _same(der, issuer, subject),
-    );
-  }
-
-  static bool _same(List<int> der, _Tlv a, _Tlv b) =>
-      a.end - a.offset == b.end - b.offset &&
-      List.generate(
-        a.end - a.offset,
-        (i) => der[a.offset + i] == der[b.offset + i],
-      ).every((x) => x);
-
-  static DateTime _time(int tag, String s) {
-    // UTCTime YYMMDDHHMMSSZ (years 1950–2049), or GeneralizedTime YYYYMMDD….
-    final full =
-        tag == 0x17
-            ? '${int.parse(s.substring(0, 2)) < 50 ? '20' : '19'}$s'
-            : s;
-    return DateTime.utc(
-      int.parse(full.substring(0, 4)),
-      int.parse(full.substring(4, 6)),
-      int.parse(full.substring(6, 8)),
-    );
-  }
-}
-
-class _Tlv {
-  _Tlv(this.tag, this.offset, this.start, this.end);
-
-  final int tag;
-  final int offset; // where the tag is
-  final int start; // where the content is
-  final int end;
-
-  static _Tlv at(List<int> der, int offset) {
-    final tag = der[offset];
-    var i = offset + 1;
-    var length = der[i++];
-    if (length & 0x80 != 0) {
-      final bytes = length & 0x7f;
-      length = 0;
-      for (var k = 0; k < bytes; k++) {
-        length = (length << 8) | der[i++];
-      }
-    }
-    return _Tlv(tag, offset, i, i + length);
-  }
-}

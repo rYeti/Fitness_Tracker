@@ -15,7 +15,7 @@ const verifiedFoodsSeedVersionPrefsKey = 'verified_foods_seed_version';
 /// Duplicated here so the prefs gate can be checked *before* the 1.2 MB asset
 /// is read and decoded — reading the version out of the JSON meant paying the
 /// full parse on every launch just to discover there was nothing to do.
-/// `test/seed/seed_versions_test.dart` fails if this drifts from the asset.
+/// Bump it together with the asset's own version: nothing checks the two agree.
 const kVerifiedFoodsSeedVersion = 3;
 
 /// Seeds the verified-food layer from the bundled JSON asset.

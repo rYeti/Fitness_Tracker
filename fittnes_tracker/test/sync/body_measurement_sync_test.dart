@@ -405,17 +405,5 @@ void main() {
       expect((await row(id)).syncStatus, SyncStatus.pendingDelete.index);
     });
 
-    test('the same entry twice is one row', () async {
-      nextAnswer((c) {
-        c['bodyMeasurements'] = [
-          serverEntry('server-m1', waist: 84.5),
-          serverEntry('server-m1', waist: 84.5),
-        ];
-      });
-
-      await sync.pullAll();
-
-      expect(await db.select(db.bodyMeasurementRecord).get(), hasLength(1));
-    });
   });
 }

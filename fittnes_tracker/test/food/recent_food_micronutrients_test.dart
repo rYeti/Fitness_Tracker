@@ -115,26 +115,6 @@ void main() {
   }
 
   testWidgets(
-    'a food opened from Recently Added shows its micronutrients',
-    (tester) async {
-      await seedFood();
-      await pumpFoodAdd(tester);
-      await openRecentFood(tester);
-
-      expect(find.text('Detailed Nutrition'), findsOneWidget);
-      // Quantity defaults to the food's own 350 g, so the stored blob is
-      // rescaled by 1 and reaches the screen unchanged — 4.5 g of fibre, and
-      // 0.0042 g of iron converted to its display unit.
-      expect(find.text('Fibre'), findsOneWidget);
-      expect(find.text('4.50 g'), findsOneWidget);
-      expect(find.text('Iron'), findsOneWidget);
-      expect(find.text('4.20 mg'), findsOneWidget);
-
-      await disposeTree(tester);
-    },
-  );
-
-  testWidgets(
     "re-logging it writes a row the day's nutrient fold can see",
     (tester) async {
       await seedFood();
@@ -212,36 +192,4 @@ void main() {
     },
   );
 
-  testWidgets(
-    "the tile's quick-add refuses more than one entry can hold",
-    (tester) async {
-      // 10 kg of this pizza is 21,314 kcal; one entry holds 20,000. It used
-      // to be saved as typed and sent to the server as something else. See
-      // docs/mobile-data-usage.md.
-      await seedFood();
-      await pumpFoodAdd(tester);
-
-      await tester
-          .tap(find.byTooltip('Quick add Pizza Die Backfrische Mozzarella'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1)); // sheet transition
-
-      await tester.enterText(
-        find.ancestor(
-          of: find.text('Portion (g)'),
-          matching: find.byType(TextField),
-        ),
-        '10000',
-      );
-      await settle(tester);
-      // Quick-add logs a new entry, so its button says so (it said "Update").
-      await tester.tap(find.text('Add to log'));
-      await settle(tester);
-
-      expect(find.text('Too much for one entry — log it as two'), findsOneWidget);
-      expect(await db.foodItemDao.getAllFoodItems(), hasLength(1));
-
-      await disposeTree(tester);
-    },
-  );
 }

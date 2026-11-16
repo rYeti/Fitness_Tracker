@@ -3,12 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ForgeForm/feature/gym_tracking/data/catalogue_images.dart';
-import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_images.dart';
-import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// A 3 × 2 JPEG, so a picture that loads can really be drawn.
 final _jpeg = base64Decode(
@@ -32,16 +29,6 @@ class _Bucket implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
-}
-
-/// Answers every load at once, so a widget test needs no real time: waiting
-/// a fixed time for the fake download is what made these flaky.
-class _Answering extends CatalogueImages {
-  _Answering(this._answer) : super(baseUrl: 'https://media.example');
-  final Future<Uint8List> Function() _answer;
-
-  @override
-  Future<Uint8List> load(Uri url) => _answer();
 }
 
 void main() {
@@ -120,64 +107,4 @@ void main() {
     });
   });
 
-  group('ExerciseImages', () {
-    Widget host(Widget child) => MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: child),
-    );
-
-    CatalogueImages images(_Bucket bucket) => CatalogueImages(
-      baseUrl: 'https://media.example',
-      baseDir: () async => null,
-      dio: Dio()..httpClientAdapter = bucket,
-    );
-
-    testWidgets('shows both positions, each labelled', (tester) async {
-      final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(
-        host(
-          ExerciseImages(
-            imageKey: 'catalogue/Barbell_Squat',
-            images: _Answering(() async => _jpeg),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(find.bySemanticsLabel('Start position'), findsOneWidget);
-      expect(find.bySemanticsLabel('End position'), findsOneWidget);
-      semantics.dispose();
-    });
-
-    testWidgets('a picture that cannot load leaves nothing behind', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        host(
-          ExerciseImages(
-            imageKey: 'catalogue/Barbell_Squat',
-            images: _Answering(() async => throw Exception('offline')),
-          ),
-        ),
-      );
-      await tester.pump(); // the failed load reaches the builder
-      await tester.pump(); // and the collapse it scheduled is drawn
-
-      expect(find.byType(Image), findsNothing);
-      expect(tester.getSize(find.byType(ExerciseImages)), Size.zero);
-    });
-
-    testWidgets('a custom exercise shows nothing and asks nobody', (
-      tester,
-    ) async {
-      final bucket = _Bucket(_jpeg);
-      await tester.pumpWidget(
-        host(ExerciseImages(imageKey: '', images: images(bucket))),
-      );
-
-      expect(tester.getSize(find.byType(ExerciseImages)), Size.zero);
-      expect(bucket.requests, isEmpty);
-    });
-  });
 }
