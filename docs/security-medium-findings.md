@@ -340,7 +340,11 @@ references in one command. `--set-env-vars` replaces the whole variable list,
 which allows that, and on 12 November 2026 it did so with no extra step.
 
 How it went on 12 November 2026: Workload Identity first (both keys of
-`github-actions@` deleted), then Secret Manager. The values were copied from the
+`github-actions@` deleted), then Secret Manager. One of those keys was also
+`PLAY_SERVICE_ACCOUNT_JSON`, which nothing here recorded, and the next Play
+release failed at sign-in (`docs/android-release.md`, "The first real run: a
+key Google doesn't hold"). Before deleting a key, check every place that might
+hold it, Play Console's users included. The values were copied from the
 live service into Secret Manager by a script that read the revision's own
 environment, so no value was ever shown or typed. Then rotation, and then every
 old revision was deleted. Two lessons from that run:

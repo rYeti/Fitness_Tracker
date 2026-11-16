@@ -1242,16 +1242,36 @@ own with PyJWT against a fresh key, and the token decoded and verified. So
 what Google rejected was the key in `PLAY_SERVICE_ACCOUNT_JSON`. Google answers
 `Invalid JWT Signature` when the key id in the file has been deleted,
 disabled or expired on the service account (an organisation policy can make
-keys expire), or when the secret holds an older key's file. Unless the secret was replaced
-since, the community action that published run 63 read the same file a week
-earlier, so the key's state changed in Google Cloud in between, not in the
-repository.
+keys expire), or when the secret holds an older key's file.
 
-The fix is outside the code: in Google Cloud, open the service account named
-by `client_email`, look under **Keys** for the `private_key_id` the run
-printed, create a new JSON key if it isn't there and active, and replace the
-`PLAY_SERVICE_ACCOUNT_JSON` secret with the whole new file. Play Console
-access belongs to the account, not the key, so it carries over.
+Here it was deleted. On 12 November 2026, moving `deploy.yml` to Workload
+Identity, both keys of `github-actions@fittnes-tracker-40c81.iam.gserviceaccount.com`
+were deleted (`docs/security-medium-findings.md` §6, "How it went"). That
+account was also the one Play knew this workflow as, and
+`PLAY_SERVICE_ACCOUNT_JSON` held one of its keys. Run 63 published on
+9 November, the keys went on the 12th, and run 66 was the first release
+after. Nothing connected the two: the deploy doc listed `GCP_SA_KEY` as the
+secret to retire, and a GitHub secret can't be read back to see which
+account's key it holds. Play Console's **Users and permissions** page can
+answer that, because it lists the service accounts it grants access to.
+
+The fix is a key that does only this job, not a new key for
+`github-actions@`, which can also deploy the API and was made keyless on
+purpose:
+
+1. In the Google Cloud project, create a service account `play-publisher`
+   and grant it **no** project roles. Publishing needs nothing in Google
+   Cloud; its rights live in Play Console.
+2. On its **Keys** tab, add a JSON key.
+3. In Play Console, under **Users and permissions**, invite the account's
+   email and give it this app with "Release to production, exclude devices,
+   and use Play App Signing" and "Release apps to testing tracks". The first
+   run after an invite can fail with 401 or 403 while the grant propagates.
+4. Replace the `PLAY_SERVICE_ACCOUNT_JSON` secret with the whole file.
+
+A leaked `play-publisher` key can then publish a build of this app (signed
+with the upload key, which it doesn't hold) and nothing else. Replacing it
+with Workload Identity, as below, is still the way to have no key at all.
 
 What the script changed is the message. It now recognises that answer and
 names the key id and account to look for, because "Invalid JWT Signature" on
