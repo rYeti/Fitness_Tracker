@@ -27,7 +27,8 @@ public class ChatControllerTests
             // passed rather than a stub so this stays honest if that changes.
             new TrainerClientService(
                 trainerClientRepo, new TrainerLicenceRepository(ctx.Db), new TrainerNutrientPinRepository(ctx.Db),
-                new UserNutrientPinRepository(ctx.Db), new RevenueCatSubscriptionRepository(ctx.Db)))
+                new UserNutrientPinRepository(ctx.Db), new RevenueCatSubscriptionRepository(ctx.Db)),
+            HubTicketTests.Jwt)
         {
             ControllerContext = new ControllerContext
             {
@@ -46,6 +47,18 @@ public class ChatControllerTests
     {
         var ok = Assert.IsType<OkObjectResult>(result);
         return Assert.IsAssignableFrom<T>(ok.Value!);
+    }
+
+    [Fact]
+    public void A_hub_ticket_is_minted_for_the_caller()
+    {
+        using var ctx = new ChatScenario();
+
+        var answer = OkValue<ChatController.HubTicketDto>(NewController(ctx, ctx.ClientId).MintHubTicket());
+
+        Assert.Equal(60, answer.ExpiresInSeconds);
+        Assert.True(HubTicketTests.Validate(answer.Ticket).TryGetUserId(out var userId));
+        Assert.Equal(ctx.ClientId, userId);
     }
 
     [Fact]

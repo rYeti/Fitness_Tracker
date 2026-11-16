@@ -1,0 +1,21 @@
+# Play release notes — Deutsch
+
+The German (`de-DE`) blurb shown on the Google Play store listing, one section
+per release, newest first. It follows every rule in `PLAY_NOTES.md`: the next
+release goes under `## Unreleased`, publishing renames that heading to the
+version it went out as, a stamped section is never edited, and each section
+must fit 500 characters. A release with no German section fails, so translate
+the English blurb in the same change that writes it.
+
+Releases up to 1.0.2+40 went out with English notes only.
+
+See `docs/android-release.md`.
+
+## Unreleased
+
+- Eine neue E-Mail-Adresse braucht jetzt dein Passwort und gilt erst, wenn du den Link öffnest, den wir an sie schicken.
+- Links zum Zurücksetzen des Passworts öffnen nur ForgeForm oder, ohne App, den Browser.
+- Abgeschlossene Trainings bleiben im Kalender, wenn du einen Plan löschst oder wechselst.
+- E-Mail bestätigen: Ein Hinweis bietet einen neuen Link an.
+- Der Chat warnt, wenn sich ein Sicherheitscode ändert, und du kannst die Codes vergleichen.
+- Neu: ein Profilbild, das dein Coach sieht.

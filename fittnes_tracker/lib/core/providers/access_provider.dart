@@ -58,6 +58,7 @@ class AccessProvider extends ChangeNotifier {
     String? trainerName,
     String? relationshipId,
     bool healthConsentRequired = false,
+    bool emailUnconfirmed = false,
   }) : _isPremium = isPremium,
        _isTrainerClient = isTrainerClient,
        _isTrainer = isTrainer,
@@ -70,7 +71,8 @@ class AccessProvider extends ChangeNotifier {
        _trainerId = trainerId,
        _trainerName = trainerName,
        _relationshipId = relationshipId,
-       _healthConsentRequired = healthConsentRequired;
+       _healthConsentRequired = healthConsentRequired,
+       _emailUnconfirmed = emailUnconfirmed;
 
   bool _isPremium = false;
   bool _isTrainerClient = false;
@@ -88,6 +90,7 @@ class AccessProvider extends ChangeNotifier {
   String? _trainerName;
   String? _relationshipId;
   bool _healthConsentRequired = false;
+  bool _emailUnconfirmed = false;
 
   bool get isPremium => _isPremium;
   bool get isTrainerClient => _isTrainerClient;
@@ -115,6 +118,19 @@ class AccessProvider extends ChangeNotifier {
   /// The consent was recorded; stop asking.
   void healthConsentGiven() {
     _healthConsentRequired = false;
+    notifyListeners();
+  }
+
+  /// True while the server says this account's email address has not been
+  /// confirmed (`emailUnconfirmed` on the status answer, issue #200). Nothing is
+  /// refused meanwhile; [EmailConfirmationNotice] asks and offers a resend. Like
+  /// [healthConsentRequired], never cached and false until the server says so,
+  /// so an older API, or a start without a network, shows nothing.
+  bool get emailUnconfirmed => _emailUnconfirmed;
+
+  /// The server answered that the address is already confirmed; stop asking.
+  void emailConfirmed() {
+    _emailUnconfirmed = false;
     notifyListeners();
   }
 
@@ -213,6 +229,7 @@ class AccessProvider extends ChangeNotifier {
     _trainerName = cacheIsOurs ? prefs.getString(_prefTrainerName) : null;
     _relationshipId = cacheIsOurs ? prefs.getString(_prefRelationshipId) : null;
     _healthConsentRequired = false;
+    _emailUnconfirmed = false;
     _proFromLicence =
         (cacheIsOurs ? prefs.getBool(_prefProFromLicence) : null) ?? false;
     _proFromStore =
@@ -258,6 +275,15 @@ class AccessProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Reads the status answer again and nothing else: no store check, no
+  /// cached flags written. For a screen that waits on a server-side change it
+  /// can't be told about, such as the address confirmed in a browser (issue
+  /// #200). A failure keeps what was known.
+  Future<void> recheckStatus({
+    required String serverBaseUrl,
+    required String bearerToken,
+  }) => _checkTrainerClient(serverBaseUrl, bearerToken);
+
   /// Clears all access flags. Call on logout.
   Future<void> reset() async {
     _isPremium = false;
@@ -273,6 +299,7 @@ class AccessProvider extends ChangeNotifier {
     _trainerName = null;
     _relationshipId = null;
     _healthConsentRequired = false;
+    _emailUnconfirmed = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_prefCachedUserId);
     await prefs.remove(_prefIsPremium);
@@ -416,6 +443,7 @@ class AccessProvider extends ChangeNotifier {
     _trainerName = payload['trainerName'] as String?;
     _relationshipId = payload['relationshipId'] as String?;
     _healthConsentRequired = payload['healthConsentRequired'] as bool? ?? false;
+    _emailUnconfirmed = payload['emailUnconfirmed'] as bool? ?? false;
     // Server-computed. The client must never derive premium from
     // `isTrainerClient` — see hasPremiumAccess.
     _proFromLicence = payload['proFromLicence'] as bool? ?? false;

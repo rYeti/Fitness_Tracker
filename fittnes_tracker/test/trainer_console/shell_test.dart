@@ -42,6 +42,7 @@ Future<void> _pump(
 
   await tester.pumpWidget(
     MaterialApp(
+      builder: withAccount,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: TrainerConsoleHome(

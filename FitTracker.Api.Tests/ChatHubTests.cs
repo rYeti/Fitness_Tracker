@@ -51,7 +51,10 @@ public class ChatHubTests
         out RecordingPushDispatcher pushes,
         ITrainerLicenceRepository? licences = null,
         ITrainerClientService? relationships = null,
-        IMemoryCache? cache = null)
+        IMemoryCache? cache = null,
+        ChatSendLimiter? sends = null,
+        ChatConnections? connections = null,
+        string connectionId = "test-connection")
     {
         var trainerClientRepo = new TrainerClientRepository(ctx.Db);
         var trainerClientService = relationships ?? RelationshipsIn(ctx.Db);
@@ -65,9 +68,11 @@ public class ChatHubTests
             NewAttachmentService(ctx, trainerClientService),
             licences ?? new TrainerLicenceRepository(ctx.Db),
             cache ?? NewCache(),
+            sends ?? new ChatSendLimiter(),
+            connections ?? new ChatConnections(),
             NullLogger<ChatHub>.Instance)
         {
-            Context = new FakeHubCallerContext(callerId),
+            Context = new FakeHubCallerContext(callerId, connectionId: connectionId),
             Clients = clients,
             Groups = new RecordingGroups(),
         };
@@ -158,6 +163,26 @@ public class ChatHubTests
     }
 
     [Fact]
+    public async Task A_user_sending_more_than_the_minute_allows_is_refused_and_nothing_is_stored()
+    {
+        // FF-SEC-008: each send stores a row and queues a push, so a script could flood a phone.
+        using var ctx = new ChatScenario();
+        var sends = new ChatSendLimiter();
+        var hub = NewHub(ctx, ctx.TrainerId, out _, out var pushes, sends: sends);
+        for (var i = 0; i < 60; i++)
+            await hub.SendMessage(ctx.ClientId, $"set {i}", Guid.NewGuid(), iv: "iv-1", encryptionVersion: 1);
+
+        var refused = await Assert.ThrowsAsync<HubException>(
+            () => hub.SendMessage(ctx.ClientId, "one more", Guid.NewGuid(), iv: "iv-1", encryptionVersion: 1));
+
+        Assert.Equal("rate_limited", refused.Message);
+        Assert.Equal(60, ctx.Db.ChatMessages.Count());
+        // The client it was sent to has its own budget.
+        var reply = NewHub(ctx, ctx.ClientId, out _, out _, sends: sends);
+        await reply.SendMessage(ctx.TrainerId, "got them", Guid.NewGuid(), iv: "iv-1", encryptionVersion: 1);
+    }
+
+    [Fact]
     public async Task A_user_outside_the_relationship_is_refused()
     {
         using var ctx = new ChatScenario();
@@ -184,6 +209,8 @@ public class ChatHubTests
             NewAttachmentService(ctx, trainerClientService),
             new TrainerLicenceRepository(ctx.Db),
             NewCache(),
+            new ChatSendLimiter(),
+            new ChatConnections(),
             NullLogger<ChatHub>.Instance)
         {
             // ChatController already falls back to "sub"; the hub read only
@@ -215,6 +242,8 @@ public class ChatHubTests
             NewAttachmentService(ctx, trainerClientService),
             new TrainerLicenceRepository(ctx.Db),
             NewCache(),
+            new ChatSendLimiter(),
+            new ChatConnections(),
             NullLogger<ChatHub>.Instance)
         {
             Context = new FakeHubCallerContext(userId: null),
@@ -247,6 +276,8 @@ public class ChatHubTests
             NewAttachmentService(ctx, trainerClientService),
             new TrainerLicenceRepository(ctx.Db),
             NewCache(),
+            new ChatSendLimiter(),
+            new ChatConnections(),
             NullLogger<ChatHub>.Instance)
         {
             Context = new FakeHubCallerContext(callerId),
@@ -427,6 +458,132 @@ public class ChatHubTests
 
         Assert.Empty(groups.Added);
         Assert.Equal(0, ctx.Queries.Count);
+    }
+
+    // ── FF-SEC-019: a relationship that ends takes its chat's group with it ──
+
+    /// <summary>The hub context a controller or service reaches the groups through.</summary>
+    private sealed class HubContext(IGroupManager groups) : IHubContext<ChatHub>
+    {
+        public IHubClients Clients => throw new NotSupportedException();
+        public IGroupManager Groups => groups;
+    }
+
+    private static LiveUpdateNotifier NotifierOver(ChatScenario ctx, ChatConnections connections, IGroupManager groups) =>
+        new(ctx.Db, new HubContext(groups), null!, connections, NullLogger<LiveUpdateNotifier>.Instance);
+
+    [Fact]
+    public async Task Ending_a_relationship_takes_both_sides_open_connections_out_of_its_group()
+    {
+        // Joined while Active, as only an Active pair can. Nothing took a connection out
+        // again, so the group outlived the relationship for as long as the socket stayed open.
+        using var ctx = new ChatScenario();
+        var connections = new ChatConnections();
+        var trainer = NewHub(ctx, ctx.TrainerId, out _, out _, connections: connections, connectionId: "trainer-console");
+        var client = NewHub(ctx, ctx.ClientId, out _, out _, connections: connections, connectionId: "client-phone");
+        var bystander = NewHub(ctx, ctx.AddUser("Bea", "Stander").Id, out _, out _, connections: connections, connectionId: "someone-else");
+        foreach (var hub in new[] { trainer, client, bystander }) await hub.OnConnectedAsync();
+        var groups = new RecordingGroups();
+
+        await NotifierOver(ctx, connections, groups).ConversationEndedAsync(ctx.TrainerId, ctx.ClientId);
+
+        var group = ChatHub.GroupName(ctx.TrainerId, ctx.ClientId);
+        Assert.Equal([("trainer-console", group), ("client-phone", group)], groups.Removed);
+    }
+
+    [Fact]
+    public async Task A_second_code_from_the_same_trainer_leaves_their_chat_group_alone()
+    {
+        // The join replaced the client's relationship with that same trainer by a new Active
+        // one, so their chat carries on and its sockets must stay in the group.
+        using var ctx = new ChatScenario();
+        var connections = new ChatConnections();
+        connections.Add(ctx.ClientId, "client-phone");
+        connections.Add(ctx.TrainerId, "trainer-console");
+        var groups = new RecordingGroups();
+        var other = ctx.AddUser("Mara", "Lind").Id;
+        var joins = JoinAnswering(new AcceptInviteOutcome
+        {
+            Status = AcceptInviteStatus.Ok,
+            Relationship = new TrainerClientResponseDto { TrainerId = ctx.TrainerId, ClientId = ctx.ClientId },
+            ReplacedTrainerIds = [ctx.TrainerId, other],
+        });
+        var controller = new FitTracker.Api.Controllers.TrainerClientController(
+            joins, null!, NotifierOver(ctx, connections, groups), new ConfigurationBuilder().Build())
+        {
+            ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext
+            {
+                HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", ctx.ClientId.ToString())], "test")),
+                },
+            },
+        };
+
+        await controller.JoinTrainer("ABCD2345", null);
+
+        // Only the trainer the join ended loses the chat.
+        Assert.Equal([("client-phone", ChatHub.GroupName(other, ctx.ClientId))], groups.Removed);
+    }
+
+    private static ITrainerClientService JoinAnswering(AcceptInviteOutcome outcome)
+    {
+        var service = System.Reflection.DispatchProxy.Create<ITrainerClientService, JoinStub>();
+        ((JoinStub)(object)service).Outcome = outcome;
+        return service;
+    }
+
+    /// <summary>An <see cref="ITrainerClientService"/> that only answers a join.</summary>
+    public class JoinStub : System.Reflection.DispatchProxy
+    {
+        public AcceptInviteOutcome Outcome { get; set; } = new();
+
+        protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args) =>
+            method?.Name == nameof(ITrainerClientService.AcceptInviteAsync)
+                ? Task.FromResult(Outcome)
+                : throw new NotSupportedException(method?.Name);
+    }
+
+    [Fact]
+    public async Task A_connection_that_closed_is_forgotten()
+    {
+        using var ctx = new ChatScenario();
+        var connections = new ChatConnections();
+        var hub = NewHub(ctx, ctx.ClientId, out _, out _, connections: connections);
+        await hub.OnConnectedAsync();
+
+        await hub.OnDisconnectedAsync(null);
+
+        Assert.Empty(connections.Of(ctx.ClientId));
+    }
+
+    [Fact]
+    public async Task A_group_store_that_fails_never_fails_the_removal()
+    {
+        using var ctx = new ChatScenario();
+        var connections = new ChatConnections();
+        connections.Add(ctx.ClientId, "client-phone");
+
+        // RecordingHub-style: Groups throws. The relationship has already ended.
+        var notifier = new LiveUpdateNotifier(
+            ctx.Db, new HubContext(null!), null!, connections, NullLogger<LiveUpdateNotifier>.Instance);
+
+        await notifier.ConversationEndedAsync(ctx.TrainerId, ctx.ClientId);
+    }
+
+    [Fact]
+    public async Task After_a_removal_nothing_is_sent_into_the_pairs_group()
+    {
+        // The other half, and the one that holds across instances: the group is named by the
+        // two user ids, and a send into it needs that pair to be Active when it is made.
+        using var ctx = new ChatScenario();
+        var hub = NewHub(ctx, ctx.TrainerId, out var clients);
+        await new TrainerClientRepository(ctx.Db).RemoveRelationshipAsync(ctx.Relationship.Id, ctx.ClientId);
+
+        await Assert.ThrowsAsync<HubException>(() =>
+            hub.SendMessage(ctx.ClientId, "ciphertext", Guid.NewGuid(), iv: "iv-1", encryptionVersion: 1));
+
+        Assert.Empty(clients.Sent);
     }
 
     [Fact]
@@ -793,7 +950,8 @@ public class ChatHubTests
             throw new InvalidOperationException(Detail);
     }
 
-    private sealed class FakeHubCallerContext(Guid? userId, string? claimType = null) : HubCallerContext
+    private sealed class FakeHubCallerContext(
+        Guid? userId, string? claimType = null, string connectionId = "test-connection") : HubCallerContext
     {
         private readonly ClaimsPrincipal _user = userId is null
             ? new ClaimsPrincipal(new ClaimsIdentity())
@@ -801,7 +959,7 @@ public class ChatHubTests
                 [new Claim(claimType ?? ClaimTypes.NameIdentifier, userId.Value.ToString())],
                 authenticationType: "Test"));
 
-        public override string ConnectionId => "test-connection";
+        public override string ConnectionId => connectionId;
         public override string? UserIdentifier => userId?.ToString();
         public override ClaimsPrincipal? User => _user;
         public override IDictionary<object, object?> Items { get; } = new Dictionary<object, object?>();

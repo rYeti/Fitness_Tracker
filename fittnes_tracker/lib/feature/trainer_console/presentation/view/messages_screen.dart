@@ -6,6 +6,7 @@ import 'package:ForgeForm/feature/chat/domain/models/conversation_summary.dart';
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_provider.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/chat_composer.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/chat_connection_banner.dart';
+import 'package:ForgeForm/feature/chat/presentation/widgets/chat_security_code.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/chat_send_error_strip.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/chat_thread_list.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/conversation_row.dart';
@@ -219,8 +220,14 @@ class _MobileThreadHeader extends StatelessWidget {
                   ),
                 ),
               ),
+              ChatSecurityCodeButton(
+                chat: context.read<ChatProvider>(),
+                otherPartyId: conversation!.clientId,
+                otherPartyName: conversation!.clientName,
+                color: Colors.white,
+              ),
             ],
-            const SizedBox(width: 12),
+            const SizedBox(width: 4),
           ],
         ),
       ),
@@ -281,6 +288,11 @@ class _ThreadPane extends StatelessWidget {
             onRetry: () => chat.openThread(clientId),
           ),
         ),
+        ChatKeyChangeNotice(
+          chat: chat,
+          otherPartyId: clientId,
+          otherPartyName: conversation!.clientName,
+        ),
         ChatSendErrorStrip(
           error: chat.sendError,
           onDismiss: chat.clearSendError,
@@ -328,7 +340,19 @@ class _ContextPanel extends StatelessWidget {
               fontSize: 15,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () => showChatSecurityCode(
+              context,
+              chat: context.read<ChatProvider>(),
+              otherPartyId: conversation.clientId,
+              otherPartyName: conversation.clientName,
+            ),
+            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+            icon: const Icon(Icons.verified_user_outlined, size: 18),
+            label: Text(AppLocalizations.of(context)!.chatSecurityCode),
+          ),
+          const SizedBox(height: 16),
           Text(
             // Adherence and week-progress belong here per the handoff, but the
             // conversations endpoint doesn't carry them and refetching the whole

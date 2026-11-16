@@ -19,8 +19,9 @@ public interface IDeviceTokenRepository
     /// <summary>Every device registered to one user. Empty is normal — not every user has the app installed.</summary>
     Task<List<DeviceToken>> GetForUserAsync(Guid userId);
 
-    /// <summary>Removes one token. Returns false when it was already gone.</summary>
-    Task<bool> DeleteAsync(string token);
+    /// <summary>Removes one of <paramref name="userId"/>'s tokens. Returns false when it was
+    /// already gone or is registered to someone else.</summary>
+    Task<bool> DeleteAsync(Guid userId, string token);
 
     /// <summary>Removes tokens FCM has rejected as dead, in one round trip.</summary>
     Task DeleteManyAsync(IEnumerable<string> tokens);

@@ -9,8 +9,24 @@ namespace FitTracker.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class ChatController(IChatService chatService, ITrainerClientService trainerClientService) : ControllerBase
+public class ChatController(IChatService chatService, ITrainerClientService trainerClientService, IConfiguration configuration) : ControllerBase
 {
+    /// <summary>
+    /// A one-minute ticket to open the chat hub with, in place of the access token in the
+    /// socket's URL (FF-SEC-010). See <see cref="HubTicket"/>.
+    /// </summary>
+    [HttpPost("hub-ticket")]
+    public IActionResult MintHubTicket()
+    {
+        var userId = GetUserId();
+        if (userId is null) return Unauthorized();
+        return Ok(new HubTicketDto(
+            HubTicket.Mint(configuration, userId.Value, User.SessionVersion()), (int)HubTicket.Lifetime.TotalSeconds));
+    }
+
+    /// <summary>What <see cref="MintHubTicket"/> answers.</summary>
+    public sealed record HubTicketDto(string Ticket, int ExpiresInSeconds);
+
     private readonly IChatService _chatService = chatService;
     private readonly ITrainerClientService _trainerClientService = trainerClientService;
 

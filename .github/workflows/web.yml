@@ -19,14 +19,25 @@ jobs:
         working-directory: fittnes_tracker
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           cache: true
 
       - run: flutter pub get
+
+      # The App Link file this bundle serves (docs/email-confirmation-and-app-links.md
+      # §2). A placeholder fingerprint warns and never fails: until it is real the
+      # reset link opens the web app, and the API sends that link only once
+      # RESET_LINK_URL is set. A malformed file fails in `flutter test`
+      # (test/auth/reset_link_test.dart).
+      - name: App Link fingerprint
+        run: |
+          if grep -q 'REPLACE_WITH_' web/.well-known/assetlinks.json; then
+            echo "::warning::web/.well-known/assetlinks.json still has the placeholder fingerprint. Fill it in before setting RESET_LINK_URL. See docs/email-confirmation-and-app-links.md §2."
+          fi
 
       # Errors fail the build; the repo still carries pre-existing warnings and
       # infos, so those don't. Tighten once they're cleared.
@@ -40,6 +51,11 @@ jobs:
       # compiler, both of which ubuntu-latest already has.
       - run: flutter pub run webcrypto:setup
 
+      # The same for SQLCipher: the app bundles it per platform, but the host
+      # VM has only plain SQLite, so the database-encryption tests (migration,
+      # lost key) would skip without it. docs/device-encryption-and-pinning.md.
+      - run: sudo apt-get install -y --no-install-recommends libsqlcipher1
+
       - run: flutter test
 
       # --no-web-resources-cdn bundles CanvasKit into the output instead of
@@ -48,7 +64,7 @@ jobs:
       # below, which is how this was found.
       - run: flutter build web --release --no-web-resources-cdn
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -67,7 +83,7 @@ jobs:
         run: npx playwright test
 
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
           path: e2e/playwright-report
@@ -90,7 +106,7 @@ jobs:
       # Five versions keep a rollback by commit tag within reach.
       - name: Prune old console images
         if: github.event_name == 'push'
-        uses: actions/delete-package-versions@v5
+        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
         with:
           package-name: forgeform-console
           package-type: container
@@ -110,3 +126,20 @@ jobs:
           curl -fsS -X POST "${DOKPLOY_URL%/}/api/application.deploy" \
             -H "x-api-key: $DOKPLOY_API_KEY" -H "Content-Type: application/json" \
             -d "{\"applicationId\":\"$DOKPLOY_CONSOLE_APP_ID\"}"
+
+      # FF-SEC-016 (docs/security-low-findings-infra.md §3). Last on purpose: an
+      # advisory published today must not stop this run deploying an unrelated
+      # fix, but it does turn the run red. pub reports no severity, so any
+      # advisory against a locked version counts; npm from High up.
+      - name: Known-vulnerable pub and npm packages
+        run: |
+          failed=0
+          dart pub outdated --json > "$RUNNER_TEMP/pub.json"
+          found=$(jq -r '.packages[] | select(.isCurrentAffectedByAdvisory) | "\(.package) \(.current.version)"' "$RUNNER_TEMP/pub.json")
+          if [ -n "$found" ]; then
+            echo "::error::pub packages with a security advisory (dart pub outdated names the fixed versions)."
+            echo "$found"
+            failed=1
+          fi
+          (cd ../e2e && npm audit --audit-level=high) || failed=1
+          exit "$failed"

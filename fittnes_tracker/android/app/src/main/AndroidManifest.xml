@@ -28,6 +28,20 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="forgeform" />
             </intent-filter>
+            <!-- The password-reset App Link (issue #199). Android opens it here only
+                 once it has verified web/.well-known/assetlinks.json on this host
+                 against the app's signing certificate; until then it opens in the
+                 browser, where the web app shows the same reset screen. Host and path
+                 must match kAppLinkHost/kResetLinkPath (lib/feature/auth/data/reset_link.dart).
+                 docs/email-confirmation-and-app-links.md §2. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="app.forgeform.de" />
+                <data android:path="/reset" />
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

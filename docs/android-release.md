@@ -6,6 +6,7 @@ uploads it to Google Play. Once the secrets below exist, releasing is:
 ```bash
 # 1. write the notes under `## Unreleased` in CHANGELOG.md  — engineering record
 # 2. write the notes under `## Unreleased` in PLAY_NOTES.md — what users read
+#    and the same blurb in German under `## Unreleased` in PLAY_NOTES.de.md
 git commit -am "Notes for the next release"
 git push origin main
 # 3. Actions -> Android Release -> Run workflow
@@ -55,7 +56,8 @@ with no notes written at all.
 ### `PLAY_NOTES.md` — the blurb users read on the store listing
 
 The workflow extracts the `## Unreleased` section and publishes it verbatim as
-the `en-US` release notes:
+the `en-US` release notes, and does the same with `PLAY_NOTES.de.md` for
+`de-DE`:
 
 ```markdown
 ## Unreleased
@@ -63,7 +65,7 @@ the `en-US` release notes:
 - Fixed the calorie ring not refreshing after editing a meal.
 ```
 
-Two rules the preflight step enforces:
+Two rules the preflight step enforces, in both files:
 
 - **The section must exist and be non-empty.** On a successful publish the
   workflow renames the heading to the version it went out as, so
@@ -78,8 +80,25 @@ Two rules the preflight step enforces:
 Play renders the notes as plain text, so write prose and bullets — Markdown
 links, headings and emphasis all show up as literal punctuation.
 
-To publish notes in more locales, write additional `whatsnew-<locale>` files;
-the workflow currently generates only `whatsnew-en-US`, from `PLAY_LOCALE`.
+The languages are listed once, in the workflow's `PLAY_NOTES_FILES`
+(`en-US=PLAY_NOTES.md de-DE=PLAY_NOTES.de.md`); each pair becomes one
+`whatsnew-<locale>` file and one entry in the release's notes. Adding a
+language is a new file and a new pair, nothing else — the stamp step lists the
+files too, so add it there as well.
+
+German is the second language because the app itself ships in German, and
+until 1.0.2+40 a German phone was shown the English blurb (Play falls back to
+the default language when a release has no notes in the reader's).
+Making the German file **mandatory** rather than optional is deliberate: an
+optional translation is one that silently stops being written, and nothing
+would report it — the release would still publish, just in English again. A
+German blurb is usually longer than its English source, so expect to cut the
+translation, not the original, to fit 500.
+
+Play only accepts notes in a language the app's store listing has. `de-DE`
+must therefore stay a translation under **Grow users → Store presence → Main
+store listing**; if it is removed, the release step fails at the track update
+rather than publishing without it.
 
 ## Two rules Play enforces that bite hardest
 
@@ -99,7 +118,8 @@ within minutes, no review, not public. Promote to production from the Play
 Console when you're happy.
 
 To target another track directly, run the workflow manually
-(Actions → Android Release → Run workflow) and pick the track and status.
+(Actions → Android Release → Run workflow) and pick the track and status
+(`completed` or `draft`; a staged rollout is started from the Console).
 Nothing auto-ships to production.
 
 ## Required repository secrets
@@ -147,13 +167,21 @@ between a tag push and a release appearing on the internal track.
 Permissions can take a few minutes to propagate; a fresh service account often
 fails its first run with a 401.
 
+The JSON key never expires and works from anywhere, which is the weakness
+`docs/security-medium-findings.md` §6 describes for the deploy key. The
+workflow reads it in exactly one step, through `env:`, and hands it to a
+script in this repository (see [The upload is our own
+script](#the-upload-is-our-own-script)); that section also says what
+replacing the key with Workload Identity would take.
+
 ## Running without Play API access
 
 `PLAY_SERVICE_ACCOUNT_JSON` is optional. Without it the workflow still runs the
 tests, builds and signs the bundle, and attaches it to the run as the
 **app-release-aab** artifact — it just skips the upload, and says so in the run
 summary rather than looking like it published. Download the artifact, upload it
-in the Play Console, and paste the notes from `PLAY_NOTES.md` into the release.
+in the Play Console, and paste the notes from `PLAY_NOTES.md` (English) and
+`PLAY_NOTES.de.md` (German) into the release.
 
 That's a working release path, not a broken one, and it's the right one while
 the service account doesn't exist yet. It is also the only path for an app Play
@@ -241,6 +269,10 @@ The upload to Play is two calls: the bundle goes into an *edit*, then the edit
 is committed. If the log shows `Successfully uploaded 1 artifacts` and the
 error comes after `Committing the Edit`, the bundle reached Play and the commit
 got an answer nobody can read. Play may have applied the commit or may not.
+The step's error then reads "The commit got no usable answer … Play may or may
+not have taken versionCode N". (An error reading "Play refused to commit the
+edit" is the other case: Play answered, the answer was no, and nothing was
+committed.)
 Look at the track in the Play Console (or **App bundle explorer**) before you
 do anything else:
 
@@ -1002,8 +1034,9 @@ bundle uploaded into that edit is discarded and its versionCode is not used.
 
 ### The fix, and why not always
 
-`r0adkll/upload-google-play` takes the flag as `changesNotSentForReview`. The
-workflow's manual run now has a **Send for review automatically** checkbox,
+The upload step takes the flag as `changesNotSentForReview` (at the time an
+input of `r0adkll/upload-google-play`; now a query parameter the workflow's
+own script adds to the commit). The workflow's manual run now has a **Send for review automatically** checkbox,
 ticked by default. Unticking it sets the flag.
 
 Setting it on every run was rejected. It would turn each internal release,
@@ -1028,10 +1061,156 @@ Two details in the expression:
 The Record step still runs on such a run, and should: the edit is committed,
 so the versionCode is burned whether or not anyone has sent it yet.
 
+## The upload is our own script
+
+Issue #201. Until November 2026 the bundle was uploaded by
+`r0adkll/upload-google-play`, a community action, and Flutter was installed by
+`subosito/flutter-action`, another one. Both ran in the one job that decodes
+the upload keystore to disk and holds the Play service-account JSON.
+
+### What was wrong with a pinned action
+
+`docs/security-medium-findings.md` §1 pinned every action to a commit, which
+stops a tag being moved to new code. It ended with a sentence about what
+pinning doesn't do: the code at that commit was still written by someone else,
+is a few thousand lines of bundled JavaScript nobody here has read, and was
+handed the one credential that can publish the app to every user. A release
+key is the thing a supply-chain attack is *for*. And a setup action in the
+same job needs no secret passed to it: a step that runs before the keystore
+is restored can leave anything on the `PATH` for the steps that run after.
+
+Nothing reported this, because nothing was failing. The run was green and the
+releases arrived.
+
+### What it is now
+
+Two scripts in `.github/scripts/`, and no `uses:` in the workflow except
+GitHub's own `actions/*` (checkout, setup-java, upload-artifact).
+`InfrastructureFilesTests` fails if another appears.
+
+**`install-flutter.sh`** asks Flutter's release list
+(`storage.googleapis.com/flutter_infra_release`) for the current stable
+archive, downloads it with retries, checks it against the SHA-256 the list
+names, unpacks it into `$RUNNER_TEMP` and adds it to `GITHUB_PATH`. It is the
+install the Flutter documentation describes. There is no cache, so a release
+spends about a minute more; a release is rare, and a cache is one more thing
+restored into the job from outside.
+
+**`play-publish.sh`** makes the same five calls the action made, with `curl`:
+
+| | Call | What a failure means |
+|---|---|---|
+| 1 | sign in: a claim signed with the service account's key, swapped for a token | nothing uploaded |
+| 2 | `POST …/edits` | nothing uploaded |
+| 3 | `POST /upload/…/edits/{id}/bundles`, then the R8 mapping for that versionCode | edit not committed: nothing shipped, versionCode not used |
+| 4 | `PUT …/edits/{id}/tracks/{track}`: status, versionCode, one note per `whatsnew-<locale>` file | same |
+| 5 | `POST …/edits/{id}:commit` (`?changesNotSentForReview=true` when unticked) | **depends on the answer** |
+
+Signing needs no library. A service account's token request is a JSON claim
+(who, which scope, for the next ten minutes), base64url-encoded and signed
+with RSA-SHA256, which is one `openssl dgst -sha256 -sign`. The private key
+goes from the secret to openssl through a pipe and is never written to disk;
+the access token is masked in the log before its first use.
+
+Everything the old step was given is carried over, and every value reaches
+the script through `env:`:
+
+| Old input | Now |
+|---|---|
+| `serviceAccountJsonPlainText` | `PLAY_SERVICE_ACCOUNT_JSON` |
+| `packageName`, `releaseFiles`, `mappingFile` | `PLAY_PACKAGE`, `PLAY_BUNDLE`, `PLAY_MAPPING` |
+| `track`, `status` | `PLAY_TRACK`, `PLAY_STATUS` |
+| `whatsNewDirectory` | `PLAY_NOTES_DIR` (same `whatsnew-<locale>` files the preflight writes) |
+| `changesNotSentForReview` | `PLAY_NOT_SENT_FOR_REVIEW`, the same expression |
+| release name (not set) | still not set: Play names the release after the version |
+
+One input changed: `status` no longer offers `inProgress`. A staged rollout
+needs a user fraction, the workflow never had an input for one, and the
+action refused the combination. The option was a choice that could only
+fail.
+
+### The commit is still sent once, and now says which failure it was
+
+The step keeps the two log lines the troubleshooting above keys on,
+`Successfully uploaded 1 artifacts` and `Committing the Edit`, and keeps the
+decision from "A 502 from Play": the commit is never retried.
+
+What it adds is a distinction the action couldn't make. Its error for run 45
+was a page of HTML. The script sorts the commit's answer into two kinds:
+
+- **4xx**: Play read the request and said no (for example "Changes cannot be
+  sent for review automatically"). Nothing was committed. The error prints
+  Play's reason and says the versionCode is not used.
+- **anything else** (a 5xx, a timeout, a dropped connection): no usable
+  answer. The error says Play may or may not have the release and to look in
+  the Console.
+
+The steps around it are unchanged and still read `steps.publish.outcome`:
+Record runs only after a success, the bundle is attached only when the
+publish didn't succeed, and the Summary says which happened.
+
+### How it was tested, and what wasn't
+
+A real publish can't be rehearsed: every upload burns a versionCode. So
+`play-publish.test.sh` runs the script end to end against `fake-play.py`, a
+standard-library stand-in for the sign-in and Play endpoints, with a
+throwaway RSA key. The fake checks what Google checks and the script could
+get wrong: it verifies the claim's signature with the public key, its scope,
+audience and times, the bearer token on every call, and that a track can't be
+set before a bundle is in the edit. The test covers a release, the
+not-sent-for-review commit, a draft on another track, a 502 at the commit, a
+dropped connection at the commit (both: one commit call, "may or may not"), a
+400 at the commit ("Nothing was committed"), a refused bundle (no commit
+call, no `Committing the Edit` line), a key Google doesn't know, a private
+key that isn't one, and `inProgress`. `api.yml` runs it on every push; it
+takes a few seconds.
+
+Also run: `install-flutter.sh` for real (download, checksum, `flutter
+--version`), the workflow's preflight step against the repository, and a YAML
+parse of the workflow.
+
+**Not verified: a real release.** The fake is written from Google's API
+reference, and it would agree with the script about any misreading of that
+reference. The first real run is the test of the URLs, of the 120 MB upload
+as one streamed request, and of Play's own error bodies. If it fails before
+`Committing the Edit`, nothing shipped and the run can simply be repeated
+after a fix; reverting the commit that introduced this section brings the
+old step back.
+
+### Workload Identity, not done
+
+The service-account JSON is still a long-lived key in a GitHub secret.
+`deploy.yml` can sign in to Google without one (Workload Identity Federation,
+`docs/security-medium-findings.md` §6): GitHub mints a short-lived token that
+says "this is a run of this repository", and Google exchanges it for
+credentials of a service account. The same would work here, and needs things
+only the owner can make:
+
+1. a workload identity pool and GitHub provider in the Google Cloud project
+   linked to Play (the deploy's can be reused if it is the same project),
+   restricted to this repository;
+2. `roles/iam.workloadIdentityUser` on the Play service account for that
+   provider's principal;
+3. `id-token: write` on the release job, and in `play-publish.sh` two calls
+   in place of the signed claim: GitHub's OIDC token to Google's STS
+   endpoint, then `generateAccessToken` on the service account.
+
+Then `PLAY_SERVICE_ACCOUNT_JSON` can be deleted along with the key. It wasn't
+done here because it can't be tested without the provider, and a release
+workflow that fails until someone finishes a console setup is worse than a
+key in a secret.
+
+### The shape of the mistake
+
+Pinning answers "can this code change under me?". It doesn't answer "should
+this code hold this credential?". The second question has a short answer for
+the few secrets that can't be taken back, and a release key is one: the code
+that touches it should be short enough to read and live where it is reviewed.
+
 ## Not covered
 
 - **iOS / App Store.** This workflow is Android only. iOS needs a macOS
   runner, an Apple Developer account, certificates and provisioning profiles,
   and upload via `altool`/Fastlane — a separate piece of work.
-- **Localised release notes.** Only `en-US` is generated, from `PLAY_NOTES.md`.
-  Other locales fall back to whatever the Console has.
+- **Release notes beyond English and German.** Only `en-US` and `de-DE` are
+  generated; other locales fall back to the default language.

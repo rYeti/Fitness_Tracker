@@ -7,6 +7,7 @@ import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/feature/chat/presentation/providers/chat_provider.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/chat_composer.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/chat_connection_banner.dart';
+import 'package:ForgeForm/feature/chat/presentation/widgets/chat_security_code.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/chat_send_error_strip.dart';
 import 'package:ForgeForm/feature/chat/presentation/widgets/chat_thread_list.dart';
 import 'package:ForgeForm/core/widgets/client_avatar.dart';
@@ -76,6 +77,12 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
                               onRetry: () => chat.openThread(trainerId),
                             ),
                           ),
+                          ChatKeyChangeNotice(
+                            chat: chat,
+                            otherPartyId: trainerId,
+                            otherPartyName:
+                                access.trainerName ?? l10n.coachChat,
+                          ),
                           ChatSendErrorStrip(
                             error: chat.sendError,
                             onDismiss: chat.clearSendError,
@@ -142,6 +149,15 @@ class _CoachAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ],
       ),
+      actions: [
+        if (trainerId != null)
+          ChatSecurityCodeButton(
+            chat: context.read<ChatProvider>(),
+            otherPartyId: trainerId!,
+            otherPartyName: trainerName ?? fallbackTitle,
+            color: Colors.white,
+          ),
+      ],
     );
   }
 }

@@ -125,6 +125,7 @@ void main() {
         ChangeNotifierProvider<CheckInsProvider>.value(
           value: inbox,
           child: MaterialApp(
+            builder: withAccount,
             locale: locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -280,6 +281,7 @@ void main() {
       });
       await tester.pumpWidget(
         MaterialApp(
+          builder: withAccount,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: TrainerConsoleHome(

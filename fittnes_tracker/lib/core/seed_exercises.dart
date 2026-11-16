@@ -5,7 +5,7 @@ import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/core/models/exercise.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _kSeedVersionKey = 'exercise_seed_version';
+const exerciseSeedVersionPrefsKey = 'exercise_seed_version';
 
 /// Populates the exercise table from the bundled seed data, and repairs rows
 /// that predate a translation/description pass.
@@ -21,7 +21,10 @@ const _kSeedVersionKey = 'exercise_seed_version';
 Future<void> seedExercisesIfEmpty(AppDatabase db) async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    if ((prefs.getInt(_kSeedVersionKey) ?? 0) >= kExerciseSeedVersion) return;
+    if ((prefs.getInt(exerciseSeedVersionPrefsKey) ?? 0) >=
+        kExerciseSeedVersion) {
+      return;
+    }
 
     // Cheap existence check — hydrating every row just to ask "any?" was the
     // first of the two scans.
@@ -39,7 +42,7 @@ Future<void> seedExercisesIfEmpty(AppDatabase db) async {
       await _insertMissing(db, existing.map((e) => e.name).toSet());
     }
 
-    await prefs.setInt(_kSeedVersionKey, kExerciseSeedVersion);
+    await prefs.setInt(exerciseSeedVersionPrefsKey, kExerciseSeedVersion);
     AppLogger.i('Exercise seed applied (v$kExerciseSeedVersion)');
   } catch (e, st) {
     AppLogger.e('Exercise seed failed', e, st);

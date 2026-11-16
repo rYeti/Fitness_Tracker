@@ -10,7 +10,7 @@
 // Usage: node tools/serve-web.mjs [--root <dir>] [--port <n>]
 
 import { createServer } from 'node:http';
-import { createReadStream } from 'node:fs';
+import { createReadStream, readFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { join, normalize, extname, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +29,31 @@ const here = dirname(fileURLToPath(import.meta.url));
 const rootArg = argOf('--root', null);
 const root = rootArg ? resolve(rootArg) : resolve(here, '../../fittnes_tracker/build/web');
 const port = Number(argOf('--port', process.env.PORT ?? '4173'));
+
+// The policy headers production sends, read from the nginx config that sends
+// them, so the browser suite enforces the same CSP the console runs under
+// (docs/security-low-findings-infra.md §6). A run against a local API names it
+// in E2E_API_ORIGIN, which takes the production API's place in the policy.
+const nginxConf = readFileSync(resolve(here, '../../fittnes_tracker/nginx.conf'), 'utf8');
+const headerOf = (name) => {
+  const m = nginxConf.match(new RegExp(`add_header ${name} "([^"]+)"`));
+  if (!m) throw new Error(`fittnes_tracker/nginx.conf sends no ${name} header`);
+  return m[1];
+};
+const PRODUCTION_API = 'fittracker-api-soav3zyeaa-ey.a.run.app';
+let csp = headerOf('Content-Security-Policy');
+const localApi = process.env.E2E_API_ORIGIN;
+if (localApi) {
+  const api = new URL(localApi);
+  const ws = api.protocol === 'https:' ? 'wss:' : 'ws:';
+  csp = csp
+    .replaceAll(`https://${PRODUCTION_API}`, api.origin)
+    .replaceAll(`wss://${PRODUCTION_API}`, `${ws}//${api.host}`);
+}
+const policyHeaders = {
+  'content-security-policy': csp,
+  'permissions-policy': headerOf('Permissions-Policy'),
+};
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -89,6 +114,7 @@ const server = createServer(async (req, res) => {
     'cross-origin-opener-policy': 'same-origin',
     'cross-origin-embedder-policy': 'credentialless',
     'cache-control': 'no-store',
+    ...policyHeaders,
   });
   createReadStream(file).pipe(res);
 });

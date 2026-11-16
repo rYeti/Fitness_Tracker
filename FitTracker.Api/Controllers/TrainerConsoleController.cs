@@ -125,6 +125,7 @@ public class TrainerConsoleController(
     /// write, unlike every read above.</summary>
     [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
     [HttpPut("{clientId}/nutrient-pins")]
+    [BatchLimit]
     public async Task<IActionResult> SetClientNutrientPins(Guid clientId, [FromBody] List<string> nutrientKeys)
     {
         var trainerId = GetUserId();

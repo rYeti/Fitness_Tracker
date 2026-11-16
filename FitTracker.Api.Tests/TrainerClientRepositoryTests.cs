@@ -174,6 +174,22 @@ public class TrainerClientRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task AcceptingNamesTheTrainerTheJoinReplaced()
+    {
+        // FF-SEC-019: one trainer per client, so a join ends the old relationship, and the
+        // caller needs to know whose, to end that chat's group too.
+        _fx.AddLicence(_trainer.Id);
+        var client = _fx.AddUser("Priya", "Raman");
+        var before = _fx.AddUser("Old", "Coach");
+        _fx.AddRelationship(before.Id, client.Id, TrainerClientStatus.Active);
+        var invite = (await _repo.CreateInviteAsync(_trainer.Id)).Invite!;
+
+        var result = await _repo.AcceptInviteAsync(invite.InviteCode, client.Id, ConsentVersions.TrainerSharing);
+
+        Assert.Equal([before.Id], result.ReplacedTrainerIds);
+    }
+
+    [Fact]
     public async Task RefusesRedemptionWhenTheTrainerFilledUpAfterMinting()
     {
         // One free seat, so the invite mints fine...

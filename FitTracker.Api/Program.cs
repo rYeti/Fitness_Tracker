@@ -18,7 +18,10 @@ using FitTracker.Api.Hubs;
 var builder = WebApplication.CreateBuilder(args);
 
 // ── Services ────────────────────────────────────────────────
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+// FF-SEC-029: TLS to the database unless the connection string chooses its own SSL mode.
+var (dbConnection, dbAllowsPlaintext) = DatabaseTls.Enforce(
+    builder.Configuration.GetConnectionString("DefaultConnection"), builder.Environment.IsDevelopment());
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(dbConnection));
 // A create given an id that belongs to someone else answers 409 from every controller,
 // and one given an id the caller deleted answers 410 (see Services/ClientIds.cs).
 builder.Services.AddControllers(options =>
@@ -110,10 +113,19 @@ builder.Services.AddCors(options =>
 // precision traffic shaping. The IP is only the client's because
 // UseCloudRunClientAddress runs first; login also has a per-username budget
 // (LoginAttemptLimiter). See docs/security-rate-limits-and-dotnet10.md.
+builder.Services.AddHttpContextAccessor(); // AuthService: a browser gets a shorter session (FF-SEC-009)
 builder.Services.AddSingleton<LoginAttemptLimiter>();
+builder.Services.AddSingleton<CancellationConfirmationLimiter>();
+builder.Services.AddSingleton<ChatSendLimiter>();
+// FF-SEC-008: no JSON body needs Kestrel's 30 MB default. See RequestLimits.
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = RequestLimits.MaxBodyBytes);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Every signed-in caller, on every route (FF-SEC-008). Runs after UseAuthentication, so the
+    // user is known; anonymous requests are left to the per-IP policies below.
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(RequestLimits.PerUser);
 
     options.AddPolicy("auth", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -218,7 +230,9 @@ builder.Services.AddAuthentication(options =>
                 context.Token = accessToken;
             }
             return Task.CompletedTask;
-        }
+        },
+        // FF-SEC-010 (hub tickets open the hub only) and FF-SEC-014 (ended sessions).
+        OnTokenValidated = AccessTokenChecks.ValidateAsync
     };
 });
 
@@ -229,6 +243,8 @@ builder.Services.AddSignalR();
 // See docs/mobile-data-usage.md.
 builder.Services.AddApiResponseCompression();
 builder.Services.AddValidationFailureLogging();
+// status/message/errors on every JSON error, beside its own fields. docs/api-error-shapes.md.
+builder.Services.AddApiErrorShapes();
 
 // ChatHub remembers which callers hold a trainer licence, per instance.
 builder.Services.AddMemoryCache();
@@ -311,6 +327,7 @@ builder.Services.AddSingleton<IChatPushDispatcher, ChatPushDispatcher>();
 // the request.
 builder.Services.AddScoped<ChangedDataLog>();
 builder.Services.AddScoped<LiveUpdateNotifier>();
+builder.Services.AddSingleton<ChatConnections>(); // FF-SEC-019
 builder.Services.AddSingleton<ILiveUpdateDispatcher, LiveUpdateDispatcher>();
 
 // Push transport. Configured or not, the API serves every request identically --
@@ -373,9 +390,12 @@ switch (attachmentsProvider)
     case "local":
         // Dev/E2E only. See LocalDiskChatAttachmentStore's own remarks for why
         // "bytes never pass through the API" is deliberately not true here.
+        // FF-SEC-024: the fallback key is in the source, so anyone could sign a URL with it.
+        var localSigningKey = LocalDiskChatAttachmentStore.SigningKeyFor(
+            builder.Configuration["Attachments:Local:SigningKey"], builder.Environment.IsDevelopment());
         builder.Services.AddSingleton<LocalDiskChatAttachmentStore>(_ => new LocalDiskChatAttachmentStore(
             root: builder.Configuration["Attachments:Local:Root"] ?? Path.Combine(Path.GetTempPath(), "forgeform-chat-attachments"),
-            signingKey: builder.Configuration["Attachments:Local:SigningKey"] ?? "local-dev-signing-key-not-for-production",
+            signingKey: localSigningKey,
             baseUrl: builder.Configuration["Attachments:Local:BaseUrl"] ?? "http://localhost:5000"));
         builder.Services.AddSingleton<IChatAttachmentStore>(sp => sp.GetRequiredService<LocalDiskChatAttachmentStore>());
         break;
@@ -409,6 +429,13 @@ else
         "CORS: no Cors:AllowedOrigins configured — falling back to any-origin without credentials. " +
         "SignalR browser clients will fail their negotiate request until origins are set. " +
         "See docs/cors-and-signalr.md.");
+}
+
+if (dbAllowsPlaintext)
+{
+    app.Logger.LogWarning(
+        "Database: the connection string's SSL Mode allows an unencrypted connection. " +
+        "Use Require or VerifyFull. See docs/security-low-findings-data-chat-platform.md.");
 }
 
 if (string.IsNullOrWhiteSpace(fcmCredentialsBase64))
@@ -492,6 +519,9 @@ if (app.Environment.IsDevelopment())
 // First, so everything after it (the rate limiter above all) sees the client's address.
 app.UseCloudRunClientAddress(ClientAddress.OnCloudRun);
 app.UseSecurityHeaders();
+// After the security headers (written on start, so a handled 500 keeps them), before
+// everything that can fail or answer without a body (routing, auth, the rate limiter).
+app.UseApiErrorShapes(app.Environment);
 app.UseHttpsRedirection();
 app.UseApiResponseCompression();
 app.UseRouting();

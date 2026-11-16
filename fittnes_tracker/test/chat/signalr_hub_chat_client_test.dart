@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:signalr_hub/signalr_client.dart';
 
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
@@ -640,6 +641,86 @@ void main() {
 
       expect(server.hubs, hasLength(1));
       expect(server.hubs.single.stopped, isTrue);
+    });
+  });
+
+  // FF-SEC-010: the socket's URL is a log line, so it carries a one-minute
+  // hub ticket rather than the access token. See
+  // docs/chat-key-continuity.md §8.
+  group('the token in the hub URL', () {
+    late List<AccessTokenFactory> factories;
+    late int ticketsAsked;
+
+    SignalRHubChatClient ticketClient(
+      Future<String?> Function() fetch, {
+      bool web = true,
+    }) {
+      factories = [];
+      ticketsAsked = 0;
+      final built = SignalRHubChatClient(
+        baseUrl: 'https://api.test',
+        buildConnection: (url, accessToken) {
+          factories.add(accessToken);
+          return server.build(url, accessToken);
+        },
+        restartDelay: (_) => Duration.zero,
+        fetchHubTicket: () {
+          ticketsAsked++;
+          return fetch();
+        },
+        readAccessToken: () async => 'access-token',
+        useHubTicket: web,
+      );
+      addTearDown(built.dispose);
+      return built;
+    }
+
+    test('is a fresh ticket for every connect and never the access token',
+        () async {
+      var n = 0;
+      final chat = ticketClient(() async => 'ticket-${++n}');
+      await chat.connect();
+      // The package asks the factory at the handshake and at each of its
+      // own reconnects.
+      expect(await factories.single(), 'ticket-1');
+      expect(await factories.single(), 'ticket-2');
+
+      // A fresh start after SignalR gave up builds a new connection, which
+      // asks again.
+      server.hubs.single.giveUp();
+      await _settle();
+      expect(factories, hasLength(2));
+      final third = await factories.last();
+
+      expect(third, 'ticket-3');
+      expect(ticketsAsked, 3);
+      expect([third], isNot(contains('access-token')));
+    });
+
+    test('falls back to the access token when the API has no tickets (404)',
+        () async {
+      final chat = ticketClient(() async => null);
+      await chat.connect();
+
+      expect(await factories.single(), 'access-token');
+      expect(ticketsAsked, 1);
+    });
+
+    test('off the web the header carries the access token, with no ticket',
+        () async {
+      final chat = ticketClient(() async => 'ticket', web: false);
+      await chat.connect();
+
+      expect(await factories.single(), 'access-token');
+      expect(ticketsAsked, 0);
+    });
+
+    test('any other ticket failure fails the handshake, not falls back',
+        () async {
+      final chat = ticketClient(() async => throw Exception('503'));
+      await chat.connect();
+
+      await expectLater(factories.single(), throwsException);
     });
   });
 }

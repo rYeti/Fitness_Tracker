@@ -40,6 +40,7 @@ public class TrainerClientService(
         {
             Status = result.Status,
             Relationship = result.Relationship == null ? null : ToDto(result.Relationship),
+            ReplacedTrainerIds = result.ReplacedTrainerIds ?? [],
         };
     }
 

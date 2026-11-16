@@ -14,6 +14,7 @@ import 'package:ForgeForm/feature/chat/data/signalr_hub_chat_client.dart';
 import 'package:ForgeForm/feature/chat/data/webcrypto_chat_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_body_codec.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_crypto.dart';
+import 'package:ForgeForm/feature/chat/domain/chat_key_continuity.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_capabilities.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_ref.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_message.dart';
@@ -127,6 +128,7 @@ class ChatRepository {
   bool _disposed = false;
 
   final _threadMessages = StreamController<ThreadMessage>.broadcast();
+  final _keyChanges = StreamController<String>.broadcast();
   final _allIncoming = StreamController<ChatMessage>.broadcast();
   StreamSubscription<ChatMessage>? _incomingSubscription;
   StreamSubscription<void>? _reconnectedSubscription;
@@ -337,6 +339,41 @@ class ChatRepository {
 
   Stream<ChatConnectionStatus> get connectionStatus =>
       _signalR.connectionStatus;
+
+  // ── Key continuity ────────────────────────────────────────────────────────
+  // docs/chat-key-continuity.md
+
+  /// A peer, each time a send to them was held because their keys changed.
+  /// The message stays pending in the outbox; [acceptPeerKey] sends it.
+  Stream<String> get keyChanges => _keyChanges.stream;
+
+  /// Whether [otherPartyId]'s keys changed since this account accepted them.
+  /// False when it can't be told (no key yet, no network): the send itself
+  /// checks again and holds if it must.
+  Future<bool> peerKeyChanged(String otherPartyId) async {
+    try {
+      return await _crypto.peerKeyChanged(otherPartyId);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Accepts [otherPartyId]'s new keys and sends what was held for them, in
+  /// the order it was written.
+  Future<void> acceptPeerKey(String otherPartyId) async {
+    await _crypto.acceptPeerKey(otherPartyId);
+    await replayPending(otherPartyId);
+  }
+
+  /// The security code for [otherPartyId]'s conversation, or null while it
+  /// can't be worked out.
+  Future<String?> securityCode(String otherPartyId) async {
+    try {
+      return await _crypto.securityCode(otherPartyId);
+    } catch (_) {
+      return null;
+    }
+  }
 
   // ── Thread lifecycle ──────────────────────────────────────────────────────
 
@@ -682,7 +719,12 @@ class ChatRepository {
         ack.decrypted(plaintext),
         otherPartyId: otherPartyId,
       );
-    } catch (_) {
+    } catch (e) {
+      // Held, not failed: the peer's keys changed and nothing goes to them
+      // until the user accepts. The row stays pending like any unsent one.
+      if (e is ChatKeyChangedException && !_keyChanges.isClosed) {
+        _keyChanges.add(otherPartyId);
+      }
       // No ack -- or no key to encrypt with, which lands here too. Either way
       // that is *all* we know: the server may have stored it and lost the
       // reply, or never received it, or never been asked. Guessing loses the
@@ -843,7 +885,14 @@ class ChatRepository {
             otherPartyId: otherPartyId,
           ),
         );
-      } catch (_) {
+      } catch (e) {
+        // A held send is not a failed one: it doesn't count toward
+        // [maxReplayAttempts], or a key change would turn every held
+        // message `failed` after three reconnects.
+        if (e is ChatKeyChangedException) {
+          if (!_keyChanges.isClosed) _keyChanges.add(otherPartyId);
+          return;
+        }
         final attempts = (_replayAttempts[row.messageId] ?? 0) + 1;
         _replayAttempts[row.messageId] = attempts;
 
@@ -1169,6 +1218,7 @@ class ChatRepository {
     await _reconnectedSubscription?.cancel();
     await _joinedSubscription?.cancel();
     await _threadMessages.close();
+    await _keyChanges.close();
     await _allIncoming.close();
   }
 }

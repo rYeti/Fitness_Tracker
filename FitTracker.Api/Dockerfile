@@ -10,4 +10,7 @@ WORKDIR /app
 COPY --from=build /app/publish .
 EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
+# The image's built-in non-root user (uid 1654). The app writes nothing under /app
+# and 8080 is an unprivileged port, so it needs nothing root has.
+USER $APP_UID
 ENTRYPOINT ["dotnet", "FitTracker.Api.dll"]

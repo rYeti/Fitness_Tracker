@@ -8,14 +8,18 @@ on:
     branches: [main]
   pull_request:
 
+# Least privilege: the job only reads the repository.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
 
@@ -33,3 +37,25 @@ jobs:
       # would have caught it before it shipped, not after.
       - run: dotnet tool install --global dotnet-ef --version 10.0.15
       - run: dotnet ef migrations has-pending-model-changes --project FitTracker.Api --startup-project FitTracker.Api
+
+      # The Play upload is a script of ours that only ever runs for real during a
+      # release (docs/android-release.md, "The upload is our own script"). This
+      # runs it end to end against a local fake of Google's endpoints, in seconds.
+      - name: Release script self-test
+        run: bash .github/scripts/play-publish.test.sh
+
+      # FF-SEC-016 (docs/security-low-findings-infra.md §3): nothing else compares
+      # the packages against the advisory database. Last, so that an advisory
+      # published today is reported without hiding a test result. Transitive
+      # packages included: that is where most advisories land.
+      - name: Known-vulnerable NuGet packages
+        run: |
+          dotnet list FitTracker.sln package --vulnerable --include-transitive --format json > "$RUNNER_TEMP/nuget.json"
+          found=$(jq -r '[.. | objects | select(has("vulnerabilities"))
+            | select(any(.vulnerabilities[]; .severity == "High" or .severity == "Critical"))
+            | "\(.id) \(.resolvedVersion): \([.vulnerabilities[].advisoryurl] | join(" "))"] | unique | .[]' "$RUNNER_TEMP/nuget.json")
+          if [ -n "$found" ]; then
+            echo "::error::NuGet packages with a High or Critical advisory. Update them, or the package that pulls them in."
+            echo "$found"
+            exit 1
+          fi

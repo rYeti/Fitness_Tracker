@@ -17,7 +17,19 @@ public interface IAuthService
     /// </param>
     /// <param name="healthConsentVersion">The consent wording the user ticked. Anything
     /// but <see cref="ConsentVersions.Health"/> refuses the registration (null).</param>
-    Task<AuthResponseDto?> RegisterAsync(string username, string email, string password, string firstName, string lastName, DateTime dateOfBirth, string? healthConsentVersion, AccountType accountType = AccountType.Trainee);
+    /// <param name="verifyBaseUrl">Where the address-confirmation link points (the API's
+    /// <c>verify-email</c> page). The controller always passes it; null mails nothing, which only
+    /// callers outside a request (tests) do. A mail that fails is logged and the account is still
+    /// made: the user can resend from the app.</param>
+    Task<AuthResponseDto?> RegisterAsync(string username, string email, string password, string firstName, string lastName, DateTime dateOfBirth, string? healthConsentVersion, AccountType accountType = AccountType.Trainee, string? verifyBaseUrl = null);
+
+    /// <summary>Mails the user a new link that confirms their address (issue #200), within a
+    /// budget of <see cref="Services.AuthService.ConfirmationLinksPerDay"/> links a day.</summary>
+    Task<EmailConfirmationResendResult> ResendEmailConfirmationAsync(Guid userId, string verifyBaseUrl);
+
+    /// <summary>Records that the address the token was mailed to reaches its owner. Called only
+    /// from the page's POST, never from the GET a mail scanner makes.</summary>
+    Task<bool> ConfirmEmailAsync(string token);
 
     /// <summary>Records the caller's explicit consent to the processing of their health
     /// data, for an account made before registration asked for it. False when
@@ -34,9 +46,23 @@ public interface IAuthService
     Task<AuthResponseDto?> LoginAsync(string username, string password);
 
     /// <summary>
-    /// Updates the profile fields of an existing user.
+    /// Updates the profile fields of an existing user. <paramref name="email"/> must be the
+    /// current address: a different one throws <see cref="EmailChangeNeedsConfirmationException"/>,
+    /// because the address changes only through <see cref="RequestEmailChangeAsync"/>.
     /// </summary>
     Task<AuthResponseDto?> UpdateProfileAsync(Guid userId, string firstName, string lastName, string email, DateTime dateOfBirth, string? profileImageUrl);
+
+    /// <summary>
+    /// Starts a change of the user's email address: checks the password, mails a confirmation
+    /// link to the new address and a notice to the old one. The address changes only when the
+    /// link is used (<see cref="ConfirmEmailChangeAsync"/>).
+    /// </summary>
+    Task<EmailChangeRequestResult> RequestEmailChangeAsync(Guid userId, string currentPassword, string newEmail, string confirmBaseUrl);
+
+    /// <summary>
+    /// Switches the address a confirmation token was minted for and signs out every session.
+    /// </summary>
+    Task<EmailChangeConfirmResult> ConfirmEmailChangeAsync(string token);
 
     /// <summary>
     /// Changes the password for the given user after verifying the current password,
@@ -77,3 +103,19 @@ public interface IAuthService
     /// </summary>
     Task LogoutAsync(string refreshToken);
 }
+
+/// <summary>The outcome of <see cref="IAuthService.RequestEmailChangeAsync"/>.</summary>
+public enum EmailChangeRequestResult { Sent, UserNotFound, WrongPassword, SameEmail, EmailTaken, NotSent }
+
+/// <summary>The outcome of <see cref="IAuthService.ConfirmEmailChangeAsync"/>.</summary>
+public enum EmailChangeConfirmResult { Changed, Invalid, EmailTaken }
+
+/// <summary>The outcome of <see cref="IAuthService.ResendEmailConfirmationAsync"/>.</summary>
+public enum EmailConfirmationResendResult { Sent, AlreadyConfirmed, TooMany, NotSent, UserNotFound }
+
+/// <summary>A profile update that tried to change the email address, which needs the password
+/// and a confirmation from the new address (FF-SEC-005).</summary>
+public sealed class EmailChangeNeedsConfirmationException() : Exception("The email address changes only through api/Auth/email-change.");
+
+/// <summary>A profile update tried to move the date of birth under <see cref="FitTracker.Api.Models.MinimumAge"/>.</summary>
+public sealed class TooYoungException() : Exception("The date of birth is under the minimum age.");

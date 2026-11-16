@@ -37,6 +37,7 @@ Future<void> _pump(
     ChangeNotifierProvider<ActiveClientProvider>.value(
       value: activeClient,
       child: MaterialApp(
+        builder: withAccount,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: TrainerDashboardScreen(

@@ -23,7 +23,7 @@ import purchases_flutter
 import record_macos
 import shared_preferences_foundation
 import sqflite_darwin
-import sqlite3_flutter_libs
+import sqlcipher_flutter_libs
 import url_launcher_macos
 import volume_controller
 import wakelock_plus

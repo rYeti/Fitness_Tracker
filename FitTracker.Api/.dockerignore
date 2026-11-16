@@ -1,0 +1,9 @@
+# Only source reaches the build stage: a developer's local build output and
+# environment-specific settings must never end up in an image layer.
+bin/
+obj/
+**/appsettings.*.json
+*.user
+.vs/
+Dockerfile
+.dockerignore

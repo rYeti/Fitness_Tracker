@@ -24,7 +24,12 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-- Set a profile picture in your account settings. Your coach sees it, and you see theirs in the chat.
+- Changing your email address now asks for your password, and the new address only takes effect once you open the link we send to it.
+- Password reset links open only in ForgeForm, or in your browser if the app isn't installed.
+- Finished workouts stay on the Gym calendar after you delete or switch a plan.
+- Confirm your email: a banner offers a new link if you missed the first.
+- Chat now warns when a security code changes and lets you compare codes.
+- New: a profile picture your coach sees.
 
 ## 1.0.2+40
 

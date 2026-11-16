@@ -3,7 +3,7 @@ import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/providers/workout_provider.dart';
-import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
+import 'package:ForgeForm/feature/premium/plan_limit.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/create_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/edit_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/importer/csv_import_screen.dart';
@@ -68,6 +68,10 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
         .plans
         .where((p) => !p.assignedByTrainer)
         .length;
+    final atLimit = freePlanLimitReached(
+      hasPremium: hasPremium,
+      ownPlans: planCount,
+    );
     showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
@@ -77,26 +81,23 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
             ListTile(
               leading: Icon(
                 Icons.add_circle_outline,
-                color: (!hasPremium && planCount >= 1) ? Colors.grey : null,
+                color: atLimit ? Colors.grey : null,
               ),
               title: Row(
                 children: [
                   Text(l10n.createFirstWorkout),
-                  if (!hasPremium && planCount >= 1) ...[
+                  if (atLimit) ...[
                     const SizedBox(width: 6),
                     Icon(Icons.lock, size: 14, color: ForgeColors.statusWarnFor(Theme.of(context).brightness)),
                   ],
                 ],
               ),
-              subtitle: (!hasPremium && planCount >= 1)
+              subtitle: atLimit
                   ? Text(l10n.premiumUpgradeMultiplePlans)
                   : null,
               onTap: () async {
                 Navigator.pop(ctx);
-                if (!hasPremium && planCount >= 1) {
-                  openPaywall(context);
-                  return;
-                }
+                if (!await mayCreatePlan(context) || !mounted) return;
                 await Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => CreateWorkoutView()),
                 );

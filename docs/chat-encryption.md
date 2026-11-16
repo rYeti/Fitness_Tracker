@@ -136,6 +136,7 @@ chat_identity_public    the matching public JWK
 chat_identity_device    this install's own device id (survives an account switch — see below)
 chat_own_keys           this account's other devices, cached from the server's `me.devices`
 chat_peer_keys:<id>     every currently-known device of one peer, as a JSON list
+chat_key_pins:<owner>:<id>  the peer keys this account has accepted (docs/chat-key-continuity.md)
 ```
 
 (`chat_identity_device` and `chat_own_keys` postdate this document's original
@@ -178,6 +179,11 @@ the keystore. It is not reachable by the next account, which regenerates on the
 owner mismatch, and it is not reachable by another app. But it is there, and the
 honest description is that this design protects your messages from the server
 and from the network, not from someone holding your unlocked phone.
+
+In a browser the private key is not one of those entries at all: it is a
+non-extractable `CryptoKey` in IndexedDB (`chat_identity_key_web.dart`), which
+the page can use and nobody can read out, and it still survives sign-out.
+`docs/security-medium-findings.md` (FF-SEC-009) explains why.
 
 ---
 
@@ -430,7 +436,11 @@ The standard mitigation is a safety number: a fingerprint of both public keys,
 displayed in the app, that two people compare over some other channel. It is
 maybe a hundred lines and a screen.
 
-It is **not built**, and that is a decision rather than an omission. For this
+*Since November 2026 it is built*, with a trust-on-first-use check in front of
+every send: see `docs/chat-key-continuity.md`. The paragraph below is the
+reasoning it was left out with at first.
+
+It was **not built**, and that was a decision rather than an omission. For this
 product the realistic adversary is a database dump, a backup left somewhere, or
 a subpoena — all of which this design defeats completely — rather than the
 operator of the API actively attacking their own users with a modified server

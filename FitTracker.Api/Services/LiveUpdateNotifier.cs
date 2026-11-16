@@ -38,6 +38,7 @@ public class LiveUpdateNotifier(
     AppDbContext db,
     IHubContext<ChatHub> hub,
     IPushNotificationService push,
+    ChatConnections connections,
     ILogger<LiveUpdateNotifier> logger)
 {
     /// <summary>The hub event a trainer's console receives.</summary>
@@ -46,6 +47,7 @@ public class LiveUpdateNotifier(
     private readonly AppDbContext _db = db;
     private readonly IHubContext<ChatHub> _hub = hub;
     private readonly IPushNotificationService _push = push;
+    private readonly ChatConnections _connections = connections;
     private readonly ILogger<LiveUpdateNotifier> _logger = logger;
 
     /// <summary>Sends one event per owner to their Active trainers, and asks the owner's
@@ -121,6 +123,33 @@ public class LiveUpdateNotifier(
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Could not tell trainer {TrainerId} their roster changed.", trainerId);
+        }
+    }
+
+    /// <summary>Takes both users' open connections out of their conversation's group, once
+    /// their relationship has ended (FF-SEC-019).</summary>
+    /// <remarks>
+    /// A group is joined only with an Active relationship, and until this nothing took a
+    /// connection out again, so membership outlived the relationship for as long as the socket
+    /// stayed open. Called after the save that ends it: a removal by either side, a client
+    /// joining another trainer, an account deletion. It covers the connections this instance
+    /// holds (<see cref="ChatConnections"/>); one held by another instance stays in that
+    /// instance's group until it closes, and what keeps a message from it is that a send needs
+    /// the pair to be Active when it is made. Never throws: the relationship has ended by now.
+    /// </remarks>
+    public async Task ConversationEndedAsync(Guid trainerId, Guid clientId)
+    {
+        try
+        {
+            var group = ChatHub.GroupName(trainerId, clientId);
+            foreach (var connectionId in (string[])[.. _connections.Of(trainerId), .. _connections.Of(clientId)])
+            {
+                await _hub.Groups.RemoveFromGroupAsync(connectionId, group);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not take the connections of {TrainerId} and {ClientId} out of their chat.", trainerId, clientId);
         }
     }
 }

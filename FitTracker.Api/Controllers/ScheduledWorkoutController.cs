@@ -95,6 +95,7 @@ public class ScheduledWorkoutController : ControllerBase
     /// <c>{ id, workoutExerciseId }</c> from apps that mint their own ids.</param>
     /// <returns>Every entry the session holds afterwards.</returns>
     [HttpPost("{scheduledWorkoutId}/exercises/batch")]
+    [BatchLimit]
     public async Task<IActionResult> CreateExercisesBatch([FromRoute] Guid scheduledWorkoutId, [FromBody] List<ScheduledExerciseBatchItemDto> items)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();
@@ -123,6 +124,7 @@ public class ScheduledWorkoutController : ControllerBase
 
     /// <summary>Adds multiple performed sets to a scheduled workout exercise in a single request.</summary>
     [HttpPost("{scheduledWorkoutId}/exercises/{workoutExerciseId}/sets/batch")]
+    [BatchLimit]
     public async Task<IActionResult> AddSetsBatch([FromRoute] Guid scheduledWorkoutId, [FromRoute] Guid workoutExerciseId, [FromBody] List<WorkoutSetRequestDto> dtos)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();

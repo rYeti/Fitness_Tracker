@@ -42,7 +42,8 @@ public class CancellationTests
         ["reason"] = "",
     };
 
-    private static async Task<ContentResult> Submit(Mailbox mail, Dictionary<string, StringValues> fields, string? notify = Operator)
+    private static async Task<ContentResult> Submit(Mailbox mail, Dictionary<string, StringValues> fields, string? notify = Operator,
+        CancellationConfirmationLimiter? confirmations = null)
     {
         var context = new DefaultHttpContext();
         context.Request.ContentType = "application/x-www-form-urlencoded";
@@ -54,7 +55,7 @@ public class CancellationTests
         {
             ControllerContext = new ControllerContext { HttpContext = context },
         };
-        return Assert.IsType<ContentResult>(await controller.Declare());
+        return Assert.IsType<ContentResult>(await controller.Declare(confirmations ?? new()));
     }
 
     [Fact]
@@ -157,5 +158,49 @@ public class CancellationTests
         await Submit(mail, fields);
 
         Assert.Contains("Beenden zum: 31.12.2026", mail.Sent[0].Body);
+    }
+
+    [Fact]
+    public async Task A_filled_honeypot_is_recorded_but_emails_nobody_else()
+    {
+        var mail = new Mailbox();
+        var fields = Valid("en");
+        fields["website"] = "https://spam.example";
+
+        var page = await Submit(mail, fields);
+
+        Assert.Equal(200, page.StatusCode);
+        Assert.Equal([Operator], mail.Sent.Select(m => m.To));
+        Assert.Contains("Verstecktes Feld", mail.Sent[0].Body);
+        Assert.Contains("couldn't send the confirmation email", page.Content);
+    }
+
+    [Fact]
+    public async Task An_address_gets_three_confirmations_a_day_and_every_declaration_is_still_recorded()
+    {
+        var mail = new Mailbox();
+        var confirmations = new CancellationConfirmationLimiter();
+        var fields = Valid("en");
+        fields["email"] = "Victim@Example.com";
+
+        for (var i = 0; i < 3; i++) await Submit(mail, fields, confirmations: confirmations);
+        fields["email"] = "victim@example.com"; // the same mailbox, however it is spelt
+        var fourth = await Submit(mail, fields, confirmations: confirmations);
+
+        Assert.Equal(4, mail.Sent.Count(m => m.To == Operator));
+        Assert.Equal(3, mail.Sent.Count(m => m.To != Operator));
+        Assert.Contains("Tageslimit", mail.Sent[^1].Body);
+        Assert.Equal(200, fourth.StatusCode);
+        Assert.Contains("couldn't send the confirmation email", fourth.Content);
+    }
+
+    [Fact]
+    public async Task The_confirmation_says_where_its_text_came_from()
+    {
+        var mail = new Mailbox();
+
+        await Submit(mail, Valid("en"));
+
+        Assert.Contains("repeats what was typed into the cancellation form", mail.Sent[1].Body);
     }
 }
