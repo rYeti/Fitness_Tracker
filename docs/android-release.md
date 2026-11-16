@@ -576,6 +576,52 @@ build's peak meets the machine's limit. The symptom is not an error at all. The
 build goes quiet, and the log says nothing about memory because nothing was
 measuring it.
 
+### A runner with no swap
+
+Run 65 (16 November 2026, the first after [Flutter was pinned](#flutter-is-pinned))
+got through Gradle's version checks and seven minutes of building, then
+ended with `The runner has received a shutdown signal` and
+`The operation was canceled.`. As in run 43, even the `if: always()` steps
+were skipped. This time the sampler had something to say:
+
+```
+[resources 15:55:36] mem 5542/7775 MB used, 2232 available; swap 0/0 MB
+[resources 15:57:36] mem 6262/7775 MB used, 1512 available; swap 0/0 MB
+[resources 15:58:06] mem 6562/7775 MB used, 1212 available; swap 0/0 MB
+15:58:33 ##[error]The runner has received a shutdown signal.
+```
+
+Run 64, half an hour earlier, had printed `Swap: 3071` in the same header.
+Run 65 printed `Swap: 0`, on a different disk layout (`/dev/mapper/cow-root`
+instead of `/dev/root`). `ubuntu-latest` is a pool of machines, not one, and
+two images in that pool differ by 3 GB of swap. The sizing in the table above
+was proven only on machines that had it: with the Gradle daemon (3 GB heap,
+up to 1 GB metaspace) and the Kotlin daemon (1.5 GB) near their limits,
+there is about 1.5 GB left for the native toolchain, the OS and the runner
+agent itself. When that runs out with no swap, something gets killed, and on
+these runners that ends the job.
+
+The **Make sure the runner has swap** step runs just before the build. If
+the runner has less than 3 GB of swap, it creates a 4 GB swap file at
+`/ci-swapfile`. The free-disk step leaves more than 30 GB free, so the disk
+can spare it. Swap is slow, but it is only touched at the peak, and a slow
+peak beats a dead runner. If the file can't be made, the step warns and
+carries on, because a runner that can't swap may still build.
+
+Lowering the heaps further was the alternative. It would be paid for on
+every runner, including the ones with swap, and R8 runs inside the Gradle
+daemon on this app's whole release build, so a smaller heap risks an
+`OutOfMemoryError` from R8 instead of a shutdown. Adding swap costs a second
+on the runners that need it and nothing on the others.
+
+The earlier section ended by saying its explanation was a best fit, not a
+measurement, and that the sampler would confirm or rule it out. Run 65
+confirms it, and adds the part that explains why the same settings passed
+before: memory is a property of the runner as well as of the build, and
+"`ubuntu-latest`" doesn't promise the same runner each time. Whatever a job
+assumes about its machine has to be either checked or made true at the start
+of the job. This step makes it true.
+
 ### A summary that read the plan, not the result
 
 The Summary step decided what to write from `steps.preflight.outputs.publish`,

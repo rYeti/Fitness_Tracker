@@ -418,6 +418,30 @@ jobs:
       # The sampler logs memory, swap and free disk every 30 s while Gradle
       # runs, so a build that stalls again shows what ran out and when,
       # rather than going quiet after "Installing CMake".
+      # The sizing above leaves the two JVMs about 6 GB at their limits, which
+      # fits the 7.7 GB runner only with swap underneath. Some ubuntu-latest
+      # images come with 3 GB of swap and some with none: run 65 got none, and
+      # its runner was shut down at 1.2 GB available, seven minutes into
+      # Gradle. This tops swap up to 4 GB on the job's own disk, which the
+      # free-disk step left with 30+ GB. A failure here is a warning, not a
+      # stop: a runner that can't swap may still build.
+      # See docs/android-release.md, "A runner with no swap".
+      - name: Make sure the runner has swap
+        working-directory: .
+        run: |
+          have=$(free -m | awk '/^Swap:/ {print $2}')
+          if (( have >= 3072 )); then
+            echo "Runner has ${have} MB of swap; nothing to add."
+          elif sudo fallocate -l 4G /ci-swapfile \
+              && sudo chmod 600 /ci-swapfile \
+              && sudo mkswap /ci-swapfile > /dev/null \
+              && sudo swapon /ci-swapfile; then
+            echo "Added 4 GB of swap (runner had ${have} MB)."
+          else
+            echo "::warning::Could not add swap (runner has ${have} MB). The build may run out of memory."
+          fi
+          free -m
+
       - name: Build app bundle
         id: build
         timeout-minutes: 45

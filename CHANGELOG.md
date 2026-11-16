@@ -13,6 +13,7 @@ it is what those users have, and nothing new belongs in it. See
 
 ## Unreleased
 
+- Release build: the Android release job adds a 4 GB swap file when its runner has less than 3 GB of swap. Run 65 landed on an `ubuntu-latest` image with none, and its runner was shut down seven minutes into Gradle with 1.2 GB available. See `docs/android-release.md`, "A runner with no swap".
 - Release build: the Android release workflow installs Flutter 3.47.9 instead of whatever stable is current. Flutter 3.50.0 raised its Android floors to Gradle 9.3.1 / AGP 9.1.1 / Kotlin 2.4.10 and failed `bundleRelease` with nothing in the repository changed; meeting them is the AGP 9 migration `settings.gradle.kts` defers, and the pin moves with it. `install-flutter.sh` takes the version as an argument. See `docs/android-release.md`, "Flutter is pinned".
 - Release notes are published to Google Play in German (`de-DE`) as well as English, from the new `PLAY_NOTES.de.md`; a release without a German `## Unreleased` section fails the preflight.
 - API: trainer-plan invoices carry the Kleinunternehmer note ("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."). Each checkout sets it as the Stripe customer's invoice footer while `Stripe:CollectTax` is off, and clears it once tax is collected (`TrainerLicenceService.InvoiceFooter`, pinned by `TrainerCheckoutOptionsTests`). See `docs/legal-compliance-eu-de.md` §3, item 2.
