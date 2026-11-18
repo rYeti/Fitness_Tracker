@@ -177,7 +177,57 @@ confirmation tests do cover an expired link).
 
 ## 5. A rest day recognised by its name
 
-<!-- REST-DAY -->
+`docs/trainer-nutrition-targets.md` §11 took the name check out of the dashboard
+and wrote down the rule: a training day is a session in the current programme
+whose workout has an exercise it hasn't retired, "never a name". The Gym tab's
+session card kept its own copy of the question, `item.workout?.name == 'Rest
+Day'`, and that one line decided whether the card could be tapped, which icon it
+showed and which actions its menu offered. It answered wrongly whenever a name
+and its contents disagreed: a rest day renamed by its owner, one created on a
+German phone, a trainer's day called "Recovery" — each opened an empty active
+workout — or a real workout someone had called "Rest Day", which couldn't be
+started at all.
+
+Nothing reported it, because nothing could. A string compared with a literal is
+valid Dart, and its result is a `bool` like any other. The training-day rule
+itself lived in `ScheduledWorkoutDao` and was tested there, correctly; the card
+never asked it. As in §11, the defect was not in either rule but in there being
+two of them.
+
+The content half of the rule ("has an exercise it hasn't retired", `EXISTS …
+sync_status NOT IN (3, 4)`) is now one SQL fragment, `_hasLiveExercise`, used by
+`_trainingSessions` and by the Gym tab's own watch, which selects it as
+`has_live_exercise` and hands the answer to the card on the row it already
+builds (`ScheduledWorkoutWithDetails.hasLiveExercise`; null on reads that didn't
+ask for it, rather than a default nobody supplied). The watch now also listens to
+`workout_exercise_table`, because adding or retiring an exercise changes the
+answer. Two alternatives were rejected. Calling `trainingSessionIdsOn` would
+have brought along the current-programme half, but the Gym tab by design lists
+every session while no plan is active (`_onGymTab`), so those sessions would all
+have read as rest days. Reading `exercises.isEmpty` off the workout the card
+already fetches would have been a second copy of the rule in Dart, and that list
+doesn't leave out retired rows anyway. A test in `gym_tab_sessions_test.dart`
+reads three sessions through the Gym tab's read: "Rest Day" with a live exercise
+is training; "Recovery" with only a retired exercise, and a workout with none,
+are rest.
+
+The lesson: once a concept has a definition, every screen that shows it reads
+that definition. If the definition is a query, share the fragment and carry the
+answer with the data, rather than re-deriving it at the edge from a field that
+only looks as if it means the same thing.
+
+Three name checks remain, found and deliberately not changed here:
+
+- The Free-choice picker in `scheduled_workouts_view.dart` (`_pickAndScheduleWorkout`)
+  drops `w.name != 'Rest Day'`, so a real workout called "Rest Day" is hidden
+  from it and a renamed rest workout is offered. It is the closest relative of
+  this bug.
+- `WorkoutPlanDao._workoutIdFor` maps the slot `'Rest Day'` to
+  `getWorkoutByNameOrNull('Rest Day')`, so a user's own workout of that name is
+  reused as every plan's rest day.
+- The plan wizard (`create_view.dart`) uses "Rest Day" as the name-based rest
+  slot of the app's own cycle format (`docs/trainer-plan-schedules.md`); a user
+  workout of that name collides with it.
 
 ---
 
