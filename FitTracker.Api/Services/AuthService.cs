@@ -247,7 +247,7 @@ public class AuthService : IAuthService
         if (string.IsNullOrEmpty(token)) return false;
         var tokenHash = HashToken(token);
         var row = await _db.EmailConfirmationTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.Token == tokenHash);
-        if (row == null || row.UsedAt != null || row.ExpiresAt <= DateTime.UtcNow) return false;
+        if (row == null || !row.IsRedeemable()) return false;
 
         var now = DateTime.UtcNow;
         row.UsedAt = now;
@@ -394,7 +394,7 @@ public class AuthService : IAuthService
         if (string.IsNullOrEmpty(token)) return EmailChangeConfirmResult.Invalid;
         var tokenHash = HashToken(token);
         var change = await _db.EmailChangeTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.Token == tokenHash);
-        if (change == null || change.UsedAt != null || change.ExpiresAt <= DateTime.UtcNow) return EmailChangeConfirmResult.Invalid;
+        if (change == null || !change.IsRedeemable()) return EmailChangeConfirmResult.Invalid;
 
         // Someone may have registered with the address since the link was sent.
         if (await _userRepository.GetUserByEmailAsync(change.NewEmail) != null) return EmailChangeConfirmResult.EmailTaken;
@@ -526,7 +526,8 @@ public class AuthService : IAuthService
 
         // Invalidate any existing unused tokens for this user
         var existing = await _db.PasswordResetTokens
-            .Where(t => t.UserId == user.Id && t.UsedAt == null && t.ExpiresAt > DateTime.UtcNow)
+            .Where(t => t.UserId == user.Id)
+            .Where(SingleUseTokens.Redeemable<PasswordResetToken>())
             .ToListAsync();
         _db.PasswordResetTokens.RemoveRange(existing);
 
@@ -572,8 +573,7 @@ public class AuthService : IAuthService
             .FirstOrDefaultAsync(t => t.Token == tokenHash);
 
         if (resetToken == null) return false;
-        if (resetToken.UsedAt != null) return false;
-        if (resetToken.ExpiresAt <= DateTime.UtcNow) return false;
+        if (!resetToken.IsRedeemable()) return false;
 
         resetToken.User.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
         resetToken.UsedAt = DateTime.UtcNow;

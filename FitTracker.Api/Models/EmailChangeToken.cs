@@ -7,7 +7,7 @@ namespace FitTracker.Api.Models;
 /// is stored, as for <see cref="PasswordResetToken"/>. See docs/security-medium-findings.md
 /// (FF-SEC-005).
 /// </summary>
-public class EmailChangeToken
+public class EmailChangeToken : ISingleUseToken
 {
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
