@@ -18,11 +18,16 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
     /// Outstanding invites count because otherwise a trainer could mint any
     /// number of codes while under the limit and blow straight past it when
     /// they were all redeemed.</summary>
-    public async Task<int> CountSeatsUsedAsync(Guid trainerId) =>
-        await _context.TrainerClients.CountAsync(t =>
-            t.TrainerId == trainerId &&
-            (t.Status == TrainerClientStatus.Active ||
-             (t.Status == TrainerClientStatus.Pending && t.ExpiresAt > DateTime.UtcNow)));
+    public Task<int> CountSeatsUsedAsync(Guid trainerId) =>
+        CountSeatsUsedAsync(trainerId, DateTime.UtcNow);
+
+    // `now` is passed in so a redemption counts its own invite against the same instant it
+    // judged it unexpired by.
+    private Task<int> CountSeatsUsedAsync(Guid trainerId, DateTime now) =>
+        _context.TrainerClients
+            .Where(t => t.TrainerId == trainerId)
+            .CountAsync(DbContextExtensions.OrElse(
+                t => t.Status == TrainerClientStatus.Active, TrainerClient.LiveInviteAt(now)));
 
     /// <summary>Creates a pending invite for the given trainer, valid for 7 days,
     /// provided they have a free seat.</summary>
@@ -92,7 +97,8 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         {
             return new AcceptInviteResult(AcceptInviteStatus.NotFound, null);
         }
-        if (invite.ExpiresAt <= DateTime.UtcNow)
+        var now = DateTime.UtcNow;
+        if (!TrainerClient.LiveInviteAt(now).Compile()(invite))
         {
             return new AcceptInviteResult(AcceptInviteStatus.Expired, null);
         }
@@ -110,7 +116,7 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
 
         // This invite already holds one of the seats it's being counted against,
         // so compare against the limit exclusive of itself.
-        var seatsUsed = await CountSeatsUsedAsync(invite.TrainerId);
+        var seatsUsed = await CountSeatsUsedAsync(invite.TrainerId, now);
         if (seatsUsed - 1 >= licence.SeatLimit)
         {
             return new AcceptInviteResult(AcceptInviteStatus.TrainerAtSeatLimit, null);
@@ -152,10 +158,8 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
     /// <summary>Returns the trainer's outstanding, still-redeemable invites.</summary>
     public async Task<List<TrainerClient>> GetPendingInvitesAsync(Guid trainerId) =>
         await _context.TrainerClients
-            .Where(t =>
-                t.TrainerId == trainerId &&
-                t.Status == TrainerClientStatus.Pending &&
-                t.ExpiresAt > DateTime.UtcNow)
+            .Where(t => t.TrainerId == trainerId)
+            .Where(TrainerClient.LiveInviteAt(DateTime.UtcNow))
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
 

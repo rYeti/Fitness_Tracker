@@ -144,7 +144,7 @@ internal static class DbContextExtensions
     private static Expression<Func<T, bool>> Not<T>(Expression<Func<T, bool>> predicate) =>
         Expression.Lambda<Func<T, bool>>(Expression.Not(predicate.Body), predicate.Parameters);
 
-    private static Expression<Func<T, bool>> OrElse<T>(
+    internal static Expression<Func<T, bool>> OrElse<T>(
         Expression<Func<T, bool>> left, Expression<Func<T, bool>> right) =>
         Expression.Lambda<Func<T, bool>>(
             Expression.OrElse(
