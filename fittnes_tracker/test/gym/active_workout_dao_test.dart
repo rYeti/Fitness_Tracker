@@ -140,6 +140,16 @@ void main() {
 
       expect((await db.scheduledWorkoutDao.getById(sessionId)).syncStatus, 2);
     });
+
+    test('is never both completed and skipped: completed wins', () async {
+      await db.scheduledWorkoutDao.skipWorkout(sessionId);
+      await db.scheduledWorkoutDao.completeSession(sessionId, notes: null);
+      await db.scheduledWorkoutDao.skipWorkout(sessionId);
+
+      final session = await db.scheduledWorkoutDao.getById(sessionId);
+      expect(session.isCompleted, isTrue);
+      expect(session.isSkipped, isFalse);
+    });
   });
 
   group('swapExercise', () {

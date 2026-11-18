@@ -22,6 +22,11 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- A workout you trained after skipping it now shows as done on the Gym tab.
+- Rest days are recognised whatever they're called, and a workout named "Rest Day" can be started.
+
 ## 1.0.2+41
 
 - Changing your email address now asks for your password, and the new address only takes effect once you open the link we send to it.

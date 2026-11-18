@@ -9,7 +9,18 @@ class ScheduledWorkoutWithDetails {
   final ScheduledWorkoutTableData scheduled;
   final WorkoutTableData? workout;
 
-  ScheduledWorkoutWithDetails({required this.scheduled, this.workout});
+  /// Whether the session's workout has an exercise it hasn't retired, the
+  /// training-day half of [ScheduledWorkoutDao.trainingDaysIn]'s rule: false
+  /// is a rest day, whatever the workout is called. Null where the read
+  /// didn't ask: only the Gym tab's read
+  /// ([ScheduledWorkoutDao.watchScheduledWithDetailsForDate]) does.
+  final bool? hasLiveExercise;
+
+  ScheduledWorkoutWithDetails({
+    required this.scheduled,
+    this.workout,
+    this.hasLiveExercise,
+  });
 }
 
 @DriftAccessor(tables: [ScheduledWorkoutTable])
@@ -91,6 +102,12 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
           ON se.id = ws.scheduled_workout_exercise_id
         WHERE se.scheduled_workout_id = sw.id))''';
 
+  /// The session `sw`'s workout has an exercise it hasn't retired (or deleted
+  /// here): what separates a training session from a rest day's.
+  static const _hasLiveExercise = '''
+    EXISTS (SELECT 1 FROM workout_exercise_table we
+      WHERE we.workout_id = sw.workout_id AND we.sync_status NOT IN (3, 4))''';
+
   /// What the Gym tab's calendar and day list show: the current programme, and
   /// every session while no plan is active. They used to show only the active
   /// plan's own, which hid a logged session once its plan was deleted or left
@@ -109,8 +126,7 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
       WHERE sw.scheduled_date >= ? AND sw.scheduled_date < ?
         AND sw.sync_status != 3
         AND $_inCurrentProgramme
-        AND EXISTS (SELECT 1 FROM workout_exercise_table we
-          WHERE we.workout_id = sw.workout_id AND we.sync_status NOT IN (3, 4))
+        AND $_hasLiveExercise
       ''',
           variables: [Variable.withDateTime(from), Variable.withDateTime(to)],
           readsFrom: {
@@ -140,9 +156,11 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
   // session pendingUpdate when one of these columns changes. They used to write
   // pendingUpdate outright, which also overwrote pendingDelete — un-deleting a
   // session the user had just removed.
+  // A session is completed, skipped or neither, never both: completed wins,
+  // so a completed session is never skipped and completing one unskips it.
   Future<void> skipWorkout(int id) {
     return (update(scheduledWorkoutTable)..where(
-      (t) => t.id.equals(id),
+      (t) => t.id.equals(id) & t.isCompleted.equals(false),
     )).write(const ScheduledWorkoutTableCompanion(isSkipped: Value(true)));
   }
 
@@ -171,6 +189,7 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
       ScheduledWorkoutTableCompanion(
         notes: Value(notes),
         isCompleted: const Value(true),
+        isSkipped: const Value(false),
       ),
     );
   }
@@ -346,7 +365,8 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
           tw.is_template as tw_is_template,
           tw.color as tw_color,
 
-          wp.is_active
+          wp.is_active,
+          $_hasLiveExercise AS has_live_exercise
         FROM scheduled_workout_table sw
         LEFT JOIN workout_table w ON w.id = sw.workout_id
         LEFT JOIN workout_table tw ON tw.id = sw.template_workout_id
@@ -420,6 +440,7 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
         return ScheduledWorkoutWithDetails(
           scheduled: scheduled,
           workout: workout,
+          hasLiveExercise: row.read<bool>('has_live_exercise'),
         );
       }).toList();
     }
@@ -432,6 +453,9 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
     // A logged set decides whether a left plan's session is shown
     // (`_inCurrentProgramme`), so a set logged elsewhere must refresh the list.
     final setStream = select(attachedDatabase.workoutSetTable).watch();
+    // Its exercises decide whether a session is a rest day.
+    final exerciseStream =
+        select(attachedDatabase.workoutExerciseTable).watch();
 
     // Use async* generator to create a stream that responds to either table
     return Stream.multi((controller) {
@@ -439,6 +463,7 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
       StreamSubscription? planSub;
       StreamSubscription? workoutSub;
       StreamSubscription? setSub;
+      StreamSubscription? exerciseSub;
       Timer? debounceTimer;
 
       void emitData() async {
@@ -468,6 +493,9 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
       setSub = setStream.listen((_) {
         emitData();
       });
+      exerciseSub = exerciseStream.listen((_) {
+        emitData();
+      });
 
       controller.onCancel = () {
         debounceTimer?.cancel();
@@ -475,6 +503,7 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
         planSub?.cancel();
         workoutSub?.cancel();
         setSub?.cancel();
+        exerciseSub?.cancel();
       };
 
       // Emit initial data

@@ -7,7 +7,7 @@ namespace FitTracker.Api.Models;
 /// Several may be live at once (each resend mints one), and the rows are also the resend
 /// budget. See docs/email-confirmation-and-app-links.md §1.
 /// </summary>
-public class EmailConfirmationToken
+public class EmailConfirmationToken : ISingleUseToken
 {
     public Guid Id { get; set; }
     public Guid UserId { get; set; }

@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 namespace FitTracker.Api.Models;
 
 public enum TrainerClientStatus { Pending, Active, Revoked }
@@ -21,6 +23,13 @@ public class TrainerClient
 
     /// <summary>Invite codes are only valid until this time — unused pending invites expire.</summary>
     public DateTime ExpiresAt { get; set; }
+
+    /// <summary>A pending invite that hasn't expired at <paramref name="now"/>: the one
+    /// definition of a redeemable code, used by the seat count, the pending-invite list and
+    /// redemption alike. Expiry is never stored, so a second copy of this comparison is a
+    /// second answer to the same question. An expression so EF can translate it.</summary>
+    public static Expression<Func<TrainerClient, bool>> LiveInviteAt(DateTime now) =>
+        t => t.Status == TrainerClientStatus.Pending && t.ExpiresAt > now;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? AcceptedAt { get; set; }

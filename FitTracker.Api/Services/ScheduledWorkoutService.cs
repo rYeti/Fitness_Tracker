@@ -92,7 +92,9 @@ public class ScheduledWorkoutService : IScheduledWorkoutService
                     CreatedAt = DateTime.UtcNow,
                     Notes = dto.Notes,
                     IsCompleted = dto.IsCompleted,
-                    IsSkipped = dto.IsSkipped,
+                    // Completed or skipped, never both: completed wins, because a logged
+                    // session is history.
+                    IsSkipped = dto.IsSkipped && !dto.IsCompleted,
                 }, userId);
                 return created == null ? null : ToDto(created);
             });

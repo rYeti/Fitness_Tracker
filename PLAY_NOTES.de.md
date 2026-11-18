@@ -11,6 +11,11 @@ Releases up to 1.0.2+40 went out with English notes only.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Ein übersprungenes Training, das du doch absolviert hast, zeigt der Gym-Tab jetzt als erledigt.
+- Ruhetage werden unabhängig vom Namen erkannt, und ein Training namens „Rest Day“ lässt sich starten.
+
 ## 1.0.2+41
 
 - Eine neue E-Mail-Adresse braucht jetzt dein Passwort und gilt erst, wenn du den Link öffnest, den wir an sie schicken.

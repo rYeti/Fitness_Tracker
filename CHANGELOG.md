@@ -11,6 +11,13 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- App and API: a workout session can no longer be both completed and skipped. Completing a skipped session clears the skip, skipping a completed one does nothing, and the API stores a session sent as both as completed (an older app can still send that). The Gym tab reads completed first, so a session already stored as both no longer shows as skipped after you trained it; no migration. Pinned by `ScheduledWorkoutStateTests` and a `completeSession` test. See `docs/implicit-state-machines.md` §2.
+- App: the Gym tab decides that a session is a rest day by whether its workout has an exercise it hasn't retired (`ScheduledWorkoutDao._hasLiveExercise`, the same SQL as the training-day rule), not by whether it's called "Rest Day". A renamed or German rest day, or a trainer's "Recovery" day, no longer opens an empty workout, and a real workout named "Rest Day" can be started. The Free-choice picker, `_workoutIdFor` and the plan wizard still compare names. §5.
+- API: whether a trainer's invite is still redeemable is decided in one place (`TrainerClient.LiveInviteAt`), used by the seat count, the pending-invite list and redemption. All three now read the API's clock, read once per operation, instead of the queries reading Postgres's and redemption the API's. §3.
+- API: password-reset, email-change and address-confirmation links share one definition of "still usable" (`ISingleUseToken`, `SingleUseTokens.Redeemable`), used by every check in `AuthService`. No behaviour change; the generated SQL is identical. Noted, not changed: the three links are spent read-then-write, harmless while no redemption issues a session. §4.
+
 ## 1.0.2+41
 
 - Tests: the three suites were cut from about 2,700 tests to about 1,900, keeping only tests of feature rules. Removed: tests that grep the source or read config files, colour/pixel/tap-target/wrap/semantics-string checks, duplicates of a rule already pinned elsewhere, replays of one old bug's mechanics (call and query counts, call order, schema 37–51 upgrades), and the 15 Playwright specs that only ran by hand. Kept on purpose: the batch-limit, caller-claims and licence-filter guards, the three premium pins, and `app-boot.spec.ts`. Flutter 1,794 → 1,229 cases, C# 853 → 678 methods, Playwright 17 specs → 1. Docs that name a removed test carry a dated note. See `docs/testing-guidelines.md`.
