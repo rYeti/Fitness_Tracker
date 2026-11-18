@@ -428,7 +428,8 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
     final theme = Theme.of(context);
     final isRestDay = item.workout?.name == 'Rest Day';
     final isCompleted = item.scheduled.isCompleted;
-    final isSkipped = item.scheduled.isSkipped;
+    // Completed wins: a row stored as both reads as completed.
+    final isSkipped = item.scheduled.isSkipped && !isCompleted;
 
     Color cardColor;
     if (isSkipped) {

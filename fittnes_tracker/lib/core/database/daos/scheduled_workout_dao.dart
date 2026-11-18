@@ -140,9 +140,11 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
   // session pendingUpdate when one of these columns changes. They used to write
   // pendingUpdate outright, which also overwrote pendingDelete — un-deleting a
   // session the user had just removed.
+  // A session is completed, skipped or neither, never both: completed wins,
+  // so a completed session is never skipped and completing one unskips it.
   Future<void> skipWorkout(int id) {
     return (update(scheduledWorkoutTable)..where(
-      (t) => t.id.equals(id),
+      (t) => t.id.equals(id) & t.isCompleted.equals(false),
     )).write(const ScheduledWorkoutTableCompanion(isSkipped: Value(true)));
   }
 
@@ -171,6 +173,7 @@ class ScheduledWorkoutDao extends DatabaseAccessor<AppDatabase>
       ScheduledWorkoutTableCompanion(
         notes: Value(notes),
         isCompleted: const Value(true),
+        isSkipped: const Value(false),
       ),
     );
   }
