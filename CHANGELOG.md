@@ -11,7 +11,7 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+42
 
 - App and API: a workout session can no longer be both completed and skipped. Completing a skipped session clears the skip, skipping a completed one does nothing, and the API stores a session sent as both as completed (an older app can still send that). The Gym tab reads completed first, so a session already stored as both no longer shows as skipped after you trained it; no migration. Pinned by `ScheduledWorkoutStateTests` and a `completeSession` test. See `docs/implicit-state-machines.md` §2.
 - App: the Gym tab decides that a session is a rest day by whether its workout has an exercise it hasn't retired (`ScheduledWorkoutDao._hasLiveExercise`, the same SQL as the training-day rule), not by whether it's called "Rest Day". A renamed or German rest day, or a trainer's "Recovery" day, no longer opens an empty workout, and a real workout named "Rest Day" can be started. The Free-choice picker, `_workoutIdFor` and the plan wizard still compare names. §5.

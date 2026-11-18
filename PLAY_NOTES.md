@@ -22,7 +22,7 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+42
 
 - A workout you trained after skipping it now shows as done on the Gym tab.
 - Rest days are recognised whatever they're called, and a workout named "Rest Day" can be started.

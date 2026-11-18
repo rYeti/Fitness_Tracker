@@ -11,7 +11,7 @@ Releases up to 1.0.2+40 went out with English notes only.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+42
 
 - Ein übersprungenes Training, das du doch absolviert hast, zeigt der Gym-Tab jetzt als erledigt.
 - Ruhetage werden unabhängig vom Namen erkannt, und ein Training namens „Rest Day“ lässt sich starten.
