@@ -426,7 +426,9 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
   ) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final isRestDay = item.workout?.name == 'Rest Day';
+    // A rest day by its workout's content, never its name (a name is not an
+    // identity): docs/trainer-nutrition-targets.md §11.
+    final isRestDay = item.hasLiveExercise == false;
     final isCompleted = item.scheduled.isCompleted;
     // Completed wins: a row stored as both reads as completed.
     final isSkipped = item.scheduled.isSkipped && !isCompleted;

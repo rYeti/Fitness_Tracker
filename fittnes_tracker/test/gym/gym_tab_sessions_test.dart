@@ -139,4 +139,50 @@ void main() {
     expect(await dayList(), isEmpty);
     expect(await onCalendar(), isFalse);
   });
+
+  test('a rest day is a workout with no live exercise, never a name', () async {
+    Future<int> workout(String name, {required int exerciseStatus}) async {
+      final id = await db
+          .into(db.workoutTable)
+          .insert(WorkoutTableCompanion.insert(name: name, difficulty: 2));
+      await db
+          .into(db.workoutExerciseTable)
+          .insert(
+            WorkoutExerciseTableCompanion.insert(
+              workoutId: id,
+              exerciseId: 1,
+              orderPosition: 0,
+              syncStatus: Value(exerciseStatus),
+            ),
+          );
+      return id;
+    }
+
+    final named = await db
+        .into(db.scheduledWorkoutTable)
+        .insert(
+          ScheduledWorkoutTableCompanion.insert(
+            workoutId: await workout('Rest Day', exerciseStatus: 1),
+            scheduledDate: day,
+          ),
+        );
+    // Its only exercise is retired.
+    final recovery = await db
+        .into(db.scheduledWorkoutTable)
+        .insert(
+          ScheduledWorkoutTableCompanion.insert(
+            workoutId: await workout('Recovery', exerciseStatus: 4),
+            scheduledDate: day,
+          ),
+        );
+    final empty = await session(day);
+
+    final listed = await db.scheduledWorkoutDao
+        .watchScheduledWithDetailsForDate(day)
+        .first;
+    expect(
+      {for (final s in listed) s.scheduled.id: s.hasLiveExercise},
+      {named: true, recovery: false, empty: false},
+    );
+  });
 }
