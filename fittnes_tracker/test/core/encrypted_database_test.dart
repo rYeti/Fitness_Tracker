@@ -13,7 +13,7 @@ import 'package:ForgeForm/core/database/encrypted_database.dart';
 /// docs/device-encryption-and-pinning.md §1.
 ///
 /// The decision is tested on its own everywhere. The file half needs SQLCipher
-/// on the test host: `libsqlcipher1` on Ubuntu (CI installs it), or a path in
+/// on the test host: `libsqlcipher-dev` on Ubuntu (CI installs it), or a path in
 /// `SQLCIPHER_LIB`. Without it those tests are skipped, and say so.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -208,7 +208,7 @@ void main() {
 
   final skip =
       cipherLib == null
-          ? 'SQLCipher is not installed on this host (apt install libsqlcipher1 '
+          ? 'SQLCipher is not installed on this host (apt install libsqlcipher-dev '
               'or set SQLCIPHER_LIB); the file tests did not run'
           : null;
 
@@ -578,9 +578,10 @@ class _MemoryKeyStore implements DatabaseKeyStore {
 DynamicLibrary? _loadSqlCipher() {
   final candidates = [
     if (Platform.environment['SQLCIPHER_LIB'] case final path?) path,
+    'libsqlcipher.so',
+    'libsqlcipher.so.2',
     'libsqlcipher.so.1',
     'libsqlcipher.so.0',
-    'libsqlcipher.so',
   ];
   for (final candidate in candidates) {
     try {

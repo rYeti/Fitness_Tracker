@@ -431,3 +431,82 @@ arriving while the app is already running may be handled both by `app_links`
 (which opens the reset screen) and by go_router's `/reset` redirect to `/`; a
 cold start is fine, but the warm case needs the on-device check already listed
 in §2f before `RESET_LINK_URL` is set.
+
+## 4. The file that was never deployed
+
+On 22 November 2026 the Play Console's deep-link page reported
+`https://app.forgeform.de/reset` as **Link not working: 1 domain failed
+validation**, a week after §2 shipped with the fingerprint filled in. The
+repository's `assetlinks.json` was right, and so was `nginx.conf`. Google's own
+checker (the `statements:list` address in §2f) said what was wrong:
+
+> Wrong content type … expected `Content-Type: application/json` but found
+> `text/html`
+
+`text/html` is what `location /` answers for a path that isn't a file: the
+`index.html` fallback. The new `location = /.well-known/assetlinks.json` can't
+answer that (a missing file there is a 404). So the server was not running the
+repository's `nginx.conf`. It was running the image from before #203.
+
+### 4a. Why nothing had deployed since #203
+
+`web.yml` deploys only after the bundle is built and tested, and every run on
+`main` since #203 (14 November) had failed at one step #203 itself added:
+
+```
+sudo apt-get install -y --no-install-recommends libsqlcipher1
+E: Unable to locate package libsqlcipher1
+```
+
+`ubuntu-latest` had become `ubuntu-26.04`. Debian names a library's runtime
+package after its soname, and SQLCipher 4.13 moved to `libsqlcipher.so.2`, so on
+26.04 the package is `libsqlcipher2`; `libsqlcipher1` exists only up to 24.04.
+The job stopped before `flutter test`, before the build and before the deploy,
+so the website kept serving the 13 November console: no `assetlinks.json`, the
+old nginx, and none of the web changes merged since (#203–#210).
+
+Nothing reported it as a production problem. A failed CI run on `main` looks
+the same as a failed test, and the site kept working, a week out of date.
+
+### 4b. The fix
+
+```yaml
+- run: |
+    sudo apt-get update
+    sudo apt-get install -y --no-install-recommends libsqlcipher-dev
+```
+
+- **`libsqlcipher-dev`, not `libsqlcipher2`.** The `-dev` package's name has no
+  soname in it, so it is the same on 24.04 and 26.04, and it depends on
+  whichever runtime package the release has. Naming `libsqlcipher2` would have
+  fixed today and broken again on the next soname bump.
+- **It also ships the unversioned `libsqlcipher.so`.** The test opens SQLCipher
+  by trying names in turn (`_loadSqlCipher` in
+  `test/core/encrypted_database_test.dart`). It tried `.so.1`, `.so.0` and
+  `.so`, so with only `libsqlcipher2` installed it would have found none,
+  *skipped* the file tests with a message, and gone green. That is the worse
+  failure: a step that fails is noticed, a test that skips isn't. The list now
+  tries `libsqlcipher.so` first, then `.so.2`, `.so.1`, `.so.0`.
+- **`apt-get update` first.** A hosted runner's package lists are as old as its
+  image; installing from them is a second way to get "Unable to locate".
+
+Rejected: pinning `runs-on: ubuntu-24.04`. It would have worked today, but every
+other step already runs on 26.04, and the pin only postpones the same rename to
+the day 24.04 is retired.
+
+### 4c. After it deploys
+
+Once a `web.yml` run on `main` is green and Dokploy has the new image, check
+§2f step 3 again (the `curl -sI` and Google's checker), then press **Re-verify**
+on the Play Console's deep-link page. Installed apps re-verify on their next
+update, or with `adb shell pm verify-app-links --re-verify com.forgeform.app`.
+`RESET_LINK_URL` stays unset until §2f's steps 4–6 have passed on a phone.
+
+### 4d. The lesson
+
+A step that installs from the operating system binds the build to that
+system's names, and `-latest` moves them under you. Name the package whose
+name doesn't carry a version, and look up a library by every name it might
+have, the unversioned one first. And a deploy gated on CI is as fresh as the
+last green run, not the last merge: when production looks older than the
+repository, the first thing to check is when `main` last went green.

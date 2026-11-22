@@ -53,7 +53,13 @@ jobs:
       # The same for SQLCipher: the app bundles it per platform, but the host
       # VM has only plain SQLite, so the database-encryption tests (migration,
       # lost key) would skip without it. docs/device-encryption-and-pinning.md.
-      - run: sudo apt-get install -y --no-install-recommends libsqlcipher1
+      # -dev, not the runtime package: its name follows SQLCipher's soname
+      # (libsqlcipher1 on 24.04, libsqlcipher2 on 26.04, which ubuntu-latest
+      # became), and -dev also ships the unversioned libsqlcipher.so the tests
+      # open. docs/email-confirmation-and-app-links.md §4.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsqlcipher-dev
 
       - run: flutter test
 

@@ -298,7 +298,7 @@ never reached the disk recovered from the kept plaintext file, only the two
 newest set-aside files kept, the background isolate refusing to start again,
 and a first start creating an encrypted file. `flutter test` runs on the host VM,
 which has only plain SQLite, so these tests load `libsqlcipher` from the system
-(`libsqlcipher1` on Ubuntu; CI's `web.yml` installs it before `flutter test`)
+(`libsqlcipher-dev` on Ubuntu; CI's `web.yml` installs it before `flutter test`)
 or from `SQLCIPHER_LIB`, and skip with a message saying so when neither exists.
 
 Not run: the app on a phone. No Android SDK was available, so `flutter build
