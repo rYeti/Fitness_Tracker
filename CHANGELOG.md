@@ -11,6 +11,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Web: the console deploys again. Every `web.yml` run on `main` since 14 November had failed installing `libsqlcipher1`, which Ubuntu 26.04 (now `ubuntu-latest`) renamed `libsqlcipher2`, so `app.forgeform.de` was still the 13 November build and never served `.well-known/assetlinks.json` (Play reported the reset App Link as not working). CI now installs `libsqlcipher-dev`, whose name doesn't change with the soname, and the encryption test also looks for `libsqlcipher.so.2`, so it can't skip silently on the new image. See `docs/email-confirmation-and-app-links.md` §4.
+
 ## 1.0.2+42
 
 - App and API: a workout session can no longer be both completed and skipped. Completing a skipped session clears the skip, skipping a completed one does nothing, and the API stores a session sent as both as completed (an older app can still send that). The Gym tab reads completed first, so a session already stored as both no longer shows as skipped after you trained it; no migration. Pinned by `ScheduledWorkoutStateTests` and a `completeSession` test. See `docs/implicit-state-machines.md` §2.
