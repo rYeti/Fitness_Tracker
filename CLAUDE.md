@@ -8,6 +8,7 @@ ForgeForm is a Flutter fitness app with an ASP.NET Core backend (JWT/OAuth/RBAC 
 - Client: Flutter, targeting mobile (iOS/Android), desktop (Windows/macOS/Linux) **and web** from one codebase. Web is how the Trainer Console is delivered — see "Web support" below.
 
 ## Key reference docs (read before implementing related features)
+- `specs/README.md` — **one spec per module, for spec-driven development** (rules as numbered, testable requirements; `docs/` keeps the reasoning). Change the module's spec first, then the code; a test names the requirement ID it proves. Unanswered decisions are in `specs/OPEN_QUESTIONS.md`.
 - `trainer-console-spec.md` — full Trainer Console feature spec, phasing, and competitive positioning.
 - `docs/trainer-licensing.md` — trainer plans, seat limits, and where premium comes from. **Read before touching anything premium, invite- or seat-related.**
 - `design/trainer_console/design_handoff_trainer_console/README.md` — design handoff for the Trainer Console mockup. **Read this before touching any Trainer Console UI.**
