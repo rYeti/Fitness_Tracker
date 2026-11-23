@@ -1551,6 +1551,10 @@ class _ExerciseCardState extends State<_ExerciseCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    // In the phone's language, as the active workout shows it.
+    final description = widget.exercise.localizedDescription(
+      Localizations.localeOf(context).languageCode,
+    );
 
     final borderColor = widget.isPickCandidate
         ? theme.colorScheme.primary
@@ -1673,10 +1677,9 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                     ExerciseImages(imageKey: widget.exercise.imageUrl),
 
                     // Exercise description
-                    if (widget.exercise.description != null &&
-                        widget.exercise.description!.isNotEmpty) ...[
+                    if (description != null && description.isNotEmpty) ...[
                       ExpandableDescription(
-                        description: widget.exercise.description!,
+                        description: description,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

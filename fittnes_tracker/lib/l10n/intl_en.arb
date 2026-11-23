@@ -3377,6 +3377,10 @@
       }
     }
   },
+  "demoShort": "Demo",
+  "@demoShort": {
+    "description": "The demo button's label in the corner of the active workout's exercise card. Keep it one short word: the exercise name shares the row."
+  },
   "demoFromCoach": "From your coach",
   "@demoFromCoach": {},
   "demoLoadingVideo": "Loading the video…",

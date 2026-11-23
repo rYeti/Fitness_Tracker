@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4887,6 +4888,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String demoWatchFor(String exercise) {
     return 'Demo für $exercise ansehen';
   }
+
+  @override
+  String get demoShort => 'Demo';
 
   @override
   String get demoFromCoach => 'Von deinem Trainer';

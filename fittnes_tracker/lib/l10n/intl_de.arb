@@ -2349,6 +2349,8 @@
       }
     }
   },
+  "demoShort": "Demo",
+  "@demoShort": {},
   "demoFromCoach": "Von deinem Trainer",
   "@demoFromCoach": {},
   "demoLoadingVideo": "Video wird geladen…",
