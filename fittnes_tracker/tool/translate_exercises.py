@@ -48,7 +48,10 @@ def build_description(instructions_raw: str) -> str:
     steps = parse_json_list(instructions_raw)
     if not steps:
         return ''
-    text = ' '.join(str(s).strip() for s in steps)
+    # One paragraph: a step can hold a raw line break, which a Dart
+    # single-quoted literal can't (the old 400-character cut hid the one in
+    # 'Straight-Arm Dumbbell Pullover').
+    text = ' '.join(' '.join(str(s).split()) for s in steps)
     return text
 
 # ── Translation via Claude API ────────────────────────────────────────────────
