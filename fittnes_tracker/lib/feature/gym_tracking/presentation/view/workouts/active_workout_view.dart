@@ -1208,10 +1208,13 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                           ) !=
                           null) ...[
                         const SizedBox(height: 4),
-                        Text(
-                          exercise.exercise.localizedDescription(
-                            Localizations.localeOf(context).languageCode,
-                          )!,
+                        // Collapsed like the set view's: a full description
+                        // runs to 3,000 characters.
+                        ExpandableDescription(
+                          description:
+                              exercise.exercise.localizedDescription(
+                                Localizations.localeOf(context).languageCode,
+                              )!,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -1418,8 +1421,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     );
     final exerciseNoteController = _exerciseNoteControllers[exerciseNoteKey];
     // A demo from the trainee's trainer, if there is one for this exercise.
-    // Its button is the icon alone in the card's corner: a row of its own
-    // would push the reps field under the action panel on a phone.
+    // Its button is a small "Demo" pill in the card's corner: a row of its
+    // own would push the reps field under the action panel on a phone.
     final hasDemo =
         context.watch<ClientDemoProvider?>()?.mediaFor(
           exerciseData.exercise.serverId,
@@ -1438,12 +1441,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
             child: Stack(
               children: [
                 Padding(
-              // The title is centred, so the room for the corner button is
-              // taken from both sides.
-              padding: EdgeInsets.symmetric(
-                horizontal: hasDemo ? 48.0 : 16.0,
-                vertical: 16.0,
-              ),
+              // The corner pill gets a band of its own above the title: taking
+              // its width from both sides of a centred title broke a long
+              // German name mid-word (docs/exercise-demo-videos.md §13).
+              padding: EdgeInsets.fromLTRB(16, hasDemo ? 44 : 16, 16, 16),
               child: Column(
                 children: [
                   Text(

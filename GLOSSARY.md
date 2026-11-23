@@ -42,3 +42,9 @@ _Avoid_: Renew, restart, repeat
 **Running out**:
 A Cycle whose last scheduled session is within a week, or already behind us. Told to whoever owns the schedule: the trainer for a trainer's plan, the user for their own.
 _Avoid_: Expiring, expired
+
+### Exercises
+
+**Demo**:
+A trainer's own video showing how to perform one exercise, which their clients can watch while training.
+_Avoid_: Exercise video, tutorial, clip

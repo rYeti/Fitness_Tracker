@@ -15,9 +15,10 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 /// exercise the server knows as [serverId]. Nothing at all where they have not:
 /// no button, no placeholder, no hint that the feature exists.
 ///
-/// [compact] is the icon alone, for a corner of a card with no room to spare
-/// (the active workout's focused view, where an extra row would push the reps
-/// field under the action panel). Its label is still the full sentence.
+/// [compact] is the icon and the one word "Demo", for a corner of a card with
+/// no room to spare (the active workout's focused view, where an extra row
+/// would push the reps field under the action panel). Its tooltip and
+/// semantic label are still the full sentence.
 class WatchDemoButton extends StatelessWidget {
   const WatchDemoButton({
     super.key,
@@ -54,12 +55,30 @@ class WatchDemoButton extends StatelessWidget {
     );
 
     if (compact) {
-      return IconButton(
-        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-        color: foreground,
-        tooltip: '$label · $length',
-        icon: const Icon(Icons.play_circle_outline_rounded),
-        onPressed: open,
+      // Labelled, not the bare icon it was: nobody found that in a card's
+      // corner (docs/exercise-demo-videos.md §13). One word, because the
+      // centred exercise name gives up this width on both sides.
+      return Tooltip(
+        message: '$label · $length',
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          label: '$label, $length',
+          excludeSemantics: true,
+          child: SizedBox(
+            height: 44,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: foreground,
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: open,
+              icon: const Icon(Icons.play_circle_outline_rounded, size: 20),
+              label: Text(l10n.demoShort),
+            ),
+          ),
+        ),
       );
     }
     return Semantics(

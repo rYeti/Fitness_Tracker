@@ -8299,6 +8299,12 @@ abstract class AppLocalizations {
   /// **'Watch demo for {exercise}'**
   String demoWatchFor(String exercise);
 
+  /// The demo button's label in the corner of the active workout's exercise card. Keep it one short word: the exercise name shares the row.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo'**
+  String get demoShort;
+
   /// No description provided for @demoFromCoach.
   ///
   /// In en, this message translates to:

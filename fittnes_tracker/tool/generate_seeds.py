@@ -16,7 +16,7 @@ The script:
 Only the *data* is generated. The seeding logic lives in the hand-written
 lib/core/seed_exercises.dart and is never touched by this script.
 """
-import csv, json, os, re, textwrap
+import csv, json, os, re, sys, textwrap
 
 # ── Mappings ────────────────────────────────────────────────────────────────
 
@@ -69,9 +69,10 @@ def build_description(instructions_raw: str) -> str | None:
     steps = parse_json_list(instructions_raw)
     if not steps:
         return None
-    text = ' '.join(str(s).strip() for s in steps)
-    if len(text) > 400:
-        text = text[:400].rsplit(' ', 1)[0] + '...'
+    # One paragraph: a step can hold a raw line break, which a Dart
+    # single-quoted literal can't (the old 400-character cut hid the one in
+    # 'Straight-Arm Dumbbell Pullover').
+    text = ' '.join(' '.join(str(s).split()) for s in steps)
     return text or None
 
 def map_muscles(muscles_raw: str) -> list:
@@ -175,6 +176,14 @@ def generate(rows: list, translations: dict, version: int) -> str:
             trans = translations.get(row['name'].strip(), {})
             name_de = trans.get('nameDe')
             desc_de = trans.get('descriptionDe')
+            # Every description is the CSV's text in full. A cut one ends in
+            # "...", and "Show more" can only show what is stored
+            # (docs/exercise-description-cutoff.md).
+            if not (desc or '').endswith('...'):
+                for label, text in (('description', desc), ('descriptionDe', desc_de)):
+                    if (text or '').endswith('...'):
+                        sys.exit(f"{row['name'].strip()}: {label} is cut off ('...'). "
+                                 'Translate it in full in tool/translations_de.json.')
 
             lines = ['  Exercise(', f"    name: '{name}',"]
             if desc:
