@@ -718,3 +718,50 @@ costs more than it saves.
 > fixture sets something up that the real path does not (the plan already loaded, the store
 > already read), the test is checking the fixture.
 
+
+---
+
+## 13. The set view's pill: a button nobody found
+
+A request came in to let a client "see their trainer's exercise videos in the active
+workout". §10 had shipped exactly that. The request was really a report that nobody
+had found the button: in the set view it was a bare 44 px play icon, white on the orange
+exercise card, in a corner, with its label only in the tooltip and for screen readers. In
+the overview and the library it already said "Watch demo · 18 s". So the change is to how
+the button looks, not to who can see a demo or how one is found.
+
+**What changed.** `WatchDemoButton(compact: true)`
+(`lib/feature/exercise_demo/presentation/widgets/exercise_demo_sheet.dart`) is now a 44 px
+`TextButton.icon`: the same icon plus one word, `demoShort` ("Demo", the same word in both
+languages, so it can't be the label that wraps). The tooltip and the semantic label stay the
+full sentence with the length ("Watch demo for Back Squat · 18 s"), so a screen reader hears
+what it heard before.
+
+**Where it sits, and the layout it replaced.** The plan was to keep §10's arrangement: the
+button in the card's top corner, with the centred exercise name giving up the button's width
+on *both* sides so the name stays centred and never runs under it. With a label the button is
+about 84 px wide, so the name lost 96 px a side. Rendered at 360 px in German, "Einarmiger
+Handgelenkcurl im Obergriff im Sitzen" broke mid-word ("Einarmi / ger Han / dgelenk…") into
+a column a few words wide, and the description below was squeezed into the same column. At
+48 px a side the old icon had done the same to long names, just less often.
+
+So the pill now gets a band of its own: when there is a demo, the card's top padding is 44 px
+instead of 16 (`_buildSetFocusedView` in `active_workout_view.dart`), the pill sits in that
+band's corner, and the name and description keep the card's full width. That costs 28 px of
+height and nothing else. §10 ruled out "a labelled button of its own row" because a full row
+under the name pushed the reps field under the action panel; the band is that row's cheaper
+version, and it was checked the same way. With "Back Squat" at 390 × 844, weight and reps sit
+well above the action panel, 28 px lower than without a demo. Without a demo the card is
+exactly as it was.
+
+**How it was checked.** By looking, which is how `docs/testing-guidelines.md` says layout is
+checked: the real `ActiveWorkoutScreen` rendered with a demo through the existing workout
+harness, with the app's fonts loaded, to PNGs at 360 px in English and German and at
+390 × 844, with a long name and with "Back Squat", plus a German card with its description
+expanded. The renders weren't committed. The existing demo and gym tests (153) still pass;
+none of them pinned the icon's shape.
+
+> **The general lesson.** When a feature that exists gets requested, treat the request as a
+> bug report about discoverability before building anything. And reserving space
+> symmetrically to keep something centred costs twice the space; on a narrow screen, a
+> little height is cheaper than half the width.

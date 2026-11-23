@@ -11,6 +11,11 @@ Releases up to 1.0.2+40 went out with English notes only.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Die Übungsanleitungen sind jetzt auf Deutsch und Englisch vollständig. „Mehr anzeigen“ brach bei den meisten Übungen mitten im Satz ab.
+- Im Training hat das Video deines Trainers zu einer Übung jetzt einen „Demo“-Button auf der Übungskarte.
+
 ## 1.0.2+42
 
 - Ein übersprungenes Training, das du doch absolviert hast, zeigt der Gym-Tab jetzt als erledigt.
