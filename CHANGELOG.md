@@ -11,7 +11,7 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+43
 
 - App and API: every built-in exercise description is now complete, in English and German. Both seed tools cut each one at 400 characters and added "...", and the translation prompt kept the dots, so for 698 of the 873 built-ins "Show more" ended mid-sentence; nothing in the widget was wrong. The cut is gone, the German was translated to the end (the existing sentences kept, names unchanged), `generate_seeds.py` refuses a description ending in "..." that the CSV doesn't, and `kExerciseSeedVersion` 4 makes installed phones replace the text. The migration `FullBuiltInExerciseDescriptions` gives the server's built-ins the same text, matched by name ignoring case. A step's raw line break, which the cut had always hidden, is collapsed. See `docs/exercise-description-cutoff.md`.
 - App: the active workout's demo button is a "Demo" pill instead of a bare play icon, in a band above the exercise name (taking its width from both sides of the centred name broke long German names mid-word). The overview card's description collapses behind "Show more" like the set view's, and the workout editor shows the description in the phone's language. See `docs/exercise-demo-videos.md` §13.

@@ -22,7 +22,7 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+43
 
 - Exercise instructions are now complete in English and German. "Show more" used to stop mid-sentence on most exercises.
 - During a workout, your coach's video for an exercise now has a "Demo" button on the exercise card.

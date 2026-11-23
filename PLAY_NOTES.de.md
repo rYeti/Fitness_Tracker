@@ -11,7 +11,7 @@ Releases up to 1.0.2+40 went out with English notes only.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+43
 
 - Die Übungsanleitungen sind jetzt auf Deutsch und Englisch vollständig. „Mehr anzeigen“ brach bei den meisten Übungen mitten im Satz ab.
 - Im Training hat das Video deines Trainers zu einer Übung jetzt einen „Demo“-Button auf der Übungskarte.
