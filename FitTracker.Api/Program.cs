@@ -519,6 +519,8 @@ if (app.Environment.IsDevelopment())
 // First, so everything after it (the rate limiter above all) sees the client's address.
 app.UseCloudRunClientAddress(ClientAddress.OnCloudRun);
 app.UseSecurityHeaders();
+// Times everything below it: auth, the rate limiter, the controller, the queries.
+app.UseServerTiming();
 // After the security headers (written on start, so a handled 500 keeps them), before
 // everything that can fail or answer without a body (routing, auth, the rate limiter).
 app.UseApiErrorShapes(app.Environment);

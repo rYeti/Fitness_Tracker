@@ -24,6 +24,7 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
+- The app opens faster after it has been closed for a while.
 - Switching a plan to free choice no longer deletes a workout you had already started and postponed. Sets you logged stay.
 
 ## 1.0.2+43

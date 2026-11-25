@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
 import 'package:ForgeForm/core/network/shared_http_adapter.dart';
+import 'package:ForgeForm/core/utils/boot_timeline.dart';
 
 // ── Configuration ────────────────────────────────────────────────────────────
 // Replace with your RevenueCat public SDK keys from app.revenuecat.com
@@ -205,7 +207,7 @@ class AccessProvider extends ChangeNotifier {
   Future<void> initialize({
     required String userId,
     required String serverBaseUrl,
-    required String bearerToken,
+    required FutureOr<String> bearerToken,
   }) async {
     // Restore cached values immediately so UI is correct while we re-check —
     // but only the ones cached for *this* account. The cache is a snapshot of
@@ -237,24 +239,34 @@ class AccessProvider extends ChangeNotifier {
     _initialized = true;
     notifyListeners();
 
-    // Re-check both sources in parallel.
+    // Re-check both sources in parallel. The token may still be renewing (a
+    // restored session no longer waits for that before the first frame), so
+    // the status check waits for it; RevenueCat doesn't need it.
     await Future.wait([
       _checkRevenueCat(userId),
-      _checkTrainerClient(serverBaseUrl, bearerToken),
+      Future(() async =>
+          _checkTrainerClient(serverBaseUrl, await bearerToken)),
     ]);
 
     // Persist so the next cold start has correct values before the network
     // check. Stamped with the account they describe, so the next sign-in can
     // tell whose answers these are.
-    await prefs.setString(_prefCachedUserId, userId);
-    await prefs.setBool(_prefIsPremium, _isPremium);
-    await prefs.setBool(_prefIsTrainerClient, _isTrainerClient);
-    await prefs.setBool(_prefIsTrainer, _isTrainer);
-    await _persistTrainer(prefs);
-    await prefs.setBool(_prefProFromLicence, _proFromLicence);
-    await prefs.setBool(_prefProFromStore, _proFromStore);
+    await Future.wait([
+      prefs.setString(_prefCachedUserId, userId),
+      _persistFlags(prefs),
+    ]);
     notifyListeners();
   }
+
+  /// Written together: each write is its own platform-channel round trip.
+  Future<void> _persistFlags(SharedPreferences prefs) => Future.wait([
+    prefs.setBool(_prefIsPremium, _isPremium),
+    prefs.setBool(_prefIsTrainerClient, _isTrainerClient),
+    prefs.setBool(_prefIsTrainer, _isTrainer),
+    _persistTrainer(prefs),
+    prefs.setBool(_prefProFromLicence, _proFromLicence),
+    prefs.setBool(_prefProFromStore, _proFromStore),
+  ]);
 
   /// Re-checks access (e.g. after a purchase or trainer assignment).
   Future<void> refresh({
@@ -265,13 +277,7 @@ class AccessProvider extends ChangeNotifier {
       _checkRevenueCat(null), // userId already set in RevenueCat SDK
       _checkTrainerClient(serverBaseUrl, bearerToken),
     ]);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefIsPremium, _isPremium);
-    await prefs.setBool(_prefIsTrainerClient, _isTrainerClient);
-    await prefs.setBool(_prefIsTrainer, _isTrainer);
-    await _persistTrainer(prefs);
-    await prefs.setBool(_prefProFromLicence, _proFromLicence);
-    await prefs.setBool(_prefProFromStore, _proFromStore);
+    await _persistFlags(await SharedPreferences.getInstance());
     notifyListeners();
   }
 
@@ -480,18 +486,21 @@ class AccessProvider extends ChangeNotifier {
   );
 
   Future<void> _checkTrainerClient(String baseUrl, String token) async {
+    // Resolved either way, and set *before* the notify that announces it:
+    // offline, the cached answer is all there is, and a gate waiting on this
+    // used to wait on the next notify too, which came only after RevenueCat.
     try {
       final response = await _statusClient(baseUrl).get(
         'api/TrainerClient/status',
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
+      _roleResolved = true;
+      BootTimeline.mark('status answered');
       applyStatusPayload(response.data as Map<String, dynamic>);
     } catch (_) {
       // Keep cached value on failure.
-    } finally {
-      // Resolved either way: offline, the cached answer is all there is, and
-      // callers gated on this would otherwise wait forever.
       _roleResolved = true;
+      notifyListeners();
     }
   }
 }

@@ -62,8 +62,16 @@ class AvatarProvider extends ChangeNotifier {
 
   bool get hasMine => _people.containsKey(_list?.me);
 
-  /// Reads who has a picture. A failure keeps what is shown.
-  Future<void> load() async {
+  Future<void>? _loading;
+
+  /// Reads who has a picture. A failure keeps what is shown. A call made while
+  /// a read is in flight joins it: `PostAuthHome` and the console shell both
+  /// ask on the same frame of a start, and that was two `api/Avatar` requests.
+  // shortcut: a reload asked mid-read gets the read already running, which
+  // started before whatever change prompted it; reread after it if that shows.
+  Future<void> load() => _loading ??= _read().whenComplete(() => _loading = null);
+
+  Future<void> _read() async {
     _asking = true;
     try {
       final list = await _repository.list();

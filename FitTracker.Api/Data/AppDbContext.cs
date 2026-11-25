@@ -1,4 +1,5 @@
 using FitTracker.Api.Models;
+using FitTracker.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace FitTracker.Api.Data;
@@ -145,7 +146,7 @@ public class AppDbContext : DbContext
     /// </remarks>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-        optionsBuilder.AddInterceptors(SyncChangeInterceptor.Instance);
+        optionsBuilder.AddInterceptors(SyncChangeInterceptor.Instance, ServerTiming.DbTime.Instance);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
