@@ -171,7 +171,7 @@ Trainers hold a `TrainerLicence`: a tier, a seat limit, and a Stripe subscriptio
 - Seat counts live only in `LicencePlanCatalog`. **Prices live in Stripe**, keyed by price id, so the ladder retunes without a deploy.
 
 ## Working conventions
-- Owner prefers to write implementation code himself — act as reviewer/guide, not code-provider, unless a skeleton is explicitly requested.
+- The owner doesn't write implementation code. Once a change is agreed, implement it in full: code, tests, `CHANGELOG.md`/`PLAY_NOTES` entries and the teaching document. Review and audit skills still propose first and implement only once the owner approves. Commit, push and open PRs only when asked.
 - Auth stack (JWT/OAuth/RBAC) already exists — reuse it for SignalR hub auth (token passed as `?access_token=` query param for the hub path, since WebSocket transport can't set headers).
 - Tie SignalR group membership and any trainer-facing data access to `TrainerTraineeRelationship.Status == Active`, not role membership alone. **One reasoned exception:** the live-update group `trainer:{trainerId}` is joined on holding a licence (`ChatHub.JoinTrainerGroup`, which the console calls after each connect and reconnect), because it is an address, not a permission. Only that trainer's own connections can be in it, since the id comes from their token, and every `ClientDataChanged` send is filtered against the client's Active relationships at the moment it is sent, which is stricter than a membership check made once at join. No other group is joined on a role. See `docs/sync-architecture.md` §46.
 - Follow YAGNI principles — build for the current requirement, not speculative future needs; no unused abstractions, config hooks, or generalized layers "just in case."
