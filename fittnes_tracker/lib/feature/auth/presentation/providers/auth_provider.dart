@@ -5,6 +5,7 @@ import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
 import 'package:ForgeForm/core/network/token_refresh_service.dart';
+import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/core/utils/boot_timeline.dart';
 import 'package:ForgeForm/feature/auth/data/models/account_type.dart';
 import 'package:ForgeForm/feature/auth/data/models/auth_failure.dart';
@@ -80,19 +81,28 @@ class AuthNotifier extends StateNotifier<AuthState> {
   /// the whole chain. A refused refresh token ends the session through
   /// `onAuthExpired` (back to sign-in); a failed attempt keeps the stale
   /// session, as before, so a start without Wi-Fi isn't a sign-out.
+  ///
+  /// Never throws: the refresh catches only Dio's errors, and a keystore read
+  /// or a malformed answer failing here would fail [sessionRenewal], which
+  /// the start's status check waits on (and nothing awaits that check).
   Future<void> _renew() async {
-    final outcome = await TokenRefreshService.instance.refreshIfNeeded(
-      _authRepository.baseUrl,
-    );
-    BootTimeline.mark('session renewed (${outcome.name})');
-    if (outcome != RefreshOutcome.refreshed) return;
-    final userJson = await SecureTokenStorage.getUser();
-    if (userJson == null) return;
-    state = AuthState(
-      user: AuthResponseModel.fromJson(
-        Map<String, dynamic>.from(jsonDecode(userJson) as Map),
-      ),
-    );
+    try {
+      final outcome = await TokenRefreshService.instance.refreshIfNeeded(
+        _authRepository.baseUrl,
+      );
+      BootTimeline.mark('session renewed (${outcome.name})');
+      if (outcome != RefreshOutcome.refreshed) return;
+      final userJson = await SecureTokenStorage.getUser();
+      if (userJson == null) return;
+      state = AuthState(
+        user: AuthResponseModel.fromJson(
+          Map<String, dynamic>.from(jsonDecode(userJson) as Map),
+        ),
+      );
+    } catch (e) {
+      // The stale session stands, as for a failed attempt.
+      AppLogger.w('Session renewal failed: $e');
+    }
   }
 
   Future<void> login(String username, String password) async {
