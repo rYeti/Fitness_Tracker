@@ -46,6 +46,13 @@ class TokenRefreshService {
     ).whenComplete(() => _refreshing = null);
   }
 
+  /// Done once no renewal is in flight, however the last one ended. For a
+  /// reader of the stored token that has no refresh interceptor of its own
+  /// (the phone's hub connection): a restored session renews behind the first
+  /// frame, and the token stored until it lands has expired.
+  Future<void> get settled =>
+      _refreshing?.then<void>((_) {}, onError: (_) {}) ?? Future.value();
+
   Future<RefreshOutcome> _doRefresh(String baseUrl) async {
     final refreshToken = await SecureTokenStorage.getRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) {
@@ -63,6 +70,11 @@ class TokenRefreshService {
     try {
       final repo = AuthRepository(ApiClient(baseUrl: baseUrl));
       final user = await repo.refresh(refreshToken);
+      // A restored session renews behind the first frame, so the user can sign
+      // out (or another account sign in) while this is out: the answer belongs
+      // to a session that is no longer stored, and saving it would bring that
+      // session back. docs/startup-performance.md.
+      if (!await _stillStored(refreshToken)) return RefreshOutcome.failed;
       await SecureTokenStorage.saveSession(
         token: user.token,
         refreshToken: user.refreshToken,
@@ -77,6 +89,8 @@ class TokenRefreshService {
       // stored refresh token is still good, so don't wipe it or force a
       // logout — just fail this attempt and let the caller retry later.
       if (e.response?.statusCode == 401) {
+        // Not this session's verdict any more: don't clear the next one's.
+        if (!await _stillStored(refreshToken)) return RefreshOutcome.failed;
         await SecureTokenStorage.clear();
         _authExpiredController.add(null);
         return RefreshOutcome.sessionEnded;
@@ -84,4 +98,7 @@ class TokenRefreshService {
       return RefreshOutcome.failed;
     }
   }
+
+  static Future<bool> _stillStored(String refreshToken) async =>
+      await SecureTokenStorage.getRefreshToken() == refreshToken;
 }

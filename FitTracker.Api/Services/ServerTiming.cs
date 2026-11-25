@@ -50,7 +50,11 @@ public static class ServerTiming
                 $"app;dur={appMs:0.0}, db;dur={totals.DbMs:0.0};desc=\"{totals.Queries} queries\"");
     }
 
-    /// <summary>Adds each command's duration to the current request's total.</summary>
+    /// <summary>Adds each command's duration to the current request's total, failed ones
+    /// included (a unique-violation retry in <c>ClientIds</c> is exactly the slow request
+    /// this header is for).</summary>
+    /// <remarks>A reader's duration is EF's: it ends when the reader opens, so the time
+    /// spent reading its rows shows under <c>app</c>. A large result set reads as API time.</remarks>
     public sealed class DbTime : DbCommandInterceptor
     {
         public static readonly DbTime Instance = new();
@@ -107,5 +111,15 @@ public static class ServerTiming
             Add(eventData.Duration);
             return result;
         }
+
+        public override Task CommandFailedAsync(DbCommand command, CommandErrorEventData eventData,
+            CancellationToken cancellationToken = default)
+        {
+            Add(eventData.Duration);
+            return Task.CompletedTask;
+        }
+
+        public override void CommandFailed(DbCommand command, CommandErrorEventData eventData) =>
+            Add(eventData.Duration);
     }
 }

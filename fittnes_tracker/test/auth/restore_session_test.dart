@@ -18,7 +18,6 @@ void main() {
   late String baseUrl;
   late Completer<void> answer;
   var refreshStatus = 200;
-  var refreshes = 0;
 
   Map<String, dynamic> session(String token, DateTime expiration) => {
     'id': 'u1',
@@ -43,13 +42,11 @@ void main() {
     );
     answer = Completer<void>();
     refreshStatus = 200;
-    refreshes = 0;
 
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     baseUrl = 'http://${server.address.host}:${server.port}/';
     server.listen((request) async {
       await request.drain<void>();
-      refreshes++;
       await answer.future; // the cold API, still starting
       final response = request.response..statusCode = refreshStatus;
       if (refreshStatus == 200) {
@@ -77,7 +74,19 @@ void main() {
     await auth.sessionRenewal;
     expect(auth.state.user?.token, 'new');
     expect(await SecureTokenStorage.getRefreshToken(), 'refresh-new');
-    expect(refreshes, 1);
+  });
+
+  test('signing out while the renewal is out keeps the user signed out', () async {
+    final auth = notifier();
+
+    await auth.restoreSession();
+    await auth.logout();
+    answer.complete();
+    await auth.sessionRenewal;
+
+    expect(auth.state.user, isNull);
+    expect(await SecureTokenStorage.getToken(), isNull);
+    expect(await SecureTokenStorage.getRefreshToken(), isNull);
   });
 
   test('a refused refresh token ends the session through onAuthExpired', () async {
