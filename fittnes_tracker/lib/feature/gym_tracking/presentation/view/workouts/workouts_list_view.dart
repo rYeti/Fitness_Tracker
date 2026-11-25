@@ -40,16 +40,7 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
   }
 
   Future<void> _setActivePlan(int planId) async {
-    final db = sl<AppDatabase>();
-
-    // Deactivate all plans
-    await (db.update(db.workoutPlanTable)
-          ..where((p) => p.isActive.equals(true)))
-        .write(WorkoutPlanTableCompanion(isActive: drift.Value(false)));
-
-    // Activate the selected plan
-    await (db.update(db.workoutPlanTable)..where((p) => p.id.equals(planId)))
-        .write(WorkoutPlanTableCompanion(isActive: drift.Value(true)));
+    await sl<AppDatabase>().workoutPlanDao.setActivePlan(planId);
 
     if (!mounted) return;
     setState(() => _activePlanId = planId);

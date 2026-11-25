@@ -1010,6 +1010,7 @@ home is before the copies disagree, not after.
 2. **`WorkoutPlanDao.setActivePlan(int id)`**, deactivate-then-activate inside one
    transaction, called from all four places. Test: after any call, exactly one plan is
    active, and it is the one asked for.
+   **Done: see §15.8.**
 
 **Next:**
 
@@ -1093,3 +1094,46 @@ and two infos in `edit_view.dart` were already there). `flutter test` passes
 everything except 41 cases in the three `chat/*crypto*`/`chat_key_store` files, which
 fail before they start because `flutter pub run webcrypto:setup` has not been run on
 the machine. The web build and the Playwright run are CI's.
+
+### 15.8 Step 2, done
+
+`WorkoutPlanDao.setActivePlan(planId)` is now the device's only write of
+`isActive`, apart from the sync pull, which copies the server's value over a clean
+row and should keep doing so. It runs two updates in one transaction: every *other*
+active plan off, then this one on if it isn't already.
+
+The four copies it replaces came in two shapes, and finding that took reading them, not
+counting them. The plan editor and the workouts list switch an *existing* plan on. The
+plan wizard and the CSV import switched everything off first and then *inserted* the
+new plan already active. The second shape doesn't need a method of its own. The new
+row is inserted with the column's default, `false`, and handed to `setActivePlan` like
+any other plan. The import already ran in a transaction, so its call nests inside it,
+and the plan only becomes active once its workouts are in, which is what the old code
+did with its final update.
+
+**Why both predicates are narrower than the old writes.** The old "deactivate" matched
+every active plan, the one about to be activated included, and the old "activate"
+matched the chosen plan whatever its state. So choosing the plan that was already
+active wrote it `false` and then `true`. Each write is a change to a pushed column,
+so the database marked an already synced plan dirty and the next push sent a plan
+that hadn't changed. Excluding the chosen plan from the first update and requiring
+`isActive = false` in the second means choosing it again changes no row. That's
+the second test in `test/gym/active_plan_test.dart`: two synced plans keep sync
+status 1 after the active one is chosen again.
+
+**What the transaction buys.** Between the two writes, the old code had a moment with
+no plan active. The Gym tab reads that state, the push could pick it up, and a failure
+there left it for good. In one transaction no reader sees it, and the push only ever
+sees the before or the after.
+
+One fix came along with it. The plan editor's `_setActivePlan` called `setState`
+after its awaits without checking `mounted`, unlike the workouts list's copy. It
+checks now. That's what four copies look like after a while: the same code, each
+with different small fixes.
+
+The first test sets up the state the old code could leave behind, two plans active
+at once, and checks that choosing a third leaves exactly that one active, and
+that choosing back works too. With the deactivate write removed for one run, it fails
+with all three plans still active. `flutter analyze` over the DAOs and the workout views
+reports 29 issues, the same 29 as before the change. `flutter test` passes 1,180, with
+the same 41 `webcrypto` cases failing for the same reason as in §15.7.

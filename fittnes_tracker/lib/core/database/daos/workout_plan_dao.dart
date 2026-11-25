@@ -35,6 +35,26 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
     workoutPlanTable,
   )..where((p) => p.isActive.equals(true) & p.syncStatus.isNotValue(3))).get();
 
+  /// Makes [planId] the one active plan: every other active plan is switched
+  /// off and this one on, in one transaction, so no reader (nor a push) sees
+  /// none active or two. A plan that is already active is left as it is, so
+  /// choosing it again changes no row and pushes nothing.
+  ///
+  /// The server keeps at most one active plan per user as well, and the pull
+  /// takes its `isActive` over a clean row (`plan_sync.dart`). This is the
+  /// device's half of the rule, and its only copy: the plan editor, the
+  /// workouts list, the plan wizard and the CSV import each used to type the
+  /// two writes out themselves, outside a transaction
+  /// (docs/codebase-architecture-review-2026-10.md §15.4).
+  Future<void> setActivePlan(int planId) => transaction(() async {
+    await (update(workoutPlanTable)..where(
+      (p) => p.isActive.equals(true) & p.id.equals(planId).not(),
+    )).write(const WorkoutPlanTableCompanion(isActive: Value(false)));
+    await (update(workoutPlanTable)..where(
+      (p) => p.id.equals(planId) & p.isActive.equals(false),
+    )).write(const WorkoutPlanTableCompanion(isActive: Value(true)));
+  });
+
   // The plan the user is training, when it is a Cycle they made themselves: the
   // one that can run out on their phone. A trainer's is the trainer's to extend
   // (`docs/trainer-plan-schedules.md` §9), and a Free-choice plan has no end.

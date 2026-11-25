@@ -963,13 +963,7 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
           name: Value(usedPlanName),
           description: Value('Imported from CSV'),
           startDate: Value(DateTime.now()),
-          isActive: Value(true),
         );
-
-        // Deactivate existing plans
-        await (update(db.workoutPlanTable)..where(
-          (p) => p.isActive.equals(true),
-        )).write(WorkoutPlanTableCompanion(isActive: Value(false)));
 
         planId = await into(db.workoutPlanTable).insert(planCompanion);
         createdPlanId = planId;
@@ -1087,12 +1081,10 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
         }
       }
 
-      // If we created a plan, ensure it is active (others were deactivated above)
+      // A plan made for the import becomes the active one, once its workouts
+      // are in.
       if (planId != null) {
-        final pid = planId;
-        await (update(db.workoutPlanTable)..where(
-          (p) => p.id.equals(pid),
-        )).write(WorkoutPlanTableCompanion(isActive: Value(true)));
+        await db.workoutPlanDao.setActivePlan(planId);
       }
     });
 

@@ -224,21 +224,13 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
   }
 
   Future<void> _setActivePlan(int planId) async {
-    // Deactivate all plans
-    await (sl<AppDatabase>().update(sl<AppDatabase>().workoutPlanTable)..where(
-      (p) => p.isActive.equals(true),
-    )).write(WorkoutPlanTableCompanion(isActive: drift.Value(false)));
+    await sl<AppDatabase>().workoutPlanDao.setActivePlan(planId);
 
-    // Activate the selected plan
-    await (sl<AppDatabase>().update(sl<AppDatabase>().workoutPlanTable)..where(
-      (p) => p.id.equals(planId),
-    )).write(WorkoutPlanTableCompanion(isActive: drift.Value(true)));
-
+    if (!mounted) return;
     setState(() {
       _activePlanId = planId;
     });
 
-    if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(
       context,
