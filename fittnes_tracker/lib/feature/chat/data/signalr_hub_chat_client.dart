@@ -7,6 +7,7 @@ import 'package:signalr_hub/signalr_client.dart';
 
 import 'package:ForgeForm/core/network/api_pinning.dart';
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
+import 'package:ForgeForm/core/network/token_refresh_service.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/chat/data/chat_api.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
@@ -157,7 +158,7 @@ class SignalRHubChatClient implements ChatSignalRClient {
        // client constructed before sign-in (or in a test) has no business
        // needing yet.
        _fetchHubTicket = fetchHubTicket ?? (() => ChatApi().fetchHubTicket()),
-       _readAccessToken = readAccessToken ?? SecureTokenStorage.getToken;
+       _readAccessToken = readAccessToken ?? _storedAccessToken;
 
   /// How long to wait before the [attempt]th fresh start (counted from 0)
   /// after the connection closed for good: 5 s, then doubling, capped at a
@@ -207,6 +208,15 @@ class SignalRHubChatClient implements ChatSignalRClient {
   /// the access token is sent as before; any other failure throws, and the
   /// connect fails and backs off as a refused handshake does. See
   /// `docs/chat-key-continuity.md` §8.
+  /// The stored token, once a renewal in flight has landed: a restored
+  /// session renews behind the first frame (docs/startup-performance.md), and
+  /// the token stored until then has expired, so the negotiate would 401 and
+  /// the connection would wait out a backoff.
+  static Future<String?> _storedAccessToken() async {
+    await TokenRefreshService.instance.settled;
+    return SecureTokenStorage.getToken();
+  }
+
   Future<String> _accessToken() async {
     if (_useHubTicket) {
       final ticket = await _fetchHubTicket();

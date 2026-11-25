@@ -46,6 +46,13 @@ class TokenRefreshService {
     ).whenComplete(() => _refreshing = null);
   }
 
+  /// Done once no renewal is in flight, however the last one ended. For a
+  /// reader of the stored token that has no refresh interceptor of its own
+  /// (the phone's hub connection): a restored session renews behind the first
+  /// frame, and the token stored until it lands has expired.
+  Future<void> get settled =>
+      _refreshing?.then<void>((_) {}, onError: (_) {}) ?? Future.value();
+
   Future<RefreshOutcome> _doRefresh(String baseUrl) async {
     final refreshToken = await SecureTokenStorage.getRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) {
