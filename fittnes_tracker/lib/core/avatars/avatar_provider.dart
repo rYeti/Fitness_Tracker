@@ -69,13 +69,25 @@ class AvatarProvider extends ChangeNotifier {
   /// ask on the same frame of a start, and that was two `api/Avatar` requests.
   // shortcut: a reload asked mid-read gets the read already running, which
   // started before whatever change prompted it; reread after it if that shows.
-  Future<void> load() => _loading ??= _read().whenComplete(() => _loading = null);
+  Future<void> load() {
+    final loading = _loading;
+    if (loading != null) return loading;
+    late final Future<void> read;
+    read = _read(_generation).whenComplete(() {
+      if (identical(_loading, read)) _loading = null;
+    });
+    return _loading = read;
+  }
 
-  Future<void> _read() async {
+  /// Bumped by [clear]: a read started for the previous account lands after
+  /// sign-out and must not fill the next account's list.
+  int _generation = 0;
+
+  Future<void> _read(int generation) async {
     _asking = true;
     try {
       final list = await _repository.list();
-      if (_disposed) return;
+      if (_disposed || generation != _generation) return;
       _list = list;
       _people = Map.of(list.people);
       _asked.clear();
@@ -177,6 +189,8 @@ class AvatarProvider extends ChangeNotifier {
     _bytes.clear();
     _asked.clear();
     _asking = false;
+    _loading = null;
+    _generation++;
     _notify();
     final dir = await _baseDir();
     if (dir != null) await deleteAttachmentDirectory(dir);
