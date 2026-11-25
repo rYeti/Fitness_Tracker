@@ -195,8 +195,11 @@ Server-Timing: app;dur=84.2, db;dur=61.0;desc="4 queries"
 ```
 
 `app` is the time from the middleware (just after the security headers) to the
-response starting; `db` is the sum of every SQL command the request ran, and how
-many. The browser's devtools show it in a request's Timing tab, and the gap
+response starting; `db` is the sum of every SQL command the request ran, failed
+ones included, and how many. It is time to *execute*: EF's duration for a reader
+ends when the reader opens, so reading a large result set's rows counts under
+`app`, and a request heavy on `app` with few queries may still be the database's.
+The browser's devtools show it in a request's Timing tab, and the gap
 between what the client measured and `app` is the network and, on a cold
 instance, the boot. The database half comes from `ServerTiming.DbTime`, a
 command interceptor every context registers in `AppDbContext.OnConfiguring`
