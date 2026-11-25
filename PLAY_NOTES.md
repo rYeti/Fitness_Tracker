@@ -26,6 +26,7 @@ See `docs/android-release.md`.
 
 - The app opens faster after it has been closed for a while.
 - Switching a plan to free choice no longer deletes a workout you had already started and postponed. Sets you logged stay.
+- Replacing an exercise during a workout now shows that exercise's previous sets, and asks before discarding sets you've entered.
 
 ## 1.0.2+43
 

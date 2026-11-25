@@ -1221,6 +1221,14 @@
       }
     }
   },
+  "replaceExerciseConfirmBody": "Replacing \"{name}\" discards the sets you've entered for it in this workout.",
+  "@replaceExerciseConfirmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "removeSetConfirmBody": "Are you sure you want to remove set {setNumber} from \"{exerciseName}\"?",
   "@removeSetConfirmBody": {
     "placeholders": {

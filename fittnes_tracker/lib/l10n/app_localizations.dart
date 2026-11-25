@@ -3692,6 +3692,12 @@ abstract class AppLocalizations {
   /// **'Are you sure you want to remove \"{name}\" from this workout?'**
   String removeExerciseConfirmBody(String name);
 
+  /// No description provided for @replaceExerciseConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacing \"{name}\" discards the sets you\'ve entered for it in this workout.'**
+  String replaceExerciseConfirmBody(String name);
+
   /// No description provided for @removeSetConfirmBody.
   ///
   /// In en, this message translates to:

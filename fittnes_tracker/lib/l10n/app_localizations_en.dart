@@ -2093,6 +2093,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String replaceExerciseConfirmBody(String name) {
+    return 'Replacing \"$name\" discards the sets you\'ve entered for it in this workout.';
+  }
+
+  @override
   String removeSetConfirmBody(int setNumber, String exerciseName) {
     return 'Are you sure you want to remove set $setNumber from \"$exerciseName\"?';
   }
