@@ -11,6 +11,8 @@ class AuthRepository {
     _apiClient = apiClient;
   }
 
+  String get baseUrl => _apiClient.baseUrl;
+
   Future<AuthResponseModel> login(String username, String password) async {
     final response = await _apiClient.post(
       'api/auth/login',
