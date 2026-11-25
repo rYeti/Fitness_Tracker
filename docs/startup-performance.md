@@ -141,7 +141,12 @@ and sqlite wasm and the fonts went to the browser at full size: several
 megabytes that gzip to about a third. Static files under `no-cache` are
 revalidated on every start, and a changed file (every deploy changes
 `main.dart.js`) comes again in full. `gzip on` with the bundle's types fixes
-that. The API already compressed its JSON (`ApiResponseCompression`); the
+that, but `gzip_types` matches the `Content-Type` nginx sends, and its
+`mime.types` has no entry for `.ttf` or `.otf`: the fonts went out as
+`application/octet-stream` and would have stayed uncompressed under a list that
+names `font/ttf`. A font location with its own `types` block sends the right
+type (at server level that block would replace the whole map). A compression
+rule is checked by the response's `Content-Encoding`, not by the config. The API already compressed its JSON (`ApiResponseCompression`); the
 bundle was simply the other server.
 
 ## 4. What was looked at and left
