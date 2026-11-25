@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:ForgeForm/core/network/server_config.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_file.dart';
+import 'package:ForgeForm/core/utils/chat_attachment_file.dart';
 
 /// The two pictures of a built-in exercise (start and end position), and a
 /// copy of each on the device once it has been seen.

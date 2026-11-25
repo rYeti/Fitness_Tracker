@@ -1015,6 +1015,7 @@ home is before the copies disagree, not after.
 **Next:**
 
 3. Finding 3, after reading the three chat helpers.
+   **Done: see §15.9.**
 4. The rest of `edit_view.dart`'s 27 `sl<AppDatabase>()` calls, each moved behind a DAO
    method when the screen is next changed for a feature, one behaviour per change, the
    way §6.2 handled file names. Not as a sweep, because most of those calls are
@@ -1137,3 +1138,55 @@ that choosing back works too. With the deactivate write removed for one run, it 
 with all three plans still active. `flutter analyze` over the DAOs and the workout views
 reports 29 issues, the same 29 as before the change. `flutter test` passes 1,180, with
 the same 41 `webcrypto` cases failing for the same reason as in §15.7.
+
+### 15.9 Finding 3, done: chat's helpers were everyone's
+
+The finding was written as "`core/avatars` borrows chat's data internals", with the
+direction of the fix left open until the three files had been read. Reading them
+answered it, and so did listing who else imports them:
+
+| File | What it is | Importers outside chat |
+|---|---|---|
+| `chat_attachment_transfer.dart` | A bare `Dio` that PUTs and GETs bytes against presigned storage URLs, deliberately without `ApiClient`'s JSON content type, bearer header and refresh-on-401 | avatars, progress photos, both exercise-demo providers |
+| `image_downscale.dart` | Decode, resize to 1,600 px, re-encode as JPEG, average colour | avatars, progress photos |
+| `chat_attachment_file{,_io,_stub}.dart` | Read, write and delete bytes at a path, with a no-op stub on the web, where `dart:io` cannot be compiled | avatars, exercise demos, the catalogue's images |
+
+None of them contains a chat rule. The rules chat has for attachments (the
+per-attachment key inside the encrypted envelope, the 45-day retention, the permanent
+on-device store) live in `chat_attachment_sender.dart`, `attachment_store.dart` and the
+codec, and those stay in chat. What the avatars import was general-purpose code
+that chat happened to write first. Four other features had already found it and
+were importing it from chat too. Avatars were just the one that lives in `core`,
+and `core` is the only folder where importing a feature counts as a fault. So
+the finding was the visible end of a wider misplacement, and moving avatars into a
+feature (the other direction the plan allowed) would have left the other four
+importing chat.
+
+**What moved.** `chat_attachment_transfer.dart` went to `core/network/`, beside
+`shared_http_adapter`, because it is an HTTP client. The downscaler and the three file
+files went to `core/utils/`, the three together because `chat_attachment_file.dart` is a
+conditional export that names its two implementations by relative path. That's five
+renames and 21 one-line import rewrites, with no other line changed. `core/` now imports
+from a feature in four files, every one of them accepted in §7 or §15.1.
+
+**What did not: the names.** `ChatAttachmentTransfer`, `readAttachmentBytes` and the
+rest still say "chat" and "attachment". Renaming them would have doubled the change
+(11 Dart files for the class alone) and made the prose in five docs that describe
+chat's design under those names wrong. The import path is what fixes the layering.
+The name only misleads a reader who stops at the name, and each file's doc comment says
+what it does. If one of these is ever changed for a non-chat caller, that is the
+moment to rename it, in the same change, as §6.2 handled file names.
+
+**Why nothing said so.** A Dart import is a path, and a path into a feature compiles
+exactly like a path into `core`. No lint forbids it, and every test passes either way
+because the code is the same code. The only thing that ever reported this was a grep
+for `core/` importing `feature/`, run by hand in a review. The lesson is the one under
+§4.4, seen from the other side: **shared code gets written inside the first feature
+that needs it, and stays there after the second, third and fourth come to use it.**
+Nobody decides it belongs to chat. It's just never moved. "Who imports this from
+outside its folder?" is the question that finds it, and the answer is usually more
+than the caller you came in through.
+
+Checked with `flutter analyze` over the whole project (121 issues before the move, the
+same 121 after) and `flutter test` (1,180 passing, the same 41 `webcrypto` cases failing
+as in §15.7).

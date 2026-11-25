@@ -1,7 +1,7 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
-import 'package:ForgeForm/feature/chat/data/chat_attachment_transfer.dart';
+import 'package:ForgeForm/core/network/chat_attachment_transfer.dart';
 import 'package:ForgeForm/feature/exercise_demo/data/exercise_demo_api.dart';
 import 'package:ForgeForm/feature/exercise_demo/data/exercise_demo_store.dart';
 import 'package:ForgeForm/feature/exercise_demo/domain/models/client_exercise_media.dart';

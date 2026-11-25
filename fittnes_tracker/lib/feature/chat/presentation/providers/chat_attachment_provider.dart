@@ -10,7 +10,7 @@ import 'package:ForgeForm/core/providers/enums.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_cache.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_store.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_api.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_transfer.dart';
+import 'package:ForgeForm/core/network/chat_attachment_transfer.dart';
 import 'package:ForgeForm/feature/chat/data/upload_progress.dart';
 import 'package:ForgeForm/feature/chat/data/webcrypto_attachment_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_crypto.dart';

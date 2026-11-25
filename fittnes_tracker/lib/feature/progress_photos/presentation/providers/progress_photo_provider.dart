@@ -1,6 +1,6 @@
 import 'package:ForgeForm/core/database/tables/sync_tables.dart' show newSyncId;
 import 'package:ForgeForm/core/utils/app_logger.dart';
-import 'package:ForgeForm/feature/chat/data/image_downscale.dart';
+import 'package:ForgeForm/core/utils/image_downscale.dart';
 import 'package:ForgeForm/feature/progress_photos/data/progress_photo_repository.dart';
 import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 import 'package:ForgeForm/core/utils/pane_reads.dart';

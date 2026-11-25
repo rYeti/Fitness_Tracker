@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
-import 'package:ForgeForm/feature/chat/data/image_downscale.dart';
+import 'package:ForgeForm/core/utils/image_downscale.dart';
 
 /// What the downscaler does to a picked photo. The chat's behaviour is the
 /// default and must stay what it was; a progress photo's thumbnail asks for a

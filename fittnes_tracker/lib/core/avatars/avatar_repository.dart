@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_transfer.dart';
+import 'package:ForgeForm/core/network/chat_attachment_transfer.dart';
 
 /// One person's profile picture as `GET api/Avatar` lists it. [avatarId] names
 /// the picture itself: a new picture is a new id, so bytes kept under it are

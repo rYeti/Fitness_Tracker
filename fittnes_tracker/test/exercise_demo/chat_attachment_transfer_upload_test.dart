@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ForgeForm/feature/chat/data/chat_attachment_transfer.dart';
+import 'package:ForgeForm/core/network/chat_attachment_transfer.dart';
 
 /// Reads the whole request body, as a real adapter would, and keeps what it saw.
 class _RecordingAdapter implements HttpClientAdapter {

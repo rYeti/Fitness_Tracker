@@ -8,8 +8,8 @@ import 'package:uuid/uuid.dart';
 
 import 'package:ForgeForm/core/providers/enums.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_api.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_file.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_transfer.dart';
+import 'package:ForgeForm/core/utils/chat_attachment_file.dart';
+import 'package:ForgeForm/core/network/chat_attachment_transfer.dart';
 import 'package:ForgeForm/feature/chat/data/webcrypto_attachment_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_crypto.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_capabilities.dart';
