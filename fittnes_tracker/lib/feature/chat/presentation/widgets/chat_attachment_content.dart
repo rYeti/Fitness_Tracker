@@ -11,7 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_file.dart';
+import 'package:ForgeForm/core/utils/chat_attachment_file.dart';
 import 'package:ForgeForm/feature/chat/data/video_blob_url.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_filename.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_attachment_labels.dart';

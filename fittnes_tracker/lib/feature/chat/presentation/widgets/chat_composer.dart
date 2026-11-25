@@ -9,9 +9,9 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_file.dart';
+import 'package:ForgeForm/core/utils/chat_attachment_file.dart';
 import 'package:ForgeForm/feature/chat/data/chat_attachment_sender.dart';
-import 'package:ForgeForm/feature/chat/data/image_downscale.dart';
+import 'package:ForgeForm/core/utils/image_downscale.dart';
 import 'package:ForgeForm/feature/chat/data/voice_recorder.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_filename.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_attachment_capabilities.dart';

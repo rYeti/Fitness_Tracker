@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 
-import 'package:ForgeForm/feature/chat/data/chat_attachment_file.dart';
+import 'package:ForgeForm/core/utils/chat_attachment_file.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_filename.dart';
 import 'package:ForgeForm/feature/exercise_demo/domain/models/client_exercise_media.dart';
 

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:ForgeForm/core/providers/enums.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_file.dart';
+import 'package:ForgeForm/core/utils/chat_attachment_file.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_filename.dart';
 
 /// Best-effort sweep of the temp directory documents are opened from

@@ -1,8 +1,8 @@
 import 'package:ForgeForm/core/avatars/avatar_repository.dart';
 import 'package:ForgeForm/core/database/tables/sync_tables.dart' show newSyncId;
 import 'package:ForgeForm/core/utils/app_logger.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_file.dart';
-import 'package:ForgeForm/feature/chat/data/image_downscale.dart';
+import 'package:ForgeForm/core/utils/chat_attachment_file.dart';
+import 'package:ForgeForm/core/utils/image_downscale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
