@@ -11,6 +11,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- App: switching a plan to free choice no longer deletes a workout you already logged sets in. The switch removed every session of the plan from tomorrow on with a query of its own, so a session you started and then postponed went with its sets, on the phone and, through the recorded DELETE, on the server. It also left each removed session's exercise rows behind, because foreign keys aren't enforced on the device. It now calls `WorkoutPlanDao.removeUntrainedSessions`, the same rule `deletePlanKeepingHistory` already applied (completed or logged sessions stay, the rest go with their exercise rows, in one transaction), and "tomorrow" is the next calendar day rather than 24 hours after midnight, which was an hour off on a DST change. Pinned by a test in `gym_tab_sessions_test.dart`. See `docs/codebase-architecture-review-2026-10.md` §15.
+
 ## 1.0.2+43
 
 - App and API: every built-in exercise description is now complete, in English and German. Both seed tools cut each one at 400 characters and added "...", and the translation prompt kept the dots, so for 698 of the 873 built-ins "Show more" ended mid-sentence; nothing in the widget was wrong. The cut is gone, the German was translated to the end (the existing sentences kept, names unchanged), `generate_seeds.py` refuses a description ending in "..." that the CSV doesn't, and `kExerciseSeedVersion` 4 makes installed phones replace the text. The migration `FullBuiltInExerciseDescriptions` gives the server's built-ins the same text, matched by name ignoring case. A step's raw line break, which the cut had always hidden, is collapsed. See `docs/exercise-description-cutoff.md`.

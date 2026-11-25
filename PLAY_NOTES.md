@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Switching a plan to free choice no longer deletes a workout you had already started and postponed. Sets you logged stay.
+
 ## 1.0.2+43
 
 - Exercise instructions are now complete in English and German. "Show more" used to stop mid-sentence on most exercises.

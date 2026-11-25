@@ -433,17 +433,12 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
 
     final db = sl<AppDatabase>();
 
-    // When switching to free choice, remove all future scheduled workouts for this plan
+    // Switching to free choice takes the plan's untrained sessions off the
+    // calendar from tomorrow on; today's, and any the user trained, stay.
     if (value && plan.id != null) {
       final today = DateTime.now();
-      final normalizedToday = DateTime(today.year, today.month, today.day).add(
-        const Duration(days: 1),
-      ); // Start from tomorrow to avoid deleting today's workout if it exists
-      await (db.delete(db.scheduledWorkoutTable)..where(
-        (t) =>
-            t.workoutPlanId.equals(plan.id!) &
-            t.scheduledDate.isBiggerOrEqualValue(normalizedToday),
-      )).go();
+      final tomorrow = DateTime(today.year, today.month, today.day + 1);
+      await db.workoutPlanDao.removeUntrainedSessions(plan.id!, from: tomorrow);
     }
 
     await (db.update(db.workoutPlanTable)..where(
