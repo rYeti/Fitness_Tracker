@@ -70,6 +70,44 @@ void main() {
     expect(await onCalendar(), isTrue);
   });
 
+  test('switching to free choice takes only untrained sessions from the day on', () async {
+    // docs/codebase-architecture-review-2026-10.md §15.3: the switch used to
+    // delete every future session, a started-then-postponed one with its sets.
+    final planId = await plan(active: true);
+    final tomorrow = DateTime(2026, 8, 22);
+    final today = await session(day, planId: planId);
+    final untrained = await session(tomorrow, planId: planId);
+    final postponed = await session(tomorrow, planId: planId);
+
+    // Foreign keys are not enforced on the device; the slot id is never read.
+    Future<int> slot(int sessionId) => db
+        .into(db.scheduledWorkoutExerciseTable)
+        .insert(
+          ScheduledWorkoutExerciseTableCompanion.insert(
+            scheduledWorkoutId: sessionId,
+            workoutExerciseId: 1,
+          ),
+        );
+    await slot(untrained);
+    final loggedSlot = await slot(postponed);
+    await db
+        .into(db.workoutSetTable)
+        .insert(
+          WorkoutSetTableCompanion.insert(
+            scheduledWorkoutExerciseId: loggedSlot,
+            setNumber: 1,
+          ),
+        );
+
+    await db.workoutPlanDao.removeUntrainedSessions(planId, from: tomorrow);
+
+    final sessions = await db.select(db.scheduledWorkoutTable).get();
+    expect(sessions.map((s) => s.id), unorderedEquals([today, postponed]));
+    final slots = await db.select(db.scheduledWorkoutExerciseTable).get();
+    expect(slots.map((s) => s.scheduledWorkoutId), [postponed]);
+    expect(await db.select(db.workoutSetTable).get(), hasLength(1));
+  });
+
   test('a logged session of a plan the user left stays listed', () async {
     await plan(active: true);
     final left = await plan(active: false);

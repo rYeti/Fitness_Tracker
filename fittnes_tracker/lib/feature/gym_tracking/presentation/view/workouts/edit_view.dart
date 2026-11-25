@@ -224,21 +224,13 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
   }
 
   Future<void> _setActivePlan(int planId) async {
-    // Deactivate all plans
-    await (sl<AppDatabase>().update(sl<AppDatabase>().workoutPlanTable)..where(
-      (p) => p.isActive.equals(true),
-    )).write(WorkoutPlanTableCompanion(isActive: drift.Value(false)));
+    await sl<AppDatabase>().workoutPlanDao.setActivePlan(planId);
 
-    // Activate the selected plan
-    await (sl<AppDatabase>().update(sl<AppDatabase>().workoutPlanTable)..where(
-      (p) => p.id.equals(planId),
-    )).write(WorkoutPlanTableCompanion(isActive: drift.Value(true)));
-
+    if (!mounted) return;
     setState(() {
       _activePlanId = planId;
     });
 
-    if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(
       context,
@@ -433,17 +425,12 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
 
     final db = sl<AppDatabase>();
 
-    // When switching to free choice, remove all future scheduled workouts for this plan
+    // Switching to free choice takes the plan's untrained sessions off the
+    // calendar from tomorrow on; today's, and any the user trained, stay.
     if (value && plan.id != null) {
       final today = DateTime.now();
-      final normalizedToday = DateTime(today.year, today.month, today.day).add(
-        const Duration(days: 1),
-      ); // Start from tomorrow to avoid deleting today's workout if it exists
-      await (db.delete(db.scheduledWorkoutTable)..where(
-        (t) =>
-            t.workoutPlanId.equals(plan.id!) &
-            t.scheduledDate.isBiggerOrEqualValue(normalizedToday),
-      )).go();
+      final tomorrow = DateTime(today.year, today.month, today.day + 1);
+      await db.workoutPlanDao.removeUntrainedSessions(plan.id!, from: tomorrow);
     }
 
     await (db.update(db.workoutPlanTable)..where(

@@ -273,20 +273,15 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
       }
     }
 
-    // Step 2️⃣: Deactivate current active plans
-    await (db.update(db.workoutPlanTable)..where(
-      (t) => t.isActive.equals(true),
-    )).write(WorkoutPlanTableCompanion(isActive: const drift.Value(false)));
-
-    // Step 3️⃣: Create new workout plan
+    // Step 2️⃣: Create the new plan, inactive, and make it the active one.
     final planCompanion = WorkoutPlanTableCompanion.insert(
       name: _workoutNameController.text.trim(),
       cyclePatternJson: _isFreeChoice ? '[]' : jsonEncode(_cyclePattern),
       startDate: _startDate!,
-      isActive: const drift.Value(true),
       isFreeChoice: drift.Value(_isFreeChoice),
     );
     final planId = await db.into(db.workoutPlanTable).insert(planCompanion);
+    await db.workoutPlanDao.setActivePlan(planId);
     if (!_isFreeChoice) {
       await (db.update(db.workoutPlanTable)
             ..where((t) => t.id.equals(planId)))

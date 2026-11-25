@@ -881,3 +881,259 @@ analyzer, and so is an unused public member, and the cost of leaving one is paid
 whoever finds it and assumes it is the supported way. The wrong one here would have
 looked more official than the right one, because it sat in the DAO and the right one
 sat in the screen.
+
+---
+
+## 15. November 2026: counting queries is not reading them
+
+A second pass over both halves, a month on, run the same way as §1. It reports only
+what changed since October and what October got wrong. Nothing here has been
+refactored. Line references are to the commit that adds this section.
+
+### 15.1 What a month changed
+
+| Measure | October | November |
+|---|---|---|
+| `active_workout_view.dart` | 3,335 lines, 16 raw drift queries | 3,106 lines, **0** raw queries (§10) |
+| Largest trainer console service on the API | `TrainerConsoleService`, 1,574 | `TrainerClientProgressService`, 575 (§9) |
+| `main.dart` | 1,026 | 1,122. Still only the composition root and the three gates, so §6.3 stands |
+| `core/` files that import a feature | 16 | 6. Two are the composition roots §7 keeps, `user_goals_provider` was accepted in §4.4, `token_refresh_service` reads auth's repository, and **two are new**: `core/avatars/` imports chat's data layer (§15.4) |
+| API controllers holding an `AppDbContext` | — | 0. Six services hold one, `AuthService` among them (§7) |
+| API error bodies | two dialects | still two, but `ApiErrorShape.cs` adds `status`, `message` and `errors` to every one, which settles §4.7 on the server without rewriting a body |
+| `sl<AppDatabase>()` in feature code | — | 47, of which **27 are in `edit_view.dart`** |
+| Presentation files with raw `select`/`update`/`delete`/`into` | — | 7, five of them in `gym_tracking/presentation/view/workouts/` |
+| Folders touched per recent commit | — | 1 to 6. The six-folder commit (`52de45d7`, a session is never both completed and skipped) changes the device, the API and both test suites for one rule. That is what a rule kept on both sides costs, not scatter |
+| Active client on the console | — | one `ActiveClientProvider`, built once at `trainer_console_home.dart:160`. Compliant |
+
+`create_view.dart` and `edit_view.dart` were measured again as a merge candidate and
+§5's verdict holds: of 28 and 30 methods they share two, `build` and
+`didChangeDependencies`, and the lines they share are imports, `l10n` lookups and
+`crossAxisAlignment`. One is a wizard and the other manages plans.
+
+So most of October's plan worked. The finding this pass is about a verdict October
+reached, not a file it missed.
+
+### 15.2 The verdict that was wrong
+
+§4.2 cleared these two screens with a count: "They go through DAOs (6 and 20
+references) with few raw queries (7 and 4). They are large, but large is not the same
+as misplaced." That sounds right, and it measured the wrong thing. A count of raw
+queries says how much a screen does outside its DAOs. It says nothing about *which
+rules* those few queries carry. Four queries are cheap if they read a colour, and
+expensive if each one is the only copy of a rule the database depends on.
+
+When the four were read rather than counted, one turned out to be a copy of a rule the
+DAO already owns, which had missed the fix the DAO's copy got. Another was one of four
+copies of a rule that has no home at all.
+
+### 15.3 The third caller
+
+`WorkoutPlanDao.deletePlanKeepingHistory` (`workout_plan_dao.dart:300-340`) removes a
+plan's sessions. It skips completed sessions, skips any session with a logged set,
+deletes each remaining session's `scheduledWorkoutExerciseTable` rows before the
+session, and does all of it in one transaction. Its doc comment tells the story behind it:
+
+> The workouts list used to mark *every* session of the plan for deletion, logged ones
+> included, and the server then deleted that training history for good. The plan
+> editor did the opposite and left even the future, never-trained sessions behind on
+> the calendar. Both call this now.
+
+Two screens disagreed about one rule, one of them lost training history, and the fix
+gave the rule one home with both callers going through it. That was the right fix,
+done well.
+
+There was a third caller. Switching a plan to free choice (`edit_view.dart:436-447`)
+removes the plan's sessions from tomorrow on, and it does so with its own `delete`:
+
+```dart
+await (db.delete(db.scheduledWorkoutTable)..where(
+  (t) =>
+      t.workoutPlanId.equals(plan.id!) &
+      t.scheduledDate.isBiggerOrEqualValue(normalizedToday),
+)).go();
+```
+
+It checks for no logged sets, deletes no children and uses no transaction. Each of those
+gaps has its own consequence:
+
+- **The children are orphaned.** Foreign keys are not enforced on the device
+  (`docs/sync-architecture.md`), so the session's exercise rows stay behind,
+  pointing at nothing. Confirmed by reading.
+- **Logged history can go with the session.** Every step that gets a logged set into
+  the window can be reached from the Gym tab. The active workout saves each set as the
+  user leaves it, before the session is completed (`_saveBeforeLeavingSet`). A session
+  that isn't completed offers *Postpone* (`scheduled_workouts_view.dart:526-600`), and
+  `postponeWorkout` (`scheduled_workout_dao.dart:173`) has no guard. So: start a
+  session, log two sets, leave it, postpone it to tomorrow, and switch the plan to free
+  choice. The device deletes the session. The trigger records a server DELETE for it, as
+  it should for any row with an id, and the API removes it without a guard
+  (`ScheduledWorkoutRepository.cs:343-348`). This is the same history loss the DAO
+  comment describes. Every step has been checked by reading the code. It has not been
+  reproduced on a phone.
+
+#### Why nothing said so
+
+Every layer did its job. The triggers recorded the deletion correctly, because a
+deleted synced row with an id *should* produce a server DELETE. The sync pushed it
+correctly. The API did what it was asked. None of that is an error to the analyzer, and
+no test exercises the free-choice toggle: the tests of the DAO's rule go through
+`deletePlanKeepingHistory`, which this path never calls. The fix that gave the rule one
+home was tested, and its test passes, because it tests the home rather than whether
+everyone moved in.
+
+### 15.4 The findings, ranked
+
+| # | Finding | Evidence | Cost of leaving it | Blast radius to fix |
+|---|---|---|---|---|
+| 1 | The free-choice toggle bypasses `deletePlanKeepingHistory` (§15.3) | `edit_view.dart:436-447` against `workout_plan_dao.dart:300-340` | A path, reachable from the UI, to losing logged history on device and server, plus orphaned rows | 1 view, 1 DAO method (the existing loop, taking a from-date), 1 DAO test. No migration, no change on the wire |
+| 2 | "One plan is active" exists in four copies and none of them is in the DAO | Deactivate all, then activate one: `create_view.dart:277-296`, `edit_view.dart:226-236`, `workouts_list_view.dart:46-52`, and the CSV import in `workout_dao.dart:970-972`. None runs in a transaction. `WorkoutPlanDao` has `getActivePlans`, plural, and no setter | The next caller (a restore, a plan from a trainer) writes a fifth copy. A crash between the two writes leaves no plan active, and the triggers push the half-done state as separate updates | `WorkoutPlanDao.setActivePlan(int id)` in a transaction, 4 call sites, 1 DAO test |
+| 3 | `core/avatars/` depends on chat's data layer | `avatar_provider.dart:4-5` imports `chat/data/chat_attachment_file.dart` and `image_downscale.dart`. `avatar_repository.dart:5` imports `chat_attachment_transfer.dart` | `core` again can't be read or tested without a feature, the §4.4 problem coming back one import at a time. Chat's attachment rules (`docs/chat-attachments.md`) apply to avatars without anyone having decided they should | About 5 files, imports only. Which way the files move depends on what the three helpers contain, so read them first: generic helpers go to `core/`, and if they carry chat rules, avatars moves into a feature |
+| 4 | API `Repositories/` holds files that aren't repositories | `ClientDayWindow.cs`, `CycleCalendar.cs`, `MealCategory.cs`, `ClientTrainingStats.cs`, `DbContextExtensions.cs` | A small reading tax. `ClientDayWindow` is the rule CLAUDE.md sends readers to, and it is filed as data access | See §15.5, not worth it |
+
+Finding 2 is finding 1 caught before it went wrong. Nothing has gone wrong with it
+yet, and it is exactly the state the session rule was in before its incident: one rule
+in several hand-typed copies, with nothing to make them agree. The time to give it a
+home is before the copies disagree, not after.
+
+### 15.5 The plan
+
+**Now**, each step a change of its own, checked with `flutter analyze && flutter test`:
+
+1. **Route the free-choice toggle through the DAO.** Split the loop in
+   `deletePlanKeepingHistory` into a private helper that takes an optional from-date,
+   and expose "remove this plan's unlogged sessions from date D". The toggle calls it.
+   The test that earns its place under `docs/testing-guidelines.md` §2 tests the rule,
+   not the toggle: *a plan's sessions are removed only while nothing is logged on them*.
+   Give a future session a logged set, call the method, and the session and its set
+   survive.
+   **Done: see §15.7.**
+2. **`WorkoutPlanDao.setActivePlan(int id)`**, deactivate-then-activate inside one
+   transaction, called from all four places. Test: after any call, exactly one plan is
+   active, and it is the one asked for.
+   **Done: see §15.8.**
+
+**Next:**
+
+3. Finding 3, after reading the three chat helpers.
+4. The rest of `edit_view.dart`'s 27 `sl<AppDatabase>()` calls, each moved behind a DAO
+   method when the screen is next changed for a feature, one behaviour per change, the
+   way §6.2 handled file names. Not as a sweep, because most of those calls are
+   reads, and a read in a screen is a tidiness question, not a correctness one.
+
+**Not worth it:**
+
+- **Moving `ClientDayWindow` and its neighbours out of `Repositories/`.** It means
+  namespace and `using` churn across most services for the sake of a folder name, and
+  `grep` already finds them.
+- **Reopening anything in §6.3.** Nothing measured here changes those verdicts.
+  `main.dart` grew by 96 lines and still holds only what §6.3 said it should.
+
+**Deliberately not changing:** `ApiErrorShape` (it closes §4.7 on the server without a
+breaking change), the single `ActiveClientProvider` with Client Detail's route argument
+as the documented exception, the composition roots in `core/` (§7), and keeping
+`create_view` and `edit_view` apart (§5).
+
+### 15.6 The lesson
+
+**A rule fixed by unifying its callers is fixed only if you found all the callers.**
+The usual way to check is to search for calls to the new method, and that finds exactly
+the callers you already moved. The one that matters is the caller you never moved,
+because it doesn't call the method. You find it by searching for *the rule's
+shape*: a `delete` on `scheduledWorkoutTable` with a `workoutPlanId` predicate, or an
+`update` that writes `isActive`. Searched that way today, the session delete turns up
+in the DAOs and in the free-choice toggle, which is how this one was found.
+
+**Count to find where to look, then read.** §4.2 was a reasonable measurement turned
+into a verdict one step too early. Line counts, query counts and import counts are good
+at pointing to where to look, and they can't tell a raw query that reads a colour from
+one that is the only copy of a rule about deleting history. A low number clears nothing
+until someone has read what it counts.
+
+**A correct layer underneath doesn't make the caller correct.** The triggers, the
+sync and the API each did exactly what they were built to do, and together they carried
+a wrong deletion all the way to the server faithfully. That is what makes this kind of
+defect expensive: the better the machinery under a screen, the more reliably it carries
+out the screen's mistake.
+
+### 15.7 Step 1, done
+
+The loop that decides which of a plan's sessions may go was lifted out of
+`deletePlanKeepingHistory` into a private `_removeUntrainedSessions(planId, {from})`,
+unchanged except for the optional lower bound on `scheduledDate`. Two public methods
+call it: `deletePlanKeepingHistory`, which wraps it in a transaction with
+`markPlanPendingDelete` exactly as before, and the new
+`removeUntrainedSessions(planId, from:)`, which wraps it in a transaction of its own.
+The free-choice toggle in `edit_view.dart` now calls the second and no longer
+touches `scheduledWorkoutTable`.
+
+Two decisions deserve a sentence each.
+
+**The rule stayed one loop, not two methods that agree.** The alternative was a
+second, date-bounded copy of the loop beside the first. That would have been
+correct today, and it is exactly the arrangement this section is about: two copies
+of one rule, waiting for someone to change one of them. With the date as a parameter
+of the only copy, a change to what "trained" means (a skipped session, say) reaches
+both callers or neither.
+
+**"Tomorrow" is a calendar day now.** The toggle used to compute it as local midnight
+plus 24 hours, which on the day clocks change is 23:00 or 01:00, not midnight. It now
+builds `DateTime(y, m, d + 1)`. A session's `scheduledDate` is the user's local
+midnight (`docs/trainer-console-session-dates.md`), so the bound is the same kind of
+value it is compared with. This is the only behaviour change besides the fix itself.
+
+**The test** (`gym_tab_sessions_test.dart`, "switching to free choice takes only
+untrained sessions from the day on") pins the rule, not the screen, as
+`docs/testing-guidelines.md` §2 asks. Today's session, an untrained session tomorrow
+and a session tomorrow with one logged set go in. Afterwards today's session and the
+logged one are left, only the logged one's exercise row remains, and its set is still
+there. To check that the test can fail, the logged-set guard was removed for one run:
+the test failed with only today's session left, then the guard was restored.
+
+`flutter analyze` on the three files reports nothing new (two unused private methods
+and two infos in `edit_view.dart` were already there). `flutter test` passes
+everything except 41 cases in the three `chat/*crypto*`/`chat_key_store` files, which
+fail before they start because `flutter pub run webcrypto:setup` has not been run on
+the machine. The web build and the Playwright run are CI's.
+
+### 15.8 Step 2, done
+
+`WorkoutPlanDao.setActivePlan(planId)` is now the device's only write of
+`isActive`, apart from the sync pull, which copies the server's value over a clean
+row and should keep doing so. It runs two updates in one transaction: every *other*
+active plan off, then this one on if it isn't already.
+
+The four copies it replaces came in two shapes, and finding that took reading them, not
+counting them. The plan editor and the workouts list switch an *existing* plan on. The
+plan wizard and the CSV import switched everything off first and then *inserted* the
+new plan already active. The second shape doesn't need a method of its own. The new
+row is inserted with the column's default, `false`, and handed to `setActivePlan` like
+any other plan. The import already ran in a transaction, so its call nests inside it,
+and the plan only becomes active once its workouts are in, which is what the old code
+did with its final update.
+
+**Why both predicates are narrower than the old writes.** The old "deactivate" matched
+every active plan, the one about to be activated included, and the old "activate"
+matched the chosen plan whatever its state. So choosing the plan that was already
+active wrote it `false` and then `true`. Each write is a change to a pushed column,
+so the database marked an already synced plan dirty and the next push sent a plan
+that hadn't changed. Excluding the chosen plan from the first update and requiring
+`isActive = false` in the second means choosing it again changes no row. That's
+the second test in `test/gym/active_plan_test.dart`: two synced plans keep sync
+status 1 after the active one is chosen again.
+
+**What the transaction buys.** Between the two writes, the old code had a moment with
+no plan active. The Gym tab reads that state, the push could pick it up, and a failure
+there left it for good. In one transaction no reader sees it, and the push only ever
+sees the before or the after.
+
+One fix came along with it. The plan editor's `_setActivePlan` called `setState`
+after its awaits without checking `mounted`, unlike the workouts list's copy. It
+checks now. That's what four copies look like after a while: the same code, each
+with different small fixes.
+
+The first test sets up the state the old code could leave behind, two plans active
+at once, and checks that choosing a third leaves exactly that one active, and
+that choosing back works too. With the deactivate write removed for one run, it fails
+with all three plans still active. `flutter analyze` over the DAOs and the workout views
+reports 29 issues, the same 29 as before the change. `flutter test` passes 1,180, with
+the same 41 `webcrypto` cases failing for the same reason as in §15.7.
