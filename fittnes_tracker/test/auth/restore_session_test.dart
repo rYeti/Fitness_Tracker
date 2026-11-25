@@ -80,6 +80,19 @@ void main() {
     expect(refreshes, 1);
   });
 
+  test('signing out while the renewal is out keeps the user signed out', () async {
+    final auth = notifier();
+
+    await auth.restoreSession();
+    await auth.logout();
+    answer.complete();
+    await auth.sessionRenewal;
+
+    expect(auth.state.user, isNull);
+    expect(await SecureTokenStorage.getToken(), isNull);
+    expect(await SecureTokenStorage.getRefreshToken(), isNull);
+  });
+
   test('a refused refresh token ends the session through onAuthExpired', () async {
     refreshStatus = 401;
     var expiries = 0;
