@@ -209,6 +209,7 @@ class AccessProvider extends ChangeNotifier {
     required String serverBaseUrl,
     required FutureOr<String> bearerToken,
   }) async {
+    final session = ++_session;
     // Restore cached values immediately so UI is correct while we re-check —
     // but only the ones cached for *this* account. The cache is a snapshot of
     // one user's access, and the device may have been someone else's last:
@@ -244,9 +245,15 @@ class AccessProvider extends ChangeNotifier {
     // the status check waits for it; RevenueCat doesn't need it.
     await Future.wait([
       _checkRevenueCat(userId),
-      Future(() async =>
-          _checkTrainerClient(serverBaseUrl, await bearerToken)),
+      Future(() async {
+        final token = await bearerToken;
+        if (session != _session) return;
+        await _checkTrainerClient(serverBaseUrl, token, session: session);
+      }),
     ]);
+    // Signed out, or another account signed in, while this was out: these
+    // answers aren't the current account's to keep.
+    if (session != _session) return;
 
     // Persist so the next cold start has correct values before the network
     // check. Stamped with the account they describe, so the next sign-in can
@@ -290,8 +297,14 @@ class AccessProvider extends ChangeNotifier {
     required String bearerToken,
   }) => _checkTrainerClient(serverBaseUrl, bearerToken);
 
+  /// Bumped by [initialize] and [reset]. A restored session's status check
+  /// waits for the token's renewal, which can outlast a sign-out and the next
+  /// sign-in; its answer is then the previous account's.
+  int _session = 0;
+
   /// Clears all access flags. Call on logout.
   Future<void> reset() async {
+    _session++;
     _isPremium = false;
     _isTrainerClient = false;
     _isTrainer = false;
@@ -485,20 +498,27 @@ class AccessProvider extends ChangeNotifier {
     },
   );
 
-  Future<void> _checkTrainerClient(String baseUrl, String token) async {
+  Future<void> _checkTrainerClient(
+    String baseUrl,
+    String token, {
+    int? session,
+  }) async {
     // Resolved either way, and set *before* the notify that announces it:
     // offline, the cached answer is all there is, and a gate waiting on this
     // used to wait on the next notify too, which came only after RevenueCat.
+    // Neither for a session that has since ended ([_session]).
     try {
       final response = await _statusClient(baseUrl).get(
         'api/TrainerClient/status',
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
+      if (session != null && session != _session) return;
       _roleResolved = true;
       BootTimeline.mark('status answered');
       applyStatusPayload(response.data as Map<String, dynamic>);
     } catch (_) {
       // Keep cached value on failure.
+      if (session != null && session != _session) return;
       _roleResolved = true;
       notifyListeners();
     }
