@@ -11,7 +11,7 @@ Releases up to 1.0.2+40 went out with English notes only.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+45
 
 - Die App startet schneller, wenn sie eine Weile geschlossen war.
 - Wenn du einen Plan auf freie Wahl umstellst, wird ein begonnenes und verschobenes Training nicht mehr gelöscht. Deine erfassten Sätze bleiben erhalten.
