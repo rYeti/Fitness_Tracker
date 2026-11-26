@@ -1179,6 +1179,14 @@
       }
     }
   },
+  "replaceExerciseConfirmBody": "Wenn du \"{name}\" ersetzt, werden die Sätze verworfen, die du in diesem Training dafür eingetragen hast.",
+  "@replaceExerciseConfirmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "removeSetConfirmBody": "Möchtest du Satz {setNumber} von \"{exerciseName}\" wirklich entfernen?",
   "@removeSetConfirmBody": {
     "placeholders": {

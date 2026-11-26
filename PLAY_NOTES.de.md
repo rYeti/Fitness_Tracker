@@ -15,6 +15,7 @@ See `docs/android-release.md`.
 
 - Die App startet schneller, wenn sie eine Weile geschlossen war.
 - Wenn du einen Plan auf freie Wahl umstellst, wird ein begonnenes und verschobenes Training nicht mehr gelöscht. Deine erfassten Sätze bleiben erhalten.
+- Ersetzt du im Training eine Übung, siehst du deren letzte Sätze, und die App fragt, bevor sie eingetragene Sätze verwirft.
 
 ## 1.0.2+43
 

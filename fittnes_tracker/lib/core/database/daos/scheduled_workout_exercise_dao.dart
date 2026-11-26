@@ -242,7 +242,13 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
   });
 
   /// Records that, for this session only, the slot holds [overrideExerciseId]
-  /// instead of the exercise the workout planned. Returns the entry's id.
+  /// instead of the exercise the workout planned — or, with null, that it
+  /// holds the planned exercise again. Returns the entry's id.
+  ///
+  /// The sets logged against the slot are deleted in the same transaction:
+  /// they belong to the exercise being replaced, and the screen shows the new
+  /// one with empty fields, so the next save would delete them anyway — only
+  /// later, and not at all if the app died first (`docs/active-workout-swap.md`).
   ///
   /// The entry is found before one is made, as in [saveLoggedExercise]. The
   /// screen used to insert whenever it had not yet been handed an id, which
@@ -252,7 +258,7 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
     required int scheduledWorkoutId,
     required int workoutExerciseId,
     required int? scheduledExerciseId,
-    required int overrideExerciseId,
+    required int? overrideExerciseId,
   }) => transaction(() async {
     final entryId =
         scheduledExerciseId ??
@@ -264,6 +270,8 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
           overrideExerciseId: Value(overrideExerciseId),
         ),
       );
+      await (delete(attachedDatabase.workoutSetTable)
+        ..where((t) => t.scheduledWorkoutExerciseId.equals(entryId))).go();
       return entryId;
     }
     return into(scheduledWorkoutExerciseTable).insert(
@@ -275,17 +283,20 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
     );
   });
 
-  /// The sets, and the exercise note, the trainee last logged for this slot in
-  /// an earlier completed session of the same workout, to show beside the one
-  /// in progress. Empty and null when there is no such session.
+  /// The sets, and the exercise note, the trainee last logged for [exerciseId]
+  /// — the exercise this slot holds today, a swap if it has one — in an
+  /// earlier completed session of the same workout, to show beside the one in
+  /// progress. Empty and null when there is no such session.
   ///
   /// The earlier session is found by `templateWorkoutId` (free-choice plans
   /// store the same id in both columns) and, failing that, by `workoutId`, so
-  /// an older record or a post-sync edge case still finds its predecessor. The
-  /// slot is then found in it by exact `workoutExerciseId`, then by the
-  /// exercise, then by position, because editing a workout once replaced its
-  /// slots' ids. Sessions are tried newest first until one actually recorded
-  /// the exercise, since the trainee may have skipped it last time.
+  /// an older record or a post-sync edge case still finds its predecessor. In
+  /// it, only an entry whose exercise that day (its swap, else the slot's
+  /// planned exercise) was [exerciseId] counts: the same slot first, then any
+  /// slot, then by position for a slot deleted outright, because editing a
+  /// workout once replaced its slots' ids. Sessions are tried newest first
+  /// until one actually recorded the exercise, since the trainee may have
+  /// skipped it, or swapped it out, last time (`docs/active-workout-swap.md`).
   Future<(List<WorkoutSetTableData>, String?)> previousLoggedSets({
     required int currentSessionId,
     required int? templateWorkoutId,
@@ -344,36 +355,39 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
 
       // Walk from most-recent backwards until we find a session that actually
       // recorded this exercise (the user may have skipped it in the last session).
+      //
+      // What a slot held that day: its swap if it had one, else what the
+      // workout planned. Only an entry that did [exerciseId] counts, so a slot
+      // swapped last time never lends today's exercise the other one's sets.
+      final swe = scheduledWorkoutExerciseTable;
+      final performed = coalesce([
+        swe.overrideExerciseId,
+        workoutExerciseTable.exerciseId,
+      ]);
       for (final candidate in previousScheduledWorkouts) {
+        // Same slot first; then any slot that did the exercise, because
+        // editing the workout replaced its slots' ids, or because today's
+        // exercise is a swap the workout plans somewhere else.
         var exerciseRows =
-            await (select(scheduledWorkoutExerciseTable)
-                  ..where((t) => t.scheduledWorkoutId.equals(candidate.id))
-                  ..where((t) => t.workoutExerciseId.equals(workoutExerciseId))
+            await (select(swe).join([
+                    innerJoin(
+                      workoutExerciseTable,
+                      workoutExerciseTable.id.equalsExp(swe.workoutExerciseId),
+                    ),
+                  ])
+                  ..where(swe.scheduledWorkoutId.equals(candidate.id))
+                  ..where(performed.equals(exerciseId))
+                  ..orderBy([
+                    OrderingTerm.desc(
+                      swe.workoutExerciseId.equals(workoutExerciseId),
+                    ),
+                    OrderingTerm.asc(swe.id),
+                  ])
                   ..limit(1))
+                .map((row) => row.readTable(swe))
                 .get();
 
-        // Fallback 1: the exact workoutExerciseId wasn't found because the
-        // template was edited and the workoutExercise rows were replaced with
-        // new IDs. Resolve via exerciseId → current workoutExercise IDs, then
-        // retry. This works for sessions recorded AFTER the fix to saveCompleteWorkout.
-        if (exerciseRows.isEmpty) {
-          final altWeIds = await (select(workoutExerciseTable)
-                ..where((t) => t.workoutId.equals(candidate.workoutId))
-                ..where((t) => t.exerciseId.equals(exerciseId)))
-              .get()
-              .then((rows) => rows.map((r) => r.id).toList());
-
-          if (altWeIds.isNotEmpty) {
-            exerciseRows =
-                await (select(scheduledWorkoutExerciseTable)
-                      ..where((t) => t.scheduledWorkoutId.equals(candidate.id))
-                      ..where((t) => t.workoutExerciseId.isIn(altWeIds))
-                      ..limit(1))
-                    .get();
-          }
-        }
-
-        // Fallback 2: the workoutExercise rows from the previous session were
+        // Fallback: the workoutExercise rows from the previous session were
         // hard-deleted (old-style edit before the saveCompleteWorkout fix).
         // The scheduledWorkoutExercise rows still exist but their
         // workoutExerciseId points to a row that no longer exists. Match by
@@ -393,14 +407,17 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
 
           final orphaned =
               allSessionExercises
-                  .where((swe) => !currentWeIds.contains(swe.workoutExerciseId))
+                  .where((e) => !currentWeIds.contains(e.workoutExerciseId))
                   .toList();
 
           AppLogger.i(
             '[PrevSets] positional fallback: ${orphaned.length} orphaned rows, picking index $exerciseOrderIndex',
           );
 
-          if (exerciseOrderIndex < orphaned.length) {
+          // A swap names what the slot held; a different one is not this exercise.
+          if (exerciseOrderIndex < orphaned.length &&
+              (orphaned[exerciseOrderIndex].overrideExerciseId ?? exerciseId) ==
+                  exerciseId) {
             exerciseRows = [orphaned[exerciseOrderIndex]];
           }
         }

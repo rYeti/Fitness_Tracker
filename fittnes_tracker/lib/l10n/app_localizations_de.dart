@@ -2107,6 +2107,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String replaceExerciseConfirmBody(String name) {
+    return 'Wenn du \"$name\" ersetzt, werden die Sätze verworfen, die du in diesem Training dafür eingetragen hast.';
+  }
+
+  @override
   String removeSetConfirmBody(int setNumber, String exerciseName) {
     return 'Möchtest du Satz $setNumber von \"$exerciseName\" wirklich entfernen?';
   }

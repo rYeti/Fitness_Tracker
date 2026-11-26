@@ -156,12 +156,13 @@ void main() {
     late int pressId;
     setUp(() async => pressId = await _exercise(db, 'Leg Press'));
 
-    Future<int> swap({int? entryId}) => db.scheduledWorkoutExerciseDao.swapExercise(
-      scheduledWorkoutId: sessionId,
-      workoutExerciseId: weId,
-      scheduledExerciseId: entryId,
-      overrideExerciseId: pressId,
-    );
+    Future<int> swap({int? entryId, int? to = -1}) =>
+        db.scheduledWorkoutExerciseDao.swapExercise(
+          scheduledWorkoutId: sessionId,
+          workoutExerciseId: weId,
+          scheduledExerciseId: entryId,
+          overrideExerciseId: to == -1 ? pressId : to,
+        );
 
     test('makes the entry with the override when the slot has none', () async {
       final id = await swap();
@@ -171,13 +172,24 @@ void main() {
       expect(entry.overrideExerciseId, pressId);
     });
 
-    test('writes the override on the entry it is given', () async {
+    test('writes the override on the entry it is given and deletes what was logged there',
+        () async {
       final id = await save(sets: [set(1, 100, 5)]);
 
       expect(await swap(entryId: id), id);
 
       final entry = (await entries()).single;
       expect(entry.overrideExerciseId, pressId);
+      // Squat's sets are not Leg Press's, and the screen shows Leg Press empty.
+      expect(await db.scheduledWorkoutExerciseDao.loggedSetsOf(id), isEmpty);
+    });
+
+    test('swapping back to the planned exercise clears the override', () async {
+      final id = await swap();
+
+      await swap(entryId: id, to: null);
+
+      expect((await entries()).single.overrideExerciseId, isNull);
     });
 
     test('finds the slot\'s entry when it is not told the id, rather than adding a second',
@@ -281,6 +293,21 @@ void main() {
       expect(sets.single.weight, 95.0);
     });
 
+    test('follows the exercise done, not the slot: a session that swapped it out is skipped',
+        () async {
+      final pressId = await _exercise(db, 'Leg Press');
+      await _logged(db, workoutId, weId, DateTime(2026, 9, 14), [set(1, 90, 5)]);
+      // Last time the slot held Leg Press instead.
+      await _logged(db, workoutId, weId, earlier, [set(1, 200, 10)], swappedTo: pressId);
+
+      final (squat, _) = await previous();
+      expect(squat.single.weight, 90.0);
+
+      // Swapped to Leg Press today, the slot shows Leg Press's last sets.
+      final (press, _) = await previous(exercise: pressId);
+      expect(press.single.weight, 200.0);
+    });
+
     test('finds the slot by position when its slot was deleted outright', () async {
       final orphan = await _slot(db, workoutId, exerciseId, 1);
       await _logged(db, workoutId, orphan, earlier, [set(1, 95, 5)]);
@@ -325,7 +352,7 @@ Future<int> _session(
     );
 
 /// A finished session that logged [sets] against [slot] (or, with none, an
-/// entry that exists but recorded nothing).
+/// entry that exists but recorded nothing), holding [swappedTo] there if given.
 Future<void> _logged(
   AppDatabase db,
   int workoutId,
@@ -335,6 +362,7 @@ Future<void> _logged(
   String? note,
   bool completed = true,
   int? template,
+  int? swappedTo,
 }) async {
   final session = await _session(
     db,
@@ -343,6 +371,14 @@ Future<void> _logged(
     completed: completed,
     template: template,
   );
+  if (swappedTo != null) {
+    await db.scheduledWorkoutExerciseDao.swapExercise(
+      scheduledWorkoutId: session,
+      workoutExerciseId: slot,
+      scheduledExerciseId: null,
+      overrideExerciseId: swappedTo,
+    );
+  }
   await db.scheduledWorkoutExerciseDao.saveLoggedExercise(
     scheduledWorkoutId: session,
     workoutExerciseId: slot,
