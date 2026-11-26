@@ -965,11 +965,14 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
               ),
       ),
       body: ContentPane(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
+        // Slivers, never a Column in a SingleChildScrollView: "Recently added"
+        // is the whole food library, and a Column built, laid out and
+        // repainted every row of it on every scroll frame. See
+        // `docs/food-search-scrolling.md`.
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
                 child: Row(
                   children: [
@@ -1035,8 +1038,10 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                   ],
                 ),
               ),
-              if (_sortField != FoodSortField.relevance)
-                Padding(
+            ),
+            if (_sortField != FoodSortField.relevance)
+              SliverToBoxAdapter(
+                child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                   child: Chip(
                     label: Text(
@@ -1060,8 +1065,10 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                     padding: EdgeInsets.zero,
                   ),
                 ),
-              if (_searchController.text.isEmpty && !_isSearching)
-                Padding(
+              ),
+            if (_searchController.text.isEmpty && !_isSearching)
+              SliverToBoxAdapter(
+                child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12.0),
                   child: Text(
                     AppLocalizations.of(context)!.recentlyAdded,
@@ -1073,161 +1080,18 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                     ),
                   ),
                 ),
-              Builder(
-                builder: (context) {
-                  final hasQuery = _searchController.text.isNotEmpty;
-
-                  // ── No query → recent foods ──────────────────────────────
-                  if (!hasQuery) {
-                    return _buildRecentFoods(colorScheme);
-                  }
-
-                  final hasAny =
-                      _localResults.isNotEmpty || _apiResults.isNotEmpty;
-
-                  // ── Waiting with no results yet → full spinner ───────────
-                  if (_isSearching && !hasAny) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: CircularProgressIndicator(
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    );
-                  }
-
-                  // ── Network failure ───────────────────────────────────────
-                  if (_searchFailed && !hasAny) {
-                    return Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Center(
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.wifi_off,
-                              size: 56,
-                              color: colorScheme.onSurface.withValues(
-                                alpha: 0.55,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              AppLocalizations.of(
-                                context,
-                              )!.couldNotReachFoodDatabase,
-                              style: TextStyle(
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.55,
-                                ),
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _searchError,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.55,
-                                ),
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 16),
-                            FilledButton.icon(
-                              onPressed: () {
-                                setState(() => _lastSearchQuery = '');
-                                _performSearch();
-                              },
-                              icon: const Icon(Icons.refresh),
-                              label: Text(AppLocalizations.of(context)!.retry),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-
-                  // ── No results found ──────────────────────────────────────
-                  if (!_isSearching && !hasAny) {
-                    return Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Center(
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.search_off,
-                              size: 56,
-                              color: colorScheme.onSurface.withValues(
-                                alpha: 0.55,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              AppLocalizations.of(
-                                context,
-                              )!.noResultsFor(_searchController.text),
-                              style: TextStyle(
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.55,
-                                ),
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-
-                  // ── Results: My Foods + Online Results sections ───────────
-                  Widget buildSection(
-                    String label,
-                    List<Map<String, dynamic>> items,
-                  ) {
-                    if (items.isEmpty) return const SizedBox.shrink();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _sectionHeader(label),
-                        ...items.map(
-                          (result) => _foodListTile(
-                            title:
-                                itemName(result).isNotEmpty
-                                    ? itemName(result)
-                                    : 'Unknown',
-                            subtitle: _macroSubtitle(result),
-                            trailing:
-                                result['_source'] == 'verified'
-                                    ? _verifiedBadge(context)
-                                    : null,
-                            onTap: () => _selectFoodItem(result),
-                          ),
-                        ),
-                      ],
-                    );
-                  }
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_isSearching)
-                        LinearProgressIndicator(color: colorScheme.primary),
-                      buildSection(
-                        AppLocalizations.of(context)!.myFoods,
-                        _sortResults(_localResults),
-                      ),
-                      buildSection(
-                        AppLocalizations.of(context)!.onlineResults,
-                        _sortResults(_apiResults),
-                      ),
-                    ],
-                  );
-                },
               ),
+            if (_searchController.text.isEmpty)
+              _buildRecentFoods(colorScheme)
+            else ...[
+              if (_isSearching &&
+                  (_localResults.isNotEmpty || _apiResults.isNotEmpty))
+                SliverToBoxAdapter(
+                  child: LinearProgressIndicator(color: colorScheme.primary),
+                ),
+              _buildSearchResults(colorScheme),
             ],
-          ),
+          ],
         ),
       ),
       floatingActionButton: FloatingActionButton(
@@ -1236,6 +1100,133 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
         elevation: 2,
         child: const Icon(Icons.add),
       ),
+    );
+  }
+
+  /// The search results as a sliver: a status message, or every result row
+  /// built lazily by [_rowList].
+  Widget _buildSearchResults(ColorScheme colorScheme) {
+    final hasAny = _localResults.isNotEmpty || _apiResults.isNotEmpty;
+
+    // ── Waiting with no results yet → full spinner ───────────
+    if (_isSearching && !hasAny) {
+      return SliverToBoxAdapter(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: CircularProgressIndicator(color: colorScheme.primary),
+          ),
+        ),
+      );
+    }
+
+    // ── Network failure ───────────────────────────────────────
+    if (_searchFailed && !hasAny) {
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Center(
+            child: Column(
+              children: [
+                Icon(
+                  Icons.wifi_off,
+                  size: 56,
+                  color: colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  AppLocalizations.of(context)!.couldNotReachFoodDatabase,
+                  style: TextStyle(
+                    color: colorScheme.onSurface.withValues(alpha: 0.55),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _searchError,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: colorScheme.onSurface.withValues(alpha: 0.55),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () {
+                    setState(() => _lastSearchQuery = '');
+                    _performSearch();
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: Text(AppLocalizations.of(context)!.retry),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // ── No results found ──────────────────────────────────────
+    if (!_isSearching && !hasAny) {
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Center(
+            child: Column(
+              children: [
+                Icon(
+                  Icons.search_off,
+                  size: 56,
+                  color: colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  AppLocalizations.of(
+                    context,
+                  )!.noResultsFor(_searchController.text),
+                  style: TextStyle(
+                    color: colorScheme.onSurface.withValues(alpha: 0.55),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // ── Results: My Foods + Online Results sections ───────────
+    final l10n = AppLocalizations.of(context)!;
+    final mine = _sortResults(_localResults);
+    final online = _sortResults(_apiResults);
+    return _rowList([
+      if (mine.isNotEmpty) ...[l10n.myFoods, ...mine],
+      if (online.isNotEmpty) ...[l10n.onlineResults, ...online],
+    ]);
+  }
+
+  /// One lazily built list for every row this screen shows: a [String] is a
+  /// section header, a [FoodItemData] a recent food, anything else a search
+  /// result. Only the rows on screen are built and painted.
+  Widget _rowList(List<Object> rows) {
+    return SliverList.builder(
+      itemCount: rows.length,
+      itemBuilder: (context, i) => switch (rows[i]) {
+        final String label => _sectionHeader(label),
+        final FoodItemData item => _recentFoodTile(item),
+        final row => _searchResultTile(row as Map<String, dynamic>),
+      },
+    );
+  }
+
+  Widget _searchResultTile(Map<String, dynamic> result) {
+    return _foodListTile(
+      title: itemName(result).isNotEmpty ? itemName(result) : 'Unknown',
+      subtitle: _macroSubtitle(result),
+      trailing:
+          result['_source'] == 'verified' ? _verifiedBadge(context) : null,
+      onTap: () => _selectFoodItem(result),
     );
   }
 
@@ -1254,10 +1245,14 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
           stream: _visibleFoods,
           builder: (context, snapshot) {
             if (!snapshot.hasData) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: CircularProgressIndicator(color: colorScheme.primary),
+              return SliverToBoxAdapter(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: CircularProgressIndicator(
+                      color: colorScheme.primary,
+                    ),
+                  ),
                 ),
               );
             }
@@ -1296,13 +1291,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
             // Nothing has ever been eaten at this meal — a fresh install, or a
             // meal this user does not log. One flat list, exactly as before;
             // "Other foods" must never be the only heading on the screen.
-            if (inMeal.isEmpty) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children:
-                    _sortFoodItemData(others).map(_recentFoodTile).toList(),
-              );
-            }
+            if (inMeal.isEmpty) return _rowList(_sortFoodItemData(others));
 
             // An explicit sort orders within each group; the meal a food
             // belongs to stays the primary key.
@@ -1317,17 +1306,14 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
             final orderedOthers = _sortFoodItemData(others);
 
             final l10n = AppLocalizations.of(context)!;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _sectionHeader(l10n.recentEatenAtThisMeal),
-                ...orderedInMeal.map(_recentFoodTile),
-                if (orderedOthers.isNotEmpty) ...[
-                  _sectionHeader(l10n.recentOtherFoods),
-                  ...orderedOthers.map(_recentFoodTile),
-                ],
+            return _rowList([
+              l10n.recentEatenAtThisMeal,
+              ...orderedInMeal,
+              if (orderedOthers.isNotEmpty) ...[
+                l10n.recentOtherFoods,
+                ...orderedOthers,
               ],
-            );
+            ]);
           },
         );
       },
