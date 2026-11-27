@@ -313,3 +313,36 @@ plugin on Windows (chat encryption, secure storage, notifications), Store review
 and from then on desktop builds in the field that the API must keep serving, a
 burden the always-current web app never has. The macOS app icon is still
 Flutter's default (`macos/Runner/Assets.xcassets`); fix it before any Mac build.
+
+**Making the install findable (November 2026).** The question came back as "a
+download for trainers that only account holders can get". Gating the download
+would protect nothing: the binary carries no secret, and every console endpoint
+already checks the caller's licence and Active relationship, so the installer
+without an account is a login screen. The browser install already answers it: it
+installs the console, which only opens for a signed-in trainer. What was wrong
+was that the only mention sat in one FAQ answer, so a trainer looking for "the
+desktop app" never read that far. The *From sign-up to first check-in* section of
+both language pages now ends in a short block (`aside.desktop`) saying where
+Install is. It is copy and CSS only. Chrome's `beforeinstallprompt` banner in the
+console was the alternative; it is code in the Flutter shell, works in neither
+Safari nor Firefox, and is worth it only if trainers still miss the install.
+
+`tools/make-de.py` had drifted from the German page: two entries still said
+"iPhone or Android" after the English page changed, and six strings (the nav's
+*The app* and *Sign in*, the hero's *Not a trainer?* link, the footer's *Terms*
+and *Cancel contracts here*, and the FAQ's install sentence) had been translated by
+hand on the German page only. Each run printed `NOT FOUND` and wrote a German page
+with English in it, so nobody ran it and the drift grew. The script now
+reproduces `de/index.html` exactly. Check that after any change: run it into a
+scratch file and `diff` it against `de/index.html`; any difference other than
+your own change is drift.
+
+**When a native download becomes worth building.** The block ends by asking
+trainers who want a downloadable app to email the operator, with the subject
+*Desktop app request* filled in, so requests are counted by searching for that
+subject. A request counts if it names what the browser install doesn't do for
+the trainer (a missing capability, or a workplace that blocks installing from
+Chrome), not just "a real app". When enough of those arrive, start with the
+Microsoft Store route above, a public download with sign-in inside the app. Never
+gate the download behind an account: the reasoning in "Making the install findable"
+hasn't changed. Once a download exists, take this sentence off the website.
