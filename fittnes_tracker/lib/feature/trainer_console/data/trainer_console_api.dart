@@ -363,6 +363,37 @@ class TrainerConsoleApi {
     );
   }
 
+  /// The trainer's standard check-in questions.
+  Future<List<dynamic>> fetchCheckInQuestions() async {
+    final response = await _client.get('api/TrainerConsole/check-in-questions');
+    return (response.data as Map<String, dynamic>)['questions'] as List? ?? const [];
+  }
+
+  /// Replaces the trainer's standard check-in questions; answers with the set
+  /// as stored.
+  Future<List<dynamic>> setCheckInQuestions(
+    List<Map<String, dynamic>> questions,
+  ) async {
+    final response = await _client.put(
+      'api/TrainerConsole/check-in-questions',
+      data: {'questions': questions},
+    );
+    return (response.data as Map<String, dynamic>)['questions'] as List? ?? const [];
+  }
+
+  /// Gives [clientId] their own check-in questions, or with null puts them
+  /// back on the trainer's standard set. Its own endpoint, never a field of
+  /// check-in-settings: a shipped console sends that body without it.
+  Future<void> setClientCheckInQuestions(
+    String clientId,
+    List<Map<String, dynamic>>? questions,
+  ) async {
+    await _client.put(
+      'api/TrainerConsole/$clientId/check-in-questions',
+      data: {'questions': questions},
+    );
+  }
+
   Future<Map<String, dynamic>> markCheckInReviewed(
     String clientId,
     String weekEnding,

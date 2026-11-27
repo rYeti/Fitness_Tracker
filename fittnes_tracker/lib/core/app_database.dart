@@ -94,7 +94,11 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(connect());
+  /// [background] is the WorkManager isolate's connection: the same file and
+  /// key, but it never migrates or replaces the file, because the app may
+  /// have it open (docs/device-encryption-and-pinning.md §1).
+  AppDatabase({bool background = false})
+    : super(connect(background: background));
 
   /// Test constructor that allows providing a custom [QueryExecutor],
   /// useful for in-memory tests.
@@ -320,8 +324,14 @@ class AppDatabase extends _$AppDatabase {
   /// server has in `sync_refetch` and the next pull reads each once — never by
   /// clearing the cursor (`docs/mobile-data-usage.md`). A plan not on the
   /// server yet has nothing to learn. See `docs/trainer-plan-schedules.md`.
+  ///
+  /// 51 lets `user_settings.starting_weight` and `goal_weight` be null, "not
+  /// set": their old defaults, 80 and 70 kg, were shown to every user who
+  /// skipped the questionnaire as their own progress. SQLite can't drop a NOT
+  /// NULL, so the table is rebuilt, and `if (from < 51)` clears the untouched
+  /// pair the way the API's migration does. See `docs/weight-goal-defaults.md`.
   @override
-  int get schemaVersion => 50;
+  int get schemaVersion => 51;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -751,6 +761,25 @@ class AppDatabase extends _$AppDatabase {
           "INSERT OR IGNORE INTO sync_refetch (entity_type, server_id) "
           "SELECT 'workoutPlan', server_id FROM workout_plan_table "
           "WHERE server_id IS NOT NULL AND sync_status IN (1, 2)",
+        );
+      }
+      if (from < 51) {
+        // ignore: experimental_member_use
+        await m.alterTable(TableMigration(userSettings));
+        // The defaults, untouched: the questionnaire logs the starting
+        // weight as a weigh-in, so a real 80 → 70 has a record of 80. The
+        // API clears the same rows, so nothing needs pushing (the guard,
+        // as in 47, keeps the row clean).
+        await customStatement(
+          'UPDATE sync_apply_guard_table SET active = 1 WHERE id = 1',
+        );
+        await customStatement(
+          'UPDATE user_settings SET starting_weight = NULL, goal_weight = NULL '
+          'WHERE starting_weight = 80.0 AND goal_weight = 70.0 '
+          'AND NOT EXISTS (SELECT 1 FROM weight_record WHERE weight = 80.0)',
+        );
+        await customStatement(
+          'UPDATE sync_apply_guard_table SET active = 0 WHERE id = 1',
         );
       }
     },

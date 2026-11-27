@@ -1,4 +1,5 @@
 using FitTracker.Api.Models;
+using FitTracker.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace FitTracker.Api.Data;
@@ -99,6 +100,10 @@ public class AppDbContext : DbContext
 
     /// <summary>Password reset tokens table.</summary>
     public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+    public DbSet<EmailChangeToken> EmailChangeTokens { get; set; }
+
+    /// <summary>Links that confirm a user's address (issue #200); hashes only.</summary>
+    public DbSet<EmailConfirmationToken> EmailConfirmationTokens { get; set; }
 
     /// <summary>Refresh tokens table.</summary>
     public DbSet<RefreshToken> RefreshTokens { get; set; }
@@ -120,6 +125,7 @@ public class AppDbContext : DbContext
     /// <summary>Clients' weekly check-ins. Online-only — see
     /// docs/trainer-weekly-check-in.md.</summary>
     public DbSet<WeeklyCheckIn> WeeklyCheckIns { get; set; }
+    public DbSet<TrainerCheckInForm> TrainerCheckInForms { get; set; }
 
     /// <summary>Which nutrients a user with no trainer has pinned to track for
     /// themselves — the self-service counterpart to <see cref="TrainerNutrientPins"/>.</summary>
@@ -140,7 +146,7 @@ public class AppDbContext : DbContext
     /// </remarks>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-        optionsBuilder.AddInterceptors(SyncChangeInterceptor.Instance);
+        optionsBuilder.AddInterceptors(SyncChangeInterceptor.Instance, ServerTiming.DbTime.Instance);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -507,6 +513,29 @@ public class AppDbContext : DbContext
             entity.HasIndex(t => t.Token).IsUnique();
         });
 
+        modelBuilder.Entity<EmailConfirmationToken>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.HasOne(t => t.User)
+                  .WithMany()
+                  .HasForeignKey(t => t.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(t => t.Token).IsUnique();
+            // The resend budget counts a user's recent links.
+            entity.HasIndex(t => new { t.UserId, t.CreatedAt });
+        });
+
+        modelBuilder.Entity<EmailChangeToken>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.NewEmail).HasMaxLength(254);
+            entity.HasOne(t => t.User)
+                  .WithMany()
+                  .HasForeignKey(t => t.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(t => t.Token).IsUnique();
+        });
+
         modelBuilder.Entity<RefreshToken>(entity =>
         {
             entity.HasKey(t => t.Id);
@@ -551,6 +580,15 @@ public class AppDbContext : DbContext
             entity.HasIndex(c => new { c.TrainerId, c.ClientId, c.WeekEnding }).IsUnique();
             // The dashboard's "to review" count.
             entity.HasIndex(c => new { c.TrainerId, c.ReviewedAt });
+        });
+
+        modelBuilder.Entity<TrainerCheckInForm>(entity =>
+        {
+            entity.HasKey(f => f.TrainerId);
+            entity.HasOne(f => f.Trainer)
+                  .WithMany()
+                  .HasForeignKey(f => f.TrainerId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<TrainerNutrientPin>(entity =>

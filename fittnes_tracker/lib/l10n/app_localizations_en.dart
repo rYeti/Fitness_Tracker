@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -444,6 +445,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editWorkout => 'Edit Workout';
 
   @override
+  String get editWorkoutSubtitle => 'Workouts, exercises and sets';
+
+  @override
   String get workoutUpdatedSuccessfully => 'Workout updated successfully';
 
   @override
@@ -819,6 +823,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noWeightRecordsYet => 'No weight records yet';
 
   @override
+  String get weightNoGoalSet => 'No goal set yet. Tap edit to add one.';
+
+  @override
+  String get logWeightFirst =>
+      'Log your weight first, then calculate a target.';
+
+  @override
   String get invalidWeight => 'Invalid weight';
 
   @override
@@ -999,7 +1010,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scheduledWorkoutLabel => 'Scheduled Workout';
 
   @override
-  String get scheduledForNextDays => 'Scheduled for next days';
+  String planScheduledForWeeks(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks',
+      one: '1 week',
+    );
+    return 'Sessions are scheduled for $_temp0 from this date.';
+  }
 
   @override
   String get upcoming => 'Upcoming';
@@ -1143,9 +1162,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreOptions => 'More Options';
 
   @override
-  String get editDetails => 'Edit Details';
-
-  @override
   String get editName => 'Edit Name';
 
   @override
@@ -1170,16 +1186,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get category => 'Category';
 
   @override
-  String get days => 'Days';
+  String streakDayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get noteOptional => 'Note (optional)';
 
   @override
   String get descriptionOptional => 'Description (optional)';
-
-  @override
-  String get descriptionAndDuration => 'Description & Duration';
 
   @override
   String get overallWorkoutHint => 'Overall workout feel?';
@@ -2072,6 +2093,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String replaceExerciseConfirmBody(String name) {
+    return 'Replacing \"$name\" discards the sets you\'ve entered for it in this workout.';
+  }
+
+  @override
   String removeSetConfirmBody(int setNumber, String exerciseName) {
     return 'Are you sure you want to remove set $setNumber from \"$exerciseName\"?';
   }
@@ -2297,6 +2323,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallNoPlans => 'No plans available.';
 
   @override
+  String get paywallBuyInAppTitle => 'Get Pro in the app';
+
+  @override
+  String get paywallBuyInAppBody =>
+      'Pro is sold in the ForgeForm app for Android. Buy it there, signed in to this account, and it unlocks here too.';
+
+  @override
   String get paywallRestorePurchases => 'Restore purchases';
 
   @override
@@ -2456,7 +2489,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncNow => 'Sync now';
 
   @override
-  String get syncNowSubtitle => 'Push all pending local changes to the server';
+  String get syncNowSubtitle =>
+      'Send your changes and fetch what changed elsewhere';
 
   @override
   String get syncComplete => 'Sync complete';
@@ -2478,6 +2512,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreComplete => 'Restore complete';
+
+  @override
+  String get restoreCouldNotCheck =>
+      'Couldn\'t check your purchases. Try again.';
 
   @override
   String restoreFailed(Object error) {
@@ -2671,6 +2709,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatDismiss => 'Dismiss';
+
+  @override
+  String chatKeyChanged(String name) {
+    return '$name\'s security code changed. This happens when they reinstall or use a new device.';
+  }
+
+  @override
+  String get chatKeyChangedHeld => 'Your new messages wait until you accept.';
+
+  @override
+  String get chatKeyCompare => 'Compare codes';
+
+  @override
+  String get chatKeyAccept => 'Accept';
+
+  @override
+  String get chatSecurityCode => 'Security code';
+
+  @override
+  String chatSecurityCodeBody(String name) {
+    return 'Compare this code with $name in person or on a call. A match means you both see the same keys. Before you accept a new code, ask $name whether they reinstalled or added a device.';
+  }
+
+  @override
+  String get chatSecurityCodeUnavailable =>
+      'The security code isn\'t available yet. Open the chat again once you\'re online.';
+
+  @override
+  String get chatSecurityCodeAcceptNew => 'Accept new code';
+
+  @override
+  String chatSecurityCodeDigits(String code) {
+    return 'Security code: $code';
+  }
 
   @override
   String get chatAttachmentsUnavailable => 'Attachments are not available yet';
@@ -2961,7 +3033,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteSheetBody =>
-      'Share the code with your client. They enter it under \"Join a trainer\" in their app.';
+      'Send your client the link: it opens their app with the code filled in, or the store if they don\'t have the app yet. They can also enter the code under \"Join a trainer\".';
 
   @override
   String get createInviteCode => 'Create invite code';
@@ -2974,6 +3046,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteCodeCopied => 'Invite code copied';
+
+  @override
+  String get copyInviteLink => 'Copy link';
+
+  @override
+  String get inviteLinkCopied => 'Invite link copied';
 
   @override
   String inviteCodeSemantics(String code) {
@@ -4475,6 +4553,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Body measurements — waist, hips, chest, arm, thigh and body fat';
 
   @override
+  String get paywallFeatureAdaptiveTdee =>
+      'Adaptive calorie target — estimated from your weight and food logs';
+
+  @override
   String get consoleMeasurementsLockedTitle => 'Measurements are locked';
 
   @override
@@ -4756,6 +4838,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String demoWatchFor(String exercise) {
     return 'Watch demo for $exercise';
   }
+
+  @override
+  String get demoShort => 'Demo';
 
   @override
   String get demoFromCoach => 'From your coach';
@@ -5166,6 +5251,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legalWithdrawal => 'Right of withdrawal';
 
   @override
+  String get legalCancel => 'Cancel contracts here';
+
+  @override
   String paywallContinueToPurchase(String price) {
     return 'Continue to purchase · $price';
   }
@@ -5203,6 +5291,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get paywallSellerGooglePlay =>
       'Sold by ForgeForm. Google Play takes the payment.';
+
+  @override
+  String get paywallWebTitle => 'Get ForgeForm Pro';
+
+  @override
+  String get paywallWebBody =>
+      'On the next page you choose a plan and pay. It is run by our payment provider RevenueCat and shows the price with its billing period before you order. Pro then unlocks here and in the Android app.';
+
+  @override
+  String get paywallWebContinue => 'Continue to checkout';
+
+  @override
+  String get paywallSellerWeb =>
+      'Sold by ForgeForm. RevenueCat and Stripe handle the payment.';
 
   @override
   String get deleteAccountSubscriptionError =>
@@ -5370,4 +5472,157 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get exerciseImageStart => 'Start position';
+
+  @override
+  String get exerciseImageEnd => 'End position';
+
+  @override
+  String get checkInYes => 'Yes';
+
+  @override
+  String get checkInNo => 'No';
+
+  @override
+  String get checkInPickYesNo => 'Choose yes or no';
+
+  @override
+  String get checkInQuestionsChanged =>
+      'Your coach changed the questions. Check them and send again.';
+
+  @override
+  String get checkInKindLabel => 'Answer';
+
+  @override
+  String get checkInKindRating => 'Rating 1–5';
+
+  @override
+  String get checkInKindYesNo => 'Yes or no';
+
+  @override
+  String get checkInKindText => 'Text';
+
+  @override
+  String checkInQuestionLabel(int number) {
+    return 'Question $number';
+  }
+
+  @override
+  String get checkInQuestionEmpty => 'Write the question';
+
+  @override
+  String get checkInMoveQuestionUp => 'Move question up';
+
+  @override
+  String get checkInMoveQuestionDown => 'Move question down';
+
+  @override
+  String get checkInRemoveQuestion => 'Remove question';
+
+  @override
+  String get checkInAddQuestion => 'Add question';
+
+  @override
+  String checkInQuestionsMax(int max) {
+    return 'Up to $max questions';
+  }
+
+  @override
+  String get checkInQuestionsLabel => 'Questions';
+
+  @override
+  String get checkInQuestionsStandard => 'Standard';
+
+  @override
+  String get checkInQuestionsCustom => 'Custom';
+
+  @override
+  String get checkInQuestionsTitle => 'Check-in questions';
+
+  @override
+  String get checkInQuestionsStandardBody =>
+      'Every client without their own questions is asked these.';
+
+  @override
+  String checkInQuestionsUsesStandard(String name) {
+    return '$name is asked your standard questions, set under Check-ins.';
+  }
+
+  @override
+  String get checkInQuestionsLoading => 'Loading check-in questions';
+
+  @override
+  String get errorLoadCheckInQuestions =>
+      'Could not load your check-in questions.';
+
+  @override
+  String get errorSaveCheckInQuestions =>
+      'Could not save the questions. Try again.';
+
+  @override
+  String get emailChangeTitle => 'Change email address';
+
+  @override
+  String emailChangePasswordPrompt(String email) {
+    return 'Enter your password to change your email to $email. We send a link to the new address, and it changes once you open it.';
+  }
+
+  @override
+  String get emailChangeSendLink => 'Send link';
+
+  @override
+  String emailChangeSent(String email) {
+    return 'Open the link we sent to $email to finish the change.';
+  }
+
+  @override
+  String get emailChangeWrongPassword => 'That password is not correct.';
+
+  @override
+  String get emailChangeTaken =>
+      'Another account already uses this email address.';
+
+  @override
+  String get emailChangeNotSent =>
+      'We couldn\'t send the confirmation email. Try again later.';
+
+  @override
+  String get emailConfirmationBanner =>
+      'Confirm your email address with the link we sent you.';
+
+  @override
+  String get emailConfirmationResend => 'Resend';
+
+  @override
+  String get emailConfirmationSent => 'Link sent. Check your inbox.';
+
+  @override
+  String get emailConfirmationTooMany =>
+      'You\'ve asked for several links today. Try again tomorrow.';
+
+  @override
+  String get profilePictureChange => 'Change profile picture';
+
+  @override
+  String get profilePictureRemove => 'Remove picture';
+
+  @override
+  String get profilePictureRemoveConfirm => 'Remove your profile picture?';
+
+  @override
+  String get profilePictureVisibility =>
+      'Your trainer or your clients see this picture.';
+
+  @override
+  String get profilePictureSaving => 'Saving picture';
+
+  @override
+  String get profilePictureFailed =>
+      'Couldn\'t save the picture. Check your connection and try again.';
+
+  @override
+  String get profilePictureRemoveFailed =>
+      'Couldn\'t remove the picture. Check your connection and try again.';
 }

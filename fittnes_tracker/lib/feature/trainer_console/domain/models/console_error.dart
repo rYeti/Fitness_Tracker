@@ -50,6 +50,8 @@ enum ConsoleError {
   loadCheckIn,
   saveCheckInSettings,
   markCheckInReviewed,
+  loadCheckInQuestions,
+  saveCheckInQuestions,
 }
 
 extension ConsoleErrorMessage on ConsoleError {
@@ -97,5 +99,7 @@ extension ConsoleErrorMessage on ConsoleError {
     ConsoleError.loadCheckIn => l10n.errorLoadCheckIn,
     ConsoleError.saveCheckInSettings => l10n.errorSaveCheckInSettings,
     ConsoleError.markCheckInReviewed => l10n.errorMarkReviewed,
+    ConsoleError.loadCheckInQuestions => l10n.errorLoadCheckInQuestions,
+    ConsoleError.saveCheckInQuestions => l10n.errorSaveCheckInQuestions,
   };
 }

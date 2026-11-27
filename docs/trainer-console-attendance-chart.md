@@ -1,5 +1,7 @@
 # Attendance by week: labels that wrapped one bar at a time
 
+> **Note (2026-11-16):** `client_detail_attendance_test`, `client-detail-attendance.spec.ts` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 This is about the **Attendance by week** card on the Trainer Console's Client
 Detail screen (`_AttendanceCard` in
 `fittnes_tracker/lib/feature/trainer_console/presentation/view/client_detail_screen.dart`).

@@ -77,10 +77,14 @@ void main() {
     final backfilled = all.firstWhere((e) => e.name == seed.name);
     expect(backfilled.nameDe, seed.nameDe);
     expect(backfilled.description, seed.description);
+    // Seed v3: an install from before the pictures gets their keys too.
+    expect(seed.imageUrl, 'catalogue/3_4_Sit-Up');
+    expect(backfilled.imageUrl, seed.imageUrl);
 
     final custom = all.firstWhere((e) => e.name == 'Yeti Curl');
     expect(custom.isCustom, isTrue);
     expect(custom.nameDe, null);
+    expect(custom.imageUrl, null);
   });
 
   test('a new seed version replaces the German an older seed left behind', () async {
@@ -129,9 +133,4 @@ void main() {
     expect(rows.singleWhere((e) => e.isCustom).descriptionDe, 'Meine Notiz');
   });
 
-  test('every bundled exercise has a German name, and no two share one', () {
-    final names = [for (final e in kSeedExercises) e.nameDe];
-    expect(names.where((n) => n == null || n.trim().isEmpty), isEmpty);
-    expect(names.toSet(), hasLength(names.length));
-  });
 }

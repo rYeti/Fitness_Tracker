@@ -55,4 +55,6 @@ public enum AcceptInviteStatus
 
 public readonly record struct AcceptInviteResult(
     AcceptInviteStatus Status,
-    TrainerClient? Relationship);
+    TrainerClient? Relationship,
+    // The trainers whose Active relationship with this client the join ended.
+    IReadOnlyList<Guid>? ReplacedTrainerIds = null);

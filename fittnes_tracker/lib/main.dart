@@ -1,3 +1,5 @@
+import 'package:ForgeForm/core/avatars/avatar_provider.dart';
+import 'package:ForgeForm/core/utils/boot_timeline.dart';
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/feature/check_in/presentation/view/check_in_screen.dart';
 import 'dart:convert';
@@ -19,6 +21,7 @@ import 'package:ForgeForm/core/network/token_refresh_service.dart';
 import 'package:ForgeForm/core/seed_exercises.dart';
 import 'package:ForgeForm/core/seed_verified_foods.dart';
 import 'package:ForgeForm/feature/auth/data/models/auth_response_model.dart';
+import 'package:ForgeForm/feature/auth/data/reset_link.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
@@ -64,6 +67,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'feature/auth/presentation/view/reset_password_screen.dart';
+import 'feature/trainer/presentation/view/join_trainer_screen.dart';
 import 'feature/onboarding/profile_setup_prefs.dart';
 import 'feature/onboarding/profile_setup_screen.dart';
 import 'core/providers/access_provider.dart';
@@ -104,7 +108,7 @@ void _backgroundSyncDispatcher() {
 
     // Background isolate has its own memory — re-initialise the locator and db.
     setupLocator();
-    final db = AppDatabase();
+    final db = AppDatabase(background: true);
     registerDatabase(db);
 
     final syncService = SyncService(
@@ -168,6 +172,7 @@ Future<bool> _accessTokenHasExpired() async {
 }
 
 void main() async {
+  BootTimeline.mark('main');
   // Real paths rather than #-fragment URLs. Without this the console's
   // sections would be bookmarkable only as `/#/console/nutrition`, which is
   // not a URL anyone would paste to a colleague. The static host already
@@ -222,6 +227,8 @@ void main() async {
         db.userSettingsDao.getSettings(),
         db.weightRecordDao.getLatestWeightRecord(),
       ).wait;
+  // The first query is what opens (and, once, encrypts) the database.
+  BootTimeline.mark('database open');
 
   // Loaded before runApp so providers start with correct values.
   final initialTheme =
@@ -233,6 +240,7 @@ void main() async {
   // launch on a given seed version, and keeping it ahead of the UI guarantees
   // SyncService can never match server exercises against a half-filled table.
   await seedExercisesIfEmpty(db);
+  BootTimeline.mark('exercise seed');
   // Not awaited: seeding decodes a 1.2 MB asset, and nothing on the dashboard
   // reads verified foods. Food search falls back to OpenFoodFacts results if
   // it runs before this lands, which can only happen on a first launch.
@@ -249,11 +257,11 @@ void main() async {
   // runs before any of this app's widgets, so it has no BuildContext to look
   // the container up from.
   rootContainer = container;
-  await container.read(authProvider.notifier).restoreSession();
 
   // If a silent token refresh later fails mid-session (refresh token expired
   // or revoked), reset auth state and drop back to the login screen from
-  // wherever the user currently is.
+  // wherever the user currently is. Listening before the restore, whose
+  // background renewal can be the refresh that fails.
   TokenRefreshService.instance.onAuthExpired.listen((_) {
     container.read(authProvider.notifier).logout();
     navigatorKey.currentState?.pushAndRemoveUntil(
@@ -261,6 +269,8 @@ void main() async {
       (route) => false,
     );
   });
+  await container.read(authProvider.notifier).restoreSession();
+  BootTimeline.mark('session restored');
 
   // Initialize premium / trainer-client access for already-logged-in users.
   final accessProvider = AccessProvider();
@@ -275,7 +285,11 @@ void main() async {
       accessProvider.initialize(
         userId: restoredAuth.user!.id,
         serverBaseUrl: serverUrlDefault,
-        bearerToken: restoredAuth.user!.token,
+        // The renewed token once the renewal lands, else the one restored.
+        bearerToken: container
+            .read(authProvider.notifier)
+            .sessionRenewal
+            .then((_) => container.read(authProvider).user?.token ?? ''),
       ),
     );
     // The third path that establishes a session, alongside login and register.
@@ -336,6 +350,7 @@ void main() async {
                 ClientDemoProvider(store: ExerciseDemoStore())..restore(),
           ),
           provider.ChangeNotifierProvider(create: (_) => CheckInProvider()),
+          provider.ChangeNotifierProvider(create: (_) => AvatarProvider()),
         ],
         child: const MyApp(),
       ),
@@ -346,6 +361,7 @@ void main() async {
   // needed to paint the dashboard, and the WorkManager calls in particular are
   // platform-channel round trips into a scheduler that does its own disk work.
   WidgetsBinding.instance.addPostFrameCallback((_) {
+    BootTimeline.mark('first frame');
     // Removed here rather than before runApp — doing it earlier tore the splash
     // down before Flutter had drawn anything, leaving a blank window for the
     // whole first-frame build.
@@ -544,8 +560,34 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    // On the web an invite arrives as the page's own address, `?invite=CODE`:
+    // the API's invite page sends iPhones (no app yet) and computers here.
+    // shortcut: the query stays in the address bar, so a reload offers the join
+    // screen again (a second join is refused); strip it if anyone trips over it.
+    if (kIsWeb) _holdInvite(Uri.base.queryParameters['invite']);
+    // A reset link off Android (or on an Android without the app) lands here as
+    // `/reset#token=TOKEN`, or from the API page as `/#reset=TOKEN`: in the
+    // fragment, which no server receives (docs/email-confirmation-and-app-links.md
+    // §2). Read now, before the router exists: its signed-out redirect drops
+    // the path and the fragment.
+    if (kIsWeb) {
+      final token = resetTokenFromLink(Uri.base, web: true);
+      if (token != null) {
+        _pendingResetToken = token;
+        _tryNavigateToReset();
+      }
+    }
     _handleInitialLink();
     _linkSub = AppLinks().uriLinkStream.listen(_handleDeepLink);
+  }
+
+  /// Holds a well-formed invite code until `HomeScreen` can open the join
+  /// screen with it (docs/trainer-invite-links.md §4).
+  void _holdInvite(String? raw) {
+    final code = raw?.toUpperCase();
+    if (code != null && JoinTrainerScreen.codePattern.hasMatch(code)) {
+      pendingInviteCode.value = code;
+    }
   }
 
   Future<void> _handleInitialLink() async {
@@ -555,9 +597,18 @@ class _MyAppState extends State<MyApp> {
   }
 
   void _handleDeepLink(Uri uri) {
-    if (uri.scheme != 'forgeform' || uri.host != 'reset-password') return;
-    final token = uri.queryParameters['token'];
-    if (token == null || token.isEmpty) return;
+    // On the web app_links reports the page's own address, twice (initial link
+    // and stream); initState has already read it once.
+    if (kIsWeb) return;
+    if (uri.scheme == 'forgeform' && uri.host == 'join-trainer') {
+      _holdInvite(uri.queryParameters['code']);
+      return;
+    }
+    // The verified App Link (`https://app.forgeform.de/reset#token=…`) or the
+    // older `forgeform://reset-password?token=…`. Held like the old one was
+    // until the navigator exists: a cold start delivers it before the router.
+    final token = resetTokenFromLink(uri, web: false);
+    if (token == null) return;
 
     _pendingResetToken = token;
     _tryNavigateToReset();
@@ -648,6 +699,14 @@ class PostAuthHome extends StatefulWidget {
 
 class _PostAuthHomeState extends State<PostAuthHome> {
   bool _showTraineeApp = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // A sign-in: the pictures this account may see, not the last one's. A
+    // session restored on another route is covered by the provider's own first read.
+    provider.Provider.of<AvatarProvider>(context, listen: false).load();
+  }
 
   Widget _home() {
     if (_showTraineeApp) return const HomeScreen();
@@ -792,6 +851,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// `sync_requested` pushes received while the app is open.
   StreamSubscription<void>? _syncRequests;
 
+  /// Where no push can arrive — the web, a build without Firebase — this is
+  /// what brings a trainer's change to an app left open: a pull every minute
+  /// or so, as often as [ForegroundPull.interval] allows. With push it never
+  /// pulls; the `sync_requested` does instead.
+  /// docs/trainer-nutrition-targets.md §12.
+  Timer? _pollWithoutPush;
+
   // Builders rather than widgets: LazyIndexedStack mounts a tab the first time
   // it is selected. Building all five up front meant every tab ran its
   // initState database loads on the first frame — the Progress tab's
@@ -820,6 +886,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _syncRequests = sl<PushService>().onSyncRequested.listen(
       (_) => unawaited(_pull(requested: true)),
     );
+    _pollWithoutPush = Timer.periodic(const Duration(minutes: 1), (_) {
+      // Asked each tick: push comes up after this screen, off the startup path.
+      if (sl<PushService>().isAvailable) return;
+      // Inactive too: a browser window beside the focused one is on screen.
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state == AppLifecycleState.resumed ||
+          state == AppLifecycleState.inactive) {
+        unawaited(_pull());
+      }
+    });
 
     // Publishes this device's chat key, if it hasn't been already -- not
     // conditional on ever opening Coach Chat. `CoachChatEntry` only builds a
@@ -835,12 +911,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // trainee app's own equivalent of what `trainer_console_home.dart` already
     // does for the trainer side.
     unawaited(ChatKeyStore().ensureRegistered().catchError((Object _) {}));
+
+    // An invite link opened before this screen existed waits here.
+    pendingInviteCode.addListener(_openPendingInvite);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingInvite());
+  }
+
+  void _openPendingInvite() {
+    final code = pendingInviteCode.value;
+    if (code == null || !mounted) return;
+    pendingInviteCode.value = null;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => JoinTrainerScreen(initialCode: code),
+      ),
+    );
   }
 
   @override
   void dispose() {
+    pendingInviteCode.removeListener(_openPendingInvite);
     WidgetsBinding.instance.removeObserver(this);
     _syncScheduler.stop();
+    _pollWithoutPush?.cancel();
     unawaited(_syncRequests?.cancel() ?? Future<void>.value());
     super.dispose();
   }
@@ -945,6 +1038,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _runInitialSync() async {
     await _syncScheduler.onResumed();
     await _pull();
+    BootTimeline.mark('initial sync');
   }
 
   /// Pulls — see [ForegroundPull] for when a pull is skipped — and shows what

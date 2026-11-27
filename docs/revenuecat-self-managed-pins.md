@@ -492,3 +492,168 @@ premium. The rule that outlives this fix: **an empty collection is not a
 loading state.** When a value arrives later than the screen that draws it,
 give "unknown" its own representation (null, a sealed state), or the screen
 will state something false until the answer lands.
+
+## Addendum: Pro bought on a phone, and a browser that couldn't see it (October 2026)
+
+A user who bought Pro in the Android app signed in to the web build and had
+none of it. Pressing "Upgrade" answered "No plans available." Both had the same
+root: the web build cannot talk to RevenueCat at all. `purchases_flutter`
+registers itself on the web and imports a script from `cdn.jsdelivr.net`, and
+the Content-Security-Policy in `web/index.html` refuses that script on purpose
+(`docs/legal-compliance-eu-de.md` §17.1). So `AccessProvider._checkRevenueCat`
+and `getCurrentOffering` return early on the web, `isPremium` stays false, and
+the offering is null. `openPaywall` treated a null offering as "the dashboard
+has no products" and said so.
+
+The odd part is that the server already knew. Since the first half of this
+document, RevenueCat's webhook keeps a `RevenueCatSubscription` row per user,
+and `IRevenueCatService.IsEntitledAsync` answers from it. The status endpoint
+the app asks on every start (`GET api/TrainerClient/status`) simply never
+passed that answer on. On a phone nobody noticed, because the phone asks
+RevenueCat itself and the two answers agree.
+
+Neither the compiler nor the tests had anything to say. Every value involved
+was valid: `false` is a perfectly good `isPremium`, and `null` is a perfectly
+good offering. The bug lived in what each value was *taken to mean* on a
+platform where the question was never asked. A `false` that means "nobody
+checked" looks exactly like a `false` that means "checked, and no".
+
+### What changed
+
+| Where | Change |
+|---|---|
+| `TrainerClientStatusDto.ProFromStore` | New. `TrainerClientService.GetStatusAsync` fills it from the subscription repository it already held. |
+| `AccessProvider` | Reads `proFromStore`, caches it per account like the other flags, clears it on sign-out. `hasPremiumAccess` is now `_isPremium \|\| _proFromStore \|\| _proFromLicence`. |
+| `AccessProvider.canPurchaseHere` | One place that says where the store SDK runs (Android and iOS apps). `_checkRevenueCat` and `getCurrentOffering` use it instead of repeating the platform test. |
+| `openPaywall` | Where Pro can't be bought, it opens a dialog saying it is sold in the Android app and unlocks everywhere on the same account, instead of "No plans available". |
+| `restorePurchases` | Where the store can't be asked, it re-reads the status from the server, so someone who has just bought on their phone can unlock the browser without reloading. |
+
+`ProFromStore` sits beside `ProFromLicence` in the payload and is not folded
+into it. That is the rule from "Two premium sources that stay siblings": a
+licence is a deliberately narrow yes, and every server-side gate that reads
+`DerivesProAsync` would silently widen if a store purchase were mixed into it.
+The client already ORs the sources together for its own gates; the payload
+just hands it one more of them.
+
+### What it does not do
+
+- **It does not sell Pro on the web.** Selling from the browser makes ForgeForm
+  the seller to a consumer with no store in between, which brings the whole of
+  §8b of the legal doc (terms shown before ordering, the withdrawal notice, the
+  "zahlungspflichtig bestellen" button, the cancellation button) for a consumer
+  product rather than a B2B one. None of those texts exist yet. The likely
+  route, when it is wanted, is RevenueCat's own web billing, so the purchase
+  lands on the same entitlement and this field reports it with no further
+  change.
+- **On its own, it is only as current as the webhook.** If
+  `RevenueCat:WebhookAuthHeader` is not configured, or RevenueCat cannot reach
+  the API, the row never changes and the browser sees nothing until the user
+  presses Restore (next section). The API logs a warning at boot when the
+  header is missing.
+
+The rule that outlives this: **when a platform cannot ask a question, its
+answer is "unknown", not "no".** Either ask somewhere that can answer (here,
+the server), or tell the user plainly that the answer lives elsewhere. Showing
+the default as though it were the answer is what both halves of this bug were.
+
+## Addendum: a paying customer the server never heard about (November 2026)
+
+The section above gave the browser the server's answer. It left the server's
+answer resting on one thing: that a webhook event had landed for this customer
+at some point. Several ordinary histories break that. Events sent before the
+webhook worked are gone, and so are events dropped by the username bug earlier
+in this document, with no backfill ("What this still deliberately doesn't do").
+A `TRANSFER` is logged and ignored. For each of these, RevenueCat shows an active
+entitlement while the API has no `RevenueCatSubscription` row, and on an annual
+plan the next event can be most of a year away.
+
+Such a customer opens the web app and sees "Go Premium". They then do the
+reasonable thing and press "Restore purchases", and before this change that only
+re-read the same missing row, so a paying customer was told "No active purchases
+found for this account." It was worse when the status call itself failed:
+`AccessProvider.refresh` swallows failures on purpose, because a cold start
+offline should keep its cached flags. A network error therefore read exactly
+like a confirmed "no".
+
+Again the compiler and the tests had nothing to say. A missing row is a valid
+state, `IsEntitled` correctly returns false for it, and `false` is a valid
+answer. No test paired a customer RevenueCat calls entitled with a server that
+had never heard of them, because the API's tests had no RevenueCat to ask: its
+only input was the webhook. This is the same shape as the previous section, one layer down:
+"nobody told us" looked the same as "no".
+
+### What changed
+
+Pressing Restore where the store SDK can't run (web, desktop) now goes one step
+further than the database:
+
+```
+Restore ─ POST api/revenuecat/refresh ─ GET RevenueCat /v1/subscribers/{userId}
+                                             │
+              answered: write the row, 204 ──┤── couldn't ask: write nothing, 503
+                   │                                      │
+   existing status read decides the message     "Couldn't check your purchases."
+```
+
+| Where | Change |
+|---|---|
+| `IRevenueCatService.RefreshFromStoreAsync` | Asks RevenueCat and applies the answer through the same `RevenueCatStateMachine` a webhook uses. True means RevenueCat answered, false means it couldn't be asked. |
+| `RevenueCatEntitlementController` | `POST api/revenuecat/refresh`, `[Authorize]`. The user id comes from the token. 204 or 503 `store_unavailable`. |
+| `store-refresh` rate limit | 10 a minute per user, because each call makes an outbound request. |
+| `AccessProvider.recheckStoreOnServer` | Posts, and returns false on any failure. |
+| `restorePurchases` (`paywall_launcher.dart`) | The non-store branch asks first. If that fails it says "Couldn't check your purchases. Try again." and stops; otherwise the existing `refresh` decides the message. The Android and iOS branch is unchanged. |
+
+### Decisions that aren't obvious from the diff
+
+**Only on Restore, never on the status read.** Asking on every status read would
+have needed no button at all, but that read gates the console's first paint, so
+every start would wait on a third party. There is a subtler cost too:
+`GET /v1/subscribers/{id}` *creates* the customer when the id is unknown
+(RevenueCat answers 201). Asking on every read would make a RevenueCat customer
+of every web user who has never been near a store. A button press limits that
+to people looking for a purchase. A one-off backfill over all accounts was
+rejected for the same reason: it sends every account's id to a US processor to
+heal a handful of customers, who can heal themselves in one click.
+
+**By user id only.** `SubscriptionCanceller` tries the id and the username, but
+a `DELETE` of something absent does nothing. A `GET` by username would create a
+customer named after someone's username, which is personal data we would have
+just sent ourselves. A legacy customer whose phone has signed in since 1.0.2+23
+is aliased to the id and is found. One who hasn't is not, and still needs an event or
+a re-grant. The `shortcut:` comment in `RefreshFromStoreAsync` records that limit.
+
+**A missing entitlement writes nothing.** The lookup only ever brings good news
+or an explicit expiry; it never clears a row because an entitlement is absent.
+Only events take Pro away. A wrong "no" here would lock a paying customer out on
+the strength of an answer about the wrong customer id, while a wrong "yes" lasts
+only until the row's own expiry or the next event. An entitlement RevenueCat
+reports as expired *is* written, because that is an explicit statement, and
+expired entitlements stay in its dictionary.
+
+**The lookup stamps `LastEventAt` with the current time.** It is the freshest
+word available, so a delayed event from before it is correctly ignored by the
+state machine's ordering guard, and any real event after it still wins.
+`AWebhookOlderThanTheLookupIsIgnored` pins this.
+
+**The expiry is the later of `expires_date` and `grace_period_expires_date`.** A
+customer in the store's billing grace period still has access, so reading only
+`expires_date` would take Pro away from someone the store has not.
+
+**A new controller, not a new action.** `RevenueCatWebhookController` is
+`[AllowAnonymous]` at class level, and in ASP.NET Core that overrides an
+`[Authorize]` on an action. Added there, this endpoint would compile and look
+protected by the attribute, when the only thing guarding it was the action's own
+`TryGetUserId` check. It would also share the webhook's generous rate limit.
+
+### What it does not do
+
+- It needs `RevenueCat:SecretApiKey`, the same optional setting account deletion
+  uses. Without it the endpoint answers 503, the user is told the check failed,
+  and the webhook remains the only source.
+- It heals people who press Restore. A customer who never does keeps waiting for
+  their next event.
+
+The lesson: **an integration fed only by events needs a way to ask.** Events tell
+you what changed while you were listening, and say nothing about what happened
+before you started or while you weren't. Keep the push for routine use, and give
+anything that can be wrong about money a pull that a person can trigger.

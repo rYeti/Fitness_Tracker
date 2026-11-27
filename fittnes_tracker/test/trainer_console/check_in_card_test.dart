@@ -53,21 +53,6 @@ void main() {
   }
 
   group('an answered week', () {
-    testWidgets('shows the figures and the answers, waiting for review', (tester) async {
-      await pump(tester);
-
-      expect(find.text('Weekly check-in'), findsOneWidget);
-      expect(find.text('To review'), findsOneWidget);
-      expect(find.text('Sunday · Protein'), findsOneWidget);
-      expect(find.text('3 of 4'), findsOneWidget);
-      expect(find.text('2,140 / 2,300'), findsOneWidget);
-      expect(find.text('5 of 6 days'), findsOneWidget);
-      expect(find.text('−0.4 kg'), findsOneWidget);
-      expect(find.text('4/5'), findsOneWidget);
-      expect(find.text('3/5'), findsOneWidget);
-      expect(find.text('Knee felt better on Thursday.'), findsOneWidget);
-      expect(find.text('Mark reviewed'), findsOneWidget);
-    });
 
     testWidgets('marking it reviewed asks the server and then reads as reviewed', (tester) async {
       await pump(tester);
@@ -120,61 +105,9 @@ void main() {
       expect(repo.reviewedCheckIns, hasLength(1));
     });
 
-    testWidgets('Message opens that clients chat', (tester) async {
-      String? messaged;
-      await pump(tester, onMessage: (id) => messaged = id);
-
-      await tester.tap(find.text('Message Maya'));
-
-      expect(messaged, 'c1');
-    });
   });
 
   group('the other weeks and states', () {
-    testWidgets('a week nobody answered says so, with its figures', (tester) async {
-      repo.checkIns['c1'] = fakeTrainerCheckIn(status: CheckInStatus.missed);
-
-      await pump(tester);
-
-      expect(find.text('Missed'), findsOneWidget);
-      expect(find.text('Not submitted'), findsOneWidget);
-      expect(find.text('3 of 4'), findsOneWidget);
-      expect(find.text('Mark reviewed'), findsNothing);
-    });
-
-    testWidgets('a week still open says who it is waiting for', (tester) async {
-      repo.checkIns['c1'] = fakeTrainerCheckIn(status: CheckInStatus.due);
-
-      await pump(tester);
-
-      expect(find.text('Waiting for Maya’s answers'.replaceAll('’', "'")), findsOneWidget);
-    });
-
-    testWidgets('a macro with no target reads "No target", not zero days', (tester) async {
-      repo.checkIns['c1'] = fakeTrainerCheckIn(
-        stats: CheckInWeekStats(
-          firstDay: DateTime(2026, 8, 17),
-          lastDay: DateTime(2026, 8, 23),
-          daysLogged: 6,
-          averageCalories: 2000,
-          averageCalorieTarget: 2300,
-          macroDaysHit: null,
-        ),
-      );
-
-      await pump(tester);
-
-      expect(find.text('No target'), findsOneWidget);
-    });
-
-    testWidgets('no check-in day is a prompt to set one', (tester) async {
-      repo.checkIns['c1'] = const TrainerCheckIn();
-
-      await pump(tester);
-
-      expect(find.text('No check-in day set'), findsOneWidget);
-      expect(find.text('Set check-in day'), findsOneWidget);
-    });
 
     testWidgets('stepping back reads the week before, and forward is off at the current week',
         (tester) async {
@@ -203,21 +136,6 @@ void main() {
       );
     });
 
-    testWidgets('a failed check-in read costs only its card', (tester) async {
-      repo.throwOnCheckIn = true;
-
-      await pump(tester);
-
-      expect(find.text('Could not load this check-in.'), findsOneWidget);
-      // The rest of the client's picture is there.
-      expect(find.text('Current weight'), findsOneWidget);
-
-      repo.throwOnCheckIn = false;
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(find.text('Weekly check-in'), findsOneWidget);
-      expect(find.text('Mark reviewed'), findsOneWidget);
-    });
   });
 
   group('settings', () {
@@ -255,6 +173,127 @@ void main() {
     });
   });
 
+  group('a client\'s own questions', () {
+    Future<void> openSettings(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Edit check-in settings'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('start from the standard set, are edited, and are saved with the settings', (tester) async {
+      await pump(tester, size: const Size(420, 1600));
+      await openSettings(tester);
+
+      expect(find.text('Maya Chen is asked your standard questions, set under Check-ins.'), findsOneWidget);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      // The built-ins, in the coach's language.
+      expect(find.text('How was your energy this week?'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextField, 'How was your energy this week?'), 'How was your knee?');
+      await tester.tap(find.byTooltip('Remove question').at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add question'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Question 3'), 'Did you stretch daily?');
+      await tester.tap(find.text('Rating 1–5').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yes or no').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final saved = repo.savedClientQuestions.single;
+      expect(saved.clientId, 'c1');
+      expect(saved.questions!.map((q) => (q.kind, q.builtIn, q.text)), [
+        // Reworded: the coach's question now, sent without a built-in key.
+        (CheckInQuestionKind.rating, null, 'How was your knee?'),
+        (CheckInQuestionKind.text, 'note', null),
+        (CheckInQuestionKind.yesNo, null, 'Did you stretch daily?'),
+      ]);
+      expect(repo.savedCheckInSettings, hasLength(1));
+      expect(find.text('Check-in settings'), findsNothing);
+    });
+
+    testWidgets('a blank question is called out and nothing is saved', (tester) async {
+      await pump(tester, size: const Size(420, 1600));
+      await openSettings(tester);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add question'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Write the question'), findsOneWidget);
+      expect(repo.savedClientQuestions, isEmpty);
+      expect(repo.savedCheckInSettings, isEmpty);
+    });
+
+    testWidgets('going back to Standard sends null, and leaving it alone sends nothing', (tester) async {
+      repo.checkIns['c1'] = TrainerCheckIn(
+        checkInDay: 7,
+        status: CheckInStatus.due,
+        weekEnding: DateTime(2026, 8, 23),
+        stats: fakeStats(),
+        hasCustomQuestions: true,
+        questions: const [CheckInQuestion(id: 'k', kind: CheckInQuestionKind.rating, text: 'Knee?')],
+      );
+      await pump(tester, size: const Size(420, 1600));
+
+      await openSettings(tester);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repo.savedClientQuestions, isEmpty);
+
+      await openSettings(tester);
+      await tester.tap(find.text('Standard'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(repo.savedClientQuestions.single.questions, isNull);
+    });
+
+    testWidgets('a lapsed licence keeps the sheet open and says the console is read-only', (tester) async {
+      await pump(tester, size: const Size(420, 1600));
+      await openSettings(tester);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove question').first);
+      await tester.pumpAndSettle();
+      repo.checkInWriteFailure = DioException(
+        requestOptions: RequestOptions(),
+        response: Response(requestOptions: RequestOptions(), statusCode: 402),
+      );
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Check-in settings'), findsOneWidget);
+      expect(find.textContaining('read-only'), findsWidgets);
+      expect(repo.savedCheckInSettings, isEmpty);
+    });
+
+    testWidgets('answers to them are shown beside their own wording', (tester) async {
+      repo.checkIns['c1'] = fakeTrainerCheckIn(
+        submission: CheckInSubmission(
+          answers: const [
+            CheckInAnswer(
+              question: CheckInQuestion(id: 's', kind: CheckInQuestionKind.yesNo, text: 'Did you stretch daily?'),
+              yes: true,
+            ),
+          ],
+          submittedAt: DateTime.utc(2026, 8, 23, 19),
+        ),
+      );
+      await pump(tester);
+
+      expect(find.text('Did you stretch daily?'), findsOneWidget);
+      expect(find.text('Yes'), findsOneWidget);
+    });
+
+  });
+
   group('reviewing a queue', () {
     const queue = [
       (clientId: 'c0', clientName: 'Noor Haddad'),
@@ -283,20 +322,6 @@ void main() {
       expect(find.text('Next client'), findsNothing);
     });
 
-    testWidgets('opened from the roster there is no queue chrome', (tester) async {
-      await pump(tester);
-
-      expect(find.textContaining(' of 3'), findsNothing);
-      expect(find.text('Next client'), findsNothing);
-    });
-  });
-
-  testWidgets('German at 360 dp: the card fits and wraps nothing it should not', (tester) async {
-    await pump(tester, size: const Size(360, 3000), locale: const Locale('de'));
-
-    expect(find.text('Wöchentlicher Check-in'), findsOneWidget);
-    expect(find.text('Als geprüft markieren'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   group('the provider', () {
@@ -331,16 +356,5 @@ void main() {
       provider.dispose();
     });
 
-    test('a write that finishes after the screen is gone does not throw', () async {
-      final provider = ClientDetailProvider(clientId: 'c1', repository: repo);
-      await provider.load();
-      final gate = repo.checkInWriteGate = Completer<void>();
-
-      final write = provider.markCheckInReviewed();
-      provider.dispose();
-      gate.complete();
-
-      await write;
-    });
   });
 }

@@ -40,6 +40,7 @@ public class TrainerClientService(
         {
             Status = result.Status,
             Relationship = result.Relationship == null ? null : ToDto(result.Relationship),
+            ReplacedTrainerIds = result.ReplacedTrainerIds ?? [],
         };
     }
 
@@ -99,6 +100,7 @@ public class TrainerClientService(
             RelationshipId = asClient?.Id,
 
             ProFromLicence = proFromTrainer || proFromOwn,
+            ProFromStore = await _revenueCat.IsEntitledAsync(userId),
             ProEndsAt = ProExpiryFor(trainersLicence, ownLicence),
 
             Licence = ownLicence == null
@@ -126,7 +128,7 @@ public class TrainerClientService(
         await _repo.IsActiveTrainerOfAsync(trainerId, clientId);
 
     /// <inheritdoc/>
-    public async Task<bool> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) =>
+    public async Task<TrainerClient?> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) =>
         await _repo.RemoveRelationshipAsync(relationshipId, requestingUserId);
 
     public async Task<TrainerClient?> GetActiveRelationshipAsync(Guid trainerId, Guid clientId)

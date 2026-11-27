@@ -219,24 +219,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
         final exercise = exerciseData.$1;
         final templates = exerciseData.$2;
         final workoutExercise = exerciseData.$3;
-        final (
-          previousSets,
-          previousExerciseNote,
-        ) = await db.scheduledWorkoutExerciseDao.previousLoggedSets(
-          currentSessionId: widget.scheduledWorkout.scheduled.id,
-          templateWorkoutId: widget.scheduledWorkout.scheduled.templateWorkoutId,
-          workoutId: widget.scheduledWorkout.scheduled.workoutId,
-          before: widget.scheduledDate,
-          workoutExerciseId: workoutExercise.id,
-          exerciseId: workoutExercise.exerciseId,
-          exerciseOrderIndex: exIdx,
-        );
-        final previousSetsMap = {
-          for (var set in previousSets) set.setNumber: set,
-        };
-        AppLogger.i(
-          '[PrevSets] weId=${workoutExercise.id} previousSets keys=${previousSetsMap.keys.toList()} templateSetNumbers=${templates.map((t) => t.setNumber).toList()}',
-        );
         final scheduledExercise = await db.scheduledWorkoutExerciseDao
             .findForSession(
               widget.scheduledWorkout.scheduled.id,
@@ -248,6 +230,15 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
             overrideId != null
                 ? (await db.exerciseDao.getExerciseById(overrideId)) ?? exercise
                 : exercise;
+        final (previousSetsMap, previousExerciseNote) = await _previousFor(
+          db,
+          workoutExercise,
+          resolvedExercise.id,
+          exIdx,
+        );
+        AppLogger.i(
+          '[PrevSets] weId=${workoutExercise.id} previousSets keys=${previousSetsMap.keys.toList()} templateSetNumbers=${templates.map((t) => t.setNumber).toList()}',
+        );
 
         final exerciseNoteKey = _getExerciseNoteKey(workoutExercise.id);
         final noteController = TextEditingController(
@@ -399,6 +390,29 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
   /// label goes on the card — the number and the word for it must not be
   /// chosen in two different places.
   bool get _hasPlan => widget.scheduledWorkout.scheduled.workoutPlanId != null;
+
+  /// What was last logged for [exerciseId] in [slot], keyed by set number, and
+  /// that session's exercise note. [exerciseId] is what the slot holds now — a
+  /// swap if it has one — never simply the exercise the workout planned.
+  Future<(Map<int, WorkoutSetTableData>, String?)> _previousFor(
+    AppDatabase db,
+    WorkoutExerciseTableData slot,
+    int exerciseId,
+    int position,
+  ) async {
+    final scheduled = widget.scheduledWorkout.scheduled;
+    final (sets, note) = await db.scheduledWorkoutExerciseDao
+        .previousLoggedSets(
+          currentSessionId: scheduled.id,
+          templateWorkoutId: scheduled.templateWorkoutId,
+          workoutId: scheduled.workoutId,
+          before: widget.scheduledDate,
+          workoutExerciseId: slot.id,
+          exerciseId: exerciseId,
+          exerciseOrderIndex: position,
+        );
+    return ({for (final set in sets) set.setNumber: set}, note);
+  }
 
   /// Fills in [_ExerciseWithSets.allTimeBest] and [_ExerciseWithSets.planBest]
   /// for every entry in [exercises], with one query each rather than one per
@@ -867,15 +881,61 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     if (exerciseData == null) return;
 
     final current = _exercises[_currentExerciseIndex];
+    // Replacing an exercise with itself changes nothing, so it clears nothing.
+    if (exerciseData.id == current.exercise.id) return;
 
-    // Ensure a scheduledWorkoutExercise row exists so we can write the override
+    // The swap deletes what was logged for the slot, so typed sets are only
+    // given up once the user says so.
+    if (_setsToStore(current).isNotEmpty) {
+      final l10n = AppLocalizations.of(context)!;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder:
+            (dialogContext) => AlertDialog(
+              content: Text(
+                l10n.replaceExerciseConfirmBody(
+                  current.exercise.localizedName(
+                    Localizations.localeOf(context).languageCode,
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: Text(l10n.cancel),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text(l10n.replaceExercise),
+                ),
+              ],
+            ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    // A save already queued for the old exercise would write its sets back
+    // after the swap deleted them.
+    _saveDebounce?.cancel();
+    await _saveQueue;
+    if (!mounted) return;
+
+    // Back to the planned exercise is no swap at all.
+    final plannedId = current.workoutExercise.exerciseId;
     final scheduledExerciseId = await db.scheduledWorkoutExerciseDao
         .swapExercise(
           scheduledWorkoutId: widget.scheduledWorkout.scheduled.id,
           workoutExerciseId: current.workoutExercise.id,
           scheduledExerciseId: current.scheduledExerciseId,
-          overrideExerciseId: selected.id!,
+          overrideExerciseId:
+              exerciseData.id == plannedId ? null : exerciseData.id,
         );
+    final (previousSets, previousNote) = await _previousFor(
+      db,
+      current.workoutExercise,
+      exerciseData.id,
+      _currentExerciseIndex,
+    );
 
     final setCount = current.templates.length;
     final newTemplates = List.generate(
@@ -904,9 +964,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
       exercise: exerciseData,
       workoutExercise: current.workoutExercise,
       templates: newTemplates,
-      previousSets: const {},
+      previousSets: previousSets,
       existingSets: const {},
       scheduledExerciseId: scheduledExerciseId,
+      previousExerciseNote: previousNote,
     );
     // The slot now holds a different exercise, so it holds a different PB —
     // and leaving it unset would read as "no PB yet" for the rest of the
@@ -1208,10 +1269,13 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                           ) !=
                           null) ...[
                         const SizedBox(height: 4),
-                        Text(
-                          exercise.exercise.localizedDescription(
-                            Localizations.localeOf(context).languageCode,
-                          )!,
+                        // Collapsed like the set view's: a full description
+                        // runs to 3,000 characters.
+                        ExpandableDescription(
+                          description:
+                              exercise.exercise.localizedDescription(
+                                Localizations.localeOf(context).languageCode,
+                              )!,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -1418,8 +1482,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     );
     final exerciseNoteController = _exerciseNoteControllers[exerciseNoteKey];
     // A demo from the trainee's trainer, if there is one for this exercise.
-    // Its button is the icon alone in the card's corner: a row of its own
-    // would push the reps field under the action panel on a phone.
+    // Its button is a small "Demo" pill in the card's corner: a row of its
+    // own would push the reps field under the action panel on a phone.
     final hasDemo =
         context.watch<ClientDemoProvider?>()?.mediaFor(
           exerciseData.exercise.serverId,
@@ -1438,12 +1502,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
             child: Stack(
               children: [
                 Padding(
-              // The title is centred, so the room for the corner button is
-              // taken from both sides.
-              padding: EdgeInsets.symmetric(
-                horizontal: hasDemo ? 48.0 : 16.0,
-                vertical: 16.0,
-              ),
+              // The corner pill gets a band of its own above the title: taking
+              // its width from both sides of a centred title broke a long
+              // German name mid-word (docs/exercise-demo-videos.md §13).
+              padding: EdgeInsets.fromLTRB(16, hasDemo ? 44 : 16, 16, 16),
               child: Column(
                 children: [
                   Text(

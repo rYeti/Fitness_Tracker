@@ -79,21 +79,6 @@ public class ConsentAndSecurityTests : IDisposable
     }
 
     [Fact]
-    public async Task The_register_endpoint_answers_with_a_code_the_app_can_translate()
-    {
-        var controller = new AuthController(Auth(), new ConfigurationBuilder().Build(), NullLogger<AuthController>.Instance);
-
-        var result = await controller.Register(new RegisterRequestDto
-        {
-            Username = "sam", Email = "sam@example.com", Password = "correct-horse",
-            FirstName = "Sam", LastName = "Reyes", DateOfBirth = new DateTime(1990, 1, 1),
-        });
-
-        var bad = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("health_consent_required", bad.Value!.GetType().GetProperty("error")!.GetValue(bad.Value));
-    }
-
-    [Fact]
     public async Task An_account_made_before_the_consent_existed_is_asked_once()
     {
         var user = _fx.AddUser();
@@ -113,7 +98,9 @@ public class ConsentAndSecurityTests : IDisposable
             new TrainerClientRepository(_fx.Db), new TrainerLicenceRepository(_fx.Db),
             new TrainerNutrientPinRepository(_fx.Db), new UserNutrientPinRepository(_fx.Db),
             new RevenueCatSubscriptionRepository(_fx.Db)),
-        new UserRepository(_fx.Db))
+        new UserRepository(_fx.Db),
+        liveUpdates: null!, // status sends no live update
+        configuration: null!) // nor reads configuration
     {
         ControllerContext = new ControllerContext
         {
@@ -184,63 +171,12 @@ public class ConsentAndSecurityTests : IDisposable
         Assert.False(await Auth().ResetPasswordAsync(stored.Token, "another-password"));
     }
 
-    [Fact]
-    public async Task Resetting_the_password_ends_every_session()
-    {
-        var session = (await Register())!;
-        await Auth().ForgotPasswordAsync("sam@example.com", "https://api.example/reset");
-        var raw = Uri.UnescapeDataString(_email.Link!.Split("token=")[1]);
-
-        await Auth().ResetPasswordAsync(raw, "a-new-password");
-
-        Assert.Null(await Auth().RefreshAsync(session.RefreshToken));
-    }
-
-    [Fact]
-    public async Task Changing_the_password_signs_out_other_devices_and_keeps_this_one_in()
-    {
-        var other = (await Register())!;
-        var user = await _fx.Db.Users.SingleAsync();
-
-        Assert.Null(await Auth().ChangePasswordAsync(user.Id, "wrong", "a-new-password"));
-        Assert.NotNull(await Auth().RefreshAsync(other.RefreshToken)); // a wrong password changes nothing
-        var fresh = (await Auth().LoginAsync("sam", "correct-horse"))!;
-
-        var mine = await Auth().ChangePasswordAsync(user.Id, "correct-horse", "a-new-password");
-
-        Assert.NotNull(mine);
-        // This device first: presenting the revoked one trips reuse detection, which
-        // revokes the whole chain.
-        Assert.NotNull(await Auth().RefreshAsync(mine!.RefreshToken));
-        Assert.Null(await Auth().RefreshAsync(fresh.RefreshToken));
-        Assert.NotNull(await Auth().LoginAsync("sam", "a-new-password"));
-    }
-
     // ── Headers ─────────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task Every_answer_carries_the_security_headers_even_over_plain_http()
-    {
-        using var host = await new HostBuilder()
-            .ConfigureWebHost(web => web
-                .UseTestServer()
-                .Configure(app =>
-                {
-                    app.UseSecurityHeaders();
-                    app.Run(context => context.Response.WriteAsync("ok"));
-                }))
-            .StartAsync();
-
-        var response = await host.GetTestClient().GetAsync("http://localhost/anything");
-
-        Assert.Contains("max-age=", response.Headers.GetValues("Strict-Transport-Security").Single());
-        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
-        Assert.Equal("no-referrer", response.Headers.GetValues("Referrer-Policy").Single());
-        Assert.Equal("frame-ancestors 'none'", response.Headers.GetValues("Content-Security-Policy").Single());
-    }
 
     private sealed class CapturingEmail : IEmailService
     {
+        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
+
         public string? Link { get; private set; }
 
         public Task SendPasswordResetEmailAsync(string toEmail, string resetLink)

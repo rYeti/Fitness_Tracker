@@ -158,8 +158,11 @@ class WorkoutPlanSummary {
   final String? description;
   final bool isActive;
 
-  /// As the server sent it — for a Cycle, its first day as a UTC midnight,
-  /// which is never converted to local time (`docs/trainer-console-session-dates.md`).
+  /// The plan's first day as a UTC midnight (the server's `startDay`), read
+  /// by its fields and never converted to local time
+  /// (`docs/trainer-console-session-dates.md`). Not the raw `startDate`, which
+  /// for a plan the client started is their local midnight: a day early in
+  /// UTC for anyone east of it.
   final DateTime startDate;
 
   /// Free choice (the client picks each day's workout) or a Cycle.
@@ -173,7 +176,8 @@ class WorkoutPlanSummary {
   final bool assignedByTrainer;
 
   /// A Cycle's days in order: one of the plan's workout ids, or null for a
-  /// rest day. Empty for Free choice, and for a Cycle not laid out yet.
+  /// rest day. Empty for a Cycle not laid out yet; a trainer plan switched to
+  /// Free choice keeps the days its Cycle had.
   final List<String?> slots;
 
   const WorkoutPlanSummary({
@@ -194,7 +198,8 @@ class WorkoutPlanSummary {
       name: json['name'] as String? ?? '',
       description: json['description'] as String?,
       isActive: json['isActive'] as bool? ?? false,
-      startDate: DateTime.parse(json['startDate'] as String),
+      // `startDay` is newer than this build's API may be.
+      startDate: DateTime.parse((json['startDay'] ?? json['startDate']) as String),
       isFreeChoice: json['isFreeChoice'] as bool? ?? true,
       durationDays: json['durationDays'] as int?,
       assignedByTrainer: json['assignedByTrainer'] as bool? ?? false,
@@ -1147,6 +1152,11 @@ class TrainerCheckIn {
   final DateTime? previousWeekEnding;
   final DateTime? nextWeekEnding;
   final CheckInWeekStats? stats;
+
+  /// What the client is asked now: their own set, or the trainer's standard
+  /// one when [hasCustomQuestions] is false.
+  final List<CheckInQuestion> questions;
+  final bool hasCustomQuestions;
   final CheckInSubmission? submission;
 
   const TrainerCheckIn({
@@ -1157,6 +1167,8 @@ class TrainerCheckIn {
     this.previousWeekEnding,
     this.nextWeekEnding,
     this.stats,
+    this.questions = const [],
+    this.hasCustomQuestions = false,
     this.submission,
   });
 
@@ -1170,6 +1182,8 @@ class TrainerCheckIn {
     stats: json['stats'] is Map<String, dynamic>
         ? CheckInWeekStats.fromJson(json['stats'] as Map<String, dynamic>)
         : null,
+    questions: CheckInQuestion.listFromJson(json['questions']),
+    hasCustomQuestions: json['hasCustomQuestions'] as bool? ?? false,
     submission: json['submission'] is Map<String, dynamic>
         ? CheckInSubmission.fromJson(json['submission'] as Map<String, dynamic>)
         : null,

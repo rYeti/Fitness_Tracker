@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_transfer.dart';
+import 'package:ForgeForm/core/network/chat_attachment_transfer.dart';
 import 'package:ForgeForm/feature/progress_photos/domain/progress_photo.dart';
 
 /// The trainee's progress photos over `api/ProgressPhoto`. Nothing is kept on

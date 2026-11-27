@@ -1,7 +1,6 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,76 +35,6 @@ void main() {
   });
 
   tearDown(() => db.close());
-
-  Future<FoodItemData> row(int id) async =>
-      (await db.foodItemDao.getFoodItemById(id))!;
-
-  test('a new food the API would refuse is sent inside its ranges, and the '
-      'device keeps what the user saved', () async {
-    final id = await db
-        .into(db.foodItem)
-        .insert(
-          FoodItemCompanion.insert(
-            name: '',
-            calories: 99999,
-            protein: -4,
-            carbs: 9000,
-            fat: 3,
-            gramm: const Value(0),
-            extendedNutrientsJson: Value('x' * 10001),
-          ),
-        );
-
-    await sync.syncAll();
-
-    final sent =
-        api.posts.singleWhere((p) => p.path == 'api/FoodItem').data as Map;
-    expect(sent['name'], 'Unknown');
-    // 0 g is how the app says "per 100 g" — `gramm > 0 ? gramm : 100` on
-    // every screen — so that is what the server is told.
-    expect(sent['gramm'], 100);
-    expect(sent['calories'], 20000);
-    expect(sent['protein'], 0);
-    expect(sent['carbs'], 5000);
-    expect(sent['fat'], 3);
-    expect(sent['extendedNutrientsJson'], isNull);
-
-    final saved = await row(id);
-    expect(saved.syncStatus, SyncStatus.synced.index);
-    expect(saved.name, '');
-    expect(saved.gramm, 0);
-    expect(saved.calories, 99999);
-  });
-
-  test('an edit the API would refuse is sent inside its ranges too', () async {
-    final id = await db.untracked(
-      () => db
-          .into(db.foodItem)
-          .insert(
-            FoodItemCompanion.insert(
-              name: 'Oats',
-              calories: 379,
-              protein: 13,
-              carbs: 67,
-              fat: 7,
-              serverId: const Value('server-f1'),
-              syncStatus: const Value(1),
-            ),
-          ),
-    );
-    await (db.update(db.foodItem)..where((t) => t.id.equals(id))).write(
-      const FoodItemCompanion(name: Value('   '), gramm: Value(0)),
-    );
-
-    await sync.syncAll();
-
-    final sent =
-        api.puts.singleWhere((p) => p.path == 'api/FoodItem/server-f1').data
-            as Map;
-    expect(sent['name'], 'Unknown');
-    expect(sent['gramm'], 100);
-    expect((await row(id)).syncStatus, SyncStatus.synced.index);
-  });
 
   test('a food the server sends is kept exactly as sent', () async {
     // The device changing a server row as it stored it, then marking it

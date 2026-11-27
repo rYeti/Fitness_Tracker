@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.SignalR;
+using FitTracker.Api.Hubs;
 using FitTracker.Api.Models;
 using FitTracker.Api.Repositories;
 using FitTracker.Api.Services;
@@ -17,7 +19,7 @@ public class AccountDeletionBlobTests
 {
     private const string Password = "correct-horse";
 
-    private static AuthService Auth(ChatScenario ctx, IChatAttachmentStore store) => new(
+    private static AuthService Auth(ChatScenario ctx, IChatAttachmentStore store, LiveUpdateNotifier? liveUpdates = null) => new(
         new UserRepository(ctx.Db),
         new ConfigurationBuilder().Build(),
         ctx.Db,
@@ -26,7 +28,8 @@ public class AccountDeletionBlobTests
         store,
         NullLogger<AuthService>.Instance,
         new NoProgressPhotos(),
-        new NoSubscriptions());
+        new NoSubscriptions(),
+        liveUpdates: liveUpdates);
 
     private static void GivePassword(ChatScenario ctx, User user)
     {
@@ -61,6 +64,49 @@ public class AccountDeletionBlobTests
         Assert.Contains(unrelated.ObjectKey, store.Objects.Keys);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Deleting_either_side_takes_both_open_connections_out_of_the_chats_group(bool deleteTrainer)
+    {
+        // FF-SEC-019. The relationship row goes with the account, so the pair is read before
+        // the delete; afterwards nothing says who the account chatted with.
+        using var ctx = new ChatScenario();
+        var connections = new ChatConnections();
+        connections.Add(ctx.TrainerId, "trainer-console");
+        connections.Add(ctx.ClientId, "client-phone");
+        var groups = new RemovedGroups();
+        var notifier = new LiveUpdateNotifier(
+            ctx.Db, new HubContext(groups), null!, connections, NullLogger<LiveUpdateNotifier>.Instance);
+        var leaving = deleteTrainer ? ctx.Trainer : ctx.Client;
+        GivePassword(ctx, leaving);
+        var group = ChatHub.GroupName(ctx.TrainerId, ctx.ClientId);
+
+        Assert.True(await Auth(ctx, new InMemoryChatAttachmentStore(), notifier).DeleteAccountAsync(leaving.Id, Password));
+
+        Assert.Equal([("trainer-console", group), ("client-phone", group)], groups.Removed);
+    }
+
+    private sealed class HubContext(IGroupManager groups) : IHubContext<ChatHub>
+    {
+        public IHubClients Clients => throw new NotSupportedException();
+        public IGroupManager Groups => groups;
+    }
+
+    private sealed class RemovedGroups : IGroupManager
+    {
+        public List<(string connectionId, string groupName)> Removed { get; } = [];
+
+        public Task AddToGroupAsync(string connectionId, string groupName, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task RemoveFromGroupAsync(string connectionId, string groupName, CancellationToken cancellationToken = default)
+        {
+            Removed.Add((connectionId, groupName));
+            return Task.CompletedTask;
+        }
+    }
+
     [Fact]
     public async Task A_bucket_failure_does_not_fail_the_deletion()
     {
@@ -85,5 +131,6 @@ public class AccountDeletionBlobTests
     private sealed class NoopEmail : IEmailService
     {
         public Task SendPasswordResetEmailAsync(string toEmail, string resetLink) => Task.CompletedTask;
+        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
     }
 }

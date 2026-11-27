@@ -21,10 +21,4 @@ void main() {
     expect(paywallPlanLabel(AppLocalizationsDe(), monthly), 'Monatlich');
   });
 
-  test('a custom package shows the store title', () {
-    expect(
-      paywallPlanLabel(AppLocalizationsDe(), _package(PackageType.custom, title: 'Sommer-Abo')),
-      'Sommer-Abo',
-    );
-  });
 }

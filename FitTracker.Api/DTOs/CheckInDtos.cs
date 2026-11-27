@@ -49,11 +49,69 @@ public class CheckInWeekStatsDto
     public double? WeightChangeKg { get; set; }
 }
 
+/// <summary>One question a check-in asks. See <see cref="CheckInQuestions"/>.</summary>
+public class CheckInQuestionDto
+{
+    /// <summary>Minted by the server; a question keeps it only while its wording does. A
+    /// built-in's id is its key.</summary>
+    [MaxLength(64)]
+    public string? Id { get; set; }
+
+    /// <summary><c>rating</c> (1–5), <c>yesNo</c> or <c>text</c>.</summary>
+    [Required]
+    public string Kind { get; set; } = CheckInQuestions.Rating;
+
+    /// <summary><c>energy</c>, <c>sleep</c> or <c>note</c> for a built-in question, which
+    /// the app words in the reader's language; null for one the trainer wrote.</summary>
+    public string? BuiltIn { get; set; }
+
+    /// <summary>The trainer's wording; null for a built-in.</summary>
+    [MaxLength(CheckInQuestions.TextMaxLength)]
+    public string? Text { get; set; }
+}
+
+/// <summary>A set of check-in questions, replaced whole. Null on a client means "ask them the
+/// trainer's standard set", and on the standard set "ask the built-in three".</summary>
+public class CheckInQuestionsDto
+{
+    [MaxLength(CheckInQuestions.MaxQuestions)]
+    public List<CheckInQuestionDto>? Questions { get; set; }
+}
+
+/// <summary>An answer to one question, frozen with the question as it was asked.</summary>
+public class CheckInAnswerDto
+{
+    public CheckInQuestionDto Question { get; set; } = new();
+    public int? Rating { get; set; }
+    public bool? Yes { get; set; }
+    public string? Text { get; set; }
+}
+
+/// <summary>The client's answer to one question, by its id.</summary>
+public class CheckInAnswerInputDto
+{
+    [Required, MaxLength(64)]
+    public string QuestionId { get; set; } = string.Empty;
+
+    [Range(CheckInWeeks.MinRating, CheckInWeeks.MaxRating)]
+    public int? Rating { get; set; }
+
+    public bool? Yes { get; set; }
+
+    [MaxLength(CheckInWeeks.NoteMaxLength)]
+    public string? Text { get; set; }
+}
+
 /// <summary>A client's answers, as stored.</summary>
 public class CheckInSubmissionDto
 {
-    public int Energy { get; set; }
-    public int Sleep { get; set; }
+    /// <summary>Every answer, in the order the questions were asked.</summary>
+    public List<CheckInAnswerDto> Answers { get; set; } = [];
+
+    /// <summary>The answers to the built-in questions, for builds from before
+    /// <see cref="Answers"/>; null when the check-in didn't ask them.</summary>
+    public int? Energy { get; set; }
+    public int? Sleep { get; set; }
     public string? Note { get; set; }
     public DateTime SubmittedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }
@@ -79,20 +137,30 @@ public class MyCheckInDto
     /// <summary>Live while the week is due; the frozen figures once answered.</summary>
     public CheckInWeekStatsDto? Stats { get; set; }
 
+    /// <summary>What the client is asked this week; null when check-ins are off.</summary>
+    public List<CheckInQuestionDto>? Questions { get; set; }
+
     public CheckInSubmissionDto? Submission { get; set; }
 }
 
-/// <summary>The client's answers to a week's three questions.</summary>
+/// <summary>The client's answers to a week's questions.</summary>
+/// <remarks>An app from before custom questions sends <see cref="Energy"/>,
+/// <see cref="Sleep"/> and <see cref="Note"/> and no <see cref="Answers"/>; those are
+/// stored as answers to the built-in three, which is what that app asked.</remarks>
 public class SubmitCheckInRequestDto
 {
     [Required]
     public DateOnly WeekEnding { get; set; }
 
-    [Range(CheckInWeeks.MinRating, CheckInWeeks.MaxRating)]
-    public int Energy { get; set; }
+    /// <summary>One answer per question the client was shown, by id.</summary>
+    [MaxLength(CheckInQuestions.MaxQuestions)]
+    public List<CheckInAnswerInputDto>? Answers { get; set; }
 
     [Range(CheckInWeeks.MinRating, CheckInWeeks.MaxRating)]
-    public int Sleep { get; set; }
+    public int? Energy { get; set; }
+
+    [Range(CheckInWeeks.MinRating, CheckInWeeks.MaxRating)]
+    public int? Sleep { get; set; }
 
     [MaxLength(CheckInWeeks.NoteMaxLength)]
     public string? Note { get; set; }
@@ -126,6 +194,14 @@ public class TrainerCheckInDetailDto
 
     /// <summary>The frozen figures for an answered week; live ones otherwise.</summary>
     public CheckInWeekStatsDto? Stats { get; set; }
+
+    /// <summary>What the client is asked now. An answered week's own questions are frozen
+    /// in <see cref="CheckInSubmissionDto.Answers"/>.</summary>
+    public List<CheckInQuestionDto> Questions { get; set; } = [];
+
+    /// <summary>Whether the client has their own set rather than the trainer's standard
+    /// one.</summary>
+    public bool HasCustomQuestions { get; set; }
 
     public CheckInSubmissionDto? Submission { get; set; }
 }

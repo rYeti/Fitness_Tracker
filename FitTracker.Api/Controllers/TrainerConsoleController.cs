@@ -1,3 +1,4 @@
+using FitTracker.Api.CheckIns;
 using FitTracker.Api.DTOs;
 using FitTracker.Api.Filters;
 using FitTracker.Api.Services;
@@ -124,6 +125,7 @@ public class TrainerConsoleController(
     /// write, unlike every read above.</summary>
     [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
     [HttpPut("{clientId}/nutrient-pins")]
+    [BatchLimit]
     public async Task<IActionResult> SetClientNutrientPins(Guid clientId, [FromBody] List<string> nutrientKeys)
     {
         var trainerId = GetUserId();
@@ -380,6 +382,52 @@ public class TrainerConsoleController(
             _ => NotFound(),
         };
     }
+
+    /// <summary>The trainer's standard check-in questions: what every client without a set
+    /// of their own is asked.</summary>
+    [HttpGet("check-in-questions")]
+    public async Task<IActionResult> GetCheckInQuestions()
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        return Ok(await _checkIns.GetStandardQuestionsAsync(trainerId.Value));
+    }
+
+    /// <summary>Replaces the trainer's standard check-in questions; null questions go back to
+    /// the built-in three.</summary>
+    [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
+    [HttpPut("check-in-questions")]
+    public async Task<IActionResult> SetCheckInQuestions([FromBody] CheckInQuestionsDto body)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var (outcome, saved) = await _checkIns.SetStandardQuestionsAsync(trainerId.Value, body.Questions);
+        return outcome == CheckInOutcome.Ok ? Ok(saved) : InvalidQuestions();
+    }
+
+    /// <summary>Gives a client their own check-in questions, or with null questions puts them
+    /// back on the trainer's standard set. Its own endpoint rather than a field of
+    /// check-in-settings, whose body a shipped console sends without it.</summary>
+    [ServiceFilter(typeof(RequireEntitledLicenceFilter))]
+    [HttpPut("{clientId}/check-in-questions")]
+    public async Task<IActionResult> SetClientCheckInQuestions(Guid clientId, [FromBody] CheckInQuestionsDto body)
+    {
+        var trainerId = GetUserId();
+        if (trainerId == null) return Unauthorized();
+        var (outcome, detail) = await _checkIns.SetClientQuestionsAsync(trainerId.Value, clientId, body.Questions);
+        return outcome switch
+        {
+            CheckInOutcome.Ok => Ok(detail),
+            CheckInOutcome.InvalidQuestions => InvalidQuestions(),
+            _ => NotFound(),
+        };
+    }
+
+    private BadRequestObjectResult InvalidQuestions() => BadRequest(new
+    {
+        error = "invalid_check_in_questions",
+        message = $"1–{CheckInQuestions.MaxQuestions} questions, each a rating, yes/no or text with 1–{CheckInQuestions.TextMaxLength} characters.",
+    });
 
     /// <summary>Marks a week's check-in reviewed. Repeating it keeps the first time.</summary>
     [ServiceFilter(typeof(RequireEntitledLicenceFilter))]

@@ -48,9 +48,10 @@ def build_description(instructions_raw: str) -> str:
     steps = parse_json_list(instructions_raw)
     if not steps:
         return ''
-    text = ' '.join(str(s).strip() for s in steps)
-    if len(text) > 400:
-        text = text[:400].rsplit(' ', 1)[0] + '...'
+    # One paragraph: a step can hold a raw line break, which a Dart
+    # single-quoted literal can't (the old 400-character cut hid the one in
+    # 'Straight-Arm Dumbbell Pullover').
+    text = ' '.join(' '.join(str(s).split()) for s in steps)
     return text
 
 # ── Translation via Claude API ────────────────────────────────────────────────
@@ -60,7 +61,6 @@ You are a professional fitness translator specialising in German gym terminology
 Translate the given exercise names and descriptions from English to German.
 Use standard German gym/fitness vocabulary (e.g. Langhantel, Kurzhantel, Kniebeuge).
 Write natural German sentences addressed to the reader with "du", as the app does.
-Keep a trailing "..." where the English description is cut off.
 Keep brand names and proper nouns (Arnold, Smith) unchanged.
 Return ONLY a JSON array matching the input order, each element:
 {"nameDe": "...", "descriptionDe": "..."}

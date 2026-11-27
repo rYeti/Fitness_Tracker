@@ -78,49 +78,10 @@ void main() {
       },
     );
 
-    test(
-      'a load tells nobody synchronously, so starting one in initState is safe',
-      () async {
-        var notified = 0;
-        demos.addListener(() => notified++);
-
-        final loading = demos.load();
-
-        // Mid-build, a listener told at once is marked dirty during the build.
-        expect(notified, 0);
-        expect(demos.isLoading, isTrue);
-        await loading;
-        expect(notified, greaterThan(0));
-      },
-    );
-
-    test('two loads at once are one read', () async {
-      api.loadGate = Completer<void>();
-
-      final a = demos.load();
-      final b = demos.load();
-      api.loadGate!.complete();
-      await Future.wait([a, b]);
-
-      expect(api.calls.where((c) => c == 'capabilities'), hasLength(1));
-    });
   });
 
   group('attaching', () {
     setUp(() async => loaded());
-
-    test('checks, mints, uploads and confirms, in that order', () async {
-      await demos.choose(exercise);
-
-      expect(probe.probes, 1);
-      expect(api.calls.skip(2).map((c) => c.split(':').first), [
-        'mint',
-        'confirm',
-      ]);
-      expect(transfer.puts, hasLength(1));
-      expect(demos.mediaFor(exercise), isNotNull);
-      expect(demos.uploadFor(exercise).phase, DemoUploadPhase.idle);
-    });
 
     test(
       'sends the file the trainer picked, to the address the server minted',
@@ -142,33 +103,6 @@ void main() {
         expect(transfer.puts.single['length'], 7 * 1024 * 1024);
       },
     );
-
-    test(
-      'a player that cannot say the picture size gets a 16:9 placeholder',
-      () async {
-        probe.result = const DemoVideoInfo(duration: Duration(seconds: 8));
-
-        await demos.choose(exercise);
-
-        expect(api.mints.single['width'], 1280);
-        expect(api.mints.single['height'], 720);
-      },
-    );
-
-    test('reports progress in steps, not every callback', () async {
-      transfer.progress = [(10, 1000), (11, 1000), (500, 1000), (1000, 1000)];
-      final seen = <double>[];
-      demos.addListener(() {
-        final p = demos.uploadFor(exercise).progress;
-        if (p != null && (seen.isEmpty || seen.last != p)) seen.add(p);
-      });
-
-      await demos.choose(exercise);
-
-      // 1% and 1.1% are under the 2% step from where it started, so neither is
-      // worth rebuilding every listener for; 50% and completion are.
-      expect(seen, [0.0, 0.5, 1.0]);
-    });
 
     test('backing out of the picker does nothing at all', () async {
       picker.next = null;

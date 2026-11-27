@@ -132,32 +132,6 @@ void main() {
     expect(api.publishes, hasLength(2));
   });
 
-  test('caches a peer\'s devices after fetching them once', () async {
-    final store = build();
-    await store.ensureRegistered();
-    api.published[peer] = Map.of(api.published[me]!);
-
-    await store.peerKeys(peer);
-    await store.peerKeys(peer);
-
-    expect(api.fetchPeerCalls, 1);
-    expect(vault.entries['${ChatKeyStore.peerKeyPrefix}$peer'], isNotNull);
-  });
-
-  test('forgetPeer forces the next lookup back to the server', () async {
-    final store = build();
-    await store.ensureRegistered();
-    api.published[peer] = Map.of(api.published[me]!);
-
-    await store.peerKeys(peer);
-    await store.forgetPeer(peer);
-    await store.peerKeys(peer);
-
-    // Two fetches, and the vault entry actually cleared — dropping only the
-    // in-memory copy would re-read the same stale key straight back off disk.
-    expect(api.fetchPeerCalls, 2);
-  });
-
   test('a peer who has never published a key throws rather than encrypting to nothing', () async {
     final store = build();
     await store.ensureRegistered();

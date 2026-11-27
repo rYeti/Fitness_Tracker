@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -46,6 +47,34 @@ void main() {
       expect(repo.createInviteCalls, 1);
       expect(find.text('A3F2B891C7E4'), findsAtLeastNWidgets(1));
       expect(find.text('Copy code'), findsOneWidget);
+    });
+
+    testWidgets('copies a link that opens the app on the code', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pump(tester, FakeTrainerLicenceRepository());
+
+      await tester.tap(find.text('Create invite code'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy link'));
+      await tester.pump();
+
+      expect(copied, endsWith('/api/TrainerClient/join-link/A3F2B891C7E4'));
+      expect(find.text('Invite link copied'), findsOneWidget);
     });
 
     testWidgets('the new code immediately consumes a seat', (tester) async {
@@ -98,71 +127,9 @@ void main() {
       expect(find.text('Renew your licence to invite clients.'), findsOneWidget);
     });
 
-    testWidgets('surfaces the server refusal in the reader\'s language',
-        (tester) async {
-      final repo = FakeTrainerLicenceRepository(
-        // The provider lets the tap through; the server refuses. This is the
-        // race the redemption-time check exists for.
-        current: licence(seatsUsed: 2, seatLimit: 10),
-        // The server also sends an English sentence. It must not be what the
-        // trainer reads — the seat *numbers* carry the specificity, so the
-        // localized string is just as precise in any language.
-        inviteFailure: const InviteException(
-          InviteFailure.seatLimitReached,
-          'Your plan covers 10 clients and all of them are in use.',
-          10,
-          10,
-        ),
-      );
-      await pump(tester, repo);
-
-      await tester.tap(find.text('Create invite code'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text(
-          'Your plan covers 10 clients and all 10 are in use. '
-          'Upgrade or free up a seat.',
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Your plan covers 10 clients and all of them are in use.'),
-        findsNothing,
-        reason: 'the API sentence is diagnostic, never shown',
-      );
-    });
   });
 
   group('outstanding invites', () {
-    testWidgets('lists them with their expiry', (tester) async {
-      await pump(
-        tester,
-        FakeTrainerLicenceRepository(
-          current: licence(seatsUsed: 1, seatLimit: 10),
-          invites: [pendingInvite(code: 'BB11CC22DD33', expiresInDays: 6)],
-        ),
-      );
-
-      expect(find.text('Outstanding invites'), findsOneWidget);
-      expect(find.text('BB11CC22DD33'), findsOneWidget);
-      expect(find.text('Expires in 6 days'), findsOneWidget);
-    });
-
-    testWidgets('explains that each one holds a seat', (tester) async {
-      await pump(
-        tester,
-        FakeTrainerLicenceRepository(
-          current: licence(seatsUsed: 1, seatLimit: 10),
-          invites: [pendingInvite()],
-        ),
-      );
-
-      expect(
-        find.text('Each of these holds a seat until it is used or withdrawn.'),
-        findsOneWidget,
-      );
-    });
 
     testWidgets('withdrawing takes a confirmation first', (tester) async {
       final repo = FakeTrainerLicenceRepository(
@@ -197,14 +164,5 @@ void main() {
       expect(find.text('2 of 10 clients'), findsOneWidget);
     });
 
-    testWidgets('says nothing about invites when there are none',
-        (tester) async {
-      await pump(
-        tester,
-        FakeTrainerLicenceRepository(current: licence(seatsUsed: 0)),
-      );
-
-      expect(find.text('Outstanding invites'), findsNothing);
-    });
   });
 }

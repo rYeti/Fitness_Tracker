@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.forgeform.app",
+      "sha256_cert_fingerprints": [
+        "9D:23:75:CF:43:B3:8A:40:94:DC:27:7E:40:EA:3B:56:FB:BF:9D:50:1D:6D:8A:2E:84:B9:2A:55:A5:8E:50:91"
+      ]
+    }
+  }
+]

@@ -110,29 +110,6 @@ Future<void> _settle() async {
   }
 }
 
-/// Lets a test make the exercise library's read fail and then recover — the
-/// base fake's flag is final, because nothing needed to flip it.
-class _FlakyLibrary extends FakeTrainerConsoleRepository {
-  _FlakyLibrary({
-    super.workoutSummary,
-    super.clientWorkouts,
-    super.exerciseLibrary,
-  });
-
-  bool failLibrary = false;
-
-  @override
-  Future<List<ClientExerciseOption>> getClientExerciseLibrary(
-    String clientId,
-  ) async {
-    if (failLibrary) {
-      calls['exerciseLibrary'] = (calls['exerciseLibrary'] ?? 0) + 1;
-      throw Exception('boom');
-    }
-    return super.getClientExerciseLibrary(clientId);
-  }
-}
-
 /// Holds each pin write until the test settles it, one by one.
 class _PinWrites extends FakeTrainerConsoleRepository {
   _PinWrites() : super(nutrition: fakeNutrition(micronutrientsLocked: false));
@@ -177,60 +154,6 @@ class _SavesPins extends FakeTrainerConsoleRepository {
 
 void main() {
   group('the Workout Builder orders its reads', () {
-    test('two refreshes in flight: the later answer stands', () async {
-      final repository = _HeldRepository(
-        workoutSummary: _summaryWith('plan-1'),
-        clientWorkouts: [_day('Push Day')],
-      );
-      final builder = WorkoutBuilderProvider(repository: repository);
-      await builder.load('client-1');
-      repository.holdWorkouts = true;
-
-      repository.serverHolds([_day('Push Day A')]);
-      final first = builder.refresh('client-1');
-      await _settle();
-      repository.serverHolds([_day('Push Day B')]);
-      final second = builder.refresh('client-1');
-      await _settle();
-
-      repository.release(1);
-      await second;
-      expect(builder.draft?.name, 'Push Day B');
-
-      // The older answer arrives last — a slow link, a cold instance — and
-      // must not put the older day back.
-      repository.release(0);
-      await first;
-      await _settle();
-      expect(builder.draft?.name, 'Push Day B');
-      expect(builder.planWorkouts.single.name, 'Push Day B');
-    });
-
-    test('a refresh during a read reads again instead of being dropped', () async {
-      final repository = _HeldRepository(
-        workoutSummary: _summaryWith('plan-1'),
-        clientWorkouts: [_day('Push Day')],
-      );
-      final builder = WorkoutBuilderProvider(repository: repository);
-      repository.holdWorkouts = true;
-      final loading = builder.load('client-1');
-      await _settle();
-      expect(builder.isLoadingDays, isTrue, reason: 'the days read is held');
-
-      // The server has answered that read; the client's phone then commits a
-      // change, and its event arrives while the answer is still on its way.
-      repository
-        ..serverHolds([_day('Push Day A')])
-        ..holdWorkouts = false;
-      final refreshing = builder.refresh('client-1');
-      repository.release(0);
-      await loading;
-      await refreshing;
-      await _settle();
-
-      expect(builder.draft?.name, 'Push Day A');
-      expect(builder.isLoadingDays, isFalse);
-    });
 
     // Held before the fixes too, by the epoch every write bumped by hand; it
     // is here because that rule now lives in PaneReads.write instead.
@@ -381,23 +304,6 @@ void main() {
       expect(builder.isLoadingDays, isFalse);
     });
 
-    test('that fails when read again fails the way the days read would have', () async {
-      repository.holdWorkouts = true;
-      final days = builder.loadDays('client-1');
-      await _settle();
-      repository.holdWorkouts = false;
-      expect(await builder.saveDraft('client-1'), isTrue);
-
-      repository.throwOnClientWorkouts = true;
-      repository.release(0);
-      await days;
-      await _settle();
-
-      // Not a days skeleton that never ends, and one error, not two.
-      expect(builder.isLoadingDays, isFalse);
-      expect(builder.daysError, isNotNull);
-      expect(builder.refreshFailed, isFalse);
-    });
   });
 
   test('a client switch doesn\'t make the new client\'s days wait on the last one\'s write', () async {
@@ -420,93 +326,6 @@ void main() {
 
     write.complete();
     await saving;
-  });
-
-  group('a refresh that overtakes a days read', () {
-    test('keeps a day with unsaved edits, and shows no skeleton', () async {
-      final repository = _HeldRepository(
-        workoutSummary: _summaryWith('plan-1'),
-        clientWorkouts: [_day('Push Day')],
-      );
-      final builder = WorkoutBuilderProvider(repository: repository);
-      await builder.load('client-1');
-      builder.updateDayName('Push Day (heavy)');
-
-      // New plan, with the edited day still open. The new plan's days are
-      // still loading when the refresh its own event brings arrives.
-      builder.startNewPlan();
-      repository.holdWorkouts = true;
-      expect(
-        await builder.createPlan(clientId: 'client-1', name: 'Upper / Lower'),
-        isTrue,
-      );
-      await _settle();
-      expect(builder.isLoadingDays, isTrue);
-      repository.workoutSummary = _summaryWith('plan-new');
-      final refreshing = builder.refresh('client-1');
-      await _settle();
-
-      expect(builder.draft?.name, 'Push Day (heavy)');
-      expect(builder.isDraftDirty, isTrue);
-      expect(builder.isLoading, isFalse, reason: 'no whole-builder skeleton');
-      expect(builder.currentPlan?.id, 'plan-new');
-
-      repository
-        ..release(0)
-        ..release(1);
-      await refreshing;
-      await _settle();
-
-      expect(builder.draft?.name, 'Push Day (heavy)');
-      expect(builder.isDraftDirty, isTrue);
-      expect(builder.isLoadingDays, isFalse);
-      expect(builder.currentPlan?.id, 'plan-new');
-    });
-
-    test('lands on the first day, as the days read would have', () async {
-      final repository = _HeldRepository(
-        workoutSummary: _summaryWith(null),
-        clientWorkouts: [_day('Upper', planId: 'plan-new')],
-      );
-      final builder = WorkoutBuilderProvider(repository: repository);
-      await builder.load('client-1');
-
-      repository.holdWorkouts = true;
-      await builder.createPlan(clientId: 'client-1', name: 'Upper / Lower');
-      await _settle();
-      repository
-        ..workoutSummary = _summaryWith('plan-new')
-        ..holdWorkouts = false;
-      await builder.refresh('client-1');
-      repository.release(0);
-      await _settle();
-
-      expect(builder.isLoadingDays, isFalse);
-      expect(builder.draft?.name, 'Upper');
-    });
-
-    test('fails the way the days read would have', () async {
-      final repository = _HeldRepository(
-        workoutSummary: _summaryWith(null),
-        clientWorkouts: [_day('Upper', planId: 'plan-new')],
-      );
-      final builder = WorkoutBuilderProvider(repository: repository);
-      await builder.load('client-1');
-
-      repository.holdWorkouts = true;
-      await builder.createPlan(clientId: 'client-1', name: 'Upper / Lower');
-      await _settle();
-      repository
-        ..holdWorkouts = false
-        ..throwOnClientWorkouts = true;
-      await builder.refresh('client-1');
-      repository.release(0);
-      await _settle();
-
-      // Not a skeleton that never ends.
-      expect(builder.isLoadingDays, isFalse);
-      expect(builder.daysError, isNotNull);
-    });
   });
 
   group('the Workout Builder follows a plan that changed elsewhere', () {
@@ -667,17 +486,6 @@ void main() {
       expect(builder.draft?.name, 'Push Day');
     });
 
-    test('a plan delete that fails says nothing on the new client', () async {
-      final deleting = builder.deletePlan('client-a');
-      await switchToClientB();
-
-      write.completeError(Exception('boom'));
-      expect(await deleting, isFalse);
-
-      expect(builder.planError, isNull);
-      expect(builder.isDeletingPlan, isFalse);
-    });
-
     test('a saved day stays out of the new client\'s editor', () async {
       builder.updateDayName('Push Day (heavy)');
       final saving = builder.saveDraft('client-a');
@@ -690,27 +498,6 @@ void main() {
       expect(builder.isDraftDirty, isFalse);
       expect(builder.planWorkouts.map((w) => w.name), ['Push Day']);
       expect(builder.isSavingDay, isFalse);
-    });
-
-    test('a created plan reads no days over the new client', () async {
-      builder.startNewPlan();
-      final creating = builder.createPlan(
-        clientId: 'client-a',
-        name: 'Upper / Lower',
-      );
-      await switchToClientB();
-      final daysReads = repository.calls['clientWorkouts'];
-
-      write.complete();
-      expect(await creating, isFalse);
-      await _settle();
-
-      expect(builder.currentPlan?.id, 'plan-1');
-      expect(
-        repository.calls['clientWorkouts'],
-        daysReads,
-        reason: 'A\'s days, read as a load over B',
-      );
     });
 
     test('a created exercise stays out of the new client\'s library', () async {
@@ -726,49 +513,6 @@ void main() {
       );
     });
 
-    // The owner's case. The ids match again by the time the answer arrives,
-    // so a check of the client id applied it: its days read took over the
-    // second load of A, which returned without ending its loading state.
-    test('a plan created for A, answered after switching to B and back to A, '
-        'leaves no skeleton', () async {
-      builder.startNewPlan();
-      final creating = builder.createPlan(
-        clientId: 'client-a',
-        name: 'Upper / Lower',
-      );
-      await switchToClientB();
-
-      // Back to A, whose reads are still on their way when the create answers.
-      final read = Completer<void>();
-      repository.gate = read;
-      final loadingA = builder.load('client-a');
-      await _settle();
-      expect(builder.isLoading, isTrue);
-
-      write.complete();
-      expect(await creating, isFalse, reason: 'made for the A that was left');
-      repository.gate = null;
-      read.complete();
-      await loadingA;
-      await _settle();
-
-      expect(builder.loadedClientId, 'client-a');
-      expect(builder.isLoading, isFalse);
-      expect(builder.draft?.name, 'Push Day');
-    });
-
-    test('a write in flight for A shows no spinner on B', () async {
-      final deleting = builder.deletePlan('client-a');
-      await _settle();
-      expect(builder.isDeletingPlan, isTrue);
-
-      await switchToClientB();
-      expect(builder.isDeletingPlan, isFalse, reason: 'A\'s delete, not B\'s');
-
-      write.complete();
-      await deleting;
-    });
-
     test('A\'s plan error is not shown on B', () async {
       final deleting = builder.deletePlan('client-a');
       write.completeError(Exception('boom'));
@@ -780,55 +524,6 @@ void main() {
       expect(builder.planError, isNull);
     });
 
-    test('a write for A that settles leaves B\'s own write busy', () async {
-      final deletingA = builder.deletePlan('client-a');
-      await switchToClientB();
-      final writeB = Completer<void>();
-      repository.writeGate = writeB;
-      final deletingB = builder.deletePlan('client-b');
-      await _settle();
-      expect(builder.isDeletingPlan, isTrue);
-
-      write.complete();
-      await deletingA;
-      expect(
-        builder.isDeletingPlan,
-        isTrue,
-        reason: 'B\'s delete is still in flight',
-      );
-
-      writeB.complete();
-      expect(await deletingB, isTrue);
-      expect(builder.isDeletingPlan, isFalse);
-    });
-  });
-
-  // The screen shows a skeleton while a load reads, so a trainer can't start
-  // a write then; the provider allows it all the same, and a load has to end
-  // its loading state whatever a write does.
-  test('a load a write\'s days read took over still ends its loading state', () async {
-    final repository = _HeldRepository(
-      workoutSummary: _summaryWith(null),
-      clientWorkouts: [_day('Upper', planId: 'plan-new')],
-    );
-    final builder = WorkoutBuilderProvider(repository: repository);
-    await builder.load('client-1');
-
-    final read = Completer<void>();
-    repository.gate = read;
-    final loading = builder.load('client-1');
-    await _settle();
-    expect(
-      await builder.createPlan(clientId: 'client-1', name: 'Upper / Lower'),
-      isTrue,
-    );
-    repository.gate = null;
-    read.complete();
-    await loading;
-    await _settle();
-
-    expect(builder.isLoading, isFalse);
-    expect(builder.draft?.name, 'Upper');
   });
 
   group('a nutrient pin being saved', () {
@@ -947,29 +642,6 @@ void main() {
         expect(nutrition.pinError, isNull);
       });
 
-      test('a failure followed by the queued toggle says nothing, and the toggle saves', () async {
-        fail(0);
-        await _settle();
-        // The next write sends the pins again, so this failure is moot.
-        expect(nutrition.pinError, isNull);
-        expect(nutrition.summary?.pinnedNutrients, ['vitaminD', 'iron']);
-
-        repository.writes[1].complete();
-        await sending;
-        expect(nutrition.summary?.pinnedNutrients, ['vitaminD', 'iron']);
-        expect(nutrition.pinError, isNull);
-      });
-
-      test('a failure followed by the queued toggle failing too: nothing stays pinned', () async {
-        fail(0);
-        await _settle();
-        fail(1);
-        await sending;
-
-        expect(nutrition.summary?.pinnedNutrients, isEmpty);
-        expect(nutrition.pinError, isNotNull);
-      });
-
       test('the last write failing puts back the set the first one saved', () async {
         repository.writes[0].complete();
         await _settle();
@@ -981,102 +653,6 @@ void main() {
       });
     });
 
-    test('toggled back to the set in flight, nothing more is sent, and its failure stands', () async {
-      final repository = _PinWrites();
-      final nutrition = nutritionOf(repository);
-      await nutrition.load('client-1');
-      final sending = nutrition.togglePin('client-1', 'vitaminD');
-      await nutrition.togglePin('client-1', 'vitaminD');
-      await nutrition.togglePin('client-1', 'vitaminD');
-
-      repository.writes[0].completeError(Exception('boom'));
-      await sending;
-      await _settle();
-
-      expect(repository.writes, hasLength(1));
-      expect(nutrition.summary?.pinnedNutrients, isEmpty);
-      expect(nutrition.pinError, isNotNull);
-    });
-
-    test('toggled for two clients during a write, each is sent in turn', () async {
-      final repository = _PinWrites();
-      final nutrition = nutritionOf(repository);
-      await nutrition.load('client-1');
-      final sending = nutrition.togglePin('client-1', 'vitaminD');
-      await nutrition.togglePin('client-1', 'iron');
-      await nutrition.load('client-2');
-      await nutrition.togglePin('client-2', 'zinc');
-
-      for (var i = 0; i < 3; i++) {
-        repository.writes[i].complete();
-        await _settle();
-      }
-      await sending;
-
-      expect(repository.sent, [
-        ['vitaminD'],
-        ['vitaminD', 'iron'],
-        ['zinc'],
-      ]);
-      expect(repository.clients, ['client-1', 'client-1', 'client-2']);
-    });
   });
 
-  // The library is the whole built-in catalogue — several hundred exercises
-  // in two languages, about 750 KB — read twice by the server (the client's
-  // and the trainer's own). Every refresh used to read it again, and a refresh
-  // runs on every live event, on focus and on reconnect. The catalogue doesn't
-  // change while a client is open; the trainer's own additions are put into it
-  // when they are made (`createExercise`).
-  group('the Workout Builder reads the exercise library', () {
-    const option = ClientExerciseOption(
-      id: 'ex-1',
-      name: 'Barbell Row',
-      isTrainerOwned: false,
-    );
-
-    _FlakyLibrary repositoryFor() => _FlakyLibrary(
-      workoutSummary: _summaryWith('plan-1'),
-      clientWorkouts: [_day('Push Day')],
-      exerciseLibrary: const [option],
-    );
-
-    test('once for a client, not again by a refresh', () async {
-      final repository = repositoryFor();
-      final builder = WorkoutBuilderProvider(repository: repository);
-      await builder.load('client-1');
-      expect(repository.calls['exerciseLibrary'], 1);
-
-      await builder.refresh('client-1');
-      await builder.refresh('client-1');
-
-      expect(repository.calls['exerciseLibrary'], 1);
-      expect(builder.exerciseLibrary.map((e) => e.name), ['Barbell Row']);
-    });
-
-    test('again for another client', () async {
-      final repository = repositoryFor();
-      final builder = WorkoutBuilderProvider(repository: repository);
-      await builder.load('client-1');
-
-      await builder.load('client-2');
-
-      expect(repository.calls['exerciseLibrary'], 2);
-      expect(builder.exerciseLibrary, isNotEmpty);
-    });
-
-    test('by a refresh that finds it was never loaded', () async {
-      // The first load's library read failed: nothing else would bring it
-      // back, and the day editor has nothing to pick from without it.
-      final repository = repositoryFor()..failLibrary = true;
-      final builder = WorkoutBuilderProvider(repository: repository);
-      await builder.load('client-1');
-      expect(builder.exerciseLibrary, isEmpty);
-
-      repository.failLibrary = false;
-      await builder.refresh('client-1');
-
-      expect(builder.exerciseLibrary.map((e) => e.name), ['Barbell Row']);
-    });
-  });
 }

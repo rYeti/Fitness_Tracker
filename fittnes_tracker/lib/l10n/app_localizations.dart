@@ -878,6 +878,12 @@ abstract class AppLocalizations {
   /// **'Edit Workout'**
   String get editWorkout;
 
+  /// No description provided for @editWorkoutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts, exercises and sets'**
+  String get editWorkoutSubtitle;
+
   /// No description provided for @workoutUpdatedSuccessfully.
   ///
   /// In en, this message translates to:
@@ -1562,6 +1568,18 @@ abstract class AppLocalizations {
   /// **'No weight records yet'**
   String get noWeightRecordsYet;
 
+  /// No description provided for @weightNoGoalSet.
+  ///
+  /// In en, this message translates to:
+  /// **'No goal set yet. Tap edit to add one.'**
+  String get weightNoGoalSet;
+
+  /// No description provided for @logWeightFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Log your weight first, then calculate a target.'**
+  String get logWeightFirst;
+
   /// No description provided for @invalidWeight.
   ///
   /// In en, this message translates to:
@@ -1898,11 +1916,11 @@ abstract class AppLocalizations {
   /// **'Scheduled Workout'**
   String get scheduledWorkoutLabel;
 
-  /// No description provided for @scheduledForNextDays.
+  /// No description provided for @planScheduledForWeeks.
   ///
   /// In en, this message translates to:
-  /// **'Scheduled for next days'**
-  String get scheduledForNextDays;
+  /// **'Sessions are scheduled for {weeks, plural, =1{1 week} other{{weeks} weeks}} from this date.'**
+  String planScheduledForWeeks(int weeks);
 
   /// No description provided for @upcoming.
   ///
@@ -2180,12 +2198,6 @@ abstract class AppLocalizations {
   /// **'More Options'**
   String get moreOptions;
 
-  /// No description provided for @editDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit Details'**
-  String get editDetails;
-
   /// No description provided for @editName.
   ///
   /// In en, this message translates to:
@@ -2234,11 +2246,11 @@ abstract class AppLocalizations {
   /// **'Category'**
   String get category;
 
-  /// No description provided for @days.
+  /// No description provided for @streakDayCount.
   ///
   /// In en, this message translates to:
-  /// **'Days'**
-  String get days;
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String streakDayCount(int count);
 
   /// No description provided for @noteOptional.
   ///
@@ -2251,12 +2263,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Description (optional)'**
   String get descriptionOptional;
-
-  /// No description provided for @descriptionAndDuration.
-  ///
-  /// In en, this message translates to:
-  /// **'Description & Duration'**
-  String get descriptionAndDuration;
 
   /// No description provided for @overallWorkoutHint.
   ///
@@ -3686,6 +3692,12 @@ abstract class AppLocalizations {
   /// **'Are you sure you want to remove \"{name}\" from this workout?'**
   String removeExerciseConfirmBody(String name);
 
+  /// No description provided for @replaceExerciseConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacing \"{name}\" discards the sets you\'ve entered for it in this workout.'**
+  String replaceExerciseConfirmBody(String name);
+
   /// No description provided for @removeSetConfirmBody.
   ///
   /// In en, this message translates to:
@@ -4099,6 +4111,18 @@ abstract class AppLocalizations {
   /// **'No plans available.'**
   String get paywallNoPlans;
 
+  /// No description provided for @paywallBuyInAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Pro in the app'**
+  String get paywallBuyInAppTitle;
+
+  /// No description provided for @paywallBuyInAppBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro is sold in the ForgeForm app for Android. Buy it there, signed in to this account, and it unlocks here too.'**
+  String get paywallBuyInAppBody;
+
   /// No description provided for @paywallRestorePurchases.
   ///
   /// In en, this message translates to:
@@ -4378,7 +4402,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncNowSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Push all pending local changes to the server'**
+  /// **'Send your changes and fetch what changed elsewhere'**
   String get syncNowSubtitle;
 
   /// No description provided for @syncComplete.
@@ -4416,6 +4440,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restore complete'**
   String get restoreComplete;
+
+  /// No description provided for @restoreCouldNotCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check your purchases. Try again.'**
+  String get restoreCouldNotCheck;
 
   /// No description provided for @restoreFailed.
   ///
@@ -4746,6 +4776,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss'**
   String get chatDismiss;
+
+  /// No description provided for @chatKeyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s security code changed. This happens when they reinstall or use a new device.'**
+  String chatKeyChanged(String name);
+
+  /// No description provided for @chatKeyChangedHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Your new messages wait until you accept.'**
+  String get chatKeyChangedHeld;
+
+  /// No description provided for @chatKeyCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare codes'**
+  String get chatKeyCompare;
+
+  /// No description provided for @chatKeyAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get chatKeyAccept;
+
+  /// No description provided for @chatSecurityCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Security code'**
+  String get chatSecurityCode;
+
+  /// No description provided for @chatSecurityCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare this code with {name} in person or on a call. A match means you both see the same keys. Before you accept a new code, ask {name} whether they reinstalled or added a device.'**
+  String chatSecurityCodeBody(String name);
+
+  /// No description provided for @chatSecurityCodeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The security code isn\'t available yet. Open the chat again once you\'re online.'**
+  String get chatSecurityCodeUnavailable;
+
+  /// No description provided for @chatSecurityCodeAcceptNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept new code'**
+  String get chatSecurityCodeAcceptNew;
+
+  /// No description provided for @chatSecurityCodeDigits.
+  ///
+  /// In en, this message translates to:
+  /// **'Security code: {code}'**
+  String chatSecurityCodeDigits(String code);
 
   /// No description provided for @chatAttachmentsUnavailable.
   ///
@@ -5296,7 +5380,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'Share the code with your client. They enter it under \"Join a trainer\" in their app.'**
+  /// **'Send your client the link: it opens their app with the code filled in, or the store if they don\'t have the app yet. They can also enter the code under \"Join a trainer\".'**
   String get inviteSheetBody;
 
   /// No description provided for @createInviteCode.
@@ -5322,6 +5406,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invite code copied'**
   String get inviteCodeCopied;
+
+  /// No description provided for @copyInviteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyInviteLink;
+
+  /// No description provided for @inviteLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link copied'**
+  String get inviteLinkCopied;
 
   /// No description provided for @inviteCodeSemantics.
   ///
@@ -7741,6 +7837,12 @@ abstract class AppLocalizations {
   /// **'Body measurements — waist, hips, chest, arm, thigh and body fat'**
   String get paywallFeatureMeasurements;
 
+  /// No description provided for @paywallFeatureAdaptiveTdee.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive calorie target — estimated from your weight and food logs'**
+  String get paywallFeatureAdaptiveTdee;
+
   /// No description provided for @consoleMeasurementsLockedTitle.
   ///
   /// In en, this message translates to:
@@ -8202,6 +8304,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Watch demo for {exercise}'**
   String demoWatchFor(String exercise);
+
+  /// The demo button's label in the corner of the active workout's exercise card. Keep it one short word: the exercise name shares the row.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo'**
+  String get demoShort;
 
   /// No description provided for @demoFromCoach.
   ///
@@ -8899,6 +9007,12 @@ abstract class AppLocalizations {
   /// **'Right of withdrawal'**
   String get legalWithdrawal;
 
+  /// No description provided for @legalCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel contracts here'**
+  String get legalCancel;
+
   /// The paywall's buy button. Says the next step is the store's order sheet, where the order is placed (§312j BGB).
   ///
   /// In en, this message translates to:
@@ -8946,6 +9060,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sold by ForgeForm. Google Play takes the payment.'**
   String get paywallSellerGooglePlay;
+
+  /// No description provided for @paywallWebTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get ForgeForm Pro'**
+  String get paywallWebTitle;
+
+  /// No description provided for @paywallWebBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On the next page you choose a plan and pay. It is run by our payment provider RevenueCat and shows the price with its billing period before you order. Pro then unlocks here and in the Android app.'**
+  String get paywallWebBody;
+
+  /// No description provided for @paywallWebContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to checkout'**
+  String get paywallWebContinue;
+
+  /// No description provided for @paywallSellerWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold by ForgeForm. RevenueCat and Stripe handle the payment.'**
+  String get paywallSellerWeb;
 
   /// No description provided for @deleteAccountSubscriptionError.
   ///
@@ -9168,6 +9306,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{weeks, plural, =1{Plan extended by 1 week} other{Plan extended by {weeks} weeks}}'**
   String planExtendedBy(int weeks);
+
+  /// No description provided for @exerciseImageStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start position'**
+  String get exerciseImageStart;
+
+  /// No description provided for @exerciseImageEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End position'**
+  String get exerciseImageEnd;
+
+  /// No description provided for @checkInYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get checkInYes;
+
+  /// No description provided for @checkInNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get checkInNo;
+
+  /// No description provided for @checkInPickYesNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose yes or no'**
+  String get checkInPickYesNo;
+
+  /// No description provided for @checkInQuestionsChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coach changed the questions. Check them and send again.'**
+  String get checkInQuestionsChanged;
+
+  /// No description provided for @checkInKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get checkInKindLabel;
+
+  /// No description provided for @checkInKindRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating 1–5'**
+  String get checkInKindRating;
+
+  /// No description provided for @checkInKindYesNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes or no'**
+  String get checkInKindYesNo;
+
+  /// No description provided for @checkInKindText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get checkInKindText;
+
+  /// No description provided for @checkInQuestionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {number}'**
+  String checkInQuestionLabel(int number);
+
+  /// No description provided for @checkInQuestionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the question'**
+  String get checkInQuestionEmpty;
+
+  /// No description provided for @checkInMoveQuestionUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move question up'**
+  String get checkInMoveQuestionUp;
+
+  /// No description provided for @checkInMoveQuestionDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move question down'**
+  String get checkInMoveQuestionDown;
+
+  /// No description provided for @checkInRemoveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove question'**
+  String get checkInRemoveQuestion;
+
+  /// No description provided for @checkInAddQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Add question'**
+  String get checkInAddQuestion;
+
+  /// No description provided for @checkInQuestionsMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max} questions'**
+  String checkInQuestionsMax(int max);
+
+  /// No description provided for @checkInQuestionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions'**
+  String get checkInQuestionsLabel;
+
+  /// No description provided for @checkInQuestionsStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get checkInQuestionsStandard;
+
+  /// No description provided for @checkInQuestionsCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get checkInQuestionsCustom;
+
+  /// No description provided for @checkInQuestionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in questions'**
+  String get checkInQuestionsTitle;
+
+  /// No description provided for @checkInQuestionsStandardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every client without their own questions is asked these.'**
+  String get checkInQuestionsStandardBody;
+
+  /// No description provided for @checkInQuestionsUsesStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is asked your standard questions, set under Check-ins.'**
+  String checkInQuestionsUsesStandard(String name);
+
+  /// No description provided for @checkInQuestionsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading check-in questions'**
+  String get checkInQuestionsLoading;
+
+  /// No description provided for @errorLoadCheckInQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your check-in questions.'**
+  String get errorLoadCheckInQuestions;
+
+  /// No description provided for @errorSaveCheckInQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the questions. Try again.'**
+  String get errorSaveCheckInQuestions;
+
+  /// No description provided for @emailChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email address'**
+  String get emailChangeTitle;
+
+  /// No description provided for @emailChangePasswordPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to change your email to {email}. We send a link to the new address, and it changes once you open it.'**
+  String emailChangePasswordPrompt(String email);
+
+  /// No description provided for @emailChangeSendLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get emailChangeSendLink;
+
+  /// No description provided for @emailChangeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the link we sent to {email} to finish the change.'**
+  String emailChangeSent(String email);
+
+  /// No description provided for @emailChangeWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That password is not correct.'**
+  String get emailChangeWrongPassword;
+
+  /// No description provided for @emailChangeTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another account already uses this email address.'**
+  String get emailChangeTaken;
+
+  /// No description provided for @emailChangeNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send the confirmation email. Try again later.'**
+  String get emailChangeNotSent;
+
+  /// Banner while the account's email address is unconfirmed (issue #200).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email address with the link we sent you.'**
+  String get emailConfirmationBanner;
+
+  /// Banner action: mail a new confirmation link.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend'**
+  String get emailConfirmationResend;
+
+  /// No description provided for @emailConfirmationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Link sent. Check your inbox.'**
+  String get emailConfirmationSent;
+
+  /// No description provided for @emailConfirmationTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve asked for several links today. Try again tomorrow.'**
+  String get emailConfirmationTooMany;
+
+  /// No description provided for @profilePictureChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change profile picture'**
+  String get profilePictureChange;
+
+  /// No description provided for @profilePictureRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove picture'**
+  String get profilePictureRemove;
+
+  /// No description provided for @profilePictureRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove your profile picture?'**
+  String get profilePictureRemoveConfirm;
+
+  /// No description provided for @profilePictureVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Your trainer or your clients see this picture.'**
+  String get profilePictureVisibility;
+
+  /// No description provided for @profilePictureSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving picture'**
+  String get profilePictureSaving;
+
+  /// No description provided for @profilePictureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the picture. Check your connection and try again.'**
+  String get profilePictureFailed;
+
+  /// No description provided for @profilePictureRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t remove the picture. Check your connection and try again.'**
+  String get profilePictureRemoveFailed;
 }
 
 class _AppLocalizationsDelegate

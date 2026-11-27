@@ -16,4 +16,11 @@ public interface IRevenueCatService
     /// see docs/revenuecat-self-managed-pins.md for why the two are siblings,
     /// not merged.</summary>
     Task<bool> IsEntitledAsync(Guid userId);
+
+    /// <summary>Asks RevenueCat directly about this user's entitlement and records the answer,
+    /// for a customer whose webhook events never landed. Returns false when RevenueCat couldn't
+    /// be asked, which says nothing about whether they hold it. Only on the user's request, never
+    /// on a routine read: the lookup creates a RevenueCat customer for an unknown id. See
+    /// docs/revenuecat-self-managed-pins.md.</summary>
+    Task<bool> RefreshFromStoreAsync(Guid userId);
 }

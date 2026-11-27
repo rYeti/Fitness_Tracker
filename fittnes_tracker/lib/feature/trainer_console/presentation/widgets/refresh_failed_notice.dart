@@ -79,8 +79,7 @@ class _Pill extends StatelessWidget {
     // the two can't drift apart. Text and the Retry label are onSurface
     // rather than amber: amber text on its own tint over the light page
     // measures 4.35:1, short of AA for 12px. The icon keeps the tone (at
-    // least 4.35 light and 6.02 dark, against 3:1). contrast_test.dart names
-    // each pair.
+    // least 4.35 light and 6.02 dark, against 3:1).
     return Semantics(
       container: true,
       liveRegion: true,

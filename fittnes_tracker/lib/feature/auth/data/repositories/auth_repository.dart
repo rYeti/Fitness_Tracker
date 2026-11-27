@@ -11,6 +11,8 @@ class AuthRepository {
     _apiClient = apiClient;
   }
 
+  String get baseUrl => _apiClient.baseUrl;
+
   Future<AuthResponseModel> login(String username, String password) async {
     final response = await _apiClient.post(
       'api/auth/login',
@@ -59,6 +61,20 @@ class AuthRepository {
     return AuthResponseModel.fromJson(response.data);
   }
 
+  /// Asks the API to mail [newEmail] a confirmation link. The address changes
+  /// only once that link is used, which also signs out every session.
+  Future<void> requestEmailChange({
+    required String token,
+    required String currentPassword,
+    required String newEmail,
+  }) async {
+    await _apiClient.post(
+      'api/auth/email-change',
+      data: {'currentPassword': currentPassword, 'newEmail': newEmail},
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+  }
+
   /// Changing the password signs out every session, this one included, so the answer
   /// is a fresh token pair that the caller must store.
   Future<AuthResponseModel> changePassword({
@@ -85,6 +101,16 @@ class AuthRepository {
       data: {'version': healthConsentVersion},
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
+  }
+
+  /// Asks the API to mail a new link that confirms this account's address.
+  /// Returns the status: 202 sent, 204 already confirmed (429/503 throw).
+  Future<int?> resendEmailConfirmation({required String token}) async {
+    final response = await _apiClient.post(
+      'api/auth/email-confirmation',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    return response.statusCode;
   }
 
   Future<void> deleteAccount({required String token, required String password}) async {

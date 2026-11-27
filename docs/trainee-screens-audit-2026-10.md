@@ -1,5 +1,7 @@
 # Auditing the trainee screens the test-phone fixes touched
 
+> **Note (2026-11-16):** `contrast_test`, `active_workout_layout_test`, `food_row_tap_target_test`, `blank_german_name_test`, `test/support/contrast.dart`, `ExerciseGermanNameTests`, `test-phone-findings.spec.ts` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 The test-phone work (`docs/test-phone-findings-2026-10.md`) changed four trainee screens: the active workout, the Gym tab, the Food tab and the dashboard. Each of those changes fixed one reported thing. This audit asks a different question: with fresh eyes, what else is wrong with those screens?
 
 The audit came first, then one batch of fixes. This document records both:

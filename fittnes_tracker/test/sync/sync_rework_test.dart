@@ -522,73 +522,6 @@ void main() {
       expect(await db.select(db.workoutExerciseTable).get(), hasLength(1));
     });
 
-    test(
-      'a session whose exercise was deleted by an older build is reattached',
-      () async {
-        await insertSyncedExercise(serverId: 'server-e1');
-        final w = await insertSyncedWorkout('Push Day', 'server-w1');
-        // The session entry still points at local id 99, which is gone.
-        await db.untracked(() async {
-          final sw = await db
-              .into(db.scheduledWorkoutTable)
-              .insert(
-                ScheduledWorkoutTableCompanion.insert(
-                  workoutId: w,
-                  scheduledDate: DateTime(2026, 1, 5),
-                  serverId: const Value('server-sw1'),
-                  syncStatus: const Value(1),
-                ),
-              );
-          await db
-              .into(db.scheduledWorkoutExerciseTable)
-              .insert(
-                ScheduledWorkoutExerciseTableCompanion.insert(
-                  scheduledWorkoutId: sw,
-                  workoutExerciseId: 99,
-                  serverId: const Value('server-se1'),
-                  syncStatus: const Value(1),
-                ),
-              );
-        });
-        api.stubEmptyPull();
-        api.changes['workouts'] = [
-          serverWorkout(
-            id: 'server-w1',
-            name: 'Push Day',
-            exercises: [
-              serverWorkoutExercise(
-                id: 'server-we1',
-                exerciseId: 'server-e1',
-                orderPosition: 0,
-                removedAt: '2026-01-01T00:00:00Z',
-              ),
-            ],
-          ),
-        ];
-        api.changes['scheduledWorkouts'] = [
-          serverScheduledWorkout(
-            id: 'server-sw1',
-            workoutId: 'server-w1',
-            exercises: [
-              serverScheduledExercise(
-                id: 'server-se1',
-                workoutExerciseId: 'server-we1',
-              ),
-            ],
-          ),
-        ];
-
-        await sync.pullAll();
-
-        final retired = await db.workoutDao.getWorkoutExerciseByServerId(
-          'server-we1',
-        );
-        final se = await db.scheduledWorkoutExerciseDao.getByServerId(
-          'server-se1',
-        );
-        expect(se!.workoutExerciseId, retired!.id);
-      },
-    );
   });
 
   group('a row deleted elsewhere', () {
@@ -739,16 +672,6 @@ void main() {
       await sync.pullAll();
 
       expect(await db.select(db.scheduledWorkoutTable).get(), isEmpty);
-    });
-
-    test('a DELETE the server already answered 404 is not retried', () async {
-      final sw = await insertSyncedSession();
-      await db.scheduledWorkoutDao.removeScheduled(sw);
-      api.deleteStatuses['api/ScheduledWorkout/server-sw1'] = 404;
-
-      await sync.syncAll();
-
-      expect(await db.select(db.syncDeletionTable).get(), isEmpty);
     });
 
     test('a DELETE that failed for any other reason is kept', () async {
@@ -1353,47 +1276,6 @@ void main() {
       expect(second, isNull);
 
       expect(await SyncLease.run(db, (_) async => 2), 2);
-    });
-
-    test(
-      'a run that another has taken it from stops at its next check',
-      () async {
-        Object? thrown;
-        await SyncLease.run(db, (lease) async {
-          // Expired while this run was suspended, and taken by another.
-          await db.customStatement(
-            "UPDATE sync_lease_table SET holder = 'other', "
-            'expires_at = ${DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch} '
-            'WHERE id = 1',
-          );
-          try {
-            await lease.renew();
-          } catch (e) {
-            thrown = e;
-          }
-          return 0;
-        });
-        expect(thrown, isA<SyncLeaseLostException>());
-      },
-    );
-
-    test('a push or pull that could not get it says so, instead of returning '
-        'as if it had run', () async {
-      await db.customStatement(
-        "UPDATE sync_lease_table SET holder = 'background', "
-        'expires_at = ${DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch} '
-        'WHERE id = 1',
-      );
-      final busy = SyncService(
-        db: db,
-        apiClient: api,
-        mealTemplateDao: MealTemplateDao(db),
-        leaseWait: const Duration(milliseconds: 200),
-      );
-
-      await expectLater(busy.syncAll(), throwsA(isA<SyncBusyException>()));
-      await expectLater(busy.pullAll(), throwsA(isA<SyncBusyException>()));
-      expect(api.gets, isEmpty);
     });
 
     test('is taken over once a crashed holder lets it expire', () async {

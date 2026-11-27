@@ -184,3 +184,14 @@ five against a bare 401 reach it five times; a foreground client refreshes once,
 ends the session once and stops; a lone access token is ended rather than left to
 401; a fresh sign-in reopens a latched client; `api/auth/*` still passes while
 latched; and a 503 from the refresh endpoint ends nothing.
+
+## 8. Later: the renewal at start moved behind the first frame
+
+`restoreSession` used to renew an expired access token before `runApp`, through
+`_authRepository.refresh`. Since November 2026 it shows the stored session at
+once and renews in `sessionRenewal`, through `TokenRefreshService` like every
+other renewal, so the 401s of the first screen's requests join it rather than
+spending the refresh token a second time (reuse detection would revoke the
+chain). A refused refresh token now ends the session through `onAuthExpired`,
+whose listener `main.dart` registers before the restore. See
+`docs/startup-performance.md` §3.1.

@@ -3,7 +3,7 @@ import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/providers/workout_provider.dart';
-import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
+import 'package:ForgeForm/feature/premium/plan_limit.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/create_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/edit_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/importer/csv_import_screen.dart';
@@ -40,16 +40,7 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
   }
 
   Future<void> _setActivePlan(int planId) async {
-    final db = sl<AppDatabase>();
-
-    // Deactivate all plans
-    await (db.update(db.workoutPlanTable)
-          ..where((p) => p.isActive.equals(true)))
-        .write(WorkoutPlanTableCompanion(isActive: drift.Value(false)));
-
-    // Activate the selected plan
-    await (db.update(db.workoutPlanTable)..where((p) => p.id.equals(planId)))
-        .write(WorkoutPlanTableCompanion(isActive: drift.Value(true)));
+    await sl<AppDatabase>().workoutPlanDao.setActivePlan(planId);
 
     if (!mounted) return;
     setState(() => _activePlanId = planId);
@@ -68,6 +59,10 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
         .plans
         .where((p) => !p.assignedByTrainer)
         .length;
+    final atLimit = freePlanLimitReached(
+      hasPremium: hasPremium,
+      ownPlans: planCount,
+    );
     showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
@@ -77,26 +72,23 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
             ListTile(
               leading: Icon(
                 Icons.add_circle_outline,
-                color: (!hasPremium && planCount >= 1) ? Colors.grey : null,
+                color: atLimit ? Colors.grey : null,
               ),
               title: Row(
                 children: [
                   Text(l10n.createFirstWorkout),
-                  if (!hasPremium && planCount >= 1) ...[
+                  if (atLimit) ...[
                     const SizedBox(width: 6),
                     Icon(Icons.lock, size: 14, color: ForgeColors.statusWarnFor(Theme.of(context).brightness)),
                   ],
                 ],
               ),
-              subtitle: (!hasPremium && planCount >= 1)
+              subtitle: atLimit
                   ? Text(l10n.premiumUpgradeMultiplePlans)
                   : null,
               onTap: () async {
                 Navigator.pop(ctx);
-                if (!hasPremium && planCount >= 1) {
-                  openPaywall(context);
-                  return;
-                }
+                if (!await mayCreatePlan(context) || !mounted) return;
                 await Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => CreateWorkoutView()),
                 );
@@ -208,81 +200,13 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
     }
   }
 
-  /// Show dialog to edit workout description and duration
-  Future<void> _showEditDetailsDialog(WorkoutPlanTableData workout) async {
-    final l10n = AppLocalizations.of(context)!;
-    final descriptionController = TextEditingController(
-      text: workout.description ?? '',
+  /// Opens the plan's editor, where its workouts and exercises are changed.
+  Future<void> _openEditor(WorkoutPlan workout) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => EditWorkoutView(planId: workout.id)),
     );
-
-    final result = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: Text(l10n.editDetails),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: descriptionController,
-                    decoration: InputDecoration(
-                      labelText: l10n.descriptionOptional,
-                      border: const OutlineInputBorder(),
-                    ),
-                    maxLines: 3,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(l10n.cancel),
-              ),
-            ],
-          ),
-    );
-
-    if (result != null) {
-      await _updateWorkoutDetails(workout.id, result);
-    }
-  }
-
-  /// Update workout details in database
-  Future<void> _updateWorkoutDetails(
-    int workoutId,
-    Map<String, dynamic> details,
-  ) async {
-    try {
-      final db = context.read<AppDatabase>();
-      await (db.update(db.workoutTable)
-        ..where((t) => t.id.equals(workoutId))).write(
-        WorkoutTableCompanion(
-          description: drift.Value(
-            details['description'].isEmpty ? null : details['description'],
-          ),
-          estimatedDurationMinutes: drift.Value(details['duration']),
-        ),
-      );
-
-      // Refresh the list
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        context.read<WorkoutProvider>().loadCompletePlans();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.workoutDetailsUpdated)),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.errorUpdatingDetails(e))),
-        );
-      }
-    }
+    if (mounted) context.read<WorkoutProvider>().loadCompletePlans();
   }
 
   /// Show bottom sheet with edit options
@@ -304,19 +228,12 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.description),
-                  title: Text(l10n.editDetails),
-                  subtitle: Text(l10n.descriptionAndDuration),
-                  onTap: () async {
-                    final result = await Navigator.push(
-                      ctx,
-                      MaterialPageRoute(
-                        builder: (_) => EditWorkoutView(planId: workout.id),
-                      ),
-                    );
-                    if (result == true && ctx.mounted) {
-                      Navigator.pop(ctx, true);
-                    }
+                  leading: const Icon(Icons.fitness_center),
+                  title: Text(l10n.editWorkout),
+                  subtitle: Text(l10n.editWorkoutSubtitle),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openEditor(workout);
                   },
                 ),
                 // The server refuses a trainer plan's deletion by its user.
@@ -491,10 +408,7 @@ class WorkoutsListViewState extends State<WorkoutsListView> {
                       ),
                     ],
                   ),
-                  onTap: () {
-                    // Show workout details or navigate to edit view
-                    _showEditOptions(plan);
-                  },
+                  onTap: () => _openEditor(plan),
                 ),
               );
             },

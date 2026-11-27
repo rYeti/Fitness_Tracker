@@ -18,11 +18,16 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
     /// Outstanding invites count because otherwise a trainer could mint any
     /// number of codes while under the limit and blow straight past it when
     /// they were all redeemed.</summary>
-    public async Task<int> CountSeatsUsedAsync(Guid trainerId) =>
-        await _context.TrainerClients.CountAsync(t =>
-            t.TrainerId == trainerId &&
-            (t.Status == TrainerClientStatus.Active ||
-             (t.Status == TrainerClientStatus.Pending && t.ExpiresAt > DateTime.UtcNow)));
+    public Task<int> CountSeatsUsedAsync(Guid trainerId) =>
+        CountSeatsUsedAsync(trainerId, DateTime.UtcNow);
+
+    // `now` is passed in so a redemption counts its own invite against the same instant it
+    // judged it unexpired by.
+    private Task<int> CountSeatsUsedAsync(Guid trainerId, DateTime now) =>
+        _context.TrainerClients
+            .Where(t => t.TrainerId == trainerId)
+            .CountAsync(DbContextExtensions.OrElse(
+                t => t.Status == TrainerClientStatus.Active, TrainerClient.LiveInviteAt(now)));
 
     /// <summary>Creates a pending invite for the given trainer, valid for 7 days,
     /// provided they have a free seat.</summary>
@@ -92,7 +97,8 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         {
             return new AcceptInviteResult(AcceptInviteStatus.NotFound, null);
         }
-        if (invite.ExpiresAt <= DateTime.UtcNow)
+        var now = DateTime.UtcNow;
+        if (!TrainerClient.LiveInviteAt(now).Compile()(invite))
         {
             return new AcceptInviteResult(AcceptInviteStatus.Expired, null);
         }
@@ -110,7 +116,7 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
 
         // This invite already holds one of the seats it's being counted against,
         // so compare against the limit exclusive of itself.
-        var seatsUsed = await CountSeatsUsedAsync(invite.TrainerId);
+        var seatsUsed = await CountSeatsUsedAsync(invite.TrainerId, now);
         if (seatsUsed - 1 >= licence.SeatLimit)
         {
             return new AcceptInviteResult(AcceptInviteStatus.TrainerAtSeatLimit, null);
@@ -131,7 +137,7 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         invite.AcceptedAt = DateTime.UtcNow;
         invite.SharingConsentVersion = sharingConsentVersion;
         await _context.SaveChangesAsync();
-        return new AcceptInviteResult(AcceptInviteStatus.Ok, invite);
+        return new AcceptInviteResult(AcceptInviteStatus.Ok, invite, [.. existing.Select(t => t.TrainerId)]);
     }
 
     /// <summary>Withdraws an unredeemed invite, freeing its seat. Only the trainer
@@ -152,10 +158,8 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
     /// <summary>Returns the trainer's outstanding, still-redeemable invites.</summary>
     public async Task<List<TrainerClient>> GetPendingInvitesAsync(Guid trainerId) =>
         await _context.TrainerClients
-            .Where(t =>
-                t.TrainerId == trainerId &&
-                t.Status == TrainerClientStatus.Pending &&
-                t.ExpiresAt > DateTime.UtcNow)
+            .Where(t => t.TrainerId == trainerId)
+            .Where(TrainerClient.LiveInviteAt(DateTime.UtcNow))
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
 
@@ -199,13 +203,13 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
     }
 
     /// <summary>Revokes a relationship. Only the trainer or client in that relationship
-    /// may do this; returns false if the relationship doesn't exist or the requester
+    /// may do this; returns null if the relationship doesn't exist or the requester
     /// isn't a party to it.</summary>
-    public async Task<bool> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId)
+    public async Task<TrainerClient?> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId)
     {
         var rel = await _context.TrainerClients.FindAsync(relationshipId);
-        if (rel == null) return false;
-        if (rel.TrainerId != requestingUserId && rel.ClientId != requestingUserId) return false;
+        if (rel == null) return null;
+        if (rel.TrainerId != requestingUserId && rel.ClientId != requestingUserId) return null;
 
         if (rel.Status == TrainerClientStatus.Active && rel.ClientId is { } clientId)
         {
@@ -217,7 +221,7 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         }
         rel.Status = TrainerClientStatus.Revoked;
         await _context.SaveChangesAsync();
-        return true;
+        return rel;
     }
 
     // 12 hex chars from a CSPRNG (48 bits of entropy) — long enough that
@@ -233,6 +237,16 @@ public class TrainerClientRepository(AppDbContext context) : ITrainerClientRepos
         if (relationship is null) return null;
         relationship.CheckInDay = day;
         relationship.CheckInMacro = macro;
+        await _context.SaveChangesAsync();
+        return relationship;
+    }
+
+    /// <inheritdoc/>
+    public async Task<TrainerClient?> SetCheckInQuestionsAsync(Guid trainerId, Guid clientId, string? questionsJson)
+    {
+        var relationship = await GetActiveRelationshipAsync(trainerId, clientId);
+        if (relationship is null) return null;
+        relationship.CheckInQuestionsJson = questionsJson;
         await _context.SaveChangesAsync();
         return relationship;
     }

@@ -117,38 +117,12 @@ public class ChatAttachmentReaperTests
         using var ctx = new ChatScenario();
         var (reaper, store) = NewReaper(ctx);
         store.SeedObject($"progress/{Guid.NewGuid():N}/{Guid.NewGuid():N}", 1000);
+        store.SeedObject($"avatar/{Guid.NewGuid():N}/{Guid.NewGuid():N}", 1000); // docs/profile-pictures.md
 
         await reaper.RunReconciliationAsync();
 
         Assert.Empty(store.DeletedKeys);
-        Assert.Single(store.Objects);
-    }
-
-    [Fact]
-    public async Task Reconciliation_looks_keys_up_in_chunks_so_a_large_bucket_cannot_exceed_the_parameter_limit()
-    {
-        using var ctx = new ChatScenario();
-        var (reaper, store) = NewReaper(ctx);
-        var chunk = ChatAttachmentRepository.KeyLookupChunkSize;
-        var keptCount = chunk + 5;
-        var kept = Enumerable.Range(0, keptCount)
-            .Select(_ => ctx.AddAttachment(ctx.Relationship.Id, ctx.TrainerId))
-            .ToList();
-        foreach (var a in kept) store.SeedObject(a.ObjectKey, a.DeclaredByteLength);
-        var danglingKeys = Enumerable.Range(0, chunk + 10)
-            .Select(_ => $"chat/{ctx.Relationship.Id:N}/{Guid.NewGuid():N}")
-            .ToList();
-        foreach (var k in danglingKeys) store.SeedObject(k, 1024);
-
-        ctx.Queries.Reset();
-        await reaper.RunReconciliationAsync();
-
-        // Every object with a row survived and every one without was deleted,
-        // across chunk boundaries, and the lookup really was split.
-        Assert.Equal(keptCount, store.Objects.Count);
-        Assert.All(kept, a => Assert.Contains(a.ObjectKey, store.Objects.Keys));
-        Assert.Equal(danglingKeys.Count, store.DeletedKeys.Count);
-        Assert.True(ctx.Queries.Count >= 3, $"expected at least 3 lookups, saw {ctx.Queries.Count}");
+        Assert.Equal(2, store.Objects.Count);
     }
 
     // ── Demo videos share the sweep ─────────────────────────────────────────

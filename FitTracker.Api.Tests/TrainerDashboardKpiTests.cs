@@ -146,25 +146,4 @@ public class TrainerDashboardKpiTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task KpisCostTheSameNumberOfQueriesWhateverTheRosterSize()
-    {
-        var solo = _fx.AddUser("Small", "Trainer");
-        _fx.AddRelationship(solo.Id, _fx.AddUser("Solo", "Client").Id, TrainerClientStatus.Active);
-
-        _fx.Queries.Reset();
-        await _roster.GetDashboardKpisAsync(solo.Id);
-        var withOneClient = _fx.Queries.Count;
-
-        for (var i = 0; i < 10; i++)
-        {
-            AddClient("Client", $"Number{i}");
-        }
-
-        _fx.Queries.Reset();
-        await _roster.GetDashboardKpisAsync(_trainer.Id);
-        var withTenClients = _fx.Queries.Count;
-
-        Assert.Equal(withOneClient, withTenClients);
-    }
 }

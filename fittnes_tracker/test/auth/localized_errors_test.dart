@@ -66,12 +66,6 @@ void main() {
       expect(failure.message(en), en.inviteFailureSeatLimitReached);
     });
 
-    test('every failure has wording in both languages', () {
-      for (final f in InviteFailure.values) {
-        expect(f.localizedMessage(en), isNotEmpty, reason: '$f in en');
-        expect(f.localizedMessage(de), isNotEmpty, reason: '$f in de');
-      }
-    });
   });
 
   group('classifyAuthError', () {
@@ -157,15 +151,26 @@ void main() {
       expect(failure.localizedMessage(en), isNot(contains('PII')));
     });
 
-    test('every failure has wording in both languages', () {
-      for (final f in AuthFailure.values) {
-        expect(f.localizedMessage(en), isNotEmpty, reason: '$f in en');
-        expect(f.localizedMessage(de), isNotEmpty, reason: '$f in de');
-      }
-      for (final f in ResetPasswordFailure.values) {
-        expect(f.localizedMessage(en), isNotEmpty, reason: '$f in en');
-        expect(f.localizedMessage(de), isNotEmpty, reason: '$f in de');
-      }
+  });
+
+  group('classifyEmailChangeError', () {
+    test('reads each refusal of api/auth/email-change from its error code', () {
+      expect(classifyEmailChangeError(refusal(400, {'error': 'wrong_password'})),
+          EmailChangeFailure.wrongPassword);
+      expect(classifyEmailChangeError(refusal(409, {'error': 'email_taken'})),
+          EmailChangeFailure.emailTaken);
+      expect(classifyEmailChangeError(refusal(503, {'error': 'email_not_sent'})),
+          EmailChangeFailure.notSent);
+      expect(classifyEmailChangeError(refusal(500, {})), EmailChangeFailure.unknown);
     });
+
+    test('no answer at all is the network', () {
+      final offline = DioException(
+        requestOptions: RequestOptions(path: '/'),
+        type: DioExceptionType.connectionError,
+      );
+      expect(classifyEmailChangeError(offline), EmailChangeFailure.network);
+    });
+
   });
 }

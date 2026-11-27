@@ -1,5 +1,7 @@
 # Body measurements
 
+> **Note (2026-11-16):** `body_measurement_migration_test`, `EveryTombstoneTypeHasAnArea` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 A trainee can now record a day's waist, hips, chest, upper arm and thigh in
 centimetres and body fat in percent, and a trainer sees them on the client's
 Client Detail page. It is Premium. Until now the console had one number to show

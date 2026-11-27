@@ -90,6 +90,73 @@ test.describe('third parties', () => {
   });
 });
 
+test.describe('content security policy', () => {
+  // A policy that is too strict fails silently: the browser refuses a font, a worker or
+  // a wasm module and the app just looks broken. docs/security-low-findings-infra.md §6.
+  test('boots and reaches login with no CSP violation but the one it is for', async ({ page }) => {
+    // Recorded in the page itself, from before its first script, so nothing is missed.
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { __cspViolations: string[] }).__cspViolations = seen;
+      document.addEventListener('securitypolicyviolation', (e) =>
+        seen.push(`${e.effectiveDirective} ${e.blockedURI}`),
+      );
+    });
+    await page.goto('/');
+    await page.locator('flt-semantics-placeholder').waitFor({ state: 'attached', timeout: 60_000 });
+    await page.waitForTimeout(3_000);
+
+    const violations = (await page.evaluate(() =>
+      (window as unknown as { __cspViolations: string[] }).__cspViolations,
+    ))
+      // purchases_flutter's CDN import: refusing it is the point (§17.1 of the legal doc).
+      .filter((v) => !/cdn\.jsdelivr\.net/.test(v));
+    expect(violations, `CSP refused what the app needed:\n${violations.join('\n')}`).toEqual([]);
+  });
+
+  test('serves the production policy and lets a picked file be read back', async ({ page }) => {
+    // A picked photo or video is an object URL the app reads with XHR
+    // (image_picker_for_web via cross_file). connect-src without blob: refused it,
+    // so progress photos and chat media failed in the browser only.
+    const response = await page.goto('/');
+    expect(response?.headers()['content-security-policy'] ?? '').toContain('connect-src');
+    await page.locator('flutter-view').waitFor({ state: 'attached', timeout: 60_000 });
+    const bytes = await page.evaluate(
+      () =>
+        new Promise<number>((done, fail) => {
+          const url = URL.createObjectURL(new Blob([new Uint8Array([1, 2, 3])]));
+          const xhr = new XMLHttpRequest();
+          xhr.open('get', url);
+          xhr.responseType = 'arraybuffer';
+          xhr.onload = () => done((xhr.response as ArrayBuffer).byteLength);
+          xhr.onerror = () => fail(new Error('blob read refused'));
+          xhr.send();
+        }),
+    );
+    expect(bytes).toBe(3);
+  });
+
+  test('keeps an injected inline script and a foreign script from running', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('flutter-view').waitFor({ state: 'attached', timeout: 60_000 });
+    const ran = await page.evaluate(async () => {
+      const w = window as unknown as { __injected?: boolean };
+      const inline = document.createElement('script');
+      inline.textContent = 'window.__injected = true';
+      document.head.appendChild(inline);
+      const foreign = document.createElement('script');
+      foreign.src = 'https://example.com/x.js';
+      const refused = new Promise<boolean>((resolve) => {
+        foreign.onerror = () => resolve(true);
+        foreign.onload = () => resolve(false);
+      });
+      document.head.appendChild(foreign);
+      return { inline: w.__injected === true, foreignRefused: await refused };
+    });
+    expect(ran).toEqual({ inline: false, foreignRefused: true });
+  });
+});
+
 test.describe('hosting contract', () => {
   test('rewrites an unknown deep link to the app shell', async ({ page }) => {
     // Whatever host serves this bundle has to rewrite unknown paths to
@@ -98,6 +165,21 @@ test.describe('hosting contract', () => {
     const response = await page.goto('/trainer/clients/42');
     expect(response?.status()).toBe(200);
     await expect(page.locator('flutter-view')).toBeAttached({ timeout: 60_000 });
+  });
+
+  test('serves every icon the web manifest names', async ({ page }) => {
+    // The manifest once named four icons that were never in the repo: an installed
+    // console got a stand-in icon and nothing failed. docs/web-hosting-dokploy.md §12.
+    const manifest = await page.request.get('/manifest.json');
+    expect(manifest.status()).toBe(200);
+    const { icons } = await manifest.json();
+    expect(icons.length).toBeGreaterThan(0);
+    for (const icon of icons) {
+      const response = await page.request.get(`/${icon.src}`);
+      expect(response.status(), icon.src).toBe(200);
+      // The deep-link rewrite answers a miss with index.html and a 200; the type tells them apart.
+      expect(response.headers()['content-type'], icon.src).toMatch(/^image\//);
+    }
   });
 
   test('still 404s a missing asset', async ({ page }) => {

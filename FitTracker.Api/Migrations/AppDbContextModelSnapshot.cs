@@ -18,7 +18,7 @@ namespace FitTracker.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -173,6 +173,75 @@ namespace FitTracker.Api.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("DeviceTokens");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.EmailChangeToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NewEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("EmailChangeTokens");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.EmailConfirmationToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("EmailConfirmationTokens");
                 });
 
             modelBuilder.Entity("FitTracker.Api.Models.Exercise", b =>
@@ -462,6 +531,9 @@ namespace FitTracker.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("Browser")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -623,6 +695,20 @@ namespace FitTracker.Api.Migrations
                     b.ToTable("SyncTombstones");
                 });
 
+            modelBuilder.Entity("FitTracker.Api.Models.TrainerCheckInForm", b =>
+                {
+                    b.Property<Guid>("TrainerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("QuestionsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("TrainerId");
+
+                    b.ToTable("TrainerCheckInForms");
+                });
+
             modelBuilder.Entity("FitTracker.Api.Models.TrainerClient", b =>
                 {
                     b.Property<Guid>("Id")
@@ -641,6 +727,9 @@ namespace FitTracker.Api.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("protein");
+
+                    b.Property<string>("CheckInQuestionsJson")
+                        .HasColumnType("text");
 
                     b.Property<Guid?>("ClientId")
                         .HasColumnType("uuid");
@@ -868,6 +957,9 @@ namespace FitTracker.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AvatarId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("Created")
                         .HasColumnType("timestamp with time zone");
 
@@ -877,6 +969,9 @@ namespace FitTracker.Api.Migrations
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("EmailConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
@@ -899,6 +994,9 @@ namespace FitTracker.Api.Migrations
 
                     b.Property<string>("ProfileImageUrl")
                         .HasColumnType("text");
+
+                    b.Property<int>("SessionVersion")
+                        .HasColumnType("integer");
 
                     b.Property<string>("UserName")
                         .IsRequired()
@@ -993,7 +1091,7 @@ namespace FitTracker.Api.Migrations
                     b.Property<int>("GoalType")
                         .HasColumnType("integer");
 
-                    b.Property<double>("GoalWeight")
+                    b.Property<double?>("GoalWeight")
                         .HasColumnType("double precision");
 
                     b.Property<int>("HeightCm")
@@ -1007,7 +1105,7 @@ namespace FitTracker.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<double>("StartingWeight")
+                    b.Property<double?>("StartingWeight")
                         .HasColumnType("double precision");
 
                     b.Property<string>("ThemeMode")
@@ -1061,10 +1159,13 @@ namespace FitTracker.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AnswersJson")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("Energy")
+                    b.Property<int?>("Energy")
                         .HasColumnType("integer");
 
                     b.Property<string>("Note")
@@ -1074,7 +1175,7 @@ namespace FitTracker.Api.Migrations
                     b.Property<DateTime?>("ReviewedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Sleep")
+                    b.Property<int?>("Sleep")
                         .HasColumnType("integer");
 
                     b.Property<string>("StatsJson")
@@ -1346,7 +1447,7 @@ namespace FitTracker.Api.Migrations
                     b.Property<int?>("SupersetGroupId")
                         .HasColumnType("integer");
 
-                    b.Property<List<string>>("TargetReps")
+                    b.PrimitiveCollection<List<string>>("TargetReps")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -1484,6 +1585,28 @@ namespace FitTracker.Api.Migrations
                 });
 
             modelBuilder.Entity("FitTracker.Api.Models.DeviceToken", b =>
+                {
+                    b.HasOne("FitTracker.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.EmailChangeToken", b =>
+                {
+                    b.HasOne("FitTracker.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.EmailConfirmationToken", b =>
                 {
                     b.HasOne("FitTracker.Api.Models.User", "User")
                         .WithMany()
@@ -1649,6 +1772,17 @@ namespace FitTracker.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FitTracker.Api.Models.TrainerCheckInForm", b =>
+                {
+                    b.HasOne("FitTracker.Api.Models.User", "Trainer")
+                        .WithMany()
+                        .HasForeignKey("TrainerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Trainer");
                 });
 
             modelBuilder.Entity("FitTracker.Api.Models.TrainerClient", b =>

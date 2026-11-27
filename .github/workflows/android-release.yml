@@ -18,9 +18,10 @@ name: Android Release
 #
 # One thing must be updated before a release, checked by the preflight step
 # below so a forgotten one fails in seconds rather than being rejected by Play
-# minutes later: a `## Unreleased` section in both CHANGELOG.md (the
-# engineering record, any length) and PLAY_NOTES.md (the short blurb published
-# to Play, capped at 500 characters — Play's own per-locale limit). Publishing
+# minutes later: a `## Unreleased` section in CHANGELOG.md (the engineering
+# record, any length), PLAY_NOTES.md and PLAY_NOTES.de.md (the short English and
+# German blurbs published to Play, each capped at 500 characters — Play's own
+# per-locale limit). Publishing
 # renames those headings to the version they went out as, so a release
 # physically cannot reuse the previous one's notes.
 #
@@ -51,7 +52,14 @@ on:
         required: true
         default: completed
         type: choice
-        options: [completed, draft, inProgress]
+        # No inProgress: a staged rollout needs a user fraction, which nothing
+        # here supplies, so it was always refused. Start one from the Console.
+        options: [completed, draft]
+      send_for_review:
+        description: 'Send for review automatically (untick if Play says changes cannot be sent for review automatically, then send from Publishing overview)'
+        required: true
+        default: true
+        type: boolean
 
 # Two runs at once would compute the same build number from the same tags and
 # the second upload would be rejected. Queue them instead of racing; never
@@ -66,16 +74,16 @@ env:
   # different track. Nothing here ever auto-ships to production by default.
   DEFAULT_TRACK: internal
 
-  # Locale the PLAY_NOTES.md blurb is published under. Play keys release notes
-  # by locale; add more files under whatsnew/ if the notes get translated.
-  PLAY_LOCALE: en-US
+  # Play keys release notes by locale: each <locale>=<file> pair here is one
+  # language of notes, read from that file's `## Unreleased` section.
+  PLAY_NOTES_FILES: en-US=PLAY_NOTES.md de-DE=PLAY_NOTES.de.md
 
 jobs:
   release:
     runs-on: ubuntu-latest
 
     # The run records what it published back into the repo: a play/<version>
-    # tag, and a commit stamping pubspec.yaml and both note files.
+    # tag, and a commit stamping pubspec.yaml and all three note files.
     permissions:
       contents: write
 
@@ -84,7 +92,7 @@ jobs:
         working-directory: fittnes_tracker
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The build number is derived from the play/* tags, so this needs
           # every tag — the default shallow fetch brings none of them.
@@ -153,6 +161,7 @@ jobs:
           # the moment it has shipped.
           #   CHANGELOG.md  the engineering record. No length limit.
           #   PLAY_NOTES.md the short blurb Play shows users. Capped at 500.
+          #   PLAY_NOTES.de.md the same blurb in German, same rules.
           section() {
             awk '
               $0 == "## Unreleased" { inside = 1; next }
@@ -167,20 +176,24 @@ jobs:
 
           notes_dir="$GITHUB_WORKSPACE/whatsnew"
           mkdir -p "$notes_dir"
-          section "$GITHUB_WORKSPACE/PLAY_NOTES.md" > "$notes_dir/whatsnew-$PLAY_LOCALE"
+          for pair in $PLAY_NOTES_FILES; do
+            locale="${pair%%=*}"
+            file="${pair#*=}"
+            section "$GITHUB_WORKSPACE/$file" > "$notes_dir/whatsnew-$locale"
 
-          if [ ! -s "$notes_dir/whatsnew-$PLAY_LOCALE" ]; then
-            fail "PLAY_NOTES.md has no '## Unreleased' section. Write the short user-facing blurb — it is what Play shows on the store listing, and the previous one was renamed to its version when it published."
-          else
-            # Play rejects release notes over 500 characters per locale.
-            # Truncating would cut a sentence in half in front of real users,
-            # so this is a hard stop: shorten the blurb instead.
-            chars="$(LC_ALL=C.UTF-8 wc -m < "$notes_dir/whatsnew-$PLAY_LOCALE" | tr -d ' ')"
-            echo "Play notes: $chars characters"
-            if [ "$chars" -gt 500 ]; then
-              fail "The '## Unreleased' section of PLAY_NOTES.md is $chars characters; Play allows 500 per locale. Shorten it — the long version belongs in CHANGELOG.md."
+            if [ ! -s "$notes_dir/whatsnew-$locale" ]; then
+              fail "$file has no '## Unreleased' section. Write the short user-facing $locale blurb — it is what Play shows on the store listing, and the previous one was renamed to its version when it published."
+            else
+              # Play rejects release notes over 500 characters per locale.
+              # Truncating would cut a sentence in half in front of real users,
+              # so this is a hard stop: shorten the blurb instead.
+              chars="$(LC_ALL=C.UTF-8 wc -m < "$notes_dir/whatsnew-$locale" | tr -d ' ')"
+              echo "Play notes ($locale): $chars characters"
+              if [ "$chars" -gt 500 ]; then
+                fail "The '## Unreleased' section of $file is $chars characters; Play allows 500 per locale. Shorten it — the long version belongs in CHANGELOG.md."
+              fi
             fi
-          fi
+          done
 
           # --- Signing secrets -----------------------------------------------
           # Reported together: finding these one run at a time is what makes a
@@ -204,7 +217,7 @@ jobs:
           elif ! printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" \
                  | jq -e 'has("client_email") and has("private_key")' >/dev/null 2>&1; then
             # A JSON pasted partially, or base64-encoded by mistake, otherwise
-            # surfaces as an opaque failure inside the upload action.
+            # surfaces as an opaque failure inside the publish step.
             fail "PLAY_SERVICE_ACCOUNT_JSON is not the service-account JSON (no client_email/private_key). Paste the whole file, unencoded."
           fi
 
@@ -217,6 +230,16 @@ jobs:
             echo "publish=$publish"
           } >> "$GITHUB_OUTPUT"
           echo "Ready to build $version (publish to Play: $publish)"
+
+      # The reset App Link opens this app only once web/.well-known/assetlinks.json
+      # names the Play app-signing certificate. Until then it opens the web app,
+      # which works, so this warns rather than fails: it must not hold a release
+      # back. docs/email-confirmation-and-app-links.md §2.
+      - name: App Link fingerprint
+        run: |
+          if grep -q 'REPLACE_WITH_' web/.well-known/assetlinks.json; then
+            echo "::warning::web/.well-known/assetlinks.json still has the placeholder fingerprint: reset links open in the browser, not the app. See docs/email-confirmation-and-app-links.md §2."
+          fi
 
       # ubuntu-latest ships about 14 GB free, and this job needs most of it:
       # the Flutter SDK and pub cache, webcrypto's BoringSSL build for the
@@ -247,17 +270,76 @@ jobs:
           docker image prune --all --force > /dev/null 2>&1 || true
           echo "After:"; df -h /
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
+      # Not a setup action: this job decodes the upload keystore and holds the
+      # Play service account, so nothing in it runs code from a repository that
+      # isn't this one or GitHub's own (`actions/*`). The script downloads the
+      # SDK from Flutter's release archive and checks its SHA-256.
+      # Uncached, which costs a release about a minute.
+      #
+      # Pinned, not "current stable": Flutter 3.50 raised its Android floors to
+      # Gradle 9.3.1 / AGP 9.1.1 / Kotlin 2.4.10, which is the AGP 9 migration
+      # android/settings.gradle.kts defers. Move this pin with that migration.
+      # See docs/android-release.md, "Flutter is pinned".
+      - name: Install Flutter
+        working-directory: .
+        run: bash .github/scripts/install-flutter.sh "$RUNNER_TEMP" 3.47.9
 
       - run: flutter pub get
+
+      # media_kit_libs_android_video downloads libmpv from GitHub releases
+      # while Gradle configures the project: one attempt, no retry, so a
+      # single 504 from GitHub failed a whole release build at minute four.
+      # Fetch the same jars here with retries, into the folder the plugin
+      # looks in first; it skips its own download when the file's MD5
+      # matches. URLs and checksums are read from the plugin's own
+      # build.gradle, so an upgrade fetches whatever the new version wants.
+      # See docs/android-release.md, "A 504 from GitHub while Gradle configures".
+      - name: Fetch media_kit's libmpv
+        run: |
+          set -euo pipefail
+          pkg=$(jq -r '.packages[] | select(.name == "media_kit_libs_android_video") | .rootUri' .dart_tool/package_config.json)
+          gradle="${pkg#file://}/android/build.gradle"
+          # The root build.gradle.kts moves each plugin's buildDir to build/<name>.
+          dest=build/media_kit_libs_android_video
+          fetched=0
+          while read -r url md5 rel; do
+            mkdir -p "$(dirname "$dest/$rel")"
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 15 -o "$dest/$rel" "$url"
+            echo "$md5  $dest/$rel" | md5sum -c -
+            fetched=$((fetched + 1))
+          done < <(sed -nE 's|.*"url": "([^"]+)", "md5": "([0-9a-f]+)", "destination": file\("\$buildDir/([^"]+)"\).*|\1 \2 \3|p' "$gradle")
+          if [ "$fetched" -eq 0 ]; then
+            echo "::warning::Found no libmpv downloads in $gradle; media_kit will download them itself, without retries."
+          fi
+
+      # The Gradle wrapper downloads its distribution the same way: one
+      # attempt, from services.gradle.org, which redirects to GitHub releases,
+      # and one 504 there failed the next release 12 seconds into the build.
+      # The wrapper skips the download when the zip is already in its cache
+      # folder, named by the base-36 MD5 of the distributionUrl (PathAssembler
+      # in Gradle's wrapper). A wrong folder name costs nothing: the wrapper
+      # downloads for itself, as before.
+      # See docs/android-release.md, "A 504 from GitHub while Gradle configures".
+      - name: Fetch the Gradle distribution
+        run: |
+          set -euo pipefail
+          url=$(sed -n 's/^distributionUrl=//p' android/gradle/wrapper/gradle-wrapper.properties | sed 's/\\:/:/g')
+          zip=$(basename "$url")
+          hash=$(python3 -c 'import hashlib, sys
+          n = int(hashlib.md5(sys.argv[1].encode()).hexdigest(), 16); s = ""
+          while n: n, r = divmod(n, 36); s = "0123456789abcdefghijklmnopqrstuvwxyz"[r] + s
+          print(s)' "$url")
+          dir="$HOME/.gradle/wrapper/dists/${zip%.zip}/$hash"
+          mkdir -p "$dir"
+          curl -fsSL --retry 8 --retry-all-errors --retry-delay 15 -o "$dir/$zip.part" "$url"
+          # Renamed only once complete, so a failed download leaves no zip for the wrapper to trust.
+          mv "$dir/$zip.part" "$dir/$zip"
+          echo "Fetched $zip into $dir"
 
       # webcrypto compiles BoringSSL through dart:ffi, and `flutter test` runs on
       # the host VM rather than on a device — so the native library has to exist
@@ -351,22 +433,70 @@ jobs:
           trap 'kill "$sampler" 2>/dev/null || true' EXIT
           flutter build appbundle --release --build-number "${{ steps.preflight.outputs.build }}"
 
+          # Play refuses an update whose 64-bit native libraries aren't aligned
+          # for 16 KB pages, and says so only after the upload. Fail here
+          # instead, naming the library. See docs/android-release.md, "16 KB pages".
+          libs=$(mktemp -d)
+          unzip -q build/app/outputs/bundle/release/app-release.aab 'base/lib/*' -d "$libs"
+          checked=0; misaligned=0
+          for so in "$libs"/base/lib/arm64-v8a/*.so "$libs"/base/lib/x86_64/*.so; do
+            [ -f "$so" ] || continue
+            checked=$((checked + 1))
+            for align in $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }'); do
+              if (( align < 16384 )); then
+                echo "::error::$(basename "$(dirname "$so")")/$(basename "$so") has a LOAD segment aligned to $align, below 16 KB. Play will refuse this bundle."
+                misaligned=1
+                break
+              fi
+            done
+          done
+          # A check that finds no libraries would pass a bundle it never looked at.
+          if [ "$checked" -eq 0 ]; then
+            echo "::error::No arm64-v8a or x86_64 native libraries found in the bundle, so 16 KB alignment was not checked."
+            exit 1
+          fi
+          [ "$misaligned" -eq 0 ] || exit 1
+          echo "All $checked 64-bit native libraries are aligned for 16 KB pages."
+
+      # Our own script, not a community action, so the service account is read
+      # only by code in this repository: it opens an edit, uploads the bundle
+      # and the R8 mapping (without which every Play Console stack trace is
+      # obfuscated), sets the track's release with the notes the preflight step
+      # wrote from PLAY_NOTES.md and PLAY_NOTES.de.md, and commits. Everything reaches it through
+      # env:, the secret included. See docs/android-release.md, "The upload is
+      # our own script".
+      # The build leaves the Gradle and Kotlin daemons running as this user,
+      # with third-party Gradle plugins loaded; a process of the same user can
+      # read another's environment and argv, where the service account and its
+      # token are about to be. Stop them before anything secret is in scope.
+      - name: Stop build daemons
+        if: steps.preflight.outputs.publish == 'true'
+        working-directory: fittnes_tracker/android
+        run: |
+          if [ -x ./gradlew ]; then ./gradlew --stop || true; fi
+          pkill -f 'GradleDaemon|KotlinCompileDaemon' || true
+
       - name: Publish to Google Play
         id: publish
         if: steps.preflight.outputs.publish == 'true'
-        uses: r0adkll/upload-google-play@v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.forgeform.app
-          releaseFiles: fittnes_tracker/build/app/outputs/bundle/release/app-release.aab
-          track: ${{ inputs.track || env.DEFAULT_TRACK }}
-          status: ${{ inputs.status || 'completed' }}
-          # Written by the preflight step from PLAY_NOTES.md's '## Unreleased'
-          # section, so the notes on Play and the notes in the repo can't drift.
-          whatsNewDirectory: whatsnew
-          # The release build runs R8 (isMinifyEnabled), so without this every
-          # Play Console stack trace is obfuscated.
-          mappingFile: fittnes_tracker/build/app/outputs/mapping/release/mapping.txt
+        working-directory: .
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_PACKAGE: com.forgeform.app
+          PLAY_BUNDLE: fittnes_tracker/build/app/outputs/bundle/release/app-release.aab
+          PLAY_MAPPING: fittnes_tracker/build/app/outputs/mapping/release/mapping.txt
+          PLAY_NOTES_DIR: whatsnew
+          PLAY_TRACK: ${{ inputs.track || env.DEFAULT_TRACK }}
+          PLAY_STATUS: ${{ inputs.status || 'completed' }}
+          # Play refuses to commit with "Changes cannot be sent for review
+          # automatically" while the Console holds changes waiting for a manual
+          # send (a policy issue, a rejected update). The edit then commits
+          # unsent, and the release waits in Publishing overview. Spelled with
+          # event_name because a tag push has no inputs, and in an expression
+          # null == false is true. See docs/android-release.md, "Changes cannot
+          # be sent for review automatically".
+          PLAY_NOT_SENT_FOR_REVIEW: ${{ github.event_name == 'workflow_dispatch' && !inputs.send_for_review }}
+        run: bash .github/scripts/play-publish.sh
 
       # A published versionCode is burned forever, so the fact that it went out
       # has to outlive the run. The tag is what the next release computes from;
@@ -395,7 +525,7 @@ jobs:
           sed -i -E "s/^version: .*/version: $VERSION/" pubspec.yaml
 
           # First '## Unreleased' only — every older section is already stamped.
-          for f in "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md"; do
+          for f in "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md" "$GITHUB_WORKSPACE/PLAY_NOTES.de.md"; do
             awk -v stamped="## $VERSION" '
               !seen && $0 == "## Unreleased" { print stamped; seen = 1; next }
               { print }
@@ -405,18 +535,18 @@ jobs:
           # A half-applied stamp is worse than none: the next release would find
           # a '## Unreleased' section holding notes that have already shipped
           # and publish them again. Check the rename actually took.
-          for f in "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md"; do
+          for f in "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md" "$GITHUB_WORKSPACE/PLAY_NOTES.de.md"; do
             if grep -qx '## Unreleased' "$f"; then
               echo "::error::$VERSION was published to Play — the release shipped and play/$VERSION records it — but the '## Unreleased' heading in $(basename "$f") could not be renamed. Rename it to '## $VERSION' by hand, or the next release will republish these notes."
               exit 1
             fi
           done
 
-          git add pubspec.yaml "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md"
+          git add pubspec.yaml "$GITHUB_WORKSPACE/CHANGELOG.md" "$GITHUB_WORKSPACE/PLAY_NOTES.md" "$GITHUB_WORKSPACE/PLAY_NOTES.de.md"
           # [skip ci]: deploy.yml ships the API on every push to main, and this
           # commit changes nothing any of the other workflows build.
           if ! git commit -m "Release $VERSION [skip ci]"; then
-            echo "::error::$VERSION was published to Play — the release shipped and play/$VERSION records it — but the stamp could not be committed. On $TARGET_BRANCH, set 'version: $VERSION' in fittnes_tracker/pubspec.yaml and rename '## Unreleased' to '## $VERSION' in CHANGELOG.md and PLAY_NOTES.md."
+            echo "::error::$VERSION was published to Play — the release shipped and play/$VERSION records it — but the stamp could not be committed. On $TARGET_BRANCH, set 'version: $VERSION' in fittnes_tracker/pubspec.yaml and rename '## Unreleased' to '## $VERSION' in CHANGELOG.md, PLAY_NOTES.md and PLAY_NOTES.de.md."
             exit 1
           fi
 
@@ -434,7 +564,7 @@ jobs:
           done
 
           if [ "$pushed" -ne 1 ]; then
-            echo "::error::$VERSION was published to Play — the release shipped, versionCode $BUILD is burned and play/$VERSION records it. Only the repo stamp failed. On $TARGET_BRANCH: set 'version: $VERSION' in fittnes_tracker/pubspec.yaml and rename the '## Unreleased' heading to '## $VERSION' in CHANGELOG.md and PLAY_NOTES.md. Until that is done the next release will republish these same notes."
+            echo "::error::$VERSION was published to Play — the release shipped, versionCode $BUILD is burned and play/$VERSION records it. Only the repo stamp failed. On $TARGET_BRANCH: set 'version: $VERSION' in fittnes_tracker/pubspec.yaml and rename the '## Unreleased' heading to '## $VERSION' in CHANGELOG.md, PLAY_NOTES.md and PLAY_NOTES.de.md. Until that is done the next release will republish these same notes."
             exit 1
           fi
           echo "Stamped $VERSION on $TARGET_BRANCH and tagged play/$VERSION."
@@ -452,7 +582,7 @@ jobs:
       - name: Attach the bundle
         id: artifact
         if: always() && steps.build.outcome == 'success' && steps.publish.outcome != 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-release-aab
           path: fittnes_tracker/build/app/outputs/bundle/release/app-release.aab
@@ -481,6 +611,13 @@ jobs:
               echo "\`$build\` is not used. Fix the failure and run the workflow again; it will compute the"
               echo "same number."
             } >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.publish.outcome }}" = "success" ] && [ "${{ github.event_name == 'workflow_dispatch' && !inputs.send_for_review }}" = "true" ]; then
+            {
+              echo "### Committed $version to the \`${{ inputs.track || env.DEFAULT_TRACK }}\` track — not sent for review"
+              echo
+              echo "versionCode \`$build\` is used and recorded. Nobody gets the release until it is sent:"
+              echo "Play Console → **Publishing overview** → **Send changes for review**."
+            } >> "$GITHUB_STEP_SUMMARY"
           elif [ "${{ steps.publish.outcome }}" = "success" ]; then
             echo "Published **$version** to the \`${{ inputs.track || env.DEFAULT_TRACK }}\` track." >> "$GITHUB_STEP_SUMMARY"
           elif [ "${{ steps.preflight.outputs.publish }}" = "true" ]; then
@@ -500,7 +637,7 @@ jobs:
               echo
               echo "No \`PLAY_SERVICE_ACCOUNT_JSON\` secret, so nothing was uploaded to Play."
               echo "$bundle Upload it in the Play Console by hand. Release notes for this version"
-              echo "are in \`PLAY_NOTES.md\`, under \`## Unreleased\`."
+              echo "are in \`PLAY_NOTES.md\` (German: \`PLAY_NOTES.de.md\`), under \`## Unreleased\`."
               echo
               echo "The bundle carries versionCode \`${{ steps.preflight.outputs.build }}\`. Nothing was"
               echo "recorded in the repo, because nothing was burned — **if you do upload it by hand**,"
@@ -510,7 +647,7 @@ jobs:
               echo "git tag play/$version && git push origin play/$version"
               echo '```'
               echo
-              echo "and stamp \`$version\` into \`fittnes_tracker/pubspec.yaml\` and both note headings."
+              echo "and stamp \`$version\` into \`fittnes_tracker/pubspec.yaml\` and every note heading."
               echo
               echo "See \`docs/android-release.md\` to set the service account up."
             } >> "$GITHUB_STEP_SUMMARY"

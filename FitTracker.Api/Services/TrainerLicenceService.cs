@@ -2,6 +2,7 @@ using FitTracker.Api.DTOs;
 using FitTracker.Api.Models;
 using FitTracker.Api.Repositories.Interfaces;
 using FitTracker.Api.Services.Interfaces;
+using Microsoft.Extensions.Caching.Memory;
 using Stripe;
 using Stripe.Checkout;
 
@@ -13,6 +14,7 @@ public class TrainerLicenceService(
     LicencePlanCatalog catalog,
     LicenceStateMachine stateMachine,
     IConfiguration configuration,
+    IMemoryCache cache,
     ILogger<TrainerLicenceService> logger) : ITrainerLicenceService
 {
     private readonly ITrainerLicenceRepository _licences = licences;
@@ -20,6 +22,7 @@ public class TrainerLicenceService(
     private readonly LicencePlanCatalog _catalog = catalog;
     private readonly LicenceStateMachine _stateMachine = stateMachine;
     private readonly IConfiguration _configuration = configuration;
+    private readonly IMemoryCache _cache = cache;
     private readonly ILogger<TrainerLicenceService> _logger = logger;
 
     public async Task<TrainerLicenceDto?> GetMineAsync(Guid trainerId)
@@ -48,46 +51,53 @@ public class TrainerLicenceService(
         if (licence == null) return null;
 
         var customerId = licence.StripeCustomerId ?? await CreateCustomerAsync(licence, trainerId);
+        var collectTax = _configuration.GetValue("Stripe:CollectTax", false);
 
-        var options = new SessionCreateOptions
-        {
-            Mode = "subscription",
-            Customer = customerId,
-            // Correlates the completed session back to our trainer even if the
-            // customer record is somehow out of step.
-            ClientReferenceId = trainerId.ToString(),
-            LineItems = [new SessionLineItemOptions { Price = priceId, Quantity = 1 }],
-            SuccessUrl = $"{WebOrigin()}/#/trainer/licence?checkout=success",
-            CancelUrl = $"{WebOrigin()}/#/trainer/licence?checkout=cancelled",
-            // The address decides which VAT applies, and a business's VAT id turns an EU sale
-            // abroad into reverse charge (docs/legal-compliance-eu-de.md §8c). Both are saved to
-            // the existing customer, which Stripe requires before it collects either.
-            BillingAddressCollection = "required",
-            TaxIdCollection = new SessionTaxIdCollectionOptions { Enabled = true },
-            CustomerUpdate = new SessionCustomerUpdateOptions { Address = "auto", Name = "auto" },
-            // Off until Stripe Tax is set up in the dashboard (and never for a §19 UStG small
-            // business): with it on and no tax registration, Stripe refuses every checkout.
-            AutomaticTax = new SessionAutomaticTaxOptions
-            {
-                Enabled = _configuration.GetValue("Stripe:CollectTax", false),
-            },
-        };
+        // On every checkout, not only at creation, so a customer made earlier, or before the
+        // tax setting changed, gets the footer that is true now.
+        await new CustomerService().UpdateAsync(customerId, InvoiceFooter(collectTax));
 
-        if (!licence.HasUsedTrial)
-        {
-            options.SubscriptionData = new SessionSubscriptionDataOptions
-            {
-                TrialPeriodDays = TrialDays,
-            };
-            // A card is required for the trial. A cardless trial would just be
-            // the free-Pro loophole again on a 14-day reset: make an account,
-            // start a trial, take the Pro, walk away, repeat.
-            options.PaymentMethodCollection = "always";
-        }
+        var options = CheckoutOptions(customerId, trainerId, priceId, WebOrigin(),
+            collectTax, offerTrial: !licence.HasUsedTrial);
 
         var session = await new SessionService().CreateAsync(options);
         return session.Url;
     }
+
+    public async Task<IReadOnlyList<PlanPriceDto>> GetPricesAsync()
+    {
+        // Prices live in Stripe so they can be retuned without a deploy; an hour's cache keeps
+        // the plan screen off Stripe's API without making a retune wait for a restart.
+        if (_cache.TryGetValue(PricesCacheKey, out IReadOnlyList<PlanPriceDto>? cached)) return cached!;
+
+        var prices = new List<PlanPriceDto>();
+        var complete = true;
+        foreach (var tier in LicencePlanCatalog.PurchasableTiers)
+        {
+            var priceId = _catalog.PriceFor(tier);
+            if (string.IsNullOrWhiteSpace(priceId)) continue;
+            try
+            {
+                var price = await new PriceService().GetAsync(priceId);
+                if (price.UnitAmount is { } amount && price.Recurring is { } recurring)
+                {
+                    prices.Add(new PlanPriceDto(
+                        tier.ToString(), amount, price.Currency, recurring.Interval, recurring.IntervalCount));
+                }
+            }
+            catch (StripeException ex)
+            {
+                complete = false;
+                _logger.LogWarning(ex, "Could not read the Stripe price for {Tier}.", tier);
+            }
+        }
+
+        // A failed read is asked again on the next load rather than hidden for the hour.
+        if (complete) _cache.Set(PricesCacheKey, (IReadOnlyList<PlanPriceDto>)prices, TimeSpan.FromHours(1));
+        return prices;
+    }
+
+    private const string PricesCacheKey = "stripe-plan-prices";
 
     public async Task<string?> CreatePortalSessionAsync(Guid trainerId)
     {
@@ -190,6 +200,67 @@ public class TrainerLicenceService(
 
     /// <summary>Where to send the trainer back to after Checkout. Reuses the
     /// configured web origin so there's one place that knows the console's URL.</summary>
+    /// <summary>The note a Kleinunternehmer's invoice must carry (§19 UStG): why it shows no VAT.</summary>
+    public const string SmallBusinessNote = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.";
+
+    /// <summary>The customer's invoice footer, which Stripe prints on every invoice of their
+    /// subscription. The §19 note exactly while no VAT is collected; cleared ("") once it is,
+    /// because a VAT invoice carrying it would be wrong (docs/legal-compliance-eu-de.md §8c).</summary>
+    public static CustomerUpdateOptions InvoiceFooter(bool collectTax) => new()
+    {
+        InvoiceSettings = new CustomerInvoiceSettingsOptions { Footer = collectTax ? "" : SmallBusinessNote },
+    };
+
+    /// <summary>The Checkout request for one trainer's purchase. Separate so a test can read
+    /// what is sent: who sells, how tax is handled and whether a card is taken are legal and
+    /// billing decisions that no Stripe call in the test suite would otherwise show.</summary>
+    public static SessionCreateOptions CheckoutOptions(
+        string customerId, Guid trainerId, string priceId, string webOrigin, bool collectTax, bool offerTrial)
+    {
+        var options = new SessionCreateOptions
+        {
+            Mode = "subscription",
+            Customer = customerId,
+            // Correlates the completed session back to our trainer even if the
+            // customer record is somehow out of step.
+            ClientReferenceId = trainerId.ToString(),
+            LineItems = [new SessionLineItemOptions { Price = priceId, Quantity = 1 }],
+            SuccessUrl = $"{webOrigin}/#/trainer/licence?checkout=success",
+            CancelUrl = $"{webOrigin}/#/trainer/licence?checkout=cancelled",
+            // The address decides which VAT applies, and a business's VAT id turns an EU sale
+            // abroad into reverse charge (docs/legal-compliance-eu-de.md §8c). Both are saved to
+            // the existing customer, which Stripe requires before it collects either.
+            BillingAddressCollection = "required",
+            TaxIdCollection = new SessionTaxIdCollectionOptions { Enabled = true },
+            CustomerUpdate = new SessionCustomerUpdateOptions { Address = "auto", Name = "auto" },
+            // Off until Stripe Tax is set up in the dashboard (and never for a §19 UStG small
+            // business): with it on and no tax registration, Stripe refuses every checkout.
+            AutomaticTax = new SessionAutomaticTaxOptions
+            {
+                Enabled = collectTax,
+            },
+            // ForgeForm is the seller of trainer plans (docs/legal-compliance-eu-de.md §8c), so
+            // Stripe's Managed Payments, where Stripe sells and handles the tax, is refused per
+            // request. An account that has it on by default otherwise refuses every checkout
+            // ("automatic_tax[enabled] must be true when Managed Payments is enabled").
+            ManagedPayments = new SessionManagedPaymentsOptions { Enabled = false },
+        };
+
+        if (offerTrial)
+        {
+            options.SubscriptionData = new SessionSubscriptionDataOptions
+            {
+                TrialPeriodDays = TrialDays,
+            };
+            // A card is required for the trial. A cardless trial would just be
+            // the free-Pro loophole again on a 14-day reset: make an account,
+            // start a trial, take the Pro, walk away, repeat.
+            options.PaymentMethodCollection = "always";
+        }
+
+        return options;
+    }
+
     private string WebOrigin() =>
         _configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()?.FirstOrDefault()?.TrimEnd('/')
         ?? "http://localhost:5000";

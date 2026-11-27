@@ -332,7 +332,8 @@ public class ScheduledWorkoutRepository : IScheduledWorkoutRepository
         sw.ScheduledDate = dto.ScheduledDate;
         sw.Notes = dto.Notes;
         sw.IsCompleted = dto.IsCompleted;
-        sw.IsSkipped = dto.IsSkipped;
+        // Completed or skipped, never both: completed wins (a logged session is history).
+        sw.IsSkipped = dto.IsSkipped && !dto.IsCompleted;
 
         await _context.SaveChangesAsync();
         return sw;
@@ -535,6 +536,7 @@ public class ScheduledWorkoutRepository : IScheduledWorkoutRepository
         if (sw == null) return false;
 
         sw.IsCompleted = true;
+        sw.IsSkipped = false;
         await _context.SaveChangesAsync();
         return true;
     }

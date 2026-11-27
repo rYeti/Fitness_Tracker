@@ -28,10 +28,19 @@ subprojects {
 // above forces :app to fully evaluate as soon as any other subproject is configured,
 // so by the time this block's own pass over :app would run, :app is already evaluated
 // and afterEvaluate on it throws "already evaluated".
+//
+// The same pass gives every plugin :app's NDK. A plugin that compiles C itself
+// (webcrypto 0.5.8 builds BoringSSL with CMake and pins no NDK) otherwise gets
+// AGP 8.13's default r27, which links for 4 KB pages, and Play refuses any
+// update carrying a library like that. See docs/android-release.md, "16 KB pages".
 subprojects {
     if (path != ":app") {
         afterEvaluate {
-            extensions.findByType(com.android.build.gradle.BaseExtension::class.java)?.compileSdkVersion(36)
+            val appNdk = project(":app").extensions.getByType(com.android.build.gradle.BaseExtension::class.java).ndkVersion
+            extensions.findByType(com.android.build.gradle.BaseExtension::class.java)?.let {
+                it.compileSdkVersion(36)
+                if (appNdk != null) it.ndkVersion = appNdk
+            }
         }
     }
 }

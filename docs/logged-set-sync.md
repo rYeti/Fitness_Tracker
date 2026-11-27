@@ -1,5 +1,7 @@
 # Logged sets: RPE, set type and side, and why none of them ever left the phone
 
+> **Note (2026-11-16):** `logged_set_backfill_migration_test` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 A walkthrough of why the Trainer Console's Session Review showed "—" in the RPE
 column for every set a client had ever logged, why the same was true of two
 other fields nobody had noticed yet, what it took to fix it, and the rule it

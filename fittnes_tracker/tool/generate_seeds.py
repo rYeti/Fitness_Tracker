@@ -9,13 +9,14 @@ The script:
   1. Extracts existing German translations from the current seed file (by name).
   2. Parses all 873 exercises from the CSV.
   3. Writes a fresh seed_exercises_data.dart preserving any German translations
-     we already have and leaving nameDe null for the rest.
+     we already have and leaving nameDe null for the rest. Each exercise's
+     imageUrl is its picture key, `catalogue/<csv id>`.
   4. Bumps kExerciseSeedVersion so existing installs re-run the seed once.
 
 Only the *data* is generated. The seeding logic lives in the hand-written
 lib/core/seed_exercises.dart and is never touched by this script.
 """
-import csv, json, os, re, textwrap
+import csv, json, os, re, sys, textwrap
 
 # ── Mappings ────────────────────────────────────────────────────────────────
 
@@ -68,9 +69,10 @@ def build_description(instructions_raw: str) -> str | None:
     steps = parse_json_list(instructions_raw)
     if not steps:
         return None
-    text = ' '.join(str(s).strip() for s in steps)
-    if len(text) > 400:
-        text = text[:400].rsplit(' ', 1)[0] + '...'
+    # One paragraph: a step can hold a raw line break, which a Dart
+    # single-quoted literal can't (the old 400-character cut hid the one in
+    # 'Straight-Arm Dumbbell Pullover').
+    text = ' '.join(' '.join(str(s).split()) for s in steps)
     return text or None
 
 def map_muscles(muscles_raw: str) -> list:
@@ -132,7 +134,7 @@ HEADER_TEMPLATE = """\
 //
 // Data only. The seeding *logic* lives in seed_exercises.dart, which is
 // hand-written and must never be regenerated.
-import 'package:ForgeForm/feature/workout_planning/data/models/exercise.dart';
+import 'package:ForgeForm/core/models/exercise.dart';
 
 /// Bumped by the generator on every regeneration. seed_exercises.dart uses it
 /// to decide whether a launch has any seeding work to do at all.
@@ -174,6 +176,14 @@ def generate(rows: list, translations: dict, version: int) -> str:
             trans = translations.get(row['name'].strip(), {})
             name_de = trans.get('nameDe')
             desc_de = trans.get('descriptionDe')
+            # Every description is the CSV's text in full. A cut one ends in
+            # "...", and "Show more" can only show what is stored
+            # (docs/exercise-description-cutoff.md).
+            if not (desc or '').endswith('...'):
+                for label, text in (('description', desc), ('descriptionDe', desc_de)):
+                    if (text or '').endswith('...'):
+                        sys.exit(f"{row['name'].strip()}: {label} is cut off ('...'). "
+                                 'Translate it in full in tool/translations_de.json.')
 
             lines = ['  Exercise(', f"    name: '{name}',"]
             if desc:
@@ -184,6 +194,9 @@ def generate(rows: list, translations: dict, version: int) -> str:
                 lines.append(f"    descriptionDe: '{esc(desc_de)}',")
             lines.append(f"    type: {dart_type},")
             lines.append(f"    targetMuscleGroups: [{', '.join(muscles)}],")
+            # A key, never a URL: the app adds the host and the frame
+            # (docs/built-in-exercise-images.md §3).
+            lines.append(f"    imageUrl: 'catalogue/{row['id'].strip()}',")
             lines.append('  ),')
             parts.append('\n'.join(lines) + '\n')
 

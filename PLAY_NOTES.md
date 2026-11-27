@@ -24,8 +24,53 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-- Food tab: your tracked nutrients now show straight away instead of after a few seconds.
-- If your coach sets a fixed schedule for your plan, its sessions now show up on the right day.
+- Scrolling the food search is smooth again, however many foods you've saved.
+
+## 1.0.2+45
+
+- The app opens faster after it has been closed for a while.
+- Switching a plan to free choice no longer deletes a workout you had already started and postponed. Sets you logged stay.
+- Replacing an exercise during a workout now shows that exercise's previous sets, and asks before discarding sets you've entered.
+
+## 1.0.2+43
+
+- Exercise instructions are now complete in English and German. "Show more" used to stop mid-sentence on most exercises.
+- During a workout, your coach's video for an exercise now has a "Demo" button on the exercise card.
+
+## 1.0.2+42
+
+- A workout you trained after skipping it now shows as done on the Gym tab.
+- Rest days are recognised whatever they're called, and a workout named "Rest Day" can be started.
+
+## 1.0.2+41
+
+- Changing your email address now asks for your password, and the new address only takes effect once you open the link we send to it.
+- Password reset links open only in ForgeForm, or in your browser if the app isn't installed.
+- Finished workouts stay on the Gym calendar after you delete or switch a plan.
+- Confirm your email: a banner offers a new link if you missed the first.
+- Chat now warns when a security code changes and lets you compare codes.
+- New: a profile picture your coach sees.
+
+## 1.0.2+40
+
+- Ready for the newest Android phones, which use 16 KB memory pages.
+
+## 1.0.2+39
+
+- Sync now also fetches changes from the server, so a target your coach just set shows up straight away.
+
+## 1.0.2+38
+
+- Your coach can send you an invite link: tap it to open the app with their code already filled in.
+- The Premium screen now lists the adaptive calorie target.
+- Weekly check-ins can now ask the questions your coach writes: ratings, yes/no and text.
+
+## 1.0.2+37
+
+- Weight progress no longer shows made-up numbers before you set a goal.
+- Rest days now sync.
+- Food tab: your tracked nutrients now show straight away.
+- If your coach sets your plan's schedule, its sessions now show on the right day.
 - A plan your trainer gave you now says so. Its schedule is theirs to set, and the free plan limit no longer counts it.
 - When your own plan is about to run out, the Gym tab says so and lets you extend it, and you get one reminder a week before.
 

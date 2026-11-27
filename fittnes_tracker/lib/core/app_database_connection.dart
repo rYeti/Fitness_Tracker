@@ -1,3 +1,4 @@
 import 'package:drift/drift.dart';
 
-LazyDatabase connect() => throw UnsupportedError('Platform not supported');
+QueryExecutor connect({bool background = false}) =>
+    throw UnsupportedError('Platform not supported');

@@ -24,13 +24,18 @@ public class WeeklyCheckIn
     /// docs/trainer-console-session-dates.md.</summary>
     public DateOnly WeekEnding { get; set; }
 
-    /// <summary>How the client rated their energy this week, 1–5.</summary>
-    public int Energy { get; set; }
+    /// <summary>Every answer, frozen with its question as it was asked, as a list of
+    /// <c>CheckInAnswerDto</c>. Null on a check-in stored before trainers wrote their own
+    /// questions, which keeps its answers in the three columns below.</summary>
+    public string? AnswersJson { get; set; }
 
-    /// <summary>How the client rated their sleep this week, 1–5.</summary>
-    public int Sleep { get; set; }
+    /// <summary>Before <see cref="AnswersJson"/>: how the client rated their energy, 1–5.</summary>
+    public int? Energy { get; set; }
 
-    /// <summary>"Anything your coach should know?" — null when left blank.</summary>
+    /// <summary>Before <see cref="AnswersJson"/>: how the client rated their sleep, 1–5.</summary>
+    public int? Sleep { get; set; }
+
+    /// <summary>Before <see cref="AnswersJson"/>: "anything your coach should know?".</summary>
     public string? Note { get; set; }
 
     /// <summary>The week's figures as computed when the client submitted, as a

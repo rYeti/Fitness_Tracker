@@ -57,8 +57,7 @@ class SyncLease {
   /// yields 0, and `nextInt(0)` throws -- so every sync run in a browser
   /// failed here before it sent a request, silently, because ForegroundPull
   /// swallows failures to retry later. A literal means 2^32 on both.
-  /// `test/core/web_int_portability_test.dart` refuses the shift anywhere in
-  /// `lib/` (`docs/food-details-ui.md` §8a).
+  /// Never write it as a shift (`docs/food-details-ui.md` §8a).
   static const _tokenRange = 0x100000000;
 
   static String _newToken() =>

@@ -36,66 +36,21 @@ which makes CLAUDE.md's accessibility rules load-bearing rather than aspirationa
 CanvasKit from `gstatic.com` at boot and the app never starts on a machine that
 cannot reach it. See `docs/e2e-playwright.md`.
 
-## Granting the RevenueCat entitlement to a seeded account
+## What is here
 
-`tests/self-managed-nutrient-pins.spec.ts` needs `UNLINKED_TRAINEE_CREDENTIALS`
-(`lena.fischer`) to hold the RevenueCat premium entitlement — something neither
-`tools/seed-review-data.mjs` nor the app itself can grant, since it only ever
-arrives over the RevenueCat webhook (see `docs/revenuecat-self-managed-pins.md`).
-Grant it by POSTing a fabricated webhook event against a running API with
-`RevenueCat:WebhookAuthHeader` configured, using that account's user id (from
-`GET api/auth/login`'s response or the database) and matching the `entitlement_ids`
-this app grants premium for (`ForgeForm Pro`, the constant in
-`RevenueCatService.EntitlementId`):
-
-```bash
-curl -X POST http://127.0.0.1:5080/api/revenuecat/webhook \
-  -H "Authorization: $REVENUECAT_WEBHOOK_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{"event":{"type":"INITIAL_PURCHASE","app_user_id":"<lena.fischer user id>","entitlement_ids":["ForgeForm Pro"],"expiration_at_ms":<30-days-from-now-ms>,"event_timestamp_ms":<now-ms>}}'
-```
-
-This grant lives only in the API's database, not in this suite's fixtures —
-re-run it after reseeding against a fresh database.
-
-## Demo videos
-
-`tests/exercise-demo.spec.ts` drives the trainer's demo-video editor (attach,
-preview, cues, replace, remove, and the client's `for-me` answer) in English on
-desktop, and every label of the editor in German at 360 px with the wrap probe. It
-needs `E2E_API=1`, the seeded API and these preconditions, and skips with a message
-when one is missing:
-
-* `nina.brandt` is on a **paid** tier (Free cannot attach). In the database:
-  `update "TrainerLicences" set "Tier" = 1 where ...` for her licence (Solo or above,
-  status active).
-* A **built-in** exercise named `Back Squat` exists (`UserId` null). The seed gives
-  robert.meyer a Back Squat of his own too, which correctly has no demo slot; the spec
-  picks the built-in by `mediaExerciseId === id`.
-* The API allows the page's origin: `Cors__AllowedOrigins__0=http://localhost:4173`.
-  Without it the browser's `PUT` to the store and every API call fail on CORS.
-* The bundle is built with a **trailing slash** on the API URL, and with the wrap
-  probe: `flutter build web --release --no-web-resources-cdn
-  --dart-define=FORGE_API_URL=http://127.0.0.1:5080/
-  --dart-define=FORGE_TEXT_WRAP_PROBE=true`. Without the slash the app sends no login
-  request at all.
-
-A third test plays the demo as robert.meyer in the trainee app at 390 px. It needs no
-extra setup: it attaches the demo through the API, schedules "Demo Day" for him today in
-his active plan, and removes the demo afterwards.
-
-The spec creates a "Demo Day" workout for robert.meyer holding the built-in squat
-(replacing one that holds a different Back Squat) and removes any demo for that
-squat before it starts. `fixtures/demo-*.mp4` are 3 s, 4 s and 40 s clips (the last
-exceeds the 30 s cap).
+One spec, `tests/app-boot.spec.ts`, which CI runs on every push: the bundle
+boots, contacts no host but its own origin and its API before consent, sends
+the Content-Security-Policy, and is served the way nginx serves it. The manual
+audit and seeded-API specs were removed with the rest of the non-feature tests
+(`docs/testing-guidelines.md`); git history has them if a one-off audit needs one.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `playwright.config.ts` | Two projects: `chromium-desktop` (1440px) and `chromium-mobile` (390px). |
+| `playwright.config.ts` | Three projects: `chromium-desktop` (1440px), `chromium-tablet` (800px) and `chromium-mobile` (390px). |
 | `fixtures/flutter.ts` | The `appPage` fixture — boots the app and enables semantics. |
-| `tests/` | Specs. |
+| `tests/app-boot.spec.ts` | The one spec. |
 | `tests/seed.spec.ts` | Empty template the Playwright generator agent copies. Never runs. |
 | `tools/serve-web.mjs` | Static server with the SPA rewrite production hosting also has to implement. |
 

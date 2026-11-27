@@ -121,6 +121,8 @@ class ApiClient {
     );
   }
 
+  String get baseUrl => _dio.options.baseUrl;
+
   void _endSession(String? sentToken) {
     _sessionEnded = true;
     _endedToken = sentToken;

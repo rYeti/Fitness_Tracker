@@ -8,6 +8,12 @@ on:
   # redeploy without needing a throwaway commit to main.
   workflow_dispatch:
 
+# Least privilege: deploying needs no write access to GitHub. id-token lets the job
+# prove to Google who it is (Workload Identity Federation) instead of holding a key.
+permissions:
+  contents: read
+  id-token: write
+
 env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   REGION: europe-west3
@@ -21,10 +27,22 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+      # Workload Identity Federation once the GCP_WORKLOAD_IDENTITY_PROVIDER and
+      # GCP_DEPLOY_SERVICE_ACCOUNT variables are set: GitHub's short-lived OIDC token
+      # is exchanged for Google credentials, and no key exists to leak. Until then,
+      # the stored key. docs/security-medium-findings.md (FF-SEC-006) has the setup.
+      - name: Authenticate to Google Cloud (Workload Identity)
+        if: vars.GCP_WORKLOAD_IDENTITY_PROVIDER != ''
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Authenticate to Google Cloud (service account key)
+        if: vars.GCP_WORKLOAD_IDENTITY_PROVIDER == ''
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
@@ -41,12 +59,31 @@ jobs:
 
       - name: Deploy to Cloud Run
         env:
+          # "true" once every sensitive value below is in Secret Manager: the revision
+          # then holds secret names, not values (FF-SEC-006). The GitHub secrets of those
+          # values are not read in that mode and can be deleted.
+          USE_SECRET_MANAGER: ${{ vars.GCP_SECRET_MANAGER }}
+          # Passed through env, never expanded inside the script itself: a value
+          # holding a quote or $( would otherwise become part of the command.
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_KEY: ${{ secrets.JWT_KEY }}
+          JWT_ISSUER: ${{ secrets.JWT_ISSUER }}
+          JWT_AUDIENCE: ${{ secrets.JWT_AUDIENCE }}
+          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+          GMAIL_FROM: ${{ secrets.GMAIL_FROM }}
+          REVENUECAT_WEBHOOK_AUTH_HEADER: ${{ secrets.REVENUECAT_WEBHOOK_AUTH_HEADER }}
           # Browser origins allowed to call the API (the Flutter web build and
           # SignalR). Repository *variables*, not secrets — they're public URLs,
           # and variables can be edited without rotating anything.
           # Settings -> Secrets and variables -> Actions -> Variables.
           WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
           WEB_ORIGIN_ALT: ${{ vars.WEB_ORIGIN_ALT }}
+          # Optional (FF-SEC-028): the host names the API answers to, separated by
+          # semicolons, never commas. Unset keeps "*". A wrong value answers every
+          # request 400, so read docs/security-low-findings-data-chat-platform.md §5 first.
+          API_ALLOWED_HOSTS: ${{ vars.API_ALLOWED_HOSTS }}
           # Firebase Cloud Messaging — the push transport for a closed app.
           # Secrets, not variables: the service account can send as this project.
           FCM_SERVICE_ACCOUNT_BASE64: ${{ secrets.FCM_SERVICE_ACCOUNT_BASE64 }}
@@ -102,10 +139,55 @@ jobs:
           # Lets account deletion remove the user's RevenueCat customer (§8d). Optional:
           # without it the account is still deleted and RevenueCat keeps its copy.
           REVENUECAT_SECRET_API_KEY: ${{ secrets.REVENUECAT_SECRET_API_KEY }}
+          # Pro sold in the web app (RevenueCat Billing through Stripe). The link is the
+          # production Web Purchase Link template, never the sandbox one; with it set,
+          # account deletion must cancel web subscriptions, which needs the v2 key
+          # (customer_information:subscriptions:read_write) and the project id.
+          # See docs/web-pro-billing.md.
+          REVENUECAT_WEB_PURCHASE_LINK: ${{ vars.REVENUECAT_WEB_PURCHASE_LINK }}
+          REVENUECAT_PROJECT_ID: ${{ vars.REVENUECAT_PROJECT_ID }}
+          REVENUECAT_V2_SECRET_API_KEY: ${{ secrets.REVENUECAT_V2_SECRET_API_KEY }}
+          # Where the website's "Verträge hier kündigen" declarations are recorded (§312k BGB).
+          # Optional: without it they go to the Gmail sender address (GMAIL_FROM).
+          # See docs/legal-compliance-eu-de.md §20.
+          CANCELLATION_NOTIFY_EMAIL: ${{ vars.CANCELLATION_NOTIFY_EMAIL }}
+          # Where password-reset emails point, e.g. https://app.forgeform.de/reset: the
+          # verified Android App Link. Set it only once web/.well-known/assetlinks.json
+          # carries the Play signing fingerprint and `adb shell pm get-app-links` shows
+          # the host verified. Unset, resets go through the API's own page, as before.
+          # See docs/email-confirmation-and-app-links.md §2.
+          RESET_LINK_URL: ${{ vars.RESET_LINK_URL }}
         run: |
           set -euo pipefail
 
-          env_vars="ConnectionStrings__DefaultConnection=${{ secrets.DATABASE_URL }},Jwt__Key=${{ secrets.JWT_KEY }},Jwt__Issuer=${{ secrets.JWT_ISSUER }},Jwt__Audience=${{ secrets.JWT_AUDIENCE }},Jwt__AccessTokenMinutes=60,Jwt__RefreshTokenDays=30,Gmail__ClientId=${{ secrets.GMAIL_CLIENT_ID }},Gmail__ClientSecret=${{ secrets.GMAIL_CLIENT_SECRET }},Gmail__RefreshToken=${{ secrets.GMAIL_REFRESH_TOKEN }},RevenueCat__WebhookAuthHeader=${{ secrets.REVENUECAT_WEBHOOK_AUTH_HEADER }},Gmail__From=${{ secrets.GMAIL_FROM }},Gmail__FromName=ForgeForm"
+          env_vars="Jwt__Issuer=$JWT_ISSUER,Jwt__Audience=$JWT_AUDIENCE,Jwt__AccessTokenMinutes=60,Jwt__RefreshTokenDays=30,Gmail__ClientId=$GMAIL_CLIENT_ID,Gmail__From=$GMAIL_FROM,Gmail__FromName=ForgeForm"
+
+          # Every sensitive value goes through here (FF-SEC-006): `secret SETTING SECRET_ID
+          # VALUE`. With USE_SECRET_MANAGER it adds a Secret Manager reference if the
+          # secret exists; otherwise it adds the GitHub secret's value, as before. Either
+          # way it fails (returns 1) when there is nothing to add, so optional settings
+          # below keep their warnings and required ones stop the deploy.
+          secrets_map=""
+          secret() {
+            if [ "${USE_SECRET_MANAGER:-}" = "true" ]; then
+              gcloud secrets describe "$2" --project="$PROJECT_ID" >/dev/null 2>&1 || return 1
+              secrets_map="${secrets_map:+$secrets_map,}$1=$2:latest"
+            else
+              [ -n "$3" ] || return 1
+              env_vars="$env_vars,$1=$3"
+            fi
+          }
+
+          secret ConnectionStrings__DefaultConnection database-url "${DATABASE_URL:-}" \
+            || { echo "::error::No database connection string (DATABASE_URL, or database-url in Secret Manager)."; exit 1; }
+          secret Jwt__Key jwt-key "${JWT_KEY:-}" \
+            || { echo "::error::No JWT signing key (JWT_KEY, or jwt-key in Secret Manager)."; exit 1; }
+          secret Gmail__ClientSecret gmail-client-secret "${GMAIL_CLIENT_SECRET:-}" \
+            || echo "::warning::No Gmail client secret: password resets and other mail will fail."
+          secret Gmail__RefreshToken gmail-refresh-token "${GMAIL_REFRESH_TOKEN:-}" \
+            || echo "::warning::No Gmail refresh token: password resets and other mail will fail."
+          secret RevenueCat__WebhookAuthHeader revenuecat-webhook-auth-header "${REVENUECAT_WEBHOOK_AUTH_HEADER:-}" \
+            || echo "::warning::No RevenueCat webhook secret: RevenueCat's webhook will be refused."
 
           # One indexed key per origin: gcloud splits --set-env-vars on commas,
           # so a comma-separated list would be parsed as separate variables.
@@ -118,6 +200,10 @@ jobs:
             env_vars="$env_vars,Cors__AllowedOrigins__1=$WEB_ORIGIN_ALT"
           fi
 
+          if [ -n "${API_ALLOWED_HOSTS:-}" ]; then
+            env_vars="$env_vars,AllowedHosts=$API_ALLOWED_HOSTS"
+          fi
+
           if [ -z "${WEB_ORIGIN:-}" ]; then
             echo "::warning::WEB_ORIGIN is not set — the API will fall back to any-origin without credentials, and browser SignalR will fail. See docs/cors-and-signalr.md."
           fi
@@ -126,22 +212,19 @@ jobs:
           # above joins every setting with commas and gcloud splits on them. A
           # service-account JSON is full of commas and would be parsed as a
           # dozen malformed variables. Base64 contains none.
-          if [ -n "${FCM_SERVICE_ACCOUNT_BASE64:-}" ]; then
-            env_vars="$env_vars,Fcm__ServiceAccountJsonBase64=$FCM_SERVICE_ACCOUNT_BASE64"
+          if ! secret Fcm__ServiceAccountJsonBase64 fcm-service-account-base64 "${FCM_SERVICE_ACCOUNT_BASE64:-}"; then
+            echo "::warning::FCM_SERVICE_ACCOUNT_BASE64 is not set — chat works, but nobody is notified while their app is closed. See docs/push-notifications.md."
           fi
           if [ -n "${FCM_PROJECT_ID:-}" ]; then
             env_vars="$env_vars,Fcm__ProjectId=$FCM_PROJECT_ID"
           fi
 
-          if [ -z "${FCM_SERVICE_ACCOUNT_BASE64:-}" ]; then
-            echo "::warning::FCM_SERVICE_ACCOUNT_BASE64 is not set — chat works, but nobody is notified while their app is closed. See docs/push-notifications.md."
-          fi
-
           # Chat attachment storage. All four required together — Provider is
           # only set to r2 once the credentials are actually present, so a
           # partially-configured bucket can't half-boot into a broken state.
-          if [ -n "${R2_ACCOUNT_ID:-}" ] && [ -n "${R2_BUCKET:-}" ] && [ -n "${R2_ACCESS_KEY_ID:-}" ] && [ -n "${R2_SECRET_ACCESS_KEY:-}" ]; then
-            env_vars="$env_vars,Attachments__Provider=r2,Attachments__R2__AccountId=$R2_ACCOUNT_ID,Attachments__R2__Bucket=$R2_BUCKET,Attachments__R2__AccessKeyId=$R2_ACCESS_KEY_ID,Attachments__R2__SecretAccessKey=$R2_SECRET_ACCESS_KEY"
+          if [ -n "${R2_ACCOUNT_ID:-}" ] && [ -n "${R2_BUCKET:-}" ] && [ -n "${R2_ACCESS_KEY_ID:-}" ] \
+            && secret Attachments__R2__SecretAccessKey r2-secret-access-key "${R2_SECRET_ACCESS_KEY:-}"; then
+            env_vars="$env_vars,Attachments__Provider=r2,Attachments__R2__AccountId=$R2_ACCOUNT_ID,Attachments__R2__Bucket=$R2_BUCKET,Attachments__R2__AccessKeyId=$R2_ACCESS_KEY_ID"
             if [ -n "${R2_EU_JURISDICTION:-}" ]; then
               env_vars="$env_vars,Attachments__R2__EuJurisdiction=$R2_EU_JURISDICTION"
             else
@@ -166,14 +249,15 @@ jobs:
           # --set-env-vars below replaces the service's whole environment, so a
           # Stripe key typed into the Cloud Run console by hand is wiped by the
           # next push to main. This block is the only place it can live.
-          if [ -n "${STRIPE_SECRET_KEY:-}" ]; then
-            env_vars="$env_vars,Stripe__SecretKey=$STRIPE_SECRET_KEY"
+          stripe=""
+          if secret Stripe__SecretKey stripe-secret-key "${STRIPE_SECRET_KEY:-}"; then
+            stripe=1
           else
             echo "::warning::STRIPE_SECRET_KEY is not set — every trainer licence stays on Free and checkout is unavailable. See docs/trainer-licensing.md."
           fi
-          if [ -n "${STRIPE_WEBHOOK_SECRET:-}" ]; then
-            env_vars="$env_vars,Stripe__WebhookSecret=$STRIPE_WEBHOOK_SECRET"
-          elif [ -n "${STRIPE_SECRET_KEY:-}" ]; then
+          if secret Stripe__WebhookSecret stripe-webhook-secret "${STRIPE_WEBHOOK_SECRET:-}"; then
+            :
+          elif [ -n "$stripe" ]; then
             # The worse half-configuration: trainers can pay, but the webhook
             # rejects every event, so no payment ever upgrades a licence.
             echo "::warning::STRIPE_SECRET_KEY is set but STRIPE_WEBHOOK_SECRET is not — trainers can pay but their licence never upgrades. See docs/trainer-licensing.md."
@@ -190,15 +274,37 @@ jobs:
           if [ -n "${STRIPE_COLLECT_TAX:-}" ]; then
             env_vars="$env_vars,Stripe__CollectTax=$STRIPE_COLLECT_TAX"
           fi
-          if [ -n "${REVENUECAT_SECRET_API_KEY:-}" ]; then
-            env_vars="$env_vars,RevenueCat__SecretApiKey=$REVENUECAT_SECRET_API_KEY"
-          else
+          if ! secret RevenueCat__SecretApiKey revenuecat-secret-api-key "${REVENUECAT_SECRET_API_KEY:-}"; then
             echo "::warning::REVENUECAT_SECRET_API_KEY is not set — deleted accounts stay in RevenueCat. See docs/legal-compliance-eu-de.md §8d."
           fi
+          v2=""
+          if secret RevenueCat__V2SecretApiKey revenuecat-v2-secret-api-key "${REVENUECAT_V2_SECRET_API_KEY:-}"; then
+            v2=1
+          fi
+          if [ -n "${REVENUECAT_WEB_PURCHASE_LINK:-}" ]; then
+            env_vars="$env_vars,RevenueCat__WebPurchaseLink=$REVENUECAT_WEB_PURCHASE_LINK"
+            if [ -z "${REVENUECAT_PROJECT_ID:-}" ] || [ -z "$v2" ]; then
+              echo "::warning::Pro is sold on the web but REVENUECAT_PROJECT_ID or REVENUECAT_V2_SECRET_API_KEY is not set — every account deletion will answer 503 until it is. See docs/web-pro-billing.md."
+            fi
+          fi
+          if [ -n "${CANCELLATION_NOTIFY_EMAIL:-}" ]; then
+            env_vars="$env_vars,Cancellation__NotifyEmail=$CANCELLATION_NOTIFY_EMAIL"
+          fi
+          if [ -n "${RESET_LINK_URL:-}" ]; then
+            env_vars="$env_vars,App__ResetLinkUrl=$RESET_LINK_URL"
+          fi
+          if [ -n "${REVENUECAT_PROJECT_ID:-}" ]; then
+            env_vars="$env_vars,RevenueCat__ProjectId=$REVENUECAT_PROJECT_ID"
+          fi
 
+          # --cpu-boost: more CPU while an instance starts, which is when .NET JITs and
+          # runs the migration check. The service scales to zero, so the first request
+          # after a quiet hour waits on that start (docs/startup-performance.md).
           gcloud run deploy ${{ env.SERVICE }} \
             --image=${{ env.IMAGE }}:${{ github.sha }} \
             --region=${{ env.REGION }} \
             --platform=managed \
             --allow-unauthenticated \
-            --set-env-vars="$env_vars"
+            --cpu-boost \
+            --set-env-vars="$env_vars" \
+            ${secrets_map:+"--set-secrets=$secrets_map"}

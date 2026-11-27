@@ -1,3 +1,4 @@
+import 'package:ForgeForm/feature/auth/data/models/auth_failure.dart';
 import 'package:ForgeForm/feature/auth/presentation/sign_out.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
@@ -8,7 +9,7 @@ import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
-import 'package:ForgeForm/core/widgets/client_avatar.dart';
+import 'package:ForgeForm/feature/auth/presentation/widgets/profile_picture_editor.dart';
 import 'package:ForgeForm/core/widgets/content_pane.dart';
 
 class UserSettingsScreen extends ConsumerStatefulWidget {
@@ -90,20 +91,87 @@ class _UserSettingsScreenState extends ConsumerState<UserSettingsScreen> {
       );
       return;
     }
+    // The address is a credential: it changes only with the password and a
+    // link the new address is sent (FF-SEC-005), never with the profile save.
+    final current = ref.read(authProvider).user!.email;
+    final emailChanged = email.toLowerCase() != current.trim().toLowerCase();
+    String? password;
+    if (emailChanged) {
+      password = await _askPasswordForEmailChange(l10n, email);
+      if (password == null || !mounted) return;
+    }
     await ref.read(authProvider.notifier).updateProfile(
-          firstName: _firstNameController.text.trim(),
-          lastName: _lastNameController.text.trim(),
-          email: _emailController.text.trim(),
+          firstName: firstName,
+          lastName: lastName,
+          email: current,
           dateOfBirth: _dateOfBirth!,
         );
     if (!mounted) return;
-    final error = ref.read(authProvider).error;
-    if (error == null) {
-      setState(() => _profileDirty = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.saveChanges)),
-      );
+    if (ref.read(authProvider).error != null) return;
+
+    var message = l10n.saveChanges;
+    if (emailChanged) {
+      final failure = await ref
+          .read(authProvider.notifier)
+          .requestEmailChange(currentPassword: password!, newEmail: email);
+      if (!mounted) return;
+      if (failure != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(failure.localizedMessage(l10n))),
+        );
+        return;
+      }
+      // Shown as it is until the link is used, so the field never claims more.
+      _emailController.text = current;
+      message = l10n.emailChangeSent(email);
     }
+    setState(() => _profileDirty = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  /// The password for an email change, or null if the user backed out.
+  Future<String?> _askPasswordForEmailChange(
+    AppLocalizations l10n,
+    String newEmail,
+  ) async {
+    final controller = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.emailChangeTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.emailChangePasswordPrompt(newEmail)),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: l10n.currentPassword,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: Text(l10n.emailChangeSendLink),
+          ),
+        ],
+      ),
+    );
+    // Not disposed here: the dialog's exit animation still builds the field.
+    return password == null || password.isEmpty ? null : password;
   }
 
   Future<void> _changePassword(AppLocalizations l10n) async {
@@ -161,10 +229,6 @@ class _UserSettingsScreenState extends ConsumerState<UserSettingsScreen> {
 
     if (user == null) return const SizedBox.shrink();
 
-    final initials = ClientAvatar.initialsFor(
-      '${user.firstName} ${user.lastName}',
-    );
-
     return Scaffold(
       appBar: ForgeAppBar(
         title: l10n.accountSettings,
@@ -192,16 +256,8 @@ class _UserSettingsScreenState extends ConsumerState<UserSettingsScreen> {
                 Center(
                   child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 40,
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        child: Text(
-                          initials,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: theme.colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                      ProfilePictureEditor(
+                        name: '${user.firstName} ${user.lastName}',
                       ),
                       const SizedBox(height: 12),
                       Text(

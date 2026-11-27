@@ -5,6 +5,7 @@ import 'package:webcrypto/webcrypto.dart';
 
 import 'package:ForgeForm/feature/chat/data/chat_key_store.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_crypto.dart';
+import 'package:ForgeForm/feature/chat/domain/chat_key_continuity.dart';
 
 /// ECDH P-256 + AES-256-GCM, over the `webcrypto` package.
 ///
@@ -67,7 +68,15 @@ class WebCryptoChatCrypto implements ChatCrypto {
     // Throws if the peer has never published anything at all — sending a
     // message nobody can read is worse than refusing to send it, per this
     // interface's own contract.
-    final peerDevices = await _keys.peerKeys(otherPartyId);
+    // Key continuity: a key the server lists that this account hasn't
+    // accepted gets nothing, not even this one message, until the user
+    // accepts it. The server is the key directory, so this check is the only
+    // thing between "the server added a device" and "the server reads what
+    // is sent next" (docs/chat-key-continuity.md). The list that is checked
+    // is the list that is wrapped: one read gives both.
+    final checked = await _keys.peerKeysForSending(otherPartyId);
+    if (checked.changed) throw ChatKeyChangedException(otherPartyId);
+    final peerDevices = checked.keys;
 
     final isLegacyOnlyPeer =
         peerDevices.length == 1 &&
@@ -312,6 +321,18 @@ class WebCryptoChatCrypto implements ChatCrypto {
   // to cache it at all, so there is nothing to invalidate for it either.
   Future<void> forget(String otherPartyId) => _keys.forgetPeer(otherPartyId);
 
+  @override
+  Future<bool> peerKeyChanged(String otherPartyId) =>
+      _keys.peerKeyChanged(otherPartyId);
+
+  @override
+  Future<void> acceptPeerKey(String otherPartyId) =>
+      _keys.acceptPeerKeys(otherPartyId);
+
+  @override
+  Future<String?> securityCode(String otherPartyId) =>
+      _keys.securityCode(otherPartyId);
+
   Future<AesGcmSecretKey> _sharedKeyFor(
     String deviceId,
     EcdhPublicKey devicePublicKey,
@@ -323,7 +344,7 @@ class WebCryptoChatCrypto implements ChatCrypto {
     // transitional and rare, so this costs nothing worth optimising for.
     if (deviceId == ChatKeyStore.legacyDeviceId) {
       final mine = await _keys.identityKey();
-      final bits = await mine.deriveBits(256, devicePublicKey);
+      final bits = await mine.deriveBits(devicePublicKey);
       return AesGcmSecretKey.importRawKey(bits);
     }
 
@@ -336,7 +357,7 @@ class WebCryptoChatCrypto implements ChatCrypto {
     // follows does. A KDF over the derived bits would be the textbook step
     // here; see docs/chat-encryption.md for why it is not taken and what
     // taking it later would cost.
-    final bits = await mine.deriveBits(256, devicePublicKey);
+    final bits = await mine.deriveBits(devicePublicKey);
 
     return _shared[deviceId] = await AesGcmSecretKey.importRawKey(bits);
   }

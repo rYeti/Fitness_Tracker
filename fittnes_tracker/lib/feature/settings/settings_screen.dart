@@ -361,6 +361,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         'last_sync_timestamp',
         DateTime.now().millisecondsSinceEpoch,
       );
+      // Both ways: someone pressing Sync is usually waiting for something a
+      // trainer just changed (docs/trainer-nutrition-targets.md §12).
+      await syncService.pullAll();
+      await prefs.setInt(
+        lastPullPrefsKey,
+        DateTime.now().millisecondsSinceEpoch,
+      );
+      if (mounted) {
+        await _showPulled();
+      }
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -402,10 +412,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         DateTime.now().millisecondsSinceEpoch,
       );
       if (mounted) {
-        globalFoodTrackingKey.currentState?.loadNutritionData();
-        Provider.of<WeightProvider>(context, listen: false).reload();
-        Provider.of<UserGoalsProvider>(context, listen: false).reload();
-        Provider.of<ThemeProvider>(context, listen: false).reload();
+        await _showPulled();
+      }
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.restoreComplete)));
@@ -425,6 +434,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } finally {
       if (mounted) setState(() => _isPulling = false);
     }
+  }
+
+  /// Shows what a pull wrote. The goals first, awaited: the food tab asks
+  /// them whether today is a training day, and a trainer's rest-day target
+  /// must already be in them.
+  Future<void> _showPulled() async {
+    final goals = Provider.of<UserGoalsProvider>(context, listen: false);
+    Provider.of<WeightProvider>(context, listen: false).reload();
+    Provider.of<ThemeProvider>(context, listen: false).reload();
+    await goals.reload();
+    globalFoodTrackingKey.currentState?.loadNutritionData();
   }
 
   Future<void> _loadRestTimerPreference() async {
@@ -882,14 +902,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ).showSnackBar(SnackBar(content: Text(problem)));
                         return;
                       }
-                      final age = int.parse(_ageController.text.trim());
-                      final height = int.parse(_heightController.text.trim());
-                      setState(() => _isCalculating = true);
                       final provider = Provider.of<UserGoalsProvider>(
                         context,
                         listen: false,
                       );
+                      // The formula needs a real weight, never a stand-in.
                       final weightKg = provider.currentWeight;
+                      if (weightKg == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.logWeightFirst)),
+                        );
+                        return;
+                      }
+                      final age = int.parse(_ageController.text.trim());
+                      final height = int.parse(_heightController.text.trim());
+                      setState(() => _isCalculating = true);
                       final kcal = provider.calculateCalorieTarget(
                         sex: _sex,
                         age: age,
@@ -1381,10 +1408,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: GestureDetector(
                     onTap:
                         () => launchUrl(
-                          Uri.parse('https://forgefrom.netlify.app/'),
+                          Uri.parse('https://forgeform.de/'),
                         ),
                     child: Text(
-                      'forgefrom.netlify.app',
+                      'forgeform.de',
                       style: TextStyle(
                         fontFamily: 'Exo 2',
                         fontSize: 13,

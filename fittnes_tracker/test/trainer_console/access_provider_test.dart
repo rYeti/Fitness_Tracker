@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +12,33 @@ import 'package:ForgeForm/core/providers/access_provider.dart';
 /// close — invite codes are free to mint, so if redeeming one granted premium,
 /// premium would be free to anyone with a spare email address.
 void main() {
+  group('recheckStoreOnServer', () {
+    Future<bool> answeredWith(int status) async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) {
+        expect(request.method, 'POST');
+        expect(request.uri.path, '/api/revenuecat/refresh');
+        expect(request.headers.value('authorization'), 'Bearer token');
+        request.response
+          ..statusCode = status
+          ..close();
+      });
+      return AccessProvider.withState().recheckStoreOnServer(
+        serverBaseUrl: 'http://127.0.0.1:${server.port}/',
+        bearerToken: 'token',
+      );
+    }
+
+    test('is true once the server has asked RevenueCat', () async {
+      expect(await answeredWith(204), isTrue);
+    });
+
+    test('is false when it could not be asked, never a silent "no"', () async {
+      expect(await answeredWith(503), isFalse);
+    });
+  });
+
   test('a plain free user has no premium access', () {
     final access = AccessProvider.withState();
     expect(access.hasPremiumAccess, isFalse);
@@ -37,6 +66,16 @@ void main() {
 
   test('an own purchase grants premium access with no licence', () {
     final access = AccessProvider.withState(isPremium: true);
+    expect(access.hasPremiumAccess, isTrue);
+  });
+
+  test('a store purchase the server reports grants premium access', () {
+    // The web build can't ask RevenueCat, so the server's word is all a browser
+    // has for Pro bought on a phone.
+    final access = AccessProvider.withState()
+      ..applyStatusPayload({'proFromStore': true});
+    expect(access.proFromStore, isTrue);
+    expect(access.proFromLicence, isFalse);
     expect(access.hasPremiumAccess, isTrue);
   });
 

@@ -83,6 +83,7 @@ class GreetingCard extends StatelessWidget {
                 // colour across Roster, Chat and Detail. On your own dashboard
                 // that person is always you, so the name is a stable key.
                 clientId: name,
+                self: true,
                 size: 44,
               ),
               const SizedBox(width: 12),

@@ -1,6 +1,9 @@
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
+import 'package:ForgeForm/core/providers/access_provider.dart';
+import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
+import 'package:ForgeForm/feature/premium/plan_limit.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/edit_single_view.dart';
@@ -13,6 +16,7 @@ import 'package:ForgeForm/core/models/workout_set.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 
 class EditWorkoutView extends StatefulWidget {
@@ -220,21 +224,13 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
   }
 
   Future<void> _setActivePlan(int planId) async {
-    // Deactivate all plans
-    await (sl<AppDatabase>().update(sl<AppDatabase>().workoutPlanTable)..where(
-      (p) => p.isActive.equals(true),
-    )).write(WorkoutPlanTableCompanion(isActive: drift.Value(false)));
+    await sl<AppDatabase>().workoutPlanDao.setActivePlan(planId);
 
-    // Activate the selected plan
-    await (sl<AppDatabase>().update(sl<AppDatabase>().workoutPlanTable)..where(
-      (p) => p.id.equals(planId),
-    )).write(WorkoutPlanTableCompanion(isActive: drift.Value(true)));
-
+    if (!mounted) return;
     setState(() {
       _activePlanId = planId;
     });
 
-    if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(
       context,
@@ -342,7 +338,19 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
                 subtitle: Text(l10n.fromYourCoachScheduleHint),
               )
             : SwitchListTile(
-                title: Text(l10n.freeChoiceMode),
+                title: Row(
+                  children: [
+                    Flexible(child: Text(l10n.freeChoiceMode)),
+                    if (!context.watch<AccessProvider>().hasPremiumAccess) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.lock,
+                        size: 12,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ],
+                  ],
+                ),
                 subtitle: Text(
                   plan.isFreeChoice
                       ? l10n.freeChoiceModeSubtitle
@@ -380,6 +388,11 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
   Future<void> _toggleFreeChoice(bool value) async {
     final plan = _plans!.first;
     if (plan.assignedByTrainer) return;
+    // Free choice is Premium (paywall); switching back to a cycle never is.
+    if (value && !context.read<AccessProvider>().hasPremiumAccess) {
+      await openPaywall(context);
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) {
@@ -412,17 +425,12 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
 
     final db = sl<AppDatabase>();
 
-    // When switching to free choice, remove all future scheduled workouts for this plan
+    // Switching to free choice takes the plan's untrained sessions off the
+    // calendar from tomorrow on; today's, and any the user trained, stay.
     if (value && plan.id != null) {
       final today = DateTime.now();
-      final normalizedToday = DateTime(today.year, today.month, today.day).add(
-        const Duration(days: 1),
-      ); // Start from tomorrow to avoid deleting today's workout if it exists
-      await (db.delete(db.scheduledWorkoutTable)..where(
-        (t) =>
-            t.workoutPlanId.equals(plan.id!) &
-            t.scheduledDate.isBiggerOrEqualValue(normalizedToday),
-      )).go();
+      final tomorrow = DateTime(today.year, today.month, today.day + 1);
+      await db.workoutPlanDao.removeUntrainedSessions(plan.id!, from: tomorrow);
     }
 
     await (db.update(db.workoutPlanTable)..where(
@@ -1431,6 +1439,7 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
   }
 
   Future<void> _createNewWorkoutPlan() async {
+    if (!await mayCreatePlan(context) || !mounted) return;
     final planNameController = TextEditingController();
 
     final l10n = AppLocalizations.of(context)!;

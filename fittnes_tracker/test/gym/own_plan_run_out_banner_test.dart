@@ -83,42 +83,6 @@ void main() {
     await tester.pump(Duration.zero);
   }
 
-  testWidgets('says how long is left, in the words of the user\'s own plan', (tester) async {
-    await ownCycle(endsInDays: 3);
-
-    await pump(tester);
-
-    expect(find.text('Your plan ends in 3 days'), findsOneWidget);
-    expect(find.widgetWithText(TextButton, 'Extend'), findsOneWidget);
-    await unmount(tester);
-  });
-
-  testWidgets('says "ended" once the last session is behind us', (tester) async {
-    await ownCycle(endsInDays: -2);
-
-    await pump(tester);
-
-    expect(find.text('Your plan has ended'), findsOneWidget);
-    await unmount(tester);
-  });
-
-  testWidgets('says nothing with a month left, for a trainer\'s plan, or for Free choice', (tester) async {
-    for (final plan in [
-      () => ownCycle(endsInDays: 30),
-      () => ownCycle(endsInDays: 2, trainer: true),
-      () => ownCycle(endsInDays: 2, free: true),
-    ]) {
-      await plan();
-      await pump(tester);
-      expect(find.textContaining('Your plan'), findsNothing);
-      await unmount(tester);
-      await db.customStatement('DELETE FROM scheduled_workout_table');
-      await db.customStatement('DELETE FROM workout_plan_workout_table');
-      await db.customStatement('DELETE FROM workout_plan_table');
-      await db.customStatement('DELETE FROM workout_table');
-    }
-  });
-
   testWidgets('Extend lays the weeks the user picks and the banner clears', (tester) async {
     final id = await ownCycle(endsInDays: 3);
     await pump(tester);

@@ -5,7 +5,7 @@ import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/core/models/exercise.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _kSeedVersionKey = 'exercise_seed_version';
+const exerciseSeedVersionPrefsKey = 'exercise_seed_version';
 
 /// Populates the exercise table from the bundled seed data, and repairs rows
 /// that predate a translation/description pass.
@@ -21,7 +21,10 @@ const _kSeedVersionKey = 'exercise_seed_version';
 Future<void> seedExercisesIfEmpty(AppDatabase db) async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    if ((prefs.getInt(_kSeedVersionKey) ?? 0) >= kExerciseSeedVersion) return;
+    if ((prefs.getInt(exerciseSeedVersionPrefsKey) ?? 0) >=
+        kExerciseSeedVersion) {
+      return;
+    }
 
     // Cheap existence check — hydrating every row just to ask "any?" was the
     // first of the two scans.
@@ -39,7 +42,7 @@ Future<void> seedExercisesIfEmpty(AppDatabase db) async {
       await _insertMissing(db, existing.map((e) => e.name).toSet());
     }
 
-    await prefs.setInt(_kSeedVersionKey, kExerciseSeedVersion);
+    await prefs.setInt(exerciseSeedVersionPrefsKey, kExerciseSeedVersion);
     AppLogger.i('Exercise seed applied (v$kExerciseSeedVersion)');
   } catch (e, st) {
     AppLogger.e('Exercise seed failed', e, st);
@@ -83,8 +86,9 @@ Future<void> _insert(AppDatabase db, List<Exercise> exercises) async {
   });
 }
 
-/// Brings every pre-existing built-in exercise's text up to the bundled seed,
-/// matched by English name. Custom exercises are never touched.
+/// Brings every pre-existing built-in exercise's text and picture key up to
+/// the bundled seed, matched by English name. Custom exercises are never
+/// touched. Seed v3 added the keys (docs/built-in-exercise-images.md §4).
 ///
 /// This used to fill in only what was *missing* (a null `nameDe`,
 /// `descriptionDe` or `description`), which was right while the only thing a
@@ -115,7 +119,8 @@ Future<void> _refreshTranslations(
         if (seedByName[row.name] case final seed?
             when row.nameDe != seed.nameDe ||
                 row.descriptionDe != seed.descriptionDe ||
-                row.description != seed.description)
+                row.description != seed.description ||
+                row.imageUrl != seed.imageUrl)
           (id: row.id, seed: seed),
   ];
   if (stale.isEmpty) return;
@@ -128,6 +133,7 @@ Future<void> _refreshTranslations(
           nameDe: Value(seed.nameDe),
           descriptionDe: Value(seed.descriptionDe),
           description: Value(seed.description),
+          imageUrl: Value(seed.imageUrl),
         ),
         where: (e) => e.id.equals(id),
       );

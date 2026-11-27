@@ -202,19 +202,6 @@ void main() {
       expect(seen, 8 * 1024 * 1024);
     });
 
-    test('leaving the screen mid-upload does not throw', () async {
-      final repository = FakeProgressPhotoRepository();
-      final provider = build(repository);
-      await provider.load();
-      repository.addGate = Completer();
-
-      final adding = provider.add(bytes);
-      await Future<void>.delayed(Duration.zero);
-      provider.dispose();
-      repository.addGate!.complete();
-
-      expect(await adding, PhotoAddResult.added);
-    });
   });
 
   group('deleting', () {

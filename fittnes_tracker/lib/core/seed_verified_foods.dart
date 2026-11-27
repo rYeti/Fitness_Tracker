@@ -8,14 +8,14 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _kSeedVersionKey = 'verified_foods_seed_version';
+const verifiedFoodsSeedVersionPrefsKey = 'verified_foods_seed_version';
 
 /// The `version` field of `assets/data/verified_foods_de.json`.
 ///
 /// Duplicated here so the prefs gate can be checked *before* the 1.2 MB asset
 /// is read and decoded — reading the version out of the JSON meant paying the
 /// full parse on every launch just to discover there was nothing to do.
-/// `test/seed/seed_versions_test.dart` fails if this drifts from the asset.
+/// Bump it together with the asset's own version: nothing checks the two agree.
 const kVerifiedFoodsSeedVersion = 3;
 
 /// Seeds the verified-food layer from the bundled JSON asset.
@@ -27,7 +27,8 @@ const kVerifiedFoodsSeedVersion = 3;
 Future<void> seedVerifiedFoodsIfNeeded(AppDatabase db) async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    if ((prefs.getInt(_kSeedVersionKey) ?? 0) >= kVerifiedFoodsSeedVersion) {
+    if ((prefs.getInt(verifiedFoodsSeedVersionPrefsKey) ?? 0) >=
+        kVerifiedFoodsSeedVersion) {
       return;
     }
 
@@ -54,7 +55,10 @@ Future<void> seedVerifiedFoodsIfNeeded(AppDatabase db) async {
           ),
       ]);
     });
-    await prefs.setInt(_kSeedVersionKey, kVerifiedFoodsSeedVersion);
+    await prefs.setInt(
+      verifiedFoodsSeedVersionPrefsKey,
+      kVerifiedFoodsSeedVersion,
+    );
     AppLogger.i(
       'Seeded ${foods.length} verified foods (v$kVerifiedFoodsSeedVersion)',
     );

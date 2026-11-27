@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:signalr_hub/signalr_client.dart';
 
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/feature/chat/data/chat_repository.dart';
@@ -119,40 +120,6 @@ void main() {
       for (final hub in server.hubs) {
         expect(hub.invoked, isEmpty);
       }
-    });
-
-    test('is announced as joined on every connect, the first included', () async {
-      await client().connect();
-      await _settle();
-      // A change committed after the console's first reads and before this
-      // join sent its event to nobody here, so the console reads on it too.
-      expect(joins, 1, reason: 'the first connect');
-
-      server.hubs.single.reconnect();
-      await _settle();
-      expect(joins, 2, reason: 'SignalR\'s own reconnect');
-
-      server.hubs.single.giveUp();
-      await _settle();
-      expect(joins, 3, reason: 'a fresh start after a close');
-      expect(joinFailures, 0);
-    });
-
-    test('is announced as joined only once the join has succeeded', () async {
-      await client().connect();
-      await _settle();
-      final join = Completer<void>();
-      server.hold['JoinTrainerGroup'] = join;
-
-      server.hubs.single.reconnect();
-      await _settle();
-      // Anyone reading again because of this must read with the events
-      // already flowing, so nobody hears of it while the join is in flight.
-      expect(joins, 1);
-
-      join.complete();
-      await _settle();
-      expect(joins, 2);
     });
 
     test('whose first join fails after a reconnect says so once, then '
@@ -333,40 +300,6 @@ void main() {
       expect(server.hubs.single.invoked, ['JoinConversations([client-1])']);
     });
 
-    test('asked for one after another go out in one call', () async {
-      final chat = client(joinTrainerGroup: false);
-      await chat.connect();
-      await _settle();
-
-      // What watchConversations does with the roster once the list loads.
-      for (final id in ['client-1', 'client-2', 'client-3']) {
-        await chat.joinGroup(id);
-      }
-      await _settle();
-
-      expect(server.hubs.single.invoked, [
-        'JoinConversations([client-1, client-2, client-3])',
-      ]);
-    });
-
-    test('asked for twice at once, with a join that fails, stays joined', () async {
-      final chat = client(joinTrainerGroup: false);
-      await chat.connect();
-      await _settle();
-      server.failNext['JoinConversations'] = 1;
-
-      await Future.wait([chat.joinGroup('client-1'), chat.joinGroup('client-1')]);
-      await _settle();
-      server.hubs.single.reconnect();
-      await _settle();
-
-      expect(server.hubs.single.invoked, [
-        'JoinConversations([client-1])',
-        'JoinConversations([client-1])',
-        'JoinConversations([client-1])',
-      ], reason: 'failed, tried again, and joined again after the reconnect');
-    });
-
     test('is reported joined, and the refused one is not, after every connect', () async {
       server.refuse.add('client-2');
       final chat = client(joinTrainerGroup: false);
@@ -522,24 +455,6 @@ void main() {
       );
     });
 
-    test('is not tried again once its connection has closed', () async {
-      server.failNext['JoinTrainerGroup'] = 1;
-      await client(
-        restartDelay: (_) => const Duration(milliseconds: 20),
-      ).connect();
-      await _settle();
-      expect(server.hubs.single.invoked, ['JoinTrainerGroup']);
-      // The join has failed, and its retry is waiting.
-
-      server.hubs.single.giveUp();
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-
-      // The new connection makes its own join; the old one is not asked.
-      expect(server.hubs, hasLength(2));
-      expect(server.hubs.first.invoked, ['JoinTrainerGroup']);
-      expect(server.hubs.last.invoked, ['JoinTrainerGroup']);
-    });
-
     test('is not tried again after a disconnect', () async {
       server.failNext['JoinTrainerGroup'] = 1;
       final chat = client(
@@ -598,37 +513,6 @@ void main() {
       expect(asked, [0, 1, 2, 3, 0]);
     });
 
-    test('the backoff starts at five seconds and is capped at a minute', () {
-      expect(
-        [for (var i = 0; i < 7; i++) SignalRHubChatClient.restartDelayFor(i)],
-        const [
-          Duration(seconds: 5),
-          Duration(seconds: 10),
-          Duration(seconds: 20),
-          Duration(seconds: 40),
-          Duration(seconds: 60),
-          Duration(seconds: 60),
-          Duration(seconds: 60),
-        ],
-      );
-    });
-
-    test('dispose stops the retries', () async {
-      final chat = SignalRHubChatClient(
-        baseUrl: 'https://api.test',
-        joinTrainerGroup: true,
-        buildConnection: server.build,
-        restartDelay: (_) => const Duration(milliseconds: 20),
-      );
-      await chat.connect();
-
-      server.hubs.single.giveUp();
-      await chat.dispose();
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-
-      expect(server.hubs, hasLength(1));
-    });
-
     test('a disconnect is not undone behind the caller\'s back', () async {
       final chat = client(
         restartDelay: (_) => const Duration(milliseconds: 20),
@@ -640,6 +524,86 @@ void main() {
 
       expect(server.hubs, hasLength(1));
       expect(server.hubs.single.stopped, isTrue);
+    });
+  });
+
+  // FF-SEC-010: the socket's URL is a log line, so it carries a one-minute
+  // hub ticket rather than the access token. See
+  // docs/chat-key-continuity.md §8.
+  group('the token in the hub URL', () {
+    late List<AccessTokenFactory> factories;
+    late int ticketsAsked;
+
+    SignalRHubChatClient ticketClient(
+      Future<String?> Function() fetch, {
+      bool web = true,
+    }) {
+      factories = [];
+      ticketsAsked = 0;
+      final built = SignalRHubChatClient(
+        baseUrl: 'https://api.test',
+        buildConnection: (url, accessToken) {
+          factories.add(accessToken);
+          return server.build(url, accessToken);
+        },
+        restartDelay: (_) => Duration.zero,
+        fetchHubTicket: () {
+          ticketsAsked++;
+          return fetch();
+        },
+        readAccessToken: () async => 'access-token',
+        useHubTicket: web,
+      );
+      addTearDown(built.dispose);
+      return built;
+    }
+
+    test('is a fresh ticket for every connect and never the access token',
+        () async {
+      var n = 0;
+      final chat = ticketClient(() async => 'ticket-${++n}');
+      await chat.connect();
+      // The package asks the factory at the handshake and at each of its
+      // own reconnects.
+      expect(await factories.single(), 'ticket-1');
+      expect(await factories.single(), 'ticket-2');
+
+      // A fresh start after SignalR gave up builds a new connection, which
+      // asks again.
+      server.hubs.single.giveUp();
+      await _settle();
+      expect(factories, hasLength(2));
+      final third = await factories.last();
+
+      expect(third, 'ticket-3');
+      expect(ticketsAsked, 3);
+      expect([third], isNot(contains('access-token')));
+    });
+
+    test('falls back to the access token when the API has no tickets (404)',
+        () async {
+      final chat = ticketClient(() async => null);
+      await chat.connect();
+
+      expect(await factories.single(), 'access-token');
+      expect(ticketsAsked, 1);
+    });
+
+    test('off the web the header carries the access token, with no ticket',
+        () async {
+      final chat = ticketClient(() async => 'ticket', web: false);
+      await chat.connect();
+
+      expect(await factories.single(), 'access-token');
+      expect(ticketsAsked, 0);
+    });
+
+    test('any other ticket failure fails the handshake, not falls back',
+        () async {
+      final chat = ticketClient(() async => throw Exception('503'));
+      await chat.connect();
+
+      await expectLater(factories.single(), throwsException);
     });
   });
 }

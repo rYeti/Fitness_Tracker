@@ -1,5 +1,7 @@
 # Sync: how it works, why it kept breaking, and the rules it leaves behind
 
+> **Note (2026-11-16):** `contrast_test`, `refresh_failed_notice_test`, `sync_tracking_migration_test`, `EverySyncedRootHasAnArea`, `EveryTombstoneTypeHasAnArea` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 A walkthrough of the device ↔ server sync, written to be read on its own. It
 starts with why the same kinds of bug kept coming back after seven separate
 post-mortems had each fixed one, then goes through what changed, the decisions

@@ -1,5 +1,7 @@
 # Plan schedules: Free choice, a Cycle, and who owns the calendar
 
+> **Note (2026-11-16):** `trainer-plan-schedules.spec.ts` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 A trainer can now decide, every time a plan reaches a client, whether the client
 picks a workout each day (**Free choice**) or follows a **Cycle** the trainer lays
 out: a repeating list of days, rest days included, run for a number of weeks from a
@@ -105,7 +107,8 @@ and each later postponement shifts it again. Extending a plan (§5) makes the
 difference obvious, so it was settled here.
 
 `StartDate` is the anchor. Changing a schedule therefore moves it: a Cycle laid from
-tomorrow counts tomorrow as slot 0. A new `CycleStartDate` column would have kept the
+tomorrow counts tomorrow as slot 0, which is why the editor turns the days round to
+tomorrow's before it sends them (§13). A new `CycleStartDate` column would have kept the
 plan's original start date intact, but the only thing that ever read that date was the
 console's "Started …" line, which on a trainer plan now shows the schedule instead.
 The extra column would have cost a migration, a DTO field and a null case for every
@@ -504,3 +507,99 @@ second writer, and the compiler had nothing to say because the code didn't chang
 Before adding a writer to a field, find every place that assumed it had only one.
 Grep for the field. Read the comments that explain why something can't happen, and
 check that the reason still holds.
+
+---
+
+## 13. Saving a Cycle unchanged moved every workout by a day
+
+A trainer reported that a client's workout days had "shifted by one day". Trying to put
+them back by switching the plan to Free choice and back to a Cycle made it worse: the
+Cycle that came back was not the one the plan was made with.
+
+### What happened
+
+Both halves came from the same sentence in §3: changing a schedule moves `StartDate`, and
+the server counts slot 0 from it.
+
+The console opens the editor with `PlanSchedule.of(plan, firstDay)`, where `firstDay` is
+tomorrow once sessions are laid, so today's session is never taken away. For a Cycle that
+started earlier, it moved the start to `firstDay` and kept the slots as stored. That is a
+different calendar:
+
+```
+Stored:  start Mon 26 Oct, slots [A, –, B, –, C, –, –]
+         Mon A · Tue – · Wed B · Thu – · Fri C · Sat – · Sun –
+
+Opened on Tue 27 Oct → start Wed 28 Oct, same slots
+         Wed A · Thu – · Fri B · Sat – · Sun C · Mon – · Tue –
+```
+
+Pressing Save without touching anything replaced every untouched session from Wednesday on
+(§5 does exactly what it is told) and the rhythm restarted. Open the editor the day after a
+plan starts and the shift is one day; open it later and it is however many days have passed,
+counted around the cycle.
+
+Free choice then lost the rest. `SetScheduleAsync` cleared `CyclePatternJson` when a plan
+went to Free choice, so the next "Cycle" opened from nothing: the editor's default (the
+plan's workouts in order, padded with rest to a week), started tomorrow. The trainer's own
+arrangement was gone, so there was nothing to switch back to.
+
+### The fix
+
+**The editor turns the days round.** When `PlanSchedule.of` moves a Cycle's start forward,
+it rotates the slots by the days between the two starts, modulo the cycle's length, so the
+slot that comes first is the one `firstDay` already had:
+
+```
+offset = calendarDaysBetween(Mon 26, Wed 28) % 7 = 2
+slots  = [B, –, C, –, –, A, –]       Wed B · Thu – · Fri C · … · Mon A
+```
+
+The server then lays exactly the sessions that were already there, and §5's "keep what
+matches" keeps every one of them under its id: saving unchanged changes nothing, which is
+what it should have done all along. The editor's rows still read "Day 1, Day 2, …" from the
+start date it shows, so what the trainer sees and what is sent stay one thing. If the trainer
+picks a different start date in the dialog, that is a deliberate "Day 1 is this day", and
+the days are laid from it as shown.
+
+**Free choice keeps the days.** `SetScheduleAsync` now leaves `CyclePatternJson` (and, as
+before, `StartDate`) alone when a plan goes to Free choice, and clears only the sessions and
+the length. `PlanSchedule.of` reads a Free-choice plan's slots like a Cycle's, turned round
+from its original start, so switching back offers the Cycle the plan was made with, in the
+same weekday rhythm. Nothing else reads the pattern of a Free-choice plan: Extend refuses one
+(`IsFreeChoice` is checked first), the phone's own run-out query filters on
+`is_free_choice = 0 AND assigned_by_trainer = 0`, and the console checks `isFreeChoice`
+before it reads `slots` everywhere it summarises a schedule.
+
+### Rejected
+
+- **A separate anchor on the server** (send `firstDay` as "replace from" and keep the old
+  `StartDate` as the anchor). It is the more literal model, but it changes the endpoint's
+  contract, the validation of `StartDate` and the meaning of §5's "from `startDate` on", all
+  to say what a rotation already says with the existing fields.
+- **Keeping the Cycle only inside the dialog.** Toggling Free choice and back without saving
+  already kept the slots (`copyWith` only flips the mode). The trainer's case was a saved
+  Free choice, opened again later, so the pattern had to survive on the server.
+
+### Why nothing caught it
+
+Every test of `PlanSchedule.of` used a plan whose start was *after* `firstDay`, or checked
+only the start date it returned, and every server test of `SetScheduleAsync` sent slots
+already meant for the start it sent. Each half was right on its own terms: the server lays
+the Cycle it is given from the day it is given, and the editor showed the slots the plan
+had. The bug was in the join, where "the same slots" stopped meaning "the same days" the
+moment the start moved. New tests pin both halves: `a Cycle moved to a later start keeps
+every workout on its day` and `a Cycle switched to Free choice offers its days in its
+rhythm again` (`plan_schedule_test.dart`), and
+`SwitchingToFreeChoiceClearsTheSessionsKeepsTheDaysAndReachesTheFeed`.
+
+### The lesson
+
+A list whose meaning is "position *i* is day *i* from the anchor" is only half a value; the
+anchor is the other half. Changing one without the other is not an edit to the schedule
+the trainer can't see, it is a different schedule. Wherever a stored list is indexed from a
+date, a change to that date has to carry the list with it, and a save of an unchanged form
+should be checked to change nothing.
+
+Plans already shifted by this are not repaired: the trainer can put a Cycle back on its days
+by setting Day 1 to the weekday it should be on.

@@ -45,10 +45,27 @@ public class User
     /// <summary>Optional URL of the user's profile image.</summary>
     public string? ProfileImageUrl { get; set; }
 
+    /// <summary>The user's current profile picture, or null for none. The bytes are in the
+    /// attachment store under <c>avatar/{Id:N}/{AvatarId:N}</c>; a new picture is a new id, so a key
+    /// never changes what it holds and a device may keep a copy by it. Not <see cref="ProfileImageUrl"/>,
+    /// which takes any address a client sends and is shown nowhere. docs/profile-pictures.md.</summary>
+    public Guid? AvatarId { get; set; }
+
     /// <summary>When the user gave explicit consent to the processing of their health
     /// data (Art. 9(2)(a) GDPR). Null for an account that hasn't yet: the app asks
     /// once, and the status endpoint says so (<c>HealthConsentRequired</c>).</summary>
     public DateTime? HealthConsentAt { get; set; }
+
+    /// <summary>Moved on whenever every session of the user is ended (password reset or change,
+    /// email change, a refresh token presented twice). An access token carries the value it
+    /// was issued under and is refused once they differ: see <c>SessionVersions</c>.</summary>
+    public int SessionVersion { get; set; }
+
+    /// <summary>When the user proved the address reaches them: the registration link's button,
+    /// a confirmed email change, or (for accounts from before the check existed) the migration
+    /// that introduced it. Null until then. Nothing is refused while it is null (the gentle rule,
+    /// issue #200); the status answer tells the app to ask (<c>EmailUnconfirmed</c>).</summary>
+    public DateTime? EmailConfirmedAt { get; set; }
 
     /// <summary>Which wording of the consent was accepted: a <see cref="ConsentVersions"/> value.</summary>
     public string? HealthConsentVersion { get; set; }

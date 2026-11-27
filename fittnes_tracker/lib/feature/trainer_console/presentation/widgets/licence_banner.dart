@@ -24,7 +24,13 @@ class ConsoleBanner extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.stackAction = false,
   });
+
+  /// Puts the action on its own line under the message, for a banner that
+  /// also shows on a 360 px phone with a long message: beside it, the message
+  /// is squeezed to a word a line (docs/text-wrap-check.md).
+  final bool stackAction;
 
   @override
   Widget build(BuildContext context) {
@@ -41,34 +47,48 @@ class ConsoleBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: foreground.withValues(alpha: 0.4)),
         ),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: foreground),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(
-                  fontFamily: 'Exo 2',
-                  fontSize: 13,
-                  color: colors.onSurface,
-                ),
-              ),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: onAction,
-                style: TextButton.styleFrom(
-                  foregroundColor: foreground,
-                  minimumSize: const Size(44, 44),
-                ),
-                child: Text(actionLabel!),
-              ),
-            ],
-          ],
-        ),
+        child: _layout(colors, foreground),
       ),
+    );
+  }
+
+  Widget _layout(ColorScheme colors, Color foreground) {
+    final text = Row(
+      children: [
+        Icon(icon, size: 20, color: foreground),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            message,
+            style: TextStyle(
+              fontFamily: 'Exo 2',
+              fontSize: 13,
+              color: colors.onSurface,
+            ),
+          ),
+        ),
+      ],
+    );
+    if (actionLabel == null || onAction == null) return text;
+    final action = TextButton(
+      onPressed: onAction,
+      style: TextButton.styleFrom(
+        foregroundColor: foreground,
+        minimumSize: const Size(44, 44),
+      ),
+      child: Text(actionLabel!),
+    );
+    if (stackAction) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          text,
+          Align(alignment: AlignmentDirectional.centerEnd, child: action),
+        ],
+      );
+    }
+    return Row(
+      children: [Expanded(child: text), const SizedBox(width: 8), action],
     );
   }
 }

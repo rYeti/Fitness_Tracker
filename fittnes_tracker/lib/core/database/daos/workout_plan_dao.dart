@@ -5,6 +5,7 @@ import '../../../core/utils/cycle_calendar.dart';
 import '../../../core/models/workout.dart';
 import '../../../core/models/workout_plan.dart';
 import '../../app_database.dart';
+import '../../workouts/workout_limits.dart';
 
 part 'workout_plan_dao.g.dart';
 
@@ -33,6 +34,26 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
   Future<List<WorkoutPlanTableData>> getActivePlans() => (select(
     workoutPlanTable,
   )..where((p) => p.isActive.equals(true) & p.syncStatus.isNotValue(3))).get();
+
+  /// Makes [planId] the one active plan: every other active plan is switched
+  /// off and this one on, in one transaction, so no reader (nor a push) sees
+  /// none active or two. A plan that is already active is left as it is, so
+  /// choosing it again changes no row and pushes nothing.
+  ///
+  /// The server keeps at most one active plan per user as well, and the pull
+  /// takes its `isActive` over a clean row (`plan_sync.dart`). This is the
+  /// device's half of the rule, and its only copy: the plan editor, the
+  /// workouts list, the plan wizard and the CSV import each used to type the
+  /// two writes out themselves, outside a transaction
+  /// (docs/codebase-architecture-review-2026-10.md §15.4).
+  Future<void> setActivePlan(int planId) => transaction(() async {
+    await (update(workoutPlanTable)..where(
+      (p) => p.isActive.equals(true) & p.id.equals(planId).not(),
+    )).write(const WorkoutPlanTableCompanion(isActive: Value(false)));
+    await (update(workoutPlanTable)..where(
+      (p) => p.id.equals(planId) & p.isActive.equals(false),
+    )).write(const WorkoutPlanTableCompanion(isActive: Value(true)));
+  });
 
   // The plan the user is training, when it is a Cycle they made themselves: the
   // one that can run out on their phone. A trainer's is the trainer's to extend
@@ -155,7 +176,8 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
           isTemplate: true,
           exercises: [],
           difficulty: WorkoutDifficulty.beginner,
-          estimatedDurationMinutes: 0,
+          // The API refuses 0 (docs/mobile-data-usage.md §11).
+          estimatedDurationMinutes: WorkoutLimits.minDurationMinutes,
         ),
       );
       await (attachedDatabase.update(attachedDatabase.workoutTable)
@@ -305,36 +327,59 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
   /// for good. The plan editor did the opposite and left even the future,
   /// never-trained sessions behind on the calendar. Both call this now.
   Future<void> deletePlanKeepingHistory(int planId) {
-    final db = attachedDatabase;
     return transaction(() async {
-      final sessions =
-          await (select(db.scheduledWorkoutTable)
-            ..where((sw) => sw.workoutPlanId.equals(planId))).get();
-      for (final session in sessions) {
-        if (session.isCompleted) continue;
-        final exercises =
-            await (select(db.scheduledWorkoutExerciseTable)
-              ..where((se) => se.scheduledWorkoutId.equals(session.id))).get();
-        final logged =
-            exercises.isEmpty
-                ? null
-                : await (select(db.workoutSetTable)
-                      ..where(
-                        (s) => s.scheduledWorkoutExerciseId.isIn(
-                          exercises.map((e) => e.id),
-                        ),
-                      )
-                      ..limit(1))
-                    .getSingleOrNull();
-        if (logged != null) continue;
-
-        await (delete(db.scheduledWorkoutExerciseTable)
-          ..where((se) => se.scheduledWorkoutId.equals(session.id))).go();
-        await (delete(db.scheduledWorkoutTable)
-          ..where((sw) => sw.id.equals(session.id))).go();
-      }
+      await _removeUntrainedSessions(planId);
       await markPlanPendingDelete(planId);
     });
+  }
+
+  /// Takes a plan's untrained sessions on or after [from] off the calendar,
+  /// by the same rule as [deletePlanKeepingHistory]: a session that was
+  /// completed or has a logged set stays, and the rest go with their exercise
+  /// rows. Switching a plan to free choice calls this for its future sessions.
+  ///
+  /// That switch used to delete every session from tomorrow on with a query of
+  /// its own: one the user had started and then postponed went with its logged
+  /// sets, on the device and, through the recorded DELETE, on the server, and
+  /// every deleted session's exercise rows were left behind, since foreign
+  /// keys are not enforced here (docs/codebase-architecture-review-2026-10.md
+  /// §15.3).
+  Future<void> removeUntrainedSessions(int planId, {required DateTime from}) =>
+      transaction(() => _removeUntrainedSessions(planId, from: from));
+
+  Future<void> _removeUntrainedSessions(int planId, {DateTime? from}) async {
+    final db = attachedDatabase;
+    final sessions =
+        await (select(db.scheduledWorkoutTable)..where(
+          (sw) =>
+              sw.workoutPlanId.equals(planId) &
+              (from == null
+                  ? const Constant(true)
+                  : sw.scheduledDate.isBiggerOrEqualValue(from)),
+        )).get();
+    for (final session in sessions) {
+      if (session.isCompleted) continue;
+      final exercises =
+          await (select(db.scheduledWorkoutExerciseTable)
+            ..where((se) => se.scheduledWorkoutId.equals(session.id))).get();
+      final logged =
+          exercises.isEmpty
+              ? null
+              : await (select(db.workoutSetTable)
+                    ..where(
+                      (s) => s.scheduledWorkoutExerciseId.isIn(
+                        exercises.map((e) => e.id),
+                      ),
+                    )
+                    ..limit(1))
+                  .getSingleOrNull();
+      if (logged != null) continue;
+
+      await (delete(db.scheduledWorkoutExerciseTable)
+        ..where((se) => se.scheduledWorkoutId.equals(session.id))).go();
+      await (delete(db.scheduledWorkoutTable)
+        ..where((sw) => sw.id.equals(session.id))).go();
+    }
   }
 
   // Remove a workout from a plan (delete the relationship, not the workout)

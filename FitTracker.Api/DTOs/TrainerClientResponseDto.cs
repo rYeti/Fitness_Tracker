@@ -36,6 +36,11 @@ public class TrainerClientStatusDto
     /// server for on every start. Set by the controller, which reads the user.</summary>
     public bool HealthConsentRequired { get; set; }
 
+    /// <summary>True while this user's address has not been confirmed (issue #200). Nothing is
+    /// refused meanwhile; the app shows a banner with a resend action. Here, not on the login
+    /// response, for the reason <see cref="HealthConsentRequired"/> gives. Set by the controller.</summary>
+    public bool EmailUnconfirmed { get; set; }
+
     /// <summary>Whether this user gets Pro from a licence: either their trainer's
     /// paid, current one, or their own.
     ///
@@ -43,6 +48,16 @@ public class TrainerClientStatusDto
     /// from the mere existence of a trainer relationship — doing so is what made
     /// any invite code a free Pro dispenser.</summary>
     public bool ProFromLicence { get; set; }
+
+    /// <summary>Whether this user holds the app-store Pro entitlement, as RevenueCat's
+    /// webhook last reported it.
+    ///
+    /// The device asks RevenueCat itself, but the web build can't (its SDK script is
+    /// blocked, see docs/legal-compliance-eu-de.md §17.1), so without this a user who
+    /// bought Pro on their phone had none in the browser. Kept apart from
+    /// <see cref="ProFromLicence"/>: the two are sibling sources, never merged
+    /// (docs/revenuecat-self-managed-pins.md).</summary>
+    public bool ProFromStore { get; set; }
 
     /// <summary>For a trainee whose trainer's licence has lapsed: when their
     /// derived Pro stops. Null when nothing is expiring.</summary>

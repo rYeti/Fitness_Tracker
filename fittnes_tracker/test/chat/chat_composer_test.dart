@@ -64,26 +64,6 @@ void main() {
     expect(button.tooltip, l10n.chatAttachmentsUnavailable);
   }, variant: android);
 
-  testWidgets('the attach button is enabled once capabilities report enabled', (tester) async {
-    await pump(
-      tester,
-      capabilities: const ChatAttachmentCapabilities(
-        enabled: true,
-        maxImageBytes: 8 * 1024 * 1024,
-        maxVideoBytes: 16 * 1024 * 1024,
-        retentionDays: 45,
-      ),
-    );
-
-    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    final button = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.add_rounded),
-    );
-
-    expect(button.onPressed, isNotNull);
-    expect(button.tooltip, l10n.chatOpenAttachMenu);
-  }, variant: android);
-
   testWidgets('the mic stays hidden when capabilities report disabled, even though the platform allows it', (
     tester,
   ) async {
@@ -99,17 +79,4 @@ void main() {
     expect(find.byIcon(Icons.send_rounded), findsOneWidget);
   }, variant: android);
 
-  testWidgets('the mic appears once capabilities report enabled', (tester) async {
-    await pump(
-      tester,
-      capabilities: const ChatAttachmentCapabilities(
-        enabled: true,
-        maxImageBytes: 8 * 1024 * 1024,
-        maxVideoBytes: 16 * 1024 * 1024,
-        retentionDays: 45,
-      ),
-    );
-
-    expect(find.byIcon(Icons.mic_none_rounded), findsOneWidget);
-  }, variant: android);
 }

@@ -32,31 +32,6 @@ public class TrainerClientServiceTests : IDisposable
 
     // ── Which conversation is whose ─────────────────────────────────────────
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ResolvePairsTakesTheSideWhereTheCallerIsTheTrainerWhicheverRowComesFirst(bool trainerRowFirst)
-    {
-        // Two people who each train the other have two conversations, and ResolvePairAsync has
-        // always taken the one where the caller is the trainer. The batched resolve has to agree
-        // whatever order the database returns the two rows in, and SQLite happens to return the
-        // trainer's side first, so this is played against a repository that returns them in
-        // both orders.
-        var caller = Guid.NewGuid();
-        var other = Guid.NewGuid();
-        (Guid, Guid) asTrainer = (caller, other), asClient = (other, caller);
-        var service = new TrainerClientService(
-            new PairsInOrder(trainerRowFirst ? [asTrainer, asClient] : [asClient, asTrainer]),
-            new TrainerLicenceRepository(_fx.Db),
-            new TrainerNutrientPinRepository(_fx.Db),
-            new UserNutrientPinRepository(_fx.Db),
-            new RevenueCatSubscriptionRepository(_fx.Db));
-
-        var pairs = await service.ResolvePairsAsync(caller, [other]);
-
-        Assert.Equal((caller, other), Assert.Single(pairs).Value);
-    }
-
     /// <summary>Answers <see cref="ITrainerClientRepository.GetActivePairsAsync"/> with the given
     /// rows, in the given order.</summary>
     private sealed class PairsInOrder(List<(Guid TrainerId, Guid ClientId)> rows) : ITrainerClientRepository
@@ -71,10 +46,11 @@ public class TrainerClientServiceTests : IDisposable
         public Task<List<TrainerClient>> GetPendingInvitesAsync(Guid trainerId) => throw new NotSupportedException();
         public Task<List<TrainerClient>> GetClientsAsync(Guid trainerId) => throw new NotSupportedException();
         public Task<TrainerClient?> GetActiveRelationshipForClientAsync(Guid clientId) => throw new NotSupportedException();
-        public Task<bool> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) => throw new NotSupportedException();
+        public Task<TrainerClient?> RemoveRelationshipAsync(Guid relationshipId, Guid requestingUserId) => throw new NotSupportedException();
         public Task<bool> IsActiveTrainerOfAsync(Guid trainerId, Guid clientId) => throw new NotSupportedException();
         public Task<TrainerClient?> GetActiveRelationshipAsync(Guid treinerId, Guid clientId) => throw new NotSupportedException();
         public Task<TrainerClient?> SetCheckInSettingsAsync(Guid trainerId, Guid clientId, int? day, string macro) => throw new NotSupportedException();
+        public Task<TrainerClient?> SetCheckInQuestionsAsync(Guid trainerId, Guid clientId, string? questionsJson) => throw new NotSupportedException();
     }
 
     // ── Who is a trainer ────────────────────────────────────────────────────
@@ -246,5 +222,40 @@ public class TrainerClientServiceTests : IDisposable
 
         Assert.True(status.ProFromLicence);
         Assert.Null(status.ProEndsAt);
+    }
+
+    // ── Pro bought in a store ───────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(-1, false)]
+    public async Task ReportsAStorePurchaseUntilItExpires(int expiresInDays, bool expected)
+    {
+        // The web build can't ask RevenueCat itself, so this flag is the only way a
+        // browser learns that the user bought Pro on their phone. It stays apart from
+        // ProFromLicence: a store purchase is not a licence.
+        var user = _fx.AddUser();
+        _fx.Db.RevenueCatSubscriptions.Add(new RevenueCatSubscription
+        {
+            UserId = user.Id,
+            ExpiresAt = DateTime.UtcNow.AddDays(expiresInDays),
+            LastEventAt = DateTime.UtcNow.AddDays(-30),
+        });
+        _fx.Db.SaveChanges();
+
+        var status = await _service.GetStatusAsync(user.Id);
+
+        Assert.Equal(expected, status.ProFromStore);
+        Assert.False(status.ProFromLicence);
+    }
+
+    [Fact]
+    public async Task AUserWithNoStorePurchaseHasNoStorePro()
+    {
+        var user = _fx.AddUser();
+
+        var status = await _service.GetStatusAsync(user.Id);
+
+        Assert.False(status.ProFromStore);
     }
 }

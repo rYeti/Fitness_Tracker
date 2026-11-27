@@ -106,6 +106,7 @@ public class MealController(IMealService mealService) : ControllerBase
     /// <param name="mealId">The meal ID.</param>
     /// <param name="entries">The entries to add or make the meal's.</param>
     [HttpPost("{mealId:guid}/foods/batch")]
+    [BatchLimit]
     public async Task<IActionResult> AddFoodsBatch([FromRoute] Guid mealId, [FromBody] List<MealFoodEntryRequestDto> entries)
     {
         if (!User.TryGetUserId(out var userId)) return Unauthorized();

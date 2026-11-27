@@ -5,8 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 import 'package:signalr_hub/signalr_client.dart';
 
+import 'package:ForgeForm/core/network/api_pinning.dart';
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
+import 'package:ForgeForm/core/network/token_refresh_service.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
+import 'package:ForgeForm/feature/chat/data/chat_api.dart';
 import 'package:ForgeForm/feature/chat/data/chat_signalr_client.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_message.dart';
 
@@ -38,6 +41,12 @@ class SignalRHubChatClient implements ChatSignalRClient {
   final HubConnection Function(String url, AccessTokenFactory accessToken)
   _buildConnection;
   final Duration Function(int attempt) _restartDelay;
+  final Future<String?> Function() _fetchHubTicket;
+
+  /// Whether the handshake carries a hub ticket rather than the access token:
+  /// true in a browser, the one place the package puts the token in a URL.
+  final bool _useHubTicket;
+  final Future<String?> Function() _readAccessToken;
   final Logger _logger = Logger();
 
   HubConnection? _connection;
@@ -138,9 +147,18 @@ class SignalRHubChatClient implements ChatSignalRClient {
     HubConnection Function(String url, AccessTokenFactory accessToken)?
     buildConnection,
     @visibleForTesting Duration Function(int attempt)? restartDelay,
-  }) : baseUrl = baseUrl ?? serverUrlDefault,
+    @visibleForTesting Future<String?> Function()? fetchHubTicket,
+    @visibleForTesting Future<String?> Function()? readAccessToken,
+    @visibleForTesting bool useHubTicket = kIsWeb,
+  }) : _useHubTicket = useHubTicket,
+       baseUrl = baseUrl ?? serverUrlDefault,
        _buildConnection = buildConnection ?? _buildHubConnection,
-       _restartDelay = restartDelay ?? restartDelayFor;
+       _restartDelay = restartDelay ?? restartDelayFor,
+       // Built on use: `ChatApi` resolves the registered `ApiClient`, which a
+       // client constructed before sign-in (or in a test) has no business
+       // needing yet.
+       _fetchHubTicket = fetchHubTicket ?? (() => ChatApi().fetchHubTicket()),
+       _readAccessToken = readAccessToken ?? _storedAccessToken;
 
   /// How long to wait before the [attempt]th fresh start (counted from 0)
   /// after the connection closed for good: 5 s, then doubling, capped at a
@@ -158,17 +176,54 @@ class SignalRHubChatClient implements ChatSignalRClient {
   ) => HubConnectionBuilder()
       .withUrl(
         url,
-        options: HttpConnectionOptions(accessTokenFactory: accessToken),
+        options: HttpConnectionOptions(
+          accessTokenFactory: accessToken,
+          // Pinned like every other API connection on a phone; null (the
+          // package's own) everywhere else. See
+          // docs/device-encryption-and-pinning.md §2.
+          webSocketChannelFactory: apiWebSocketFactory(Uri.parse(url)),
+        ),
       )
       .withAutomaticReconnect()
       .build();
 
+  /// What the handshake authenticates with: in a browser, a fresh hub ticket.
+  ///
   /// `Program.cs` lifts the JWT off `?access_token=` for `/hubs/chat` because a
-  /// browser WebSocket handshake cannot carry an Authorization header. The
-  /// package calls this factory per connection *and* per reconnect, so a token
-  /// refreshed in between is picked up without rebuilding anything.
-  Future<String> _accessToken() async =>
-      await SecureTokenStorage.getToken() ?? '';
+  /// browser WebSocket handshake cannot carry an Authorization header, and a
+  /// URL ends up in Cloud Run's request log. The access token there was an
+  /// hour of the whole API for anyone who could read the log; a ticket is a
+  /// minute of opening this one hub (FF-SEC-010). The package calls this
+  /// factory per connection *and* per reconnect (twice each: the negotiate
+  /// and the socket), so every handshake gets its own ticket.
+  ///
+  /// Off the web the package sends the token as an `Authorization` header
+  /// (`web_socket_transport.dart` in `signalr_hub`), which no log keeps, so a
+  /// phone sends its access token there as before and spends no request on a
+  /// ticket.
+  ///
+  /// The ticket is asked for through the app's `ApiClient`, so an expired
+  /// access token is refreshed first and a dead session is refused locally,
+  /// like any request. An API older than the endpoint answers 404, and then
+  /// the access token is sent as before; any other failure throws, and the
+  /// connect fails and backs off as a refused handshake does. See
+  /// `docs/chat-key-continuity.md` §8.
+  /// The stored token, once a renewal in flight has landed: a restored
+  /// session renews behind the first frame (docs/startup-performance.md), and
+  /// the token stored until then has expired, so the negotiate would 401 and
+  /// the connection would wait out a backoff.
+  static Future<String?> _storedAccessToken() async {
+    await TokenRefreshService.instance.settled;
+    return SecureTokenStorage.getToken();
+  }
+
+  Future<String> _accessToken() async {
+    if (_useHubTicket) {
+      final ticket = await _fetchHubTicket();
+      if (ticket != null) return ticket;
+    }
+    return await _readAccessToken() ?? '';
+  }
 
   /// Opens the connection, or joins the one already being opened.
   ///
@@ -227,7 +282,10 @@ class SignalRHubChatClient implements ChatSignalRClient {
       // own guard then refused to rebuild, so one bad token or CORS response
       // killed chat for the lifetime of the widget with nothing on screen to
       // say why.
-      await connection.start();
+      // Inside withApiHttp so the negotiate request and the fallback
+      // transports, which signalr_hub makes its own HTTP clients for, are
+      // pinned too.
+      await withApiHttp(Uri.parse(baseUrl), connection.start);
     } catch (_) {
       if (generation == _generation) {
         _lostConnection = true;

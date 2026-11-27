@@ -1,5 +1,7 @@
 # Session dates: the day that was stored as a moment
 
+> **Note (2026-11-16):** `trainer-session-dates.spec.ts` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 A trainer opened Session Review for a client in Germany and saw a workout dated
 **Wed 30 Sept**. The client had trained on **Thu 1 Oct**. Every session in the
 list was one day early, for every client in Europe.
@@ -148,3 +150,54 @@ place that converts it. If you are reaching for `.Date`, `.toLocal()` or a
 `>= today` on a date the user picked rather than a moment the system observed,
 you are about to write this bug; check whether it should go through
 `ClientDayWindow`, and write the test with an offset that is not zero.
+
+## 9. A plan's start date, the same bug a year later
+
+Client Detail's plan card read "Started 26 Oct 2026" for a client in Berlin who
+started their plan on 27 Oct, and so did the Workout Builder's plan list. It is §1
+again, in a column this document never named: `WorkoutPlan.StartDate`. The phone's
+create screen takes a date from a picker, which is a local midnight, and sends it in
+UTC — `2026-10-26T23:00:00Z` for Berlin in winter. The API handed that instant to the
+console unchanged, and the console printed its UTC year, month and day, as §5 tells it
+to. For anyone east of UTC that is the day before.
+
+Nothing caught it for the reasons §2 gives: a test fixture's start date is a UTC
+midnight, and so is every Cycle a trainer lays (`ClientDayWindow.DayFor`), which is
+the only kind of plan the console's own tests made. The bug lives only in plans the
+client built.
+
+### Why not just `DayOf`
+
+`StartDate` is not one kind of value. It holds three:
+
+| Where it came from | Stored as | Example (client in Berlin, 27 Oct) |
+|---|---|---|
+| The phone's create screen (a picked date) | the client's local midnight | `2026-10-26T23:00:00Z` |
+| A trainer's Cycle | a UTC midnight | `2026-10-27T00:00:00Z` |
+| "New plan" in the phone's editor, a CSV import, a programme assigned as Free choice | a moment (`DateTime.now()`, `DateTime.UtcNow`) | `2026-10-27T15:42:07.123Z` |
+
+`DayOf` rounds to the nearest UTC midnight. That is right for the first two and wrong
+for half of the third: any moment after noon UTC rounds forward to the next day. So
+`ClientDayWindow.StartDayOf` first asks which kind it has. A zone's midnight is a whole
+second; a clock reading almost never is (the phone and the server both keep sub-second
+precision, and Postgres stores microseconds). A whole second goes through `DayOf`; a
+moment keeps its UTC date, which is the best a server that knows no client's zone can
+do with it, and what the console showed before.
+
+### Why a new field instead of a corrected one
+
+`WorkoutPlanResponseDto` is also what the phone's sync pull reads, and the phone stores
+`startDate` exactly as sent and reads it back in its own zone. Sending a UTC midnight
+there would move a west-of-UTC client's own plan a day back on their phone — the bug,
+moved to the other client. So `StartDate` stays as stored and the DTO gains
+`StartDay`, which only the console reads (`WorkoutPlanSummary.fromJson`, falling back
+to `startDate` for an API that predates it). The console still never calls `toLocal()`
+on it, and the two "Started …" labels now go through `DisplayFormat.dayMonthYear`
+rather than a `DateFormat` pattern spelled out at each call site.
+
+### The lesson, again
+
+§8 said it: a column that records when a day was chosen and one that records when
+something happened are both `DateTime`. This column is both, depending on which screen
+wrote it — so the rule extends: before reading a stored day, list every writer of the
+column, because one `DateTime.now()` among them makes rounding wrong.

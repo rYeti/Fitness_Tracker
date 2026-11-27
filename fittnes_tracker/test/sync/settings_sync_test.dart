@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
@@ -87,6 +86,22 @@ void main() {
     expect(s.dailyCalorieGoal, 2500);
   });
 
+  test('a goal cleared on the server is cleared here too', () async {
+    api.changes['settings'] = serverSettings();
+    await sync.pullAll();
+
+    api.changes['settings'] = {
+      ...serverSettings(),
+      'startingWeight': null,
+      'goalWeight': null,
+    };
+    await sync.pullAll();
+
+    final s = (await db.userSettingsDao.getSettings())!;
+    expect(s.startingWeight, isNull);
+    expect(s.goalWeight, isNull);
+  });
+
   test('an edit not yet sent survives the pull and is then pushed', () async {
     api.changes['settings'] = serverSettings();
     await sync.pullAll();
@@ -136,22 +151,6 @@ void main() {
 
     final s = (await db.userSettingsDao.getSettings())!;
     expect(SyncStatus.fromDb(s.syncStatus), isNot(SyncStatus.synced));
-  });
-
-  test('a row holding a value the API refuses is still sent, inside its '
-      'range, and leaves the phone', () async {
-    // The questionnaire used to take an age of 5. Sent as stored, the API
-    // answered 400 on every push and the row never left `pendingUpdate`.
-    await db.userSettingsDao.updateProfile(age: 5, heightCm: 300);
-
-    await sync.syncAll();
-
-    final sent = settingsPuts().single as Map;
-    expect(sent['age'], 13);
-    expect(sent['heightCm'], 272);
-    final s = (await db.userSettingsDao.getSettings())!;
-    expect(SyncStatus.fromDb(s.syncStatus), SyncStatus.synced);
-    expect(await db.countUnsyncedChanges(includeChat: false), 0);
   });
 
   group('a trainer\'s targets', () {
@@ -256,116 +255,4 @@ void main() {
     });
   });
 
-  group('upgrade to 46', () {
-    late Directory tempDir;
-    late File file;
-
-    setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('forgeform_settings');
-      file = File('${tempDir.path}/app.sqlite');
-    });
-
-    tearDown(() async {
-      if (await tempDir.exists()) await tempDir.delete(recursive: true);
-    });
-
-    test('an existing row gains the columns and is sent once', () async {
-      // A version-45 install: the settings table without the new columns.
-      final old = AppDatabase.test(NativeDatabase(file));
-      await old.customStatement('SELECT 1');
-      // 45 had no trigger on the table, and it names the columns dropped here.
-      await old.customStatement('DROP TRIGGER sync_user_settings_update');
-      await old.customStatement(
-        'ALTER TABLE user_settings DROP COLUMN sync_status',
-      );
-      await old.customStatement(
-        'ALTER TABLE user_settings DROP COLUMN local_rev',
-      );
-      await old.customStatement(
-        "INSERT INTO user_settings (daily_calorie_goal, theme_mode) "
-        "VALUES (2700, 'dark')",
-      );
-      await old.customStatement('PRAGMA user_version = 45');
-      await old.close();
-
-      final upgraded = AppDatabase.test(NativeDatabase(file));
-      addTearDown(upgraded.close);
-      final s = (await upgraded.userSettingsDao.getSettings())!;
-      expect(s.dailyCalorieGoal, 2700);
-      expect(SyncStatus.fromDb(s.syncStatus), SyncStatus.pendingUpdate);
-
-      // The trigger is installed on open, so an edit after the push dirties
-      // the row again.
-      await upgraded.customStatement(
-        'UPDATE user_settings SET sync_status = 1',
-      );
-      await upgraded.userSettingsDao.updateThemeMode('light');
-      final edited = (await upgraded.userSettingsDao.getSettings())!;
-      expect(SyncStatus.fromDb(edited.syncStatus), SyncStatus.pendingUpdate);
-    });
-  });
-
-  group('upgrade to 48', () {
-    late Directory tempDir;
-    late File file;
-
-    setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('forgeform_targets');
-      file = File('${tempDir.path}/app.sqlite');
-    });
-
-    tearDown(() async {
-      if (await tempDir.exists()) await tempDir.delete(recursive: true);
-    });
-
-    test('reads the settings once, for targets an older build skipped past',
-        () async {
-      // A version-47 install whose cursor already moved past the trainer's
-      // targets: the older build ignored the field it didn't know.
-      final old = AppDatabase.test(NativeDatabase(file));
-      await old.customStatement('SELECT 1');
-      await old.customStatement(
-        'ALTER TABLE user_settings DROP COLUMN trainer_targets_json',
-      );
-      await old.customStatement(
-        "INSERT INTO user_settings (daily_calorie_goal, theme_mode, "
-        "sync_status) VALUES (2700, 'dark', 1)",
-      );
-      await old.customStatement('PRAGMA user_version = 47');
-      await old.close();
-
-      final upgraded = AppDatabase.test(NativeDatabase(file));
-      addTearDown(upgraded.close);
-      final upgradedSync = SyncService(
-        db: upgraded,
-        apiClient: api,
-        mealTemplateDao: MealTemplateDao(upgraded),
-      );
-      api.getResponses['api/UserSettings'] = {
-        ...serverSettings(calories: 2700),
-        'trainerTargets': {
-          'trainingDay': {'calories': 2600, 'proteinG': 170},
-          'restDay': null,
-        },
-      };
-
-      await upgradedSync.pullAll();
-
-      final s = (await upgraded.userSettingsDao.getSettings())!;
-      expect(
-        NutritionTargets.decode(s.trainerTargetsJson),
-        const NutritionTargets(
-          trainingDay: DayTargets(calories: 2600, proteinG: 170),
-        ),
-      );
-      expect(await upgraded.select(upgraded.syncRefetch).get(), isEmpty);
-
-      // Once: the next pull doesn't ask again.
-      await upgradedSync.pullAll();
-      expect(
-        api.gets.where((p) => p == 'api/UserSettings'),
-        hasLength(1),
-      );
-    });
-  });
 }

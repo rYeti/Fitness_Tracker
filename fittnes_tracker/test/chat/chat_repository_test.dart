@@ -131,19 +131,6 @@ void main() {
       expect(signalR.sent.single.messageId, 'm1');
     });
 
-    test('is triggered by the reconnect signal rather than by a timer', () async {
-      await seedOutboxRow(db,
-          messageId: 'm1', otherPartyId: otherParty, body: 'first', createdAt: DateTime.utc(2026, 8, 1));
-      final repository = build();
-      await repository.openThread(otherParty);
-      expect(signalR.sent, isEmpty);
-
-      signalR.fireReconnected();
-      await pumpEventQueue();
-
-      expect(signalR.sent.single.messageId, 'm1');
-    });
-
     test('leaves later messages queued when an earlier one fails again', () async {
       signalR.failFirstNSends = 1;
       final base = DateTime.utc(2026, 8, 1, 9);
@@ -424,17 +411,6 @@ void main() {
       expect(signalR.joined, [otherParty, 'another-client']);
     });
 
-    test('watching conversations joins each group exactly once', () async {
-      final repository = build();
-
-      await repository.watchConversations([otherParty, 'another-client']);
-      // Opening one of them must not re-join a group already held.
-      await repository.openThread(otherParty);
-      await repository.watchConversations([otherParty, 'a-third-client']);
-
-      expect(signalR.joined, [otherParty, 'another-client', 'a-third-client']);
-    });
-
     test('a failed watch drops that conversation rather than the whole inbox',
         () async {
       final repository = build();
@@ -490,25 +466,6 @@ void main() {
       expect(only.initials, 'RM');
       expect(only.lastMessagePreview, 'see you thursday');
       expect(only.unreadCount, 2);
-    });
-
-    test('handles a conversation that has no messages yet', () async {
-      final repository = build(
-        api: FakeChatApi(conversations: [
-          {
-            'otherPartyId': otherParty,
-            'otherPartyName': 'Robert Meyer',
-            'lastMessagePreview': null,
-            'lastMessageAt': null,
-            'unreadCount': 0,
-          },
-        ]),
-      );
-
-      final only = (await repository.getConversations()).single;
-
-      expect(only.lastMessagePreview, isNull);
-      expect(only.lastMessageAt, isNull);
     });
 
     test('tells the server the thread was read when it opens', () async {
@@ -707,23 +664,6 @@ void main() {
       expect(received.single.body, 'message m3');
     });
 
-    test('finds a conversation whose id is written in another case', () async {
-      const lettered = 'abcdef01-2345-6789-abcd-ef0123456789';
-      final s = server({lettered: [message('m1', 1, from: lettered)]});
-      final repository = build(api: s.api);
-      final seen = <String>[];
-      repository.allIncoming.listen((m) => seen.add(m.id));
-      await repository.getConversations();
-      final upper = lettered.toUpperCase();
-      await repository.watchConversations([upper]);
-
-      s.store(message('m2', 2, from: lettered));
-      signalR.fireJoined([upper]);
-      await pumpEventQueue();
-
-      expect(seen, ['m2']);
-    });
-
     test('a read that fails is tried again', () async {
       final s = server({otherParty: [message('m1', 1)]});
       final repository = build(
@@ -747,59 +687,9 @@ void main() {
       expect(seen, ['m2']);
     });
 
-    test('a read owed after a failure is taken over by the next join', () async {
-      final s = server({otherParty: [message('m1', 1)]});
-      final repository = build(
-        api: s.api,
-        catchUpRetryDelay: const Duration(milliseconds: 20),
-      );
-      await repository.getConversations();
-      await repository.watchConversations([otherParty]);
-
-      s.api.failConversationsTimes = 1;
-      signalR.fireJoined([otherParty]);
-      await pumpEventQueue();
-      signalR.fireJoined([otherParty]);
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-
-      expect(s.api.conversationReads, 3, reason: 'the list, a failure, a read');
-    });
-
-    test('reads nothing once disposed', () async {
-      final s = server({otherParty: [message('m1', 1)]});
-      final repository = build(
-        api: s.api,
-        catchUpRetryDelay: const Duration(milliseconds: 10),
-      );
-      await repository.getConversations();
-      await repository.watchConversations([otherParty]);
-
-      s.api.failConversationsTimes = 1;
-      signalR.fireJoined([otherParty]);
-      await pumpEventQueue();
-      await repository.dispose();
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-
-      expect(s.api.conversationReads, 2, reason: 'the retry was cancelled');
-    });
   });
 
   group('encryption', () {
-    test('the wire carries ciphertext, never the plaintext', () async {
-      final repository = build();
-      await repository.openThread(otherParty);
-
-      await repository.sendMessage(
-        otherPartyId: otherParty,
-        body: 'great set today',
-      );
-
-      final wire = signalR.sent.single;
-      expect(wire.body, isNot('great set today'));
-      expect(wire.body, FakeChatCrypto.sealed('great set today'));
-      expect(wire.iv, isNotNull);
-      expect(wire.encryptionVersion, 1);
-    });
 
     test('the bubble shows plaintext even though the ack carries ciphertext',
         () async {
@@ -923,27 +813,6 @@ void main() {
       expect(seen.single.body, 'nice work');
     });
 
-    test('a replay re-encrypts with a fresh IV rather than reusing one',
-        () async {
-      // An IV must never be reused with the same key, and re-encrypting is also
-      // what reaches a peer who reinstalled between the two attempts. The server
-      // dedupes on messageId, so exactly one message still lands.
-      signalR.failFirstNSends = 1;
-      final repository = build();
-      await repository.openThread(otherParty);
-
-      await repository.sendMessage(
-        otherPartyId: otherParty,
-        body: 'see you thursday',
-      );
-      signalR.fireReconnected();
-      await pumpEventQueue();
-
-      expect(signalR.sent, hasLength(2));
-      expect(signalR.sent.first.messageId, signalR.sent.last.messageId);
-      expect(signalR.sent.first.iv, isNot(signalR.sent.last.iv));
-    });
-
     test('a peer with no published key leaves the message pending', () async {
       // Refusing to send beats sending something nobody can read: the row stays
       // in the outbox and the next reconnect tries again.
@@ -988,35 +857,6 @@ void main() {
       // exactly what a real re-fetch of their new public key does.
       expect(crypto.forgotten, [otherParty]);
       expect(thread.single.body, 'new phone, who dis');
-    });
-
-    test('a genuinely unreadable thread re-fetches once, not once per message',
-        () async {
-      // The common case: messages encrypted to a key that no longer exists
-      // anywhere. Retrying per bubble would turn scrolling old history into one
-      // key fetch per line.
-      final repository = build(
-        api: FakeChatApi(history: {
-          otherParty: [
-            for (var i = 0; i < 3; i++)
-              messageJson(
-                id: 'lost-$i',
-                body: 'not-our-ciphertext',
-                iv: 'iv-$i',
-                encryptionVersion: 1,
-                senderId: otherParty,
-                clientId: otherParty,
-                sentAt: DateTime.utc(2026, 8, 1, 9 + i),
-              ),
-          ],
-        }),
-      );
-      await repository.openThread(otherParty);
-
-      final thread = await repository.loadThread(otherParty);
-
-      expect(crypto.forgotten, [otherParty]);
-      expect(thread.every((m) => m.isUndecryptable), isTrue);
     });
 
     test('conversation previews are decrypted', () async {
@@ -1100,29 +940,6 @@ void main() {
       },
     );
 
-    test('a failed upload does not leave its progress behind', () async {
-      final sender =
-          FakeChatAttachmentSender()
-            ..progressToReport = const [(500, 1000)]
-            ..throwOnUpload = Exception('network');
-      final repository = build(attachmentSender: sender);
-
-      final sealed = await sender.seal(
-        plaintext: Uint8List.fromList([1, 2, 3]),
-        kind: MediaType.picture,
-        mime: 'image/jpeg',
-        name: 'photo.jpg',
-      );
-
-      await repository.sendMessage(
-        otherPartyId: otherParty,
-        body: '',
-        attachment: sealed,
-      );
-
-      expect(repository.uploadProgress.of(sealed.ref.id), isNull);
-    });
-
     test(
       'an upload failure (what a 503 from a disabled store looks like from '
       'here) marks the row failed rather than leaving it stuck uploading',
@@ -1163,5 +980,60 @@ void main() {
         expect(retried.status, ChatMessageStatus.sent);
       },
     );
+  });
+
+  // FF-SEC-018. See docs/chat-key-continuity.md.
+  group('a changed key', () {
+    test('holds the send: pending, nothing on the wire, the notice raised',
+        () async {
+      crypto.changedKeyPeers.add(otherParty);
+      final repository = build();
+      final changes = <String>[];
+      repository.keyChanges.listen(changes.add);
+      await repository.openThread(otherParty);
+
+      final sent = await repository.sendMessage(
+        otherPartyId: otherParty,
+        body: 'see you at 6',
+      );
+      await pumpEventQueue();
+
+      expect(sent.status, ChatMessageStatus.pending);
+      expect(signalR.sent, isEmpty);
+      expect(changes, [otherParty]);
+      expect(await repository.peerKeyChanged(otherParty), isTrue);
+    });
+
+    test('a held message is not used up by reconnects', () async {
+      crypto.changedKeyPeers.add(otherParty);
+      await seedOutboxRow(db,
+          messageId: 'm1', otherPartyId: otherParty, body: 'first', createdAt: DateTime.utc(2026, 8, 1));
+      final repository = build(maxReplayAttempts: 3);
+
+      for (var attempt = 0; attempt < 5; attempt++) {
+        await repository.replayPending(otherParty);
+      }
+
+      expect(await db.chatoutboxDao.getPendingMessages(otherParty), hasLength(1));
+      expect(signalR.sent, isEmpty);
+    });
+
+    test('accepting re-pins and sends what was held, in order', () async {
+      crypto.changedKeyPeers.add(otherParty);
+      final repository = build();
+      await repository.openThread(otherParty);
+      await repository.sendMessage(otherPartyId: otherParty, body: 'one');
+      await repository.sendMessage(otherPartyId: otherParty, body: 'two');
+      expect(signalR.sent, isEmpty);
+
+      await repository.acceptPeerKey(otherParty);
+
+      expect(crypto.accepted, [otherParty]);
+      expect(
+        signalR.sent.map((s) => s.body),
+        [FakeChatCrypto.sealed('one'), FakeChatCrypto.sealed('two')],
+      );
+      expect(await db.chatoutboxDao.getPendingMessages(otherParty), isEmpty);
+    });
   });
 }

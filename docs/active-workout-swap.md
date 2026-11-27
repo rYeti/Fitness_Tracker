@@ -1,0 +1,150 @@
+# Replacing an exercise mid-workout: why "previous data" vanished
+
+A trainee reported that during a Lower B session, an exercise's set card
+read "No previous data for this set" even though the same exercise had been
+logged in an earlier completed Lower B. The "Best in This Plan" card beside it
+showed 129 kg × 3, and reopening the workout made the old numbers come back.
+This document explains what was wrong, why nothing flagged it, and the rule the
+fix leaves behind.
+
+Line references are to the commit that introduced this document.
+
+---
+
+## 1. Where "previous data" comes from
+
+The active workout (`active_workout_view.dart`) asks
+`ScheduledWorkoutExerciseDao.previousLoggedSets` for each exercise **once**,
+when the screen loads, and keeps the answer in `_ExerciseWithSets.previousSets`
+for the rest of the session. Next, Back and Jump To, adding and removing sets,
+and the superset links in the Jump To sheet only move between exercises. None
+of them touches that map.
+
+Only three paths replace it:
+
+| Path | What it did to `previousSets` |
+|---|---|
+| Opening the screen (`_loadWorkoutData`) | Looks it up |
+| Adding an exercise from the Jump To sheet | Starts empty (a new slot has no history) |
+| The ⇄ button (`_replaceCurrentExercise`) | **Always set it to `const {}`** |
+
+That third row is the bug. Two details made it look random rather than tied to
+a button.
+
+- **The icon reads like "skip".** ⇄ sits in the app bar next to the
+  progress bar. It means *Replace exercise*, but it is easy to take for "switch
+  to the next one", and the selection sheet lets you pick the exercise that is
+  already there.
+- **Reopening healed it.** The swap stores `overrideExerciseId` on the
+  session's entry, and the load path looked previous data up by the
+  *planned* exercise (`workoutExercise.exerciseId`). So after a reopen the
+  planned exercise's history showed again, beside the swapped-in exercise's
+  name. The empty card lived only in memory.
+
+"Best in This Plan" was no evidence of history either. `_planBestSet` folds in
+what is being typed right now (`_currentSessionBestSet`), so a card reading
+129 × 3 can be nothing more than the trainee's own fields.
+
+## 2. The data-loss half
+
+The swap also built fresh, empty set templates and dropped the old
+controllers. The next autosave read those empty fields and called
+`saveLoggedExercise` with no sets, which deletes everything logged against the
+entry and inserts nothing. Picking the same exercise again therefore threw away
+the sets you had just typed. It happened on the next save, not on the tap, so
+it never looked like the button's doing.
+
+## 3. Why the compiler and the tests had nothing to say
+
+- **Every piece was individually correct.** `const {}` is a valid
+  `Map<int, WorkoutSetTableData>`. An empty previous map is the right answer for
+  a slot that has never been done, so the widget's "No previous data" branch
+  was right too. What was wrong was *which question was asked*: "what did this
+  slot last do?" instead of "what did this exercise last do here?". No type
+  expresses that difference.
+- **The DAO tests exercised the DAO, and the DAO wasn't called.** The swap
+  never asked the DAO anything about history. A test of `previousLoggedSets`
+  cannot see a caller that skips it.
+- **The loss was delayed.** The delete happened inside the next ordinary save,
+  which is tested (`saveLoggedExercise` replaces the log) and behaves exactly
+  as specified when handed an empty list.
+
+## 4. The fix
+
+### 4a. One rule for "previous": the exercise actually done
+
+What an entry did that day is `COALESCE(override_exercise_id,
+workout_exercise.exercise_id)`. `WorkoutDao` already uses the same expression
+for personal bests. `previousLoggedSets` now looks in each earlier session
+for an entry whose performed exercise is the one asked about. It prefers the
+same slot, then takes any slot. The old "exact slot, then by exercise in the
+candidate's workout" pair collapses into that one query.
+
+The caller passes what the slot holds **today**: the swap if there is one,
+otherwise the planned exercise. In the load path that means
+`resolvedExercise.id`. In the swap it is the newly picked exercise. Both go
+through one helper, `_previousFor`, so the two can't drift apart again.
+
+This covers both directions:
+
+| Last session's slot | Today's slot | Shows |
+|---|---|---|
+| Squat | Squat | Last Squat (unchanged) |
+| Squat → Leg Press (swapped) | Squat | That session is skipped; the walk goes on to the last real Squat |
+| anything | Squat → Leg Press (swapped today) | Leg Press's last sets in this workout: the same slot if it was swapped there before, else a slot that plans it |
+
+The positional fallback for a slot deleted outright keeps its behaviour, with
+one guard: an orphaned entry whose override names a different exercise is not
+taken.
+
+Scope is still *this workout* (by `templateWorkoutId`, then `workoutId`). A
+swapped-in exercise this workout has never done shows nothing, even if it was
+logged elsewhere in the plan. That was a deliberate choice: "previous" on this
+screen means "last time you did this workout".
+
+### 4b. The swap itself
+
+- **Same exercise:** returns before anything is written or cleared.
+- **Back to the planned exercise:** `swapExercise(overrideExerciseId: null)`
+  clears the override instead of storing "Squat replaced by Squat". An entry
+  that looks swapped but isn't would be a special case for every reader of
+  the column.
+- **Typed sets:** a confirmation names the exercise and says its entered sets
+  will be discarded. With nothing typed, the swap goes straight through, so
+  correcting a mis-tap costs nothing.
+- **Deletion is in the swap's transaction.** `swapExercise` deletes the
+  entry's logged sets in the same transaction as the override, so the two
+  happen together or not at all. The deleted rows get their server DELETEs
+  from the database's own triggers (`docs/sync-architecture.md`). Before the
+  swap, the screen cancels the pending debounce and waits for `_saveQueue`.
+  Otherwise a save queued for the old exercise would write its sets back
+  *after* the swap deleted them.
+
+## 5. The lesson
+
+A value that means "no data" is the right answer only to the question it
+was computed for. Here, an empty map was set by hand in a place that had a
+different question in front of it, and every reader trusted it. When a
+screen caches an answer per item, every path that replaces the item has to
+ask the question again. A literal "nothing" standing in for the answer is a
+claim about history that nobody checked.
+
+The second half is the shape of mistake from `docs/sync-concurrent-runs.md`:
+a write that is correct in isolation (replace the log with what the fields
+hold) becomes destructive when something else has quietly changed what the
+fields hold. When an action invalidates data, it should delete that data
+itself, in its own transaction, after asking. It shouldn't leave the next
+routine save to discover the loss.
+
+## 6. What is pinned
+
+`test/gym/active_workout_dao_test.dart`:
+
+- `swapExercise` writes the override **and deletes the slot's logged sets**;
+  swapping back to the planned exercise clears the override.
+- `previousLoggedSets` follows the exercise done, not the slot: a session that
+  swapped the exercise out is skipped, and a swapped-in exercise finds its own
+  last sets.
+
+The no-op for the same exercise and the confirmation are screen behaviour, so
+they are checked by hand on a phone (`docs/testing-guidelines.md`).

@@ -26,8 +26,15 @@ public class RevenueCatWebhookTests : IDisposable
         new RevenueCatSubscriptionRepository(_fx.Db),
         new UserRepository(_fx.Db),
         new RevenueCatStateMachine(),
+        new NoHttpClients(),
         Configuration(),
         NullLogger<RevenueCatService>.Instance);
+
+    /// <summary>A webhook never calls out; see RevenueCatRefreshTests for what does.</summary>
+    private sealed class NoHttpClients : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => throw new NotSupportedException();
+    }
 
     private static IConfiguration Configuration() => new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?>

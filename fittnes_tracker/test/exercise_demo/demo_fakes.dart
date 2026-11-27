@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import 'package:ForgeForm/core/network/api_client.dart';
-import 'package:ForgeForm/feature/chat/data/chat_attachment_transfer.dart';
+import 'package:ForgeForm/core/network/chat_attachment_transfer.dart';
 import 'package:ForgeForm/feature/exercise_demo/data/demo_video_picker.dart';
 import 'package:ForgeForm/feature/exercise_demo/data/demo_video_probe.dart';
 import 'package:ForgeForm/feature/exercise_demo/data/exercise_demo_api.dart';

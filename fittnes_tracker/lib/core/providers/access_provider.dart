@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
 import 'package:ForgeForm/core/network/shared_http_adapter.dart';
+import 'package:ForgeForm/core/utils/boot_timeline.dart';
 
 // ── Configuration ────────────────────────────────────────────────────────────
 // Replace with your RevenueCat public SDK keys from app.revenuecat.com
@@ -24,6 +26,7 @@ const _prefTrainerId = 'access_trainer_id';
 const _prefTrainerName = 'access_trainer_name';
 const _prefRelationshipId = 'access_relationship_id';
 const _prefProFromLicence = 'access_pro_from_licence';
+const _prefProFromStore = 'access_pro_from_store';
 // Who the cached flags above describe. They are account state, not device
 // state: without this key a trainee's cached "not a trainer" was restored for
 // the next account to sign in on the same device — see [AccessProvider.initialize].
@@ -48,6 +51,7 @@ class AccessProvider extends ChangeNotifier {
     bool isTrainerClient = false,
     bool isTrainer = false,
     bool proFromLicence = false,
+    bool proFromStore = false,
     DateTime? proEndsAt,
     bool initialized = true,
     bool roleResolved = true,
@@ -56,10 +60,12 @@ class AccessProvider extends ChangeNotifier {
     String? trainerName,
     String? relationshipId,
     bool healthConsentRequired = false,
+    bool emailUnconfirmed = false,
   }) : _isPremium = isPremium,
        _isTrainerClient = isTrainerClient,
        _isTrainer = isTrainer,
        _proFromLicence = proFromLicence,
+       _proFromStore = proFromStore,
        _proEndsAt = proEndsAt,
        _initialized = initialized,
        _roleResolved = roleResolved,
@@ -67,12 +73,14 @@ class AccessProvider extends ChangeNotifier {
        _trainerId = trainerId,
        _trainerName = trainerName,
        _relationshipId = relationshipId,
-       _healthConsentRequired = healthConsentRequired;
+       _healthConsentRequired = healthConsentRequired,
+       _emailUnconfirmed = emailUnconfirmed;
 
   bool _isPremium = false;
   bool _isTrainerClient = false;
   bool _isTrainer = false;
   bool _proFromLicence = false;
+  bool _proFromStore = false;
   DateTime? _proEndsAt;
   bool _initialized = false;
   bool _roleResolved = false;
@@ -84,6 +92,7 @@ class AccessProvider extends ChangeNotifier {
   String? _trainerName;
   String? _relationshipId;
   bool _healthConsentRequired = false;
+  bool _emailUnconfirmed = false;
 
   bool get isPremium => _isPremium;
   bool get isTrainerClient => _isTrainerClient;
@@ -114,11 +123,37 @@ class AccessProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// True while the server says this account's email address has not been
+  /// confirmed (`emailUnconfirmed` on the status answer, issue #200). Nothing is
+  /// refused meanwhile; [EmailConfirmationNotice] asks and offers a resend. Like
+  /// [healthConsentRequired], never cached and false until the server says so,
+  /// so an older API, or a start without a network, shows nothing.
+  bool get emailUnconfirmed => _emailUnconfirmed;
+
+  /// The server answered that the address is already confirmed; stop asking.
+  void emailConfirmed() {
+    _emailUnconfirmed = false;
+    notifyListeners();
+  }
+
   /// Whether the server says this user's Pro comes from a licence — their
   /// trainer's paid, current one, or their own.
   ///
   /// Computed server-side and never inferred here. See [hasPremiumAccess].
   bool get proFromLicence => _proFromLicence;
+
+  /// Whether the server says this user holds the store's Pro entitlement, as
+  /// RevenueCat's webhook last reported it.
+  ///
+  /// [isPremium] asks RevenueCat from the device, which the web build can't
+  /// (the SDK's script is blocked there). Without this a user who bought Pro on
+  /// their phone had none in the browser.
+  bool get proFromStore => _proFromStore;
+
+  /// Whether Pro can be bought on this platform. The store SDK only runs in
+  /// the Android and iOS apps; everywhere else the paywall has nothing to sell.
+  static bool get canPurchaseHere =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   /// When licence-derived Pro runs out, set only while the licence granting it
   /// is inside its post-lapse grace window. The trainee gets warned before a
@@ -155,14 +190,14 @@ class AccessProvider extends ChangeNotifier {
   bool get roleKnown => _roleResolved || _roleFromCache;
 
   /// True if the user has access to premium features from ANY source: their own
-  /// purchase, or a licence that grants it.
+  /// purchase (seen by this device or by the server), or a licence that grants it.
   ///
   /// Deliberately *not* `|| _isTrainerClient`. Being someone's client used to
   /// grant Pro outright, which made premium free to anyone willing to register a
   /// second account and invite themselves — invite codes cost nothing to mint.
   /// Pro now derives only from [proFromLicence], which the server computes from
   /// a paid, current licence. Do not reintroduce a relationship-based grant.
-  bool get hasPremiumAccess => _isPremium || _proFromLicence;
+  bool get hasPremiumAccess => _isPremium || _proFromStore || _proFromLicence;
 
   bool get initialized => _initialized;
 
@@ -172,8 +207,9 @@ class AccessProvider extends ChangeNotifier {
   Future<void> initialize({
     required String userId,
     required String serverBaseUrl,
-    required String bearerToken,
+    required FutureOr<String> bearerToken,
   }) async {
+    final session = ++_session;
     // Restore cached values immediately so UI is correct while we re-check —
     // but only the ones cached for *this* account. The cache is a snapshot of
     // one user's access, and the device may have been someone else's last:
@@ -196,28 +232,48 @@ class AccessProvider extends ChangeNotifier {
     _trainerName = cacheIsOurs ? prefs.getString(_prefTrainerName) : null;
     _relationshipId = cacheIsOurs ? prefs.getString(_prefRelationshipId) : null;
     _healthConsentRequired = false;
+    _emailUnconfirmed = false;
     _proFromLicence =
         (cacheIsOurs ? prefs.getBool(_prefProFromLicence) : null) ?? false;
+    _proFromStore =
+        (cacheIsOurs ? prefs.getBool(_prefProFromStore) : null) ?? false;
     _initialized = true;
     notifyListeners();
 
-    // Re-check both sources in parallel.
+    // Re-check both sources in parallel. The token may still be renewing (a
+    // restored session no longer waits for that before the first frame), so
+    // the status check waits for it; RevenueCat doesn't need it.
     await Future.wait([
       _checkRevenueCat(userId),
-      _checkTrainerClient(serverBaseUrl, bearerToken),
+      Future(() async {
+        final token = await bearerToken;
+        if (session != _session) return;
+        await _checkTrainerClient(serverBaseUrl, token, session: session);
+      }),
     ]);
+    // Signed out, or another account signed in, while this was out: these
+    // answers aren't the current account's to keep.
+    if (session != _session) return;
 
     // Persist so the next cold start has correct values before the network
     // check. Stamped with the account they describe, so the next sign-in can
     // tell whose answers these are.
-    await prefs.setString(_prefCachedUserId, userId);
-    await prefs.setBool(_prefIsPremium, _isPremium);
-    await prefs.setBool(_prefIsTrainerClient, _isTrainerClient);
-    await prefs.setBool(_prefIsTrainer, _isTrainer);
-    await _persistTrainer(prefs);
-    await prefs.setBool(_prefProFromLicence, _proFromLicence);
+    await Future.wait([
+      prefs.setString(_prefCachedUserId, userId),
+      _persistFlags(prefs),
+    ]);
     notifyListeners();
   }
+
+  /// Written together: each write is its own platform-channel round trip.
+  Future<void> _persistFlags(SharedPreferences prefs) => Future.wait([
+    prefs.setBool(_prefIsPremium, _isPremium),
+    prefs.setBool(_prefIsTrainerClient, _isTrainerClient),
+    prefs.setBool(_prefIsTrainer, _isTrainer),
+    _persistTrainer(prefs),
+    prefs.setBool(_prefProFromLicence, _proFromLicence),
+    prefs.setBool(_prefProFromStore, _proFromStore),
+  ]);
 
   /// Re-checks access (e.g. after a purchase or trainer assignment).
   Future<void> refresh({
@@ -228,21 +284,32 @@ class AccessProvider extends ChangeNotifier {
       _checkRevenueCat(null), // userId already set in RevenueCat SDK
       _checkTrainerClient(serverBaseUrl, bearerToken),
     ]);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefIsPremium, _isPremium);
-    await prefs.setBool(_prefIsTrainerClient, _isTrainerClient);
-    await prefs.setBool(_prefIsTrainer, _isTrainer);
-    await _persistTrainer(prefs);
-    await prefs.setBool(_prefProFromLicence, _proFromLicence);
+    await _persistFlags(await SharedPreferences.getInstance());
     notifyListeners();
   }
 
+  /// Reads the status answer again and nothing else: no store check, no
+  /// cached flags written. For a screen that waits on a server-side change it
+  /// can't be told about, such as the address confirmed in a browser (issue
+  /// #200). A failure keeps what was known.
+  Future<void> recheckStatus({
+    required String serverBaseUrl,
+    required String bearerToken,
+  }) => _checkTrainerClient(serverBaseUrl, bearerToken);
+
+  /// Bumped by [initialize] and [reset]. A restored session's status check
+  /// waits for the token's renewal, which can outlast a sign-out and the next
+  /// sign-in; its answer is then the previous account's.
+  int _session = 0;
+
   /// Clears all access flags. Call on logout.
   Future<void> reset() async {
+    _session++;
     _isPremium = false;
     _isTrainerClient = false;
     _isTrainer = false;
     _proFromLicence = false;
+    _proFromStore = false;
     _proEndsAt = null;
     _initialized = false;
     _roleResolved = false;
@@ -251,6 +318,7 @@ class AccessProvider extends ChangeNotifier {
     _trainerName = null;
     _relationshipId = null;
     _healthConsentRequired = false;
+    _emailUnconfirmed = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_prefCachedUserId);
     await prefs.remove(_prefIsPremium);
@@ -260,6 +328,7 @@ class AccessProvider extends ChangeNotifier {
     await prefs.remove(_prefTrainerName);
     await prefs.remove(_prefRelationshipId);
     await prefs.remove(_prefProFromLicence);
+    await prefs.remove(_prefProFromStore);
     // Not on the web: the plugin's script is blocked there (web/index.html), so its
     // calls never complete and sign-out would wait on them forever.
     if (!kIsWeb) {
@@ -296,7 +365,7 @@ class AccessProvider extends ChangeNotifier {
   }
 
   Future<void> _checkRevenueCat(String? userId) async {
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
+    if (!canPurchaseHere) return;
     final apiKey = Platform.isIOS ? revenueCatApiKeyIOS : revenueCatApiKey;
     if (apiKey.isEmpty) return;
     try {
@@ -319,7 +388,7 @@ class AccessProvider extends ChangeNotifier {
   /// configured for this platform. Used to validate before presenting a
   /// paywall so callers can show a friendly message instead of a broken UI.
   Future<Offering?> getCurrentOffering() async {
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return null;
+    if (!canPurchaseHere) return null;
     try {
       final offerings = await Purchases.getOfferings();
       return offerings.current;
@@ -342,6 +411,44 @@ class AccessProvider extends ChangeNotifier {
     return _isPremium;
   }
 
+  /// Asks the server to re-read this user's store entitlement from RevenueCat, for
+  /// where the store can't be asked from here. False means it couldn't be asked,
+  /// which is not a "no": [refresh] swallows its failures, so this is the only
+  /// thing that can tell the two apart.
+  Future<bool> recheckStoreOnServer({
+    required String serverBaseUrl,
+    required String bearerToken,
+  }) async {
+    try {
+      await _statusClient(serverBaseUrl).post(
+        'api/revenuecat/refresh',
+        options: Options(headers: {'Authorization': 'Bearer $bearerToken'}),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The signed-in user's own web purchase link: RevenueCat's hosted checkout,
+  /// built by the server with this account's id. Null while the web sells
+  /// nothing, and when the server couldn't be asked. docs/web-pro-billing.md.
+  Future<Uri?> webPurchaseLink({
+    required String serverBaseUrl,
+    required String bearerToken,
+  }) async {
+    try {
+      final response = await _statusClient(serverBaseUrl).get<dynamic>(
+        'api/revenuecat/web-purchase-link',
+        options: Options(headers: {'Authorization': 'Bearer $bearerToken'}),
+      );
+      final url = response.data is Map ? response.data['url'] : null;
+      return url is String ? Uri.tryParse(url) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Applies one `api/TrainerClient/status` response.
   ///
   /// Split out from the request so the parsing can be tested without standing up
@@ -355,9 +462,11 @@ class AccessProvider extends ChangeNotifier {
     _trainerName = payload['trainerName'] as String?;
     _relationshipId = payload['relationshipId'] as String?;
     _healthConsentRequired = payload['healthConsentRequired'] as bool? ?? false;
+    _emailUnconfirmed = payload['emailUnconfirmed'] as bool? ?? false;
     // Server-computed. The client must never derive premium from
     // `isTrainerClient` — see hasPremiumAccess.
     _proFromLicence = payload['proFromLicence'] as bool? ?? false;
+    _proFromStore = payload['proFromStore'] as bool? ?? false;
     final proEnds = payload['proEndsAt'];
     _proEndsAt = proEnds is String ? DateTime.tryParse(proEnds)?.toLocal() : null;
     notifyListeners();
@@ -389,19 +498,29 @@ class AccessProvider extends ChangeNotifier {
     },
   );
 
-  Future<void> _checkTrainerClient(String baseUrl, String token) async {
+  Future<void> _checkTrainerClient(
+    String baseUrl,
+    String token, {
+    int? session,
+  }) async {
+    // Resolved either way, and set *before* the notify that announces it:
+    // offline, the cached answer is all there is, and a gate waiting on this
+    // used to wait on the next notify too, which came only after RevenueCat.
+    // Neither for a session that has since ended ([_session]).
     try {
       final response = await _statusClient(baseUrl).get(
         'api/TrainerClient/status',
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
+      if (session != null && session != _session) return;
+      _roleResolved = true;
+      BootTimeline.mark('status answered');
       applyStatusPayload(response.data as Map<String, dynamic>);
     } catch (_) {
       // Keep cached value on failure.
-    } finally {
-      // Resolved either way: offline, the cached answer is all there is, and
-      // callers gated on this would otherwise wait forever.
+      if (session != null && session != _session) return;
       _roleResolved = true;
+      notifyListeners();
     }
   }
 }

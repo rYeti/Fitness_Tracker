@@ -4,7 +4,6 @@ import 'package:ForgeForm/feature/check_in/domain/check_in_models.dart';
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/feature/check_in/presentation/view/check_in_screen.dart';
 import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_due_card.dart';
-import 'package:ForgeForm/feature/check_in/presentation/widgets/check_in_week_figures.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,43 +56,6 @@ void main() {
   }
 
   group('the open week', () {
-    testWidgets('shows the weeks figures already filled in', (tester) async {
-      await provider.load(_reminder);
-      await pumpScreen(tester);
-
-      expect(find.text('3 of 4'), findsOneWidget);
-      expect(find.text('2,140 / 2,300'), findsOneWidget);
-      expect(find.text('5 of 7 days'), findsOneWidget);
-      expect(find.text('Protein on target'), findsOneWidget);
-      // A loss reads as a loss: the minus sign, not a hyphen.
-      expect(find.text('−0.4 kg'), findsOneWidget);
-    });
-
-    testWidgets('a macro with no target says so instead of "0 of 7"', (tester) async {
-      api.current = fakeCheckIn(stats: fakeStats(macroDaysHit: null));
-      await provider.load(_reminder);
-      await pumpScreen(tester);
-
-      expect(find.text('No target'), findsOneWidget);
-      expect(find.textContaining('0 of 7'), findsNothing);
-    });
-
-    testWidgets('a week nobody logged shows dashes, not zeros', (tester) async {
-      api.current = fakeCheckIn(
-        stats: fakeStats(
-          planned: 0,
-          completed: 0,
-          averageCalories: null,
-          macroDaysHit: null,
-          daysLogged: 0,
-          change: null,
-        ),
-      );
-      await provider.load(_reminder);
-      await pumpScreen(tester);
-
-      expect(find.text('—'), findsNWidgets(3));
-    });
 
     testWidgets('sending without both ratings says which is missing and sends nothing',
         (tester) async {
@@ -125,7 +87,7 @@ void main() {
       await tester.tap(find.text('Send check-in'));
       await tester.pumpAndSettle();
 
-      expect(api.submitted.single, (energy: 4, sleep: 3, note: 'Knee felt better'));
+      expect(answerValues(api.submitted.single), {'energy': 4, 'sleep': 3, 'note': 'Knee felt better'});
       expect(find.text('Your answers'), findsOneWidget);
       expect(find.text('Send check-in'), findsNothing);
     });
@@ -156,9 +118,7 @@ void main() {
       api.current = fakeCheckIn(
         status: CheckInStatus.reviewed,
         submission: CheckInSubmission(
-          energy: 4,
-          sleep: 2,
-          note: 'Tired',
+          answers: builtInAnswers(sleep: 2, note: 'Tired'),
           submittedAt: DateTime(2026, 8, 23, 19),
         ),
       );
@@ -171,38 +131,74 @@ void main() {
       expect(find.byType(TextField), findsNothing);
     });
 
-    testWidgets('no check-in day is an explanation, not a form', (tester) async {
-      api.current = fakeCheckIn(status: CheckInStatus.notScheduled, day: null);
-      await provider.load(_reminder);
-      await pumpScreen(tester);
-
-      expect(find.text('No check-ins yet'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
-    });
-
-    testWidgets('a failed first load is an error with a retry, not a blank page',
-        (tester) async {
-      api.fetchError = Exception('offline');
-      await provider.load(_reminder);
-      await pumpScreen(tester);
-
-      expect(find.text('Could not load your check-in.'), findsOneWidget);
-      api.fetchError = null;
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(find.text('Your week'), findsOneWidget);
-    });
   });
 
-  group('German at phone width', () {
-    testWidgets('the questions, button and figures fit at 360 dp', (tester) async {
-      await provider.load(_reminder);
-      await pumpScreen(tester, locale: const Locale('de'));
+  group('questions the coach wrote', () {
+    const steps = CheckInQuestion(id: 's1', kind: CheckInQuestionKind.yesNo, text: 'Did you hit 8k steps every day?');
+    const stress = CheckInQuestion(id: 's2', kind: CheckInQuestionKind.rating, text: 'How stressed were you?');
+    const wins = CheckInQuestion(id: 's3', kind: CheckInQuestionKind.text, text: 'Biggest win this week?');
 
-      expect(find.text('Check-in senden'), findsOneWidget);
-      expect(find.text('Protein im Ziel'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+    setUp(() => api.current = fakeCheckIn(questions: const [steps, stress, wins]));
+
+    testWidgets('are asked in order, and an unanswered yes/no is called out', (tester) async {
+      await provider.load(_reminder);
+      await pumpScreen(tester);
+
+      expect(find.text('Did you hit 8k steps every day?'), findsOneWidget);
+      expect(find.text('How stressed were you?'), findsOneWidget);
+      expect(find.text('Biggest win this week?'), findsOneWidget);
+      expect(find.text('How was your energy this week?'), findsNothing);
+
+      await tester.ensureVisible(find.text('Send check-in'));
+      await tester.tap(find.text('Send check-in'));
+      await tester.pump();
+
+      expect(find.text('Choose yes or no'), findsOneWidget);
+      expect(find.text('Choose 1 to 5'), findsOneWidget);
+      expect(api.submitted, isEmpty);
     });
+
+    testWidgets('are answered by question id', (tester) async {
+      await provider.load(_reminder);
+      await pumpScreen(tester);
+
+      await tester.tap(find.text('No'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('2'));
+      await tester.tap(find.text('2'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('Send check-in'));
+      await tester.tap(find.text('Send check-in'));
+      await tester.pumpAndSettle();
+
+      expect(answerValues(api.submitted.single), {'s1': false, 's2': 2, 's3': ''});
+      // Read back as sent, each answer beside its own question.
+      expect(find.text('Did you hit 8k steps every day?'), findsOneWidget);
+      expect(find.text('No'), findsOneWidget);
+      expect(find.text('2/5'), findsOneWidget);
+    });
+
+    testWidgets('changed by the coach mid-way: says so and asks the new ones', (tester) async {
+      await provider.load(_reminder);
+      await pumpScreen(tester);
+      await tester.tap(find.text('Yes'));
+      await tester.ensureVisible(find.text('4'));
+      await tester.tap(find.text('4'));
+      await tester.pump();
+      api.submitError = CheckInSubmitError.questionsChanged;
+      api.current = fakeCheckIn(questions: const [
+        CheckInQuestion(id: 's9', kind: CheckInQuestionKind.yesNo, text: 'Did you hit 10k steps?'),
+      ]);
+
+      await tester.ensureVisible(find.text('Send check-in'));
+      await tester.tap(find.text('Send check-in'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Your coach changed the questions'), findsOneWidget);
+      expect(find.text('Did you hit 10k steps?'), findsOneWidget);
+      expect(find.text('How stressed were you?'), findsNothing);
+    });
+
   });
 
   group('the dashboard card', () {
@@ -240,23 +236,5 @@ void main() {
       expect(api.fetchedToday, isEmpty);
     });
 
-    testWidgets('after sending it only says so', (tester) async {
-      api.current = fakeCheckIn(status: CheckInStatus.submitted);
-      await pumpCard(tester, trainerClient: true);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Check-in sent'), findsOneWidget);
-      expect(find.text('Weekly check-in due'), findsNothing);
-    });
-
-    testWidgets('opens the check-in', (tester) async {
-      await pumpCard(tester, trainerClient: true);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Weekly check-in due'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(CheckInScreen), findsOneWidget);
-    });
   });
 }

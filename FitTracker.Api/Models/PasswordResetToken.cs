@@ -1,6 +1,6 @@
 namespace FitTracker.Api.Models;
 
-public class PasswordResetToken
+public class PasswordResetToken : ISingleUseToken
 {
     public Guid Id { get; set; }
     public Guid UserId { get; set; }

@@ -1,5 +1,7 @@
 # The chrome nobody tests
 
+> **Note (2026-11-16):** `contrast_test` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 Three screenshots arrived with the same complaint attached: the app looks
 inconsistent. One showed the trainee dashboard with the greeting's first word
 hidden behind an avatar. One showed the Trainer Console with a band of dead

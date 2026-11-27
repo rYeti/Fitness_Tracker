@@ -26,10 +26,31 @@ CheckInWeekStats fakeStats({
   weightChangeKg: change,
 );
 
+/// What a coach who never edited the list asks.
+const builtInQuestions = [
+  CheckInQuestion(id: 'energy', kind: CheckInQuestionKind.rating, builtIn: 'energy'),
+  CheckInQuestion(id: 'sleep', kind: CheckInQuestionKind.rating, builtIn: 'sleep'),
+  CheckInQuestion(id: 'note', kind: CheckInQuestionKind.text, builtIn: 'note'),
+];
+
+/// Answers to the built-in three, as the server reads them back.
+List<CheckInAnswer> builtInAnswers({int energy = 4, int sleep = 3, String? note}) => [
+  CheckInAnswer(question: builtInQuestions[0], rating: energy),
+  CheckInAnswer(question: builtInQuestions[1], rating: sleep),
+  CheckInAnswer(question: builtInQuestions[2], text: note),
+];
+
+/// Each answer's value by question id, so a test can say what was sent in one
+/// line.
+Map<String?, Object?> answerValues(List<CheckInAnswer> answers) => {
+  for (final a in answers) a.question.id: a.rating ?? a.yes ?? a.text,
+};
+
 MyCheckIn fakeCheckIn({
   CheckInStatus status = CheckInStatus.due,
   int? day = 7,
   CheckInWeekStats? stats,
+  List<CheckInQuestion> questions = builtInQuestions,
   CheckInSubmission? submission,
 }) => MyCheckIn(
   trainerName: 'Dana Whitfield',
@@ -38,6 +59,7 @@ MyCheckIn fakeCheckIn({
   weekEnding: day == null ? null : DateTime(2026, 8, 23),
   nextCheckIn: day == null ? null : DateTime(2026, 8, 30),
   stats: day == null ? null : (stats ?? fakeStats()),
+  questions: day == null ? const [] : questions,
   submission: submission,
 );
 
@@ -46,7 +68,7 @@ class FakeCheckInApi implements CheckInApi {
   Object? fetchError;
   CheckInSubmitError? submitError;
   final fetchedToday = <DateTime>[];
-  final submitted = <({int energy, int sleep, String? note})>[];
+  final submitted = <List<CheckInAnswer>>[];
 
   /// Held open until completed, to test a second tap landing mid-send.
   Future<void>? submitGate;
@@ -61,19 +83,16 @@ class FakeCheckInApi implements CheckInApi {
   @override
   Future<MyCheckIn> submit({
     required DateTime weekEnding,
-    required int energy,
-    required int sleep,
-    String? note,
+    required List<CheckInAnswer> answers,
   }) async {
     await submitGate;
     if (submitError != null) throw submitError!;
-    submitted.add((energy: energy, sleep: sleep, note: note));
+    submitted.add(answers);
     return current = fakeCheckIn(
       status: CheckInStatus.submitted,
+      questions: current?.questions ?? builtInQuestions,
       submission: CheckInSubmission(
-        energy: energy,
-        sleep: sleep,
-        note: note,
+        answers: answers,
         submittedAt: DateTime(2026, 8, 23, 19),
       ),
     );

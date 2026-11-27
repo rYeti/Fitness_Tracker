@@ -492,3 +492,146 @@ The lesson is about **test data and its source**. When a feature reads a collect
 that its own tests also populate through the same path, the tests prove the plumbing
 and nothing about whether a user can ever fill the collection. Ask, for every list a
 screen shows: where does a user of *this* screen put the first row?
+
+## 11. "Workout done" beside "Rest day" on the dashboard
+
+The founder pack's browser run (D7) saw the trainee dashboard say, at the same time,
+that today's workout — *Full Body A* — was done, with a green check, and, under the
+calorie ring, "Set by your trainer · Rest day". Both were read from the same device
+database a few milliseconds apart. They disagreed because they were answering "what
+is today?" with two different rules.
+
+| | Today's workout card | Greeting's "Training day / Rest day" |
+|---|---|---|
+| Query | `getScheduledWithDetailsForDate(now).firstOrNull` | `ScheduledWorkoutDao.isTrainingDay(now)` (§4's rule) |
+| A rest day is | a workout *named* "Rest Day", or no session | no session in the current programme whose workout has an exercise it hasn't retired |
+| A session deleted here, not yet pushed | shown | ignored |
+| A session from a plan the user left, nothing logged | shown | ignored |
+| A workout with no live exercises on this device | shown under its name | rest day |
+| Two sessions today (a Cycle's "Rest Day" plus one picked in Free choice) | whichever SQLite returns first | training day |
+| Read | on every rebuild of the card | once per dashboard load |
+
+The run's state fits the fourth row. Its plan had a rest day, so before
+D1 was fixed (`36bc67e`) the plan's workouts reached the server with no exercises.
+After the fresh sign-in the pack mentions, this device pulled back a completed
+*Full Body A* session whose workout had no exercise rows. The card found a session
+with a name and a completed flag. The training-day rule found a workout with nothing
+in it, which is exactly how it recognises a Cycle's rest day. Switching the plan to
+Free choice, which the pack names as the trigger, can produce the fifth row by itself:
+`_toggleFreeChoice` deletes sessions from tomorrow on, so today's "Rest Day" session
+stays, and a workout picked for today is added beside it.
+
+### The fix: one answer, read once
+
+`ScheduledWorkoutDao` now writes the rule in one private query, `_trainingSessions`,
+which returns the qualifying sessions' ids and dates. `trainingDaysIn` maps them to
+days, as before. `isTrainingDay` asks whether today has any. The new
+`trainingSessionIdsOn(day)` returns the ids themselves. The dashboard's `_readToday`
+reads today's sessions and those ids together. The card shows the first session
+whose id is in the set, and today is a training day exactly when the set is not
+empty. Both the card and the greeting read that one `Future` (`_today`), so they
+cannot disagree, whatever the database holds. The name check (`== 'Rest Day'`) is
+gone. It broke the "a name is not an identity" rule from §4, and since a rest day's
+workout has no exercises, it never qualifies anyway.
+
+This changes two things you might not expect:
+
+* **A completed session can now show as "Rest day".** That happens when the
+  session's workout has no exercises on this device. The other choice was to bend
+  the rule so a completed session always counts. But the rule is mirrored by the
+  server's `GetTrainingDaysAsync`, which the trainer's console uses for the same day.
+  Changing it only here would move the disagreement to phone versus console. If the
+  workout has nothing in it on this device, the card has nothing to open anyway.
+  The weekly counts still include the session: they count sessions, not training
+  days.
+* **The card no longer re-reads on every rebuild.** The old `FutureBuilder` built a
+  new future inside `build`, which is the only reason it ever looked fresher than
+  the greeting. Now `_today` is set by `_loadDashboardData`. That runs on a tab
+  visit, after a sync pull and after a quick-add. It now also runs when the active
+  workout screen opened from the card is closed. That was the one path that used to
+  depend on a stray rebuild.
+
+### Why nothing caught it
+
+Each read was tested and correct by its own rule. `training_day_test.dart` checks
+the rule, and the card had no test at all. The bug was in putting the two side by
+side. No type stops one screen from asking the same question two ways. The fourth
+row also needs data the app can't create today, a workout emptied by an earlier
+sync bug, so the problem was only visible on an account that had been through D1.
+That account is the kind of data a browser run against a real account turns up and
+a seeded fixture does not.
+
+The lesson: **when a screen shows two facts that mean something together, read them
+in one go, from one rule.** "Workout done" and "Rest day" are both answers to "what
+is today?". If they come from two queries with two lifetimes, a later edit to either
+one can make them disagree. The test is
+`trainingSessionIdsOn names only the sessions that make the day a training day` in
+`test/nutrition/training_day_test.dart`.
+## 12. An app left open, with no push to wake it
+
+The October feature check (founder pack, defect D6) set a client's targets in the
+console while the client's app was open in another browser window. Five minutes
+later the app still showed the old goal, and pressing **Sync now** in Settings
+didn't change that. Signing out and in again did. Everything in the sections above
+was working: the server stamped the settings row, the changes feed named it, and
+`_pullUserSettings` wrote the targets the moment a pull asked. Nothing asked.
+
+An open app pulls on three triggers, and in that test none of them fired:
+
+| Trigger | Why it didn't fire |
+|---|---|
+| Launch | The app was already running. |
+| Resume (`didChangeAppLifecycleState`) | The window never left the screen. A browser reports `resumed` only when a hidden tab comes back, and a window beside the focused one is merely `inactive`. |
+| `sync_requested` push (`docs/sync-architecture.md` part four) | `PushService.init` returns at once on the web: web push needs a service worker and a VAPID key, and FCM in the browser would contact Google before consent (`docs/legal-compliance-eu-de.md`). So the web client never gets one. Nor does a dev build without `google-services.json`, which is what "not configured locally" meant. |
+
+And **Sync now** was never a pull. It called `syncAll()`, which only pushes: the
+pull moved out of it when the changes feed came in (`syncAll`'s own comment says
+so). Its subtitle said "Push all pending local changes to the server", which is
+accurate, and which nobody reads when they're waiting for their coach's change.
+
+### What changed
+
+**A poll where push can't reach.** `HomeScreen` starts a one-minute timer. On each
+tick it asks `PushService.isAvailable` (asked every tick, because push is started
+off the startup path and may come up after the screen does). If push is available,
+it does nothing: the `sync_requested` will come. If not, and the app is `resumed`
+or `inactive`, it calls the same `_pull()` a resume does. That pull keeps
+`ForegroundPull`'s two-minute interval, so a client left open sees a trainer's
+change within about three minutes, and a pull that finds nothing costs one small
+`GET api/Sync/changes` against the cursor.
+
+The tick is one minute, not two, on purpose. `ForegroundPull` stamps the last pull
+when it *ends*, so a two-minute timer would land a second short of the interval
+each time and skip every other tick, making four minutes the real period.
+
+**Sync now goes both ways.** `_runSync` pushes, then calls `pullAll()` (the
+incremental one, not Restore's `everything: true`), then shows what arrived through
+`_showPulled`, which Restore from server now uses too. `_showPulled` awaits the
+goals' reload before the Food tab reloads, because the Food tab asks the goals
+whether today is a training day; Restore used to reload the Food tab first, which
+could show yesterday's kind of target until the next reload. The subtitle now says
+what the button does, in both languages.
+
+### What was rejected
+
+- **Web push.** It would mean Firebase in the web bundle, which the CSP and
+  `app-boot.spec.ts` refuse by design, and a consent step before it.
+- **A SignalR socket for the trainee.** The console gets `ClientDataChanged` on
+  its chat socket, but the trainee app holds a socket only while a chat screen is
+  open, so that chat doesn't cost a permanent connection. Holding one for this
+  would undo that for every client.
+- **Polling everywhere.** A phone with push needs no timer, and a timer there
+  would spend mobile data on empty answers (`docs/mobile-data-usage.md`).
+
+### Why nothing caught it
+
+Every test of the targets started from a pull, and a pull does the right thing.
+The bug was that no pull ran, and "nothing happened" can't fail an assertion. Each
+trigger was tested on its own, and none of those tests asked whether, on a given
+platform, at least one of them would fire. The push path was the one meant to
+cover an open app, and it can't run on the web, which is where a test in a real
+browser would run it.
+
+The lesson: **for each platform, list what actually triggers a refresh.** If a
+platform has no trigger, that refresh never happens there. A "Sync" button only
+covers the gap if it does what the user expects it to.

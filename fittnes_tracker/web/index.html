@@ -18,15 +18,17 @@
 
   <meta charset="UTF-8">
   <!--
-    Scripts may come only from this origin. purchases_flutter's web plugin registers
-    itself at startup and imports a script from cdn.jsdelivr.net, which would send every
-    visitor's IP address to a third party before any consent; premium is never sold in the
-    browser, so the import is refused here instead. The app's own scripts need 'self',
-    the splash script is inline, CanvasKit needs wasm, and workers are blobs.
-    See docs/legal-compliance-eu-de.md section 4. Not restricting connect-src: the API
-    address is a build define.
+    The part of the Content-Security-Policy that belongs to the bundle, so it holds on any
+    host (docs/security-low-findings-infra.md §6). Scripts come only from this origin:
+    purchases_flutter's web plugin imports a script from cdn.jsdelivr.net at startup, which
+    would send every visitor's IP address to a third party before any consent
+    (docs/legal-compliance-eu-de.md §17.1), and this refuses it. The one inline script is
+    the splash's, allowed by its hash: change that script and the hash must change with it
+    (InfrastructureFilesTests checks). CanvasKit and sqlite need wasm; hls.js runs a blob
+    worker. Where the app may connect, load images or be framed depends on the deployment,
+    so those directives are in nginx.conf's header, which adds to this one.
   -->
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-LEIgqV9+9hWnNcFZ7vYClnAB0Fj6CI1idm4CgGmnQ5g=' 'sha256-NwUpzSDe1Pl8MQruzH0RJ7Ww/tgkkEAiqYNFhy5EilY=' 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="ForgeForm – training and nutrition tracking, and the console for coaching your clients.">
 

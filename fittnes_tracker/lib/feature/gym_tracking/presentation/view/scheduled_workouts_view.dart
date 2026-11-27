@@ -1,4 +1,5 @@
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/feature/premium/plan_limit.dart';
 import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
@@ -361,6 +362,7 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
                             title: Text(l10n.newWorkout),
                             onTap: () async {
                               Navigator.of(bottomSheetContext).pop();
+                              if (!await mayCreatePlan(context)) return;
                               await navigator.push(
                                 MaterialPageRoute(
                                   builder: (_) => CreateWorkoutView(),
@@ -424,9 +426,12 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
   ) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final isRestDay = item.workout?.name == 'Rest Day';
+    // A rest day by its workout's content, never its name (a name is not an
+    // identity): docs/trainer-nutrition-targets.md §11.
+    final isRestDay = item.hasLiveExercise == false;
     final isCompleted = item.scheduled.isCompleted;
-    final isSkipped = item.scheduled.isSkipped;
+    // Completed wins: a row stored as both reads as completed.
+    final isSkipped = item.scheduled.isSkipped && !isCompleted;
 
     Color cardColor;
     if (isSkipped) {

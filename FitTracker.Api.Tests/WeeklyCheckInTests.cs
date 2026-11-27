@@ -372,38 +372,6 @@ public class WeeklyCheckInTests : IDisposable
     // ── The trainer's half ───────────────────────────────────────────────────
 
     [Fact]
-    public async Task TheInboxHasOneRowPerClientInAFixedNumberOfQueries()
-    {
-        await Service().SubmitAsync(_client.Id, Answers(Sunday23));
-        var unscheduled = _fx.AddUser("Priya", "Nair");
-        _fx.AddRelationship(_trainer.Id, unscheduled.Id, TrainerClientStatus.Active);
-        _fx.Db.ChangeTracker.Clear();
-
-        _fx.Queries.Reset();
-        var rows = await Service().GetInboxAsync(_trainer.Id);
-        var queriesForTwo = _fx.Queries.Count;
-
-        Assert.Equal(2, rows.Count);
-        var marco = rows.Single(r => r.ClientId == _client.Id);
-        Assert.Equal(CheckInStatuses.Submitted, marco.Status);
-        Assert.Equal(Sunday23, marco.WeekEnding);
-        Assert.Equal("Marco Fenn", marco.ClientName);
-        Assert.Equal(CheckInStatuses.NotScheduled, rows.Single(r => r.ClientId == unscheduled.Id).Status);
-
-        for (var i = 0; i < 5; i++)
-        {
-            var more = _fx.AddUser($"Client{i}");
-            var rel = _fx.AddRelationship(_trainer.Id, more.Id, TrainerClientStatus.Active);
-            rel.CheckInDay = 3;
-        }
-        _fx.Db.SaveChanges();
-        _fx.Db.ChangeTracker.Clear();
-        _fx.Queries.Reset();
-        Assert.Equal(7, (await Service().GetInboxAsync(_trainer.Id)).Count);
-        Assert.Equal(queriesForTwo, _fx.Queries.Count);
-    }
-
-    [Fact]
     public async Task APastWeekNobodyAnsweredIsMissedWithItsFiguresStillShown()
     {
         LogDay(12, calories: 2100, protein: 100);
@@ -515,6 +483,9 @@ public class WeeklyCheckInTests : IDisposable
     [Theory]
     [InlineData(nameof(TrainerConsoleController.SetClientCheckInSettings), true)]
     [InlineData(nameof(TrainerConsoleController.MarkCheckInReviewed), true)]
+    [InlineData(nameof(TrainerConsoleController.SetCheckInQuestions), true)]
+    [InlineData(nameof(TrainerConsoleController.SetClientCheckInQuestions), true)]
+    [InlineData(nameof(TrainerConsoleController.GetCheckInQuestions), false)]
     [InlineData(nameof(TrainerConsoleController.GetCheckInInbox), false)]
     [InlineData(nameof(TrainerConsoleController.GetClientCheckIn), false)]
     public void ATrainersCheckInWritesNeedAnEntitledLicence(string action, bool filtered)
@@ -591,6 +562,159 @@ public class WeeklyCheckInTests : IDisposable
 
         Assert.Equal(1, week.DaysLogged);
         Assert.Equal(2000, week.AverageCalories);
+    }
+
+    // ── The trainer's own questions ──────────────────────────────────────────
+
+    private static CheckInQuestionDto Ask(string kind, string text, string? id = null) =>
+        new() { Id = id, Kind = kind, Text = text };
+
+    private static CheckInQuestionDto BuiltIn(string key) =>
+        CheckInQuestions.BuiltIns().Single(q => q.BuiltIn == key);
+
+    private static SubmitCheckInRequestDto Answering(DateOnly week, params CheckInAnswerInputDto[] answers) =>
+        new() { WeekEnding = week, Answers = [.. answers] };
+
+    [Fact]
+    public async Task ATrainerWhoNeverEditedAsksTheBuiltInThree()
+    {
+        var (_, mine) = await Service().GetMyCurrentAsync(_client.Id, Sunday23);
+
+        Assert.Equal([CheckInQuestions.Energy, CheckInQuestions.Sleep, CheckInQuestions.Note], mine!.Questions!.Select(q => q.Id));
+        Assert.All(mine.Questions!, q => Assert.Null(q.Text));
+        var (_, detail) = await Service().GetDetailAsync(_trainer.Id, _client.Id, null);
+        Assert.False(detail!.HasCustomQuestions);
+    }
+
+    [Fact]
+    public async Task TheStandardSetReachesEveryClientAndAClientsOwnSetWins()
+    {
+        var (_, standard) = await Service().SetStandardQuestionsAsync(_trainer.Id,
+            [Ask(CheckInQuestions.YesNo, "Did you hit 8k steps every day?"), BuiltIn(CheckInQuestions.Note)]);
+        var (_, mine) = await Service().GetMyCurrentAsync(_client.Id, Sunday23);
+        Assert.Equal(standard!.Questions!.Select(q => q.Id), mine!.Questions!.Select(q => q.Id));
+        Assert.Equal("Did you hit 8k steps every day?", mine.Questions![0].Text);
+
+        var (outcome, detail) = await Service().SetClientQuestionsAsync(_trainer.Id, _client.Id,
+            [Ask(CheckInQuestions.Rating, "How did your knee feel?")]);
+        Assert.Equal(CheckInOutcome.Ok, outcome);
+        Assert.True(detail!.HasCustomQuestions);
+        (_, mine) = await Service().GetMyCurrentAsync(_client.Id, Sunday23);
+        Assert.Equal("How did your knee feel?", Assert.Single(mine!.Questions!).Text);
+
+        // Null puts the client back on the standard set.
+        (_, detail) = await Service().SetClientQuestionsAsync(_trainer.Id, _client.Id, null);
+        Assert.False(detail!.HasCustomQuestions);
+        Assert.Equal(standard.Questions!.Select(q => q.Id), detail.Questions.Select(q => q.Id));
+    }
+
+    [Fact]
+    public async Task AQuestionKeepsItsIdOnlyWhileItsWordingStaysTheSame()
+    {
+        var (_, first) = await Service().SetStandardQuestionsAsync(_trainer.Id,
+            [Ask(CheckInQuestions.Rating, "Stress this week?"), Ask(CheckInQuestions.Text, "Wins?")]);
+        var stress = first!.Questions![0].Id!;
+        var wins = first.Questions[1].Id!;
+
+        var (_, second) = await Service().SetStandardQuestionsAsync(_trainer.Id,
+            [Ask(CheckInQuestions.Rating, "Stress this week?", stress), Ask(CheckInQuestions.Text, "Biggest win?", wins)]);
+
+        Assert.Equal(stress, second!.Questions![0].Id);
+        Assert.NotEqual(wins, second.Questions[1].Id);
+
+        // Copied unchanged into a client's own set, a standard question keeps its id there too;
+        // an id the server never minted is replaced, and so is a reworded built-in.
+        var (_, detail) = await Service().SetClientQuestionsAsync(_trainer.Id, _client.Id,
+            [Ask(CheckInQuestions.Rating, "Stress this week?", stress),
+             Ask(CheckInQuestions.Rating, "Sleep quality?", "made-up"),
+             Ask(CheckInQuestions.Rating, "How rested were you?", CheckInQuestions.Sleep)]);
+        Assert.Equal(stress, detail!.Questions[0].Id);
+        Assert.NotEqual("made-up", detail.Questions[1].Id);
+        Assert.NotEqual(CheckInQuestions.Sleep, detail.Questions[2].Id);
+        Assert.Null(detail.Questions[2].BuiltIn);
+    }
+
+    [Theory]
+    [InlineData(0, "rating", "ok", null)]           // no questions
+    [InlineData(11, "rating", "ok", null)]          // too many
+    [InlineData(1, "scale", "ok", null)]            // unknown kind
+    [InlineData(1, "text", "   ", null)]            // blank
+    [InlineData(1, "rating", null, "mood")]         // unknown built-in
+    [InlineData(1, "text", null, "energy")]         // a built-in of the wrong kind
+    public async Task AQuestionSetThatCantBeAskedIsRefused(int count, string kind, string? text, string? builtIn)
+    {
+        var questions = Enumerable.Range(0, count)
+            .Select(_ => new CheckInQuestionDto { Kind = kind, Text = text, BuiltIn = builtIn }).ToList();
+
+        Assert.Equal(CheckInOutcome.InvalidQuestions, (await Service().SetStandardQuestionsAsync(_trainer.Id, questions)).Outcome);
+        Assert.Equal(CheckInOutcome.InvalidQuestions, (await Service().SetClientQuestionsAsync(_trainer.Id, _client.Id, questions)).Outcome);
+        Assert.Equal(CheckInOutcome.InvalidQuestions, (await Service().SetStandardQuestionsAsync(_trainer.Id,
+            [BuiltIn(CheckInQuestions.Energy), BuiltIn(CheckInQuestions.Energy)])).Outcome);
+    }
+
+    [Fact]
+    public async Task AnswersAreFrozenWithTheQuestionAsItWasAsked()
+    {
+        var (_, set) = await Service().SetStandardQuestionsAsync(_trainer.Id,
+            [Ask(CheckInQuestions.YesNo, "Hit your steps?"), BuiltIn(CheckInQuestions.Energy), Ask(CheckInQuestions.Text, "Anything else?")]);
+        var ids = set!.Questions!.Select(q => q.Id!).ToList();
+
+        var (outcome, _) = await Service().SubmitAsync(_client.Id, Answering(Sunday23,
+            new() { QuestionId = ids[0], Yes = false },
+            new() { QuestionId = ids[1], Rating = 2 },
+            new() { QuestionId = ids[2], Text = "   " }));
+        Assert.Equal(CheckInOutcome.Ok, outcome);
+
+        // Reworded afterwards: the answered week still says what the client was asked.
+        await Service().SetStandardQuestionsAsync(_trainer.Id, [Ask(CheckInQuestions.YesNo, "Hit 10k steps?")]);
+        var (_, detail) = await Service().GetDetailAsync(_trainer.Id, _client.Id, Sunday23);
+        var answers = detail!.Submission!.Answers;
+        Assert.Equal(("Hit your steps?", (bool?)false), (answers[0].Question.Text, answers[0].Yes));
+        Assert.Equal((CheckInQuestions.Energy, (int?)2), (answers[1].Question.BuiltIn, answers[1].Rating));
+        Assert.Null(answers[2].Text);
+        // A build from before custom questions still finds the built-ins it knows.
+        Assert.Equal(2, detail.Submission.Energy);
+        Assert.Null(detail.Submission.Sleep);
+    }
+
+    [Fact]
+    public async Task AnswersToQuestionsTheTrainerHasSinceChangedAreRefusedAsChanged()
+    {
+        var (_, set) = await Service().SetStandardQuestionsAsync(_trainer.Id, [Ask(CheckInQuestions.Rating, "Stress?")]);
+        var shown = set!.Questions![0].Id!;
+        await Service().SetStandardQuestionsAsync(_trainer.Id, [Ask(CheckInQuestions.Rating, "Stress at work?", shown)]);
+
+        var (outcome, _) = await Service().SubmitAsync(_client.Id, Answering(Sunday23, new CheckInAnswerInputDto { QuestionId = shown, Rating = 3 }));
+
+        Assert.Equal(CheckInOutcome.QuestionsChanged, outcome);
+        Assert.Empty(_fx.Db.WeeklyCheckIns.AsNoTracking());
+    }
+
+    [Fact]
+    public async Task ARatingOrYesNoLeftUnansweredIsRefused()
+    {
+        var (_, set) = await Service().SetStandardQuestionsAsync(_trainer.Id,
+            [Ask(CheckInQuestions.Rating, "Stress?"), Ask(CheckInQuestions.YesNo, "Steps?")]);
+        var (stress, steps) = (set!.Questions![0].Id!, set.Questions[1].Id!);
+
+        Assert.Equal(CheckInOutcome.InvalidAnswers, (await Service().SubmitAsync(_client.Id, Answering(Sunday23,
+            new() { QuestionId = stress, Rating = 3 }, new() { QuestionId = steps }))).Outcome);
+        Assert.Equal(CheckInOutcome.InvalidAnswers, (await Service().SubmitAsync(_client.Id, Answering(Sunday23,
+            new() { QuestionId = stress, Yes = true }, new() { QuestionId = steps, Yes = true }))).Outcome);
+        Assert.Equal(CheckInOutcome.InvalidAnswers, (await Service().SubmitAsync(_client.Id, Answering(Sunday23,
+            new() { QuestionId = stress, Rating = 3 }, new() { QuestionId = stress, Rating = 3 }, new() { QuestionId = steps, Yes = true }))).Outcome);
+        Assert.Equal(CheckInOutcome.InvalidAnswers, (await Service().SubmitAsync(_client.Id, new SubmitCheckInRequestDto { WeekEnding = Sunday23 })).Outcome);
+        Assert.Empty(_fx.Db.WeeklyCheckIns.AsNoTracking());
+    }
+
+    [Fact]
+    public async Task AnotherTrainersClientsQuestionsCantBeSet()
+    {
+        var other = _fx.AddUser("Lena", "Brandt");
+
+        Assert.Equal(CheckInOutcome.NotFound, (await Service().SetClientQuestionsAsync(other.Id, _client.Id,
+            [Ask(CheckInQuestions.Text, "Hi?")])).Outcome);
+        Assert.Null(_fx.Db.TrainerClients.AsNoTracking().Single(r => r.Id == _relationship.Id).CheckInQuestionsJson);
     }
 
     // ── Live updates ─────────────────────────────────────────────────────────

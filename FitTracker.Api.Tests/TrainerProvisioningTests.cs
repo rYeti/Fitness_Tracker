@@ -3,6 +3,7 @@ using FitTracker.Api.Repositories;
 using FitTracker.Api.Services;
 using FitTracker.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -34,6 +35,7 @@ public class TrainerProvisioningTests : IDisposable
         new LicencePlanCatalog(Configuration()),
         new LicenceStateMachine(new LicencePlanCatalog(Configuration())),
         Configuration(),
+        new MemoryCache(new MemoryCacheOptions()),
         NullLogger<TrainerLicenceService>.Instance);
 
     private AuthService Auth() => new(
@@ -213,5 +215,6 @@ public class TrainerProvisioningTests : IDisposable
     {
         public Task SendPasswordResetEmailAsync(string toEmail, string resetLink) =>
             Task.CompletedTask;
+        public Task SendTextAsync(string toEmail, string subject, string body) => Task.CompletedTask;
     }
 }

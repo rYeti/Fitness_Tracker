@@ -36,6 +36,16 @@ class DisplayFormat {
         decimalDigits: digits,
       ).format(value);
 
+  /// An amount of money held in [currency]'s minor unit, as Stripe keeps it:
+  /// 1900 EUR → "€19.00", "19,00 €" in German.
+  String money(int minorUnits, String currency) {
+    final format = NumberFormat.simpleCurrency(
+      locale: locale,
+      name: currency.toUpperCase(),
+    );
+    return format.format(minorUnits / math.pow(10, format.decimalDigits ?? 2));
+  }
+
   /// A body weight or a load: "96,1 kg".
   String kg(num value, {int digits = 1}) => '${decimal(value, digits: digits)} kg';
 
@@ -57,10 +67,13 @@ class DisplayFormat {
   }
 
   /// A weight shown, not edited, without a decimal it doesn't have: "80",
-  /// "82,5". A whole number drops its ".0"; anything else keeps one decimal.
-  /// `decimal(digits: 0)` rounded a goal of 82.5 to "83".
-  String compact(num value) =>
-      decimal(value, digits: value == value.truncate() ? 0 : 1);
+  /// "82,5", "13,75". Up to two decimals, trailing zeros dropped.
+  /// `decimal(digits: 0)` rounded a goal of 82.5 to "83", and one fixed
+  /// decimal rounded a 1.25 kg plate step, so 13.75 read "13,8".
+  String compact(num value) => (NumberFormat.decimalPattern(locale)
+        ..minimumFractionDigits = 0
+        ..maximumFractionDigits = 2)
+      .format(value);
 
   /// A number as it goes into an editable field: exactly the stored value,
   /// in the locale's decimal separator, with no grouping and no trailing

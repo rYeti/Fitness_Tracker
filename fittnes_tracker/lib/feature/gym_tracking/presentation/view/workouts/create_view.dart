@@ -11,6 +11,7 @@ import 'package:ForgeForm/core/models/workout.dart';
 import 'package:ForgeForm/core/models/exercise.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_selection_modal.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/expandable_description.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_images.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -20,6 +21,7 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/feature/gym_tracking/data/models/set_template.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/app_widgets.dart';
+import 'package:ForgeForm/core/workouts/workout_limits.dart';
 
 class CreateWorkoutView extends StatefulWidget {
   final List<DateTime>? selectedDates;
@@ -253,7 +255,8 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
           isTemplate: true,
           exercises: [],
           difficulty: WorkoutDifficulty.beginner,
-          estimatedDurationMinutes: 0,
+          // The API refuses 0 (docs/mobile-data-usage.md §11).
+          estimatedDurationMinutes: WorkoutLimits.minDurationMinutes,
         );
         restDayId = await db.workoutDao.saveCompleteWorkout(restWorkout);
         workoutMap["Rest Day"] = restDayId;
@@ -270,20 +273,15 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
       }
     }
 
-    // Step 2️⃣: Deactivate current active plans
-    await (db.update(db.workoutPlanTable)..where(
-      (t) => t.isActive.equals(true),
-    )).write(WorkoutPlanTableCompanion(isActive: const drift.Value(false)));
-
-    // Step 3️⃣: Create new workout plan
+    // Step 2️⃣: Create the new plan, inactive, and make it the active one.
     final planCompanion = WorkoutPlanTableCompanion.insert(
       name: _workoutNameController.text.trim(),
       cyclePatternJson: _isFreeChoice ? '[]' : jsonEncode(_cyclePattern),
       startDate: _startDate!,
-      isActive: const drift.Value(true),
       isFreeChoice: drift.Value(_isFreeChoice),
     );
     final planId = await db.into(db.workoutPlanTable).insert(planCompanion);
+    await db.workoutPlanDao.setActivePlan(planId);
     if (!_isFreeChoice) {
       await (db.update(db.workoutPlanTable)
             ..where((t) => t.id.equals(planId)))
@@ -997,7 +995,7 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      l10n.scheduledForNextDays,
+                      l10n.planScheduledForWeeks(_durationWeeks),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSecondaryContainer,
                       ),
@@ -1548,6 +1546,10 @@ class _ExerciseCardState extends State<_ExerciseCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    // In the phone's language, as the active workout shows it.
+    final description = widget.exercise.localizedDescription(
+      Localizations.localeOf(context).languageCode,
+    );
 
     final borderColor = widget.isPickCandidate
         ? theme.colorScheme.primary
@@ -1667,11 +1669,12 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    ExerciseImages(imageKey: widget.exercise.imageUrl),
+
                     // Exercise description
-                    if (widget.exercise.description != null &&
-                        widget.exercise.description!.isNotEmpty) ...[
+                    if (description != null && description.isNotEmpty) ...[
                       ExpandableDescription(
-                        description: widget.exercise.description!,
+                        description: description,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

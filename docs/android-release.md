@@ -1,11 +1,14 @@
 # Releasing to Google Play
 
+> **Note (2026-11-16):** `InfrastructureFilesTests` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+
 `.github/workflows/android-release.yml` builds the signed app bundle and
 uploads it to Google Play. Once the secrets below exist, releasing is:
 
 ```bash
 # 1. write the notes under `## Unreleased` in CHANGELOG.md  — engineering record
 # 2. write the notes under `## Unreleased` in PLAY_NOTES.md — what users read
+#    and the same blurb in German under `## Unreleased` in PLAY_NOTES.de.md
 git commit -am "Notes for the next release"
 git push origin main
 # 3. Actions -> Android Release -> Run workflow
@@ -55,7 +58,8 @@ with no notes written at all.
 ### `PLAY_NOTES.md` — the blurb users read on the store listing
 
 The workflow extracts the `## Unreleased` section and publishes it verbatim as
-the `en-US` release notes:
+the `en-US` release notes, and does the same with `PLAY_NOTES.de.md` for
+`de-DE`:
 
 ```markdown
 ## Unreleased
@@ -63,7 +67,7 @@ the `en-US` release notes:
 - Fixed the calorie ring not refreshing after editing a meal.
 ```
 
-Two rules the preflight step enforces:
+Two rules the preflight step enforces, in both files:
 
 - **The section must exist and be non-empty.** On a successful publish the
   workflow renames the heading to the version it went out as, so
@@ -78,8 +82,25 @@ Two rules the preflight step enforces:
 Play renders the notes as plain text, so write prose and bullets — Markdown
 links, headings and emphasis all show up as literal punctuation.
 
-To publish notes in more locales, write additional `whatsnew-<locale>` files;
-the workflow currently generates only `whatsnew-en-US`, from `PLAY_LOCALE`.
+The languages are listed once, in the workflow's `PLAY_NOTES_FILES`
+(`en-US=PLAY_NOTES.md de-DE=PLAY_NOTES.de.md`); each pair becomes one
+`whatsnew-<locale>` file and one entry in the release's notes. Adding a
+language is a new file and a new pair, nothing else — the stamp step lists the
+files too, so add it there as well.
+
+German is the second language because the app itself ships in German, and
+until 1.0.2+40 a German phone was shown the English blurb (Play falls back to
+the default language when a release has no notes in the reader's).
+Making the German file **mandatory** rather than optional is deliberate: an
+optional translation is one that silently stops being written, and nothing
+would report it — the release would still publish, just in English again. A
+German blurb is usually longer than its English source, so expect to cut the
+translation, not the original, to fit 500.
+
+Play only accepts notes in a language the app's store listing has. `de-DE`
+must therefore stay a translation under **Grow users → Store presence → Main
+store listing**; if it is removed, the release step fails at the track update
+rather than publishing without it.
 
 ## Two rules Play enforces that bite hardest
 
@@ -99,7 +120,8 @@ within minutes, no review, not public. Promote to production from the Play
 Console when you're happy.
 
 To target another track directly, run the workflow manually
-(Actions → Android Release → Run workflow) and pick the track and status.
+(Actions → Android Release → Run workflow) and pick the track and status
+(`completed` or `draft`; a staged rollout is started from the Console).
 Nothing auto-ships to production.
 
 ## Required repository secrets
@@ -147,13 +169,21 @@ between a tag push and a release appearing on the internal track.
 Permissions can take a few minutes to propagate; a fresh service account often
 fails its first run with a 401.
 
+The JSON key never expires and works from anywhere, which is the weakness
+`docs/security-medium-findings.md` §6 describes for the deploy key. The
+workflow reads it in exactly one step, through `env:`, and hands it to a
+script in this repository (see [The upload is our own
+script](#the-upload-is-our-own-script)); that section also says what
+replacing the key with Workload Identity would take.
+
 ## Running without Play API access
 
 `PLAY_SERVICE_ACCOUNT_JSON` is optional. Without it the workflow still runs the
 tests, builds and signs the bundle, and attaches it to the run as the
 **app-release-aab** artifact — it just skips the upload, and says so in the run
 summary rather than looking like it published. Download the artifact, upload it
-in the Play Console, and paste the notes from `PLAY_NOTES.md` into the release.
+in the Play Console, and paste the notes from `PLAY_NOTES.md` (English) and
+`PLAY_NOTES.de.md` (German) into the release.
 
 That's a working release path, not a broken one, and it's the right one while
 the service account doesn't exist yet. It is also the only path for an app Play
@@ -241,6 +271,10 @@ The upload to Play is two calls: the bundle goes into an *edit*, then the edit
 is committed. If the log shows `Successfully uploaded 1 artifacts` and the
 error comes after `Committing the Edit`, the bundle reached Play and the commit
 got an answer nobody can read. Play may have applied the commit or may not.
+The step's error then reads "The commit got no usable answer … Play may or may
+not have taken versionCode N". (An error reading "Play refused to commit the
+edit" is the other case: Play answered, the answer was no, and nothing was
+committed.)
 Look at the track in the Play Console (or **App bundle explorer**) before you
 do anything else:
 
@@ -253,6 +287,17 @@ do anything else:
   been used`, the first commit went through after all: record it as above.
 
 See "A 502 from Play, and nowhere to put the bundle", below.
+
+### `Changes cannot be sent for review automatically`
+
+Play refused to commit the edit, so nothing was committed and the versionCode
+is not used (check the track in the Console if in doubt). Run the workflow by
+hand (**Actions → Android release → Run workflow**) with **Send for review
+automatically** unticked. The release is then committed to the track but
+waits, together with whatever else the Console is holding, until you open
+**Publishing overview** and click **Send changes for review**. The run's
+Summary says which of the two happened. See "Changes cannot be sent for
+review automatically", below.
 
 ### `Artifact storage quota has been hit`
 
@@ -631,6 +676,10 @@ when there is no service account, or when the upload failed. So:
 - `web.yml` uploads `trainer-console-web` only on pushes to `main`, and keeps
   it for 3 days. A host would deploy the latest `main`. A PR build was never
   going to be deployed, and every PR run still builds and tests the bundle.
+  (Since November 2026 it uploads no artifact at all: on `main` it pushes the
+  bundle to GHCR as an image for Dokploy, and prunes that package to its last
+  five versions, because a private package counts against the same storage.
+  See `docs/web-hosting-dokploy.md`.)
 
 The bundles already stored stay until they expire, which for the last of them
 is 1 November. Delete them by hand (see Troubleshooting) to free the store
@@ -768,10 +817,475 @@ When a setting you have turned on has no effect, look for a switch further
 down the tree before you tune the setting. With R8, that means reading the
 merged configuration, not your own `proguard-rules.pro`.
 
+## 16 KB pages: a library nobody chose the NDK for
+
+In November 2026 the Play Console showed ForgeForm under *Policy status*: **"App
+must support 16 KB memory page sizes"**, enforced from 1 Nov 2025, with "You
+won't be able to release app updates". Android 15 lets a device run with 16 KB
+memory pages instead of 4 KB, and a native library whose ELF `LOAD` segments
+are aligned to 4 KB can't be mapped on such a device: the app crashes the
+moment it loads the library. Play now refuses any update to an app targeting
+Android 15+ that ships one.
+
+### Who builds the native code
+
+A Flutter Android bundle carries native code from three kinds of source, and
+they fail this rule in different ways:
+
+| Source | Example in ForgeForm | Aligned by |
+|--------|----------------------|------------|
+| The Flutter engine and the app's AOT snapshot | `libflutter.so`, `libapp.so` | Flutter itself (current stable is fine) |
+| A prebuilt `.so` inside a plugin's dependency | `libmpv.so` (media_kit), `libsqlite3.so`, CameraX, ML Kit, DataStore | whoever published the AAR or JAR |
+| C compiled during *our* Gradle build | `libwebcrypto.so` (webcrypto 0.5.8 builds BoringSSL with CMake) | **the NDK our build picks** |
+
+The first two are out of our hands except by upgrading. The prebuilt ones
+that could be fetched were checked with `readelf -lW` and were already at
+`0x4000`: libmpv-android-video 1.1.7 and sqlite3-native-library 3.50.3+1.
+
+The third row is the one that broke. The NDK linker decides a library's page
+alignment. NDK r28 and later link for 16 KB by default; r27 links for 4 KB
+unless the build passes `-Wl,-z,max-page-size=16384` or
+`ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES`. webcrypto's `android/build.gradle`
+pins no `ndkVersion` and passes neither flag, so it gets whatever AGP defaults
+to, and AGP 8.13 defaults to r27.
+
+Flutter's template sets `ndkVersion = flutter.ndkVersion` (r28.2 on current
+stable) in the *app*. Ours didn't, so the app was on AGP's default too, but
+that alone would not have helped: the Flutter Gradle plugin does not push the
+app's NDK onto plugin projects. It only warns when a plugin asks for a *newer*
+one than the app. A plugin that asks for nothing builds with AGP's default,
+silently.
+
+### Why nothing said so
+
+Nothing in the build is wrong by any measure the build has. A 4 KB-aligned
+library is a valid library, it runs on every phone in a 4 KB configuration
+(all of them in the field, at the time), the bundle signs, uploads and installs.
+The only party that checks is Play, and Play checks after the upload, and then
+only as a policy notice on the Console rather than as a failed run. The
+release workflow's summary would have said "Published" to the internal track
+for every one of these builds.
+
+### The fix
+
+- `android/app/build.gradle.kts` sets `ndkVersion = flutter.ndkVersion`, so the
+  NDK follows the Flutter release instead of AGP's default.
+- `android/build.gradle.kts` copies the app's NDK onto every plugin project, in
+  the same `afterEvaluate` pass that already forces their `compileSdk`. That
+  covers webcrypto and any later plugin that compiles C, without a list of
+  names to keep in sync. Copying beats `-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES`
+  passed to one plugin: the flag would fix webcrypto and leave the next CMake
+  plugin to rediscover all this. It also means only one NDK is downloaded on
+  the runner, which matters at the disk margins this job runs on.
+- The **Build app bundle** step now unzips the bundle's `base/lib/arm64-v8a` and
+  `base/lib/x86_64` libraries after the build and fails, naming the library, if
+  any `LOAD` segment is aligned below 16 KB. It also fails if it finds no
+  libraries at all, since a check that matches nothing passes everything. It
+  fails the *build* step on purpose: a bundle Play will refuse is not a
+  deliverable, so it should not be attached to the run either, and the Summary
+  already reports a failed build as "not built" with the versionCode unused.
+  Only 64-bit ABIs are checked because the requirement is theirs; 32-bit
+  devices don't use 16 KB pages.
+
+The check is also what verifies the fix: this change was written in a session
+with no Flutter or Android SDK, and Google's Maven was unreachable from it, so
+the CameraX, ML Kit and DataStore libraries were not inspected by hand. Their
+current versions are documented as 16 KB-ready; if one isn't, the next release
+run names it.
+
+### After the build passes
+
+The Console notice is about the **production** track: "Your latest
+production release does not support 16 KB". The workflow publishes to
+internal only, so the notice stays until a build from this change is promoted
+to production in the Console. The *App bundle explorer* shows per bundle
+whether Play considers it 16 KB compatible.
+
+### The shape of the mistake
+
+A default chosen by nobody. The app didn't pick r27 and neither did
+webcrypto; AGP picked it because both left the field empty, and an empty field
+is a decision that changes whenever AGP does. Any setting that decides what
+ends up in a shipped binary (an NDK, a compileSdk, a linker flag) should be
+set once, where the build can see it, and then checked against what the store
+will check, because the store is the first thing that will.
+
+## A 504 from GitHub while Gradle configures
+
+The first release run after the 16 KB fix failed at minute four, before
+anything was compiled:
+
+```
+Build file '.../media_kit_libs_android_video-1.3.8/android/build.gradle' line: 83
+A problem occurred evaluating project ':media_kit_libs_android_video'.
+> Server returned HTTP response code: 504 for URL:
+  https://github.com/media-kit/libmpv-android-video-build/releases/download/v1.1.7/default-arm64-v8a.jar
+```
+
+### Where the download happens
+
+media_kit plays video through libmpv, which is not on any Maven repository.
+Its Android plugin fetches four prebuilt jars (one per ABI) from a GitHub
+release, and it does it in an odd place: the `downloadDependencies` task's
+*configuration* block, which Gradle runs while it evaluates the project, on
+every build, before any task is chosen. The download is a bare
+`new URL(url).openStream()`, so one attempt with no retry and no timeout. GitHub's
+release downloads redirect to a CDN that answers a 504 now and then, and
+when it did, Gradle could not even finish reading the build scripts. Earlier
+runs had simply been lucky. Testing this fix from a cloud session met the same
+504s several times in a row, on the same URLs, so it is not rare.
+
+Nothing in our code could catch this. The failure is inside a third-party
+build script, it is not a compile or test error, and a re-run usually passes,
+which is exactly what makes it easy to leave alone until a release is urgent.
+
+### The fix
+
+The plugin looks before it downloads: when
+`$buildDir/v1.1.7/<abi>.jar` already exists and its MD5 matches, it copies it
+and goes no further. So the workflow's new **Fetch media_kit's libmpv** step,
+run right after `flutter pub get`, puts the jars there first:
+
+- It finds the plugin through `.dart_tool/package_config.json` and reads the
+  URLs, checksums and file names out of the plugin's own `build.gradle`. A
+  media_kit upgrade that moves to libmpv 1.1.8 fetches 1.1.8; there is no
+  second copy of the version to forget.
+- It downloads with `curl --retry 8 --retry-all-errors --retry-delay 15`, about
+  two minutes of patience per file, and checks each MD5 with `md5sum -c`.
+  A file that downloads but doesn't match fails the step, as it would have
+  failed the plugin.
+- It writes to `build/media_kit_libs_android_video/`, because the root
+  `android/build.gradle.kts` moves every plugin's `buildDir` to
+  `build/<project name>`. If that ever changes, the plugin finds nothing,
+  downloads for itself, and the build works as it did before.
+- If the parse finds no download lines (the plugin rewrote its script), the step
+  only warns. The plugin still downloads for itself, so a release isn't
+  blocked by a change in how it is written; it just loses the retries
+  until this step is updated.
+
+Rejected: patching the plugin's script in the pub cache (it changes on every
+upgrade, and an edit to a cached package is invisible to anyone reading the
+repo), vendoring the jars (about 60 MB of binaries in a private repo's
+history), and re-running the workflow on failure (a re-run is a new
+versionCode computation and a 4-minute wait, and it hides the cause).
+
+### Then the Gradle wrapper, from the same CDN
+
+The run after that fix failed 12 seconds into the build, one step earlier:
+
+```
+Exception in thread "main" java.io.IOException: Server returned HTTP response code: 504 for URL:
+  https://github.com/gradle/gradle-distributions/releases/download/v8.14.5/gradle-8.14.5-all.zip
+	at org.gradle.wrapper.Download.downloadInternal(Download.java:58)
+```
+
+`gradle-wrapper.properties` names `services.gradle.org`, which now redirects
+to a GitHub release, so the wrapper's download meets the same 504s. The
+wrapper retries only a zip that fails to unpack, not a download that fails.
+It runs before any build script, so nothing in Gradle can wrap it.
+
+It does look before it downloads (`Install.fetchDistribution` in Gradle's
+wrapper): if
+`~/.gradle/wrapper/dists/<zip name without .zip>/<hash>/<zip name>` is a file,
+it unpacks that. `<hash>` is `PathAssembler.getHash`: the MD5 of the
+`distributionUrl`, read as an unsigned number and written in base 36. The new
+**Fetch the Gradle distribution** step reads the URL from
+`gradle-wrapper.properties`, computes that folder name with a few lines of
+Python, and downloads the zip there with the same `curl` retries. The
+download goes to `<zip>.part` and is renamed only once complete, so a
+failed fetch never leaves a half-written zip for the wrapper to trust. The
+folder-name computation was checked against Java's
+`BigInteger(1, md5).toString(36)` for the current URL. If Gradle ever names
+the folder differently, the wrapper finds nothing there and downloads for
+itself, which is today's behaviour, not a failure.
+
+Rejected: `gradle/actions/setup-gradle`, whose cache helps the second run
+but whose first download is still the wrapper's single attempt, and pointing
+`distributionUrl` at a mirror, which would trade GitHub's CDN for a host
+nobody here controls.
+
+### The shape of the mistake
+
+A build that reaches the network has one more way to fail than its code
+does, and the default HTTP call in a build script makes one attempt. Every
+fetch a build does (a dependency, a binary, a model file) needs either a cache
+or retries, and when the fetch is in someone else's script, the place to add
+them is in front of it: fill the cache it already checks.
+
+## Changes cannot be sent for review automatically
+
+With the 16 KB fix built and both downloads retried, the next run got all the
+way to Play and was refused at the commit:
+
+```
+Changes cannot be sent for review automatically. Please set the query
+parameter changesNotSentForReview to true. Once committed, the changes in this
+edit can be sent for review from the Google Play Console UI.
+```
+
+### What Play is saying
+
+An edit commit normally sends its changes for review straight away. Play
+won't do that while the app has other changes waiting for a person to send
+them from **Publishing overview**: a policy issue being resolved (the 16 KB
+notice was open), a rejected update, or Console edits nobody sent. In that
+state the API accepts an edit only with `changesNotSentForReview=true`, which
+commits it and adds it to the waiting pile. Someone then sends the whole pile
+from the Console. Without the flag the commit is refused outright, so the
+bundle uploaded into that edit is discarded and its versionCode is not used.
+
+### The fix, and why not always
+
+The upload step takes the flag as `changesNotSentForReview` (at the time an
+input of `r0adkll/upload-google-play`; now a query parameter the workflow's
+own script adds to the commit). The workflow's manual run now has a **Send for review automatically** checkbox,
+ticked by default. Unticking it sets the flag.
+
+Setting it on every run was rejected. It would turn each internal release,
+which today reaches testers within minutes and with nobody touching the
+Console, into one that waits for a click, every time, to cover a state the
+app is in only occasionally. Retrying the commit with the flag after a
+refusal was rejected too. The action can't do it, and doing it silently would
+leave a release looking published while nobody gets it.
+
+Two details in the expression:
+
+- A tag push has no `inputs`, and GitHub's expression language compares
+  `null == false` as true (both convert to 0). So the flag is
+  `github.event_name == 'workflow_dispatch' && !inputs.send_for_review`, never
+  `inputs.send_for_review == false`, which would have held every tag release
+  back from review.
+- The Summary reads the same expression. A run that commits without sending
+  says "not sent for review" and where to click, rather than "Published", for
+  the same reason the Summary already reads outcomes rather than intentions:
+  a release that reached Play and reached nobody is not published.
+
+The Record step still runs on such a run, and should: the edit is committed,
+so the versionCode is burned whether or not anyone has sent it yet.
+
+## The upload is our own script
+
+Issue #201. Until November 2026 the bundle was uploaded by
+`r0adkll/upload-google-play`, a community action, and Flutter was installed by
+`subosito/flutter-action`, another one. Both ran in the one job that decodes
+the upload keystore to disk and holds the Play service-account JSON.
+
+### What was wrong with a pinned action
+
+`docs/security-medium-findings.md` §1 pinned every action to a commit, which
+stops a tag being moved to new code. It ended with a sentence about what
+pinning doesn't do: the code at that commit was still written by someone else,
+is a few thousand lines of bundled JavaScript nobody here has read, and was
+handed the one credential that can publish the app to every user. A release
+key is the thing a supply-chain attack is *for*. And a setup action in the
+same job needs no secret passed to it: a step that runs before the keystore
+is restored can leave anything on the `PATH` for the steps that run after.
+
+Nothing reported this, because nothing was failing. The run was green and the
+releases arrived.
+
+### What it is now
+
+Two scripts in `.github/scripts/`, and no `uses:` in the workflow except
+GitHub's own `actions/*` (checkout, setup-java, upload-artifact).
+`InfrastructureFilesTests` fails if another appears.
+
+**`install-flutter.sh`** asks Flutter's release list
+(`storage.googleapis.com/flutter_infra_release`) for the stable archive of the
+version the workflow names (see [Flutter is pinned](#flutter-is-pinned)),
+downloads it with retries, checks it against the SHA-256 the list
+names, unpacks it into `$RUNNER_TEMP` and adds it to `GITHUB_PATH`. It is the
+install the Flutter documentation describes. There is no cache, so a release
+spends about a minute more; a release is rare, and a cache is one more thing
+restored into the job from outside.
+
+**`play-publish.sh`** makes the same five calls the action made, with `curl`:
+
+| | Call | What a failure means |
+|---|---|---|
+| 1 | sign in: a claim signed with the service account's key, swapped for a token | nothing uploaded |
+| 2 | `POST …/edits` | nothing uploaded |
+| 3 | `POST /upload/…/edits/{id}/bundles`, then the R8 mapping for that versionCode | edit not committed: nothing shipped, versionCode not used |
+| 4 | `PUT …/edits/{id}/tracks/{track}`: status, versionCode, one note per `whatsnew-<locale>` file | same |
+| 5 | `POST …/edits/{id}:commit` (`?changesNotSentForReview=true` when unticked) | **depends on the answer** |
+
+Signing needs no library. A service account's token request is a JSON claim
+(who, which scope, for the next ten minutes), base64url-encoded and signed
+with RSA-SHA256, which is one `openssl dgst -sha256 -sign`. The private key
+goes from the secret to openssl through a pipe and is never written to disk;
+the access token is masked in the log before its first use.
+
+Everything the old step was given is carried over, and every value reaches
+the script through `env:`:
+
+| Old input | Now |
+|---|---|
+| `serviceAccountJsonPlainText` | `PLAY_SERVICE_ACCOUNT_JSON` |
+| `packageName`, `releaseFiles`, `mappingFile` | `PLAY_PACKAGE`, `PLAY_BUNDLE`, `PLAY_MAPPING` |
+| `track`, `status` | `PLAY_TRACK`, `PLAY_STATUS` |
+| `whatsNewDirectory` | `PLAY_NOTES_DIR` (same `whatsnew-<locale>` files the preflight writes) |
+| `changesNotSentForReview` | `PLAY_NOT_SENT_FOR_REVIEW`, the same expression |
+| release name (not set) | still not set: Play names the release after the version |
+
+One input changed: `status` no longer offers `inProgress`. A staged rollout
+needs a user fraction, the workflow never had an input for one, and the
+action refused the combination. The option was a choice that could only
+fail.
+
+### The commit is still sent once, and now says which failure it was
+
+The step keeps the two log lines the troubleshooting above keys on,
+`Successfully uploaded 1 artifacts` and `Committing the Edit`, and keeps the
+decision from "A 502 from Play": the commit is never retried.
+
+What it adds is a distinction the action couldn't make. Its error for run 45
+was a page of HTML. The script sorts the commit's answer into two kinds:
+
+- **4xx**: Play read the request and said no (for example "Changes cannot be
+  sent for review automatically"). Nothing was committed. The error prints
+  Play's reason and says the versionCode is not used.
+- **anything else** (a 5xx, a timeout, a dropped connection): no usable
+  answer. The error says Play may or may not have the release and to look in
+  the Console.
+
+The steps around it are unchanged and still read `steps.publish.outcome`:
+Record runs only after a success, the bundle is attached only when the
+publish didn't succeed, and the Summary says which happened.
+
+### How it was tested, and what wasn't
+
+A real publish can't be rehearsed: every upload burns a versionCode. So
+`play-publish.test.sh` runs the script end to end against `fake-play.py`, a
+standard-library stand-in for the sign-in and Play endpoints, with a
+throwaway RSA key. The fake checks what Google checks and the script could
+get wrong: it verifies the claim's signature with the public key, its scope,
+audience and times, the bearer token on every call, and that a track can't be
+set before a bundle is in the edit. The test covers a release, the
+not-sent-for-review commit, a draft on another track, a 502 at the commit, a
+dropped connection at the commit (both: one commit call, "may or may not"), a
+400 at the commit ("Nothing was committed"), a refused bundle (no commit
+call, no `Committing the Edit` line), a key Google doesn't know, a private
+key that isn't one, and `inProgress`. `api.yml` runs it on every push; it
+takes a few seconds.
+
+Also run: `install-flutter.sh` for real (download, checksum, `flutter
+--version`), the workflow's preflight step against the repository, and a YAML
+parse of the workflow.
+
+**Not verified: a real release.** The fake is written from Google's API
+reference, and it would agree with the script about any misreading of that
+reference. The first real run is the test of the URLs, of the 120 MB upload
+as one streamed request, and of Play's own error bodies. If it fails before
+`Committing the Edit`, nothing shipped and the run can simply be repeated
+after a fix; reverting the commit that introduced this section brings the
+old step back.
+
+### Workload Identity, not done
+
+The service-account JSON is still a long-lived key in a GitHub secret.
+`deploy.yml` can sign in to Google without one (Workload Identity Federation,
+`docs/security-medium-findings.md` §6): GitHub mints a short-lived token that
+says "this is a run of this repository", and Google exchanges it for
+credentials of a service account. The same would work here, and needs things
+only the owner can make:
+
+1. a workload identity pool and GitHub provider in the Google Cloud project
+   linked to Play (the deploy's can be reused if it is the same project),
+   restricted to this repository;
+2. `roles/iam.workloadIdentityUser` on the Play service account for that
+   provider's principal;
+3. `id-token: write` on the release job, and in `play-publish.sh` two calls
+   in place of the signed claim: GitHub's OIDC token to Google's STS
+   endpoint, then `generateAccessToken` on the service account.
+
+Then `PLAY_SERVICE_ACCOUNT_JSON` can be deleted along with the key. It wasn't
+done here because it can't be tested without the provider, and a release
+workflow that fails until someone finishes a console setup is worse than a
+key in a secret.
+
+### The shape of the mistake
+
+Pinning answers "can this code change under me?". It doesn't answer "should
+this code hold this credential?". The second question has a short answer for
+the few secrets that can't be taken back, and a release key is one: the code
+that touches it should be short enough to read and live where it is reviewed.
+
+## Flutter is pinned
+
+The release of 16 November 2026 failed in `bundleRelease`, two minutes into
+Gradle, before any of our code compiled:
+
+```
+Your project's Gradle version (8.14.5) is lower than Flutter's minimum
+supported version of 9.3.1.
+```
+
+Nothing in the repository had changed. Flutter 3.50.0 had become stable on
+11 November, and the workflow installed whatever stable was current.
+
+### What moved
+
+The Flutter Gradle plugin checks three versions on every build and fails
+below a floor (`DependencyVersionChecker.kt` in `flutter_tools`). Between
+3.47.9 and 3.50.0 every floor jumped a major line:
+
+|        | ours   | 3.47.9 fails below | 3.50.0 fails below |
+|--------|--------|--------------------|--------------------|
+| Gradle | 8.14.5 | 8.14.0             | 9.3.1              |
+| AGP    | 8.13.0 | 8.11.1             | 9.1.1              |
+| Kotlin | 2.3.21 | 2.2.20             | 2.4.10             |
+
+The log names only Gradle because the checks run one after another and the
+first one throws. Raising the wrapper alone would have spent another release
+run to learn about AGP, and a third to learn about Kotlin.
+
+AGP 9 is not a version bump. `android/settings.gradle.kts` explains why it was
+deferred when the 1.0.2+11 build hit the previous floors: AGP 9 turns on
+`android.newDsl` and `android.builtInKotlin`, the second replacing the
+`kotlin-android` plugin `app/build.gradle.kts` applies, and every third-party
+plugin in `pubspec.yaml` builds its Android half under the same AGP. That is a
+migration to make on a branch and prove with a full build, not something to
+find out about in the release job, which is the only place this repository
+builds Android.
+
+### The fix
+
+`install-flutter.sh` takes the version as its second argument and installs
+exactly that stable release, still checked against the SHA-256 Flutter's list
+names for it. The workflow passes `3.47.9`, the last stable before 3.50 and the
+release whose floors the versions in `settings.gradle.kts` were chosen
+against. A version the list doesn't have fails the step with
+`Flutter's release list has no stable <version>`, before anything downloads.
+
+Only the release job is pinned. `web.yml` still takes the current stable from
+`subosito/flutter-action`; the web build has no Gradle and none of these
+floors. The two can now differ by a Flutter release, which matters only if
+the app starts depending on something new in the SDK — `flutter test` in the
+release job runs on 3.47.9 and would show it.
+
+### Moving the pin
+
+Move it as part of the AGP 9 migration, in the same change: Gradle, AGP and
+Kotlin to the new Flutter's floors (its `DependencyVersionChecker.kt`, and its
+app template's versions in `gradle_utils.dart`), `kotlin-android` removed, the
+three version comments in `settings.gradle.kts` and this workflow line
+updated, then a manual run of the workflow before the next tag. Moving it
+without the migration repeats this failure; doing the migration without moving
+it changes nothing the release builds.
+
+### The shape of the mistake
+
+An unpinned toolchain is a dependency that updates itself on a schedule
+nobody here controls, and a release is the first thing to run it. The
+settings comment had already recorded one floor raised under us; the answer
+then was to meet the floor, which kept the workflow open to the next one. A
+pin turns "Flutter released" into a change someone makes on purpose, with a
+build to prove it.
+
 ## Not covered
 
 - **iOS / App Store.** This workflow is Android only. iOS needs a macOS
   runner, an Apple Developer account, certificates and provisioning profiles,
   and upload via `altool`/Fastlane — a separate piece of work.
-- **Localised release notes.** Only `en-US` is generated, from `PLAY_NOTES.md`.
-  Other locales fall back to whatever the Console has.
+- **Release notes beyond English and German.** Only `en-US` and `de-DE` are
+  generated; other locales fall back to the default language.

@@ -4,6 +4,9 @@ import 'dart:convert';
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
+import 'package:ForgeForm/core/network/token_refresh_service.dart';
+import 'package:ForgeForm/core/utils/app_logger.dart';
+import 'package:ForgeForm/core/utils/boot_timeline.dart';
 import 'package:ForgeForm/feature/auth/data/models/account_type.dart';
 import 'package:ForgeForm/feature/auth/data/models/auth_failure.dart';
 import 'package:ForgeForm/feature/auth/data/models/auth_response_model.dart';
@@ -35,6 +38,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   AuthNotifier(this._authRepository) : super(const AuthState());
 
+  /// The access token's renewal started by [restoreSession], if it started
+  /// one; done when the stored token is the best there is. Never fails.
+  Future<void> get sessionRenewal => _sessionRenewal ?? Future.value();
+  Future<void>? _sessionRenewal;
+
+  /// Restores the stored session without waiting on the network.
+  ///
+  /// An expired access token used to be renewed here, before the first frame:
+  /// after a few hours away that is every start, and it waited on an API that
+  /// Cloud Run had scaled to zero. The session is now shown at once and renewed
+  /// in [sessionRenewal]. docs/startup-performance.md.
   Future<void> restoreSession() async {
     final userJson = await SecureTokenStorage.getUser();
     if (userJson == null) return;
@@ -48,37 +62,46 @@ class AuthNotifier extends StateNotifier<AuthState> {
       }
 
       // Access token looks expired (by the device's own clock, which may be
-      // wrong) — try a silent refresh before giving up on the session.
+      // wrong). With a refresh token the session stands while it renews.
       final refreshToken = await SecureTokenStorage.getRefreshToken();
-      if (refreshToken != null && refreshToken.isNotEmpty) {
-        try {
-          final refreshed = await _authRepository.refresh(refreshToken);
-          await SecureTokenStorage.saveSession(
-            token: refreshed.token,
-            refreshToken: refreshed.refreshToken,
-            userJson: jsonEncode(refreshed.toJson()),
-          );
-          state = AuthState(user: refreshed);
-          return;
-        } on DioException catch (e) {
-          // Only a real 401 from the server means the refresh token is
-          // actually invalid/expired/revoked — clear and fall through to
-          // login. A network/timeout/5xx error at cold start (e.g. no
-          // connectivity yet, or the API mid-deploy) doesn't mean that: keep
-          // the stale local session so the user isn't kicked to the login
-          // screen just because they launched the app before Wi-Fi came up.
-          if (e.response?.statusCode == 401) {
-            await SecureTokenStorage.clear();
-          } else {
-            state = AuthState(user: user);
-          }
-          return;
-        }
+      if (refreshToken == null || refreshToken.isEmpty) {
+        await SecureTokenStorage.clear();
+        return;
       }
-
-      await SecureTokenStorage.clear();
+      state = AuthState(user: user);
+      _sessionRenewal = _renew();
     } catch (_) {
       await SecureTokenStorage.clear();
+    }
+  }
+
+  /// Through [TokenRefreshService], never `_authRepository.refresh`: the first
+  /// screen's requests 401 on the old token and renew there too, and two
+  /// renewals spending one refresh token trip reuse detection, which revokes
+  /// the whole chain. A refused refresh token ends the session through
+  /// `onAuthExpired` (back to sign-in); a failed attempt keeps the stale
+  /// session, as before, so a start without Wi-Fi isn't a sign-out.
+  ///
+  /// Never throws: the refresh catches only Dio's errors, and a keystore read
+  /// or a malformed answer failing here would fail [sessionRenewal], which
+  /// the start's status check waits on (and nothing awaits that check).
+  Future<void> _renew() async {
+    try {
+      final outcome = await TokenRefreshService.instance.refreshIfNeeded(
+        _authRepository.baseUrl,
+      );
+      BootTimeline.mark('session renewed (${outcome.name})');
+      if (outcome != RefreshOutcome.refreshed) return;
+      final userJson = await SecureTokenStorage.getUser();
+      if (userJson == null) return;
+      state = AuthState(
+        user: AuthResponseModel.fromJson(
+          Map<String, dynamic>.from(jsonDecode(userJson) as Map),
+        ),
+      );
+    } catch (e) {
+      // The stale session stands, as for a failed attempt.
+      AppLogger.w('Session renewal failed: $e');
     }
   }
 
@@ -203,12 +226,47 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Mails a new address-confirmation link (issue #200).
+  Future<EmailConfirmationResend> resendEmailConfirmation() async {
+    final token = state.user?.token;
+    if (token == null) return EmailConfirmationResend.notSent;
+    try {
+      final status = await _authRepository.resendEmailConfirmation(
+        token: token,
+      );
+      return classifyEmailConfirmationResend(statusCode: status);
+    } catch (e) {
+      return classifyEmailConfirmationResend(error: e);
+    }
+  }
+
   Future<bool> forgotPassword(String email) async {
     try {
       await _authRepository.forgotPassword(email);
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Starts an email change: null once the API has mailed the new address its
+  /// link, or why it didn't. Nothing changes on this device until that link is
+  /// used, and using it signs every device out.
+  Future<EmailChangeFailure?> requestEmailChange({
+    required String currentPassword,
+    required String newEmail,
+  }) async {
+    final token = state.user?.token;
+    if (token == null) return EmailChangeFailure.unknown;
+    try {
+      await _authRepository.requestEmailChange(
+        token: token,
+        currentPassword: currentPassword,
+        newEmail: newEmail,
+      );
+      return null;
+    } catch (e) {
+      return classifyEmailChangeError(e);
     }
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ForgeForm/feature/trainer_console/data/trainer_console_repository.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/trainer_console_models.dart';
 import 'package:ForgeForm/feature/trainer_console/domain/models/console_error.dart';
+import 'package:ForgeForm/core/utils/boot_timeline.dart';
 import 'package:ForgeForm/core/utils/pane_reads.dart';
 
 /// Shared "client-switcher" state used by Workout Builder, Nutrition, Session
@@ -75,6 +76,7 @@ class ActiveClientProvider extends ChangeNotifier {
       if (!read.settle()) return;
       _clients = clients;
       _error = null;
+      BootTimeline.mark('roster loaded');
       final stillPresent =
           _clients.any((c) => c.clientId == _activeClientId);
       if (!stillPresent) {

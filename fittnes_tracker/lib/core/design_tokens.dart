@@ -17,8 +17,7 @@ abstract final class ForgeColors {
   /// [backgroundLight]. The page background is the binding constraint — a
   /// shallower 25% darkening reaches 4.75 on white but only 4.36 on
   /// `#F5F5F5`, which is how the first attempt at this token shipped a value
-  /// that failed on half the surfaces it was for. `contrast_test.dart` now
-  /// asserts both.
+  /// that failed on half the surfaces it was for. Check both.
   ///
   /// Dark surfaces keep [forgeOrange]: it measures 4.94:1 on [cardDark] and
   /// 5.89:1 on [surfaceDark], so darkening there would cost brand fidelity
@@ -67,9 +66,9 @@ abstract final class ForgeColors {
   static const borderLight = Color(0xFF808080);
   static const borderDark = Color(0xFF7A7A7A);
 
-  /// The tinted fill `onboardingFieldDecoration` uses, named so
-  /// `contrast_test.dart` can assert against it rather than assuming every
-  /// field is filled with [surfaceLight].
+  /// The tinted fill `onboardingFieldDecoration` uses, named so a contrast
+  /// check can use it rather than assuming every field is filled with
+  /// [surfaceLight].
   static const inputFillLight = Color(0xFFE8E8E8);
 
   /// Secondary text — `colorScheme.onSurfaceVariant` and `bodySmall`.

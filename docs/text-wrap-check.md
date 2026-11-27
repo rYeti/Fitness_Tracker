@@ -1,5 +1,7 @@
 # Wrapped button text: how the app was checked, and what that found
 
+> **Note (2026-11-16):** `text-wrap.spec.ts`, `seed-review-data.mjs`, `wrap-report.mjs`, `label-widths.mjs` are named below but no longer exist. They were removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rules they checked still stand; no test enforces them any more.
+
 A walkthrough of why button labels were breaking onto two lines, how every
 screen was checked for it in both languages, and the four unrelated defects the
 check had to get past before it could see the app at all. Written to be read on

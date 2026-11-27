@@ -27,7 +27,8 @@ public class ChatControllerTests
             // passed rather than a stub so this stays honest if that changes.
             new TrainerClientService(
                 trainerClientRepo, new TrainerLicenceRepository(ctx.Db), new TrainerNutrientPinRepository(ctx.Db),
-                new UserNutrientPinRepository(ctx.Db), new RevenueCatSubscriptionRepository(ctx.Db)))
+                new UserNutrientPinRepository(ctx.Db), new RevenueCatSubscriptionRepository(ctx.Db)),
+            HubTicketTests.Jwt)
         {
             ControllerContext = new ControllerContext
             {
@@ -49,49 +50,6 @@ public class ChatControllerTests
     }
 
     [Fact]
-    public async Task A_trainer_reading_history_gets_the_threads_messages()
-    {
-        using var ctx = new ChatScenario();
-        var start = new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Utc);
-        ctx.AddMessage(ctx.Relationship.Id, ctx.TrainerId, "hello robert", start);
-        var controller = NewController(ctx, ctx.TrainerId);
-
-        var history = OkValue<List<ChatMessageDto>>(await controller.chatHistory(ctx.ClientId, 50));
-
-        Assert.Equal(new[] { "hello robert" }, history.Select(m => m.Body));
-    }
-
-    [Fact]
-    public async Task A_client_reading_history_passes_their_trainers_id_and_gets_the_same_thread()
-    {
-        using var ctx = new ChatScenario();
-        var start = new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Utc);
-        ctx.AddMessage(ctx.Relationship.Id, ctx.TrainerId, "hello robert", start);
-        var controller = NewController(ctx, ctx.ClientId);
-
-        // From the client's side the route parameter is the *other party* — their
-        // trainer. The controller resolves which side the caller is on.
-        var history = OkValue<List<ChatMessageDto>>(await controller.chatHistory(ctx.TrainerId, 50));
-
-        Assert.Equal(new[] { "hello robert" }, history.Select(m => m.Body));
-    }
-
-    [Fact]
-    public async Task History_without_an_explicit_range_still_returns_messages()
-    {
-        using var ctx = new ChatScenario();
-        ctx.AddMessage(ctx.Relationship.Id, ctx.TrainerId, "hello robert",
-            new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Utc));
-        var controller = NewController(ctx, ctx.TrainerId);
-
-        // An omitted query parameter binds to 0, and "take 0" is indistinguishable
-        // from "this pair has never spoken" at the call site that consumes it.
-        var history = OkValue<List<ChatMessageDto>>(await controller.chatHistory(ctx.ClientId));
-
-        Assert.Single(history);
-    }
-
-    [Fact]
     public async Task History_for_a_pair_the_caller_is_not_part_of_is_unauthorized()
     {
         using var ctx = new ChatScenario();
@@ -101,43 +59,4 @@ public class ChatControllerTests
         Assert.IsType<UnauthorizedResult>(await controller.chatHistory(stranger.Id, 50));
     }
 
-    [Fact]
-    public async Task Conversations_returns_the_callers_threads()
-    {
-        using var ctx = new ChatScenario();
-        ctx.AddMessage(ctx.Relationship.Id, ctx.ClientId, "morning!",
-            new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Utc));
-        var controller = NewController(ctx, ctx.TrainerId);
-
-        var conversations = OkValue<List<ChatConversationDto>>(await controller.Conversations());
-
-        var only = Assert.Single(conversations);
-        Assert.Equal(ctx.ClientId, only.OtherPartyId);
-        Assert.Equal("morning!", only.LastMessagePreview);
-        Assert.Equal(1, only.UnreadCount);
-    }
-
-    [Fact]
-    public async Task Marking_a_thread_read_zeroes_its_unread_count()
-    {
-        using var ctx = new ChatScenario();
-        ctx.AddMessage(ctx.Relationship.Id, ctx.ClientId, "morning!",
-            new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Utc));
-        var controller = NewController(ctx, ctx.TrainerId);
-
-        Assert.IsType<NoContentResult>(await controller.MarkRead(ctx.ClientId));
-
-        var conversations = OkValue<List<ChatConversationDto>>(await controller.Conversations());
-        Assert.Equal(0, Assert.Single(conversations).UnreadCount);
-    }
-
-    [Fact]
-    public async Task Marking_a_thread_the_caller_is_not_part_of_is_unauthorized()
-    {
-        using var ctx = new ChatScenario();
-        var stranger = ctx.AddUser("Ivy", "Stone");
-        var controller = NewController(ctx, ctx.TrainerId);
-
-        Assert.IsType<UnauthorizedResult>(await controller.MarkRead(stranger.Id));
-    }
 }

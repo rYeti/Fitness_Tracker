@@ -32,6 +32,18 @@ public class TrainerLicenceController(ITrainerLicenceService service) : Controll
         return licence == null ? NotATrainer() : Ok(licence);
     }
 
+    /// <summary>What each paid tier costs, so the trainer sees a price before Stripe's
+    /// page. Tiers whose price can't be read are left out.</summary>
+    [HttpGet("prices")]
+    public async Task<IActionResult> GetPrices()
+    {
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+        if (!await _service.IsTrainerAsync(userId.Value)) return NotATrainer();
+
+        return Ok(await _service.GetPricesAsync());
+    }
+
     /// <summary>Starts Stripe Checkout for a paid tier and returns the URL to
     /// redirect the trainer to.</summary>
     [HttpPost("checkout-session")]

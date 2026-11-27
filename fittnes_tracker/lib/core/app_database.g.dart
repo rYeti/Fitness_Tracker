@@ -1490,10 +1490,9 @@ class $UserSettingsTable extends UserSettings
   late final GeneratedColumn<double> startingWeight = GeneratedColumn<double>(
     'starting_weight',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(80.0),
   );
   static const VerificationMeta _goalWeightMeta = const VerificationMeta(
     'goalWeight',
@@ -1502,10 +1501,9 @@ class $UserSettingsTable extends UserSettings
   late final GeneratedColumn<double> goalWeight = GeneratedColumn<double>(
     'goal_weight',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(70.0),
   );
   static const VerificationMeta _trainerTargetsJsonMeta =
       const VerificationMeta('trainerTargetsJson');
@@ -1718,16 +1716,14 @@ class $UserSettingsTable extends UserSettings
             DriftSqlType.int,
             data['${effectivePrefix}goal_type'],
           )!,
-      startingWeight:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.double,
-            data['${effectivePrefix}starting_weight'],
-          )!,
-      goalWeight:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.double,
-            data['${effectivePrefix}goal_weight'],
-          )!,
+      startingWeight: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}starting_weight'],
+      ),
+      goalWeight: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}goal_weight'],
+      ),
       trainerTargetsJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}trainer_targets_json'],
@@ -1761,8 +1757,8 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
   final String sex;
   final int activityLevel;
   final int goalType;
-  final double startingWeight;
-  final double goalWeight;
+  final double? startingWeight;
+  final double? goalWeight;
 
   /// The nutrition targets the user's trainer set, exactly as the server's
   /// `trainerTargets` sent them (`NutritionTargets.encode`), or null for none.
@@ -1802,8 +1798,8 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
     required this.sex,
     required this.activityLevel,
     required this.goalType,
-    required this.startingWeight,
-    required this.goalWeight,
+    this.startingWeight,
+    this.goalWeight,
     this.trainerTargetsJson,
     required this.syncStatus,
     required this.localRev,
@@ -1820,8 +1816,12 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
     map['sex'] = Variable<String>(sex);
     map['activity_level'] = Variable<int>(activityLevel);
     map['goal_type'] = Variable<int>(goalType);
-    map['starting_weight'] = Variable<double>(startingWeight);
-    map['goal_weight'] = Variable<double>(goalWeight);
+    if (!nullToAbsent || startingWeight != null) {
+      map['starting_weight'] = Variable<double>(startingWeight);
+    }
+    if (!nullToAbsent || goalWeight != null) {
+      map['goal_weight'] = Variable<double>(goalWeight);
+    }
     if (!nullToAbsent || trainerTargetsJson != null) {
       map['trainer_targets_json'] = Variable<String>(trainerTargetsJson);
     }
@@ -1841,8 +1841,14 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
       sex: Value(sex),
       activityLevel: Value(activityLevel),
       goalType: Value(goalType),
-      startingWeight: Value(startingWeight),
-      goalWeight: Value(goalWeight),
+      startingWeight:
+          startingWeight == null && nullToAbsent
+              ? const Value.absent()
+              : Value(startingWeight),
+      goalWeight:
+          goalWeight == null && nullToAbsent
+              ? const Value.absent()
+              : Value(goalWeight),
       trainerTargetsJson:
           trainerTargetsJson == null && nullToAbsent
               ? const Value.absent()
@@ -1867,8 +1873,8 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
       sex: serializer.fromJson<String>(json['sex']),
       activityLevel: serializer.fromJson<int>(json['activityLevel']),
       goalType: serializer.fromJson<int>(json['goalType']),
-      startingWeight: serializer.fromJson<double>(json['startingWeight']),
-      goalWeight: serializer.fromJson<double>(json['goalWeight']),
+      startingWeight: serializer.fromJson<double?>(json['startingWeight']),
+      goalWeight: serializer.fromJson<double?>(json['goalWeight']),
       trainerTargetsJson: serializer.fromJson<String?>(
         json['trainerTargetsJson'],
       ),
@@ -1889,8 +1895,8 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
       'sex': serializer.toJson<String>(sex),
       'activityLevel': serializer.toJson<int>(activityLevel),
       'goalType': serializer.toJson<int>(goalType),
-      'startingWeight': serializer.toJson<double>(startingWeight),
-      'goalWeight': serializer.toJson<double>(goalWeight),
+      'startingWeight': serializer.toJson<double?>(startingWeight),
+      'goalWeight': serializer.toJson<double?>(goalWeight),
       'trainerTargetsJson': serializer.toJson<String?>(trainerTargetsJson),
       'syncStatus': serializer.toJson<int>(syncStatus),
       'localRev': serializer.toJson<int>(localRev),
@@ -1907,8 +1913,8 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
     String? sex,
     int? activityLevel,
     int? goalType,
-    double? startingWeight,
-    double? goalWeight,
+    Value<double?> startingWeight = const Value.absent(),
+    Value<double?> goalWeight = const Value.absent(),
     Value<String?> trainerTargetsJson = const Value.absent(),
     int? syncStatus,
     int? localRev,
@@ -1922,8 +1928,8 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
     sex: sex ?? this.sex,
     activityLevel: activityLevel ?? this.activityLevel,
     goalType: goalType ?? this.goalType,
-    startingWeight: startingWeight ?? this.startingWeight,
-    goalWeight: goalWeight ?? this.goalWeight,
+    startingWeight: startingWeight.present ? startingWeight.value : this.startingWeight,
+    goalWeight: goalWeight.present ? goalWeight.value : this.goalWeight,
     trainerTargetsJson:
         trainerTargetsJson.present
             ? trainerTargetsJson.value
@@ -2032,8 +2038,8 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
   final Value<String> sex;
   final Value<int> activityLevel;
   final Value<int> goalType;
-  final Value<double> startingWeight;
-  final Value<double> goalWeight;
+  final Value<double?> startingWeight;
+  final Value<double?> goalWeight;
   final Value<String?> trainerTargetsJson;
   final Value<int> syncStatus;
   final Value<int> localRev;
@@ -2114,8 +2120,8 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
     Value<String>? sex,
     Value<int>? activityLevel,
     Value<int>? goalType,
-    Value<double>? startingWeight,
-    Value<double>? goalWeight,
+    Value<double?>? startingWeight,
+    Value<double?>? goalWeight,
     Value<String?>? trainerTargetsJson,
     Value<int>? syncStatus,
     Value<int>? localRev,
@@ -13268,8 +13274,8 @@ typedef $$UserSettingsTableCreateCompanionBuilder =
       Value<String> sex,
       Value<int> activityLevel,
       Value<int> goalType,
-      Value<double> startingWeight,
-      Value<double> goalWeight,
+      Value<double?> startingWeight,
+      Value<double?> goalWeight,
       Value<String?> trainerTargetsJson,
       Value<int> syncStatus,
       Value<int> localRev,
@@ -13285,8 +13291,8 @@ typedef $$UserSettingsTableUpdateCompanionBuilder =
       Value<String> sex,
       Value<int> activityLevel,
       Value<int> goalType,
-      Value<double> startingWeight,
-      Value<double> goalWeight,
+      Value<double?> startingWeight,
+      Value<double?> goalWeight,
       Value<String?> trainerTargetsJson,
       Value<int> syncStatus,
       Value<int> localRev,
@@ -13557,8 +13563,8 @@ class $$UserSettingsTableTableManager
                 Value<String> sex = const Value.absent(),
                 Value<int> activityLevel = const Value.absent(),
                 Value<int> goalType = const Value.absent(),
-                Value<double> startingWeight = const Value.absent(),
-                Value<double> goalWeight = const Value.absent(),
+                Value<double?> startingWeight = const Value.absent(),
+                Value<double?> goalWeight = const Value.absent(),
                 Value<String?> trainerTargetsJson = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
                 Value<int> localRev = const Value.absent(),
@@ -13589,8 +13595,8 @@ class $$UserSettingsTableTableManager
                 Value<String> sex = const Value.absent(),
                 Value<int> activityLevel = const Value.absent(),
                 Value<int> goalType = const Value.absent(),
-                Value<double> startingWeight = const Value.absent(),
-                Value<double> goalWeight = const Value.absent(),
+                Value<double?> startingWeight = const Value.absent(),
+                Value<double?> goalWeight = const Value.absent(),
                 Value<String?> trainerTargetsJson = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
                 Value<int> localRev = const Value.absent(),
