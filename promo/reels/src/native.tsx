@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { BODY } from "./theme";
+import { BODY, C, HEAD } from "./theme";
 import type { Lang } from "./reels";
 import { sizeOf, srcOf } from "./reels";
 
@@ -21,7 +21,8 @@ export type Beat = {
   shot?: string; // omitted: a plain dark screen behind the caption
   rect?: Rect; // what of the screenshot to show (default: all of it)
   card?: number; // height of a full-width crop over a blurred copy; omitted: fill the frame
-  blur?: boolean; // dim and blur the screen behind a set-up caption (fills the frame; ignores card)
+  chat?: { name: string; color?: string; messages: { text: L; me?: boolean; time: string; at?: number }[] }; // a chat thread instead of a screenshot
+  note?: { title: L; lines: L[] }; // a plain note instead of a screenshot
   text: L;
   y?: number; // caption's top edge, px (default 330)
   tap?: { x: number; y: number; at: number }; // in screenshot fractions
@@ -115,7 +116,7 @@ const Caption: React.FC<{ text: string; y: number }> = ({ text, y }) => {
               display: "inline",
               background: "#FFFFFF",
               color: "#111111",
-              fontFamily: `${BODY}, "Noto Color Emoji"`,
+              fontFamily: BODY,
               fontWeight: 700,
               fontSize: 60,
               lineHeight: 1.45,
@@ -133,6 +134,100 @@ const Caption: React.FC<{ text: string; y: number }> = ({ text, y }) => {
   );
 };
 
+// A thread drawn in the console's own chat style (console/chat.webp):
+// charcoal bar, the client's initials in a green circle, the coach's
+// messages in the orange fill. Sharp at any size, and it says what the
+// beat needs, which no seeded screenshot does.
+const ChatThread: React.FC<{ chat: NonNullable<Beat["chat"]>; lang: Lang }> = ({ chat, lang }) => {
+  const frame = useCurrentFrame();
+  const initials = chat.name
+    .split(" ")
+    .map((w) => w[0])
+    .join("");
+  return (
+    <AbsoluteFill style={{ backgroundColor: C.bg }}>
+      <div style={{ height: 230, background: "#333333", display: "flex", alignItems: "flex-end", gap: 28, padding: "0 40px 36px" }}>
+        <div style={{ fontFamily: BODY, fontSize: 56, color: C.text, lineHeight: 1 }}>←</div>
+        <div
+          style={{
+            width: 88,
+            height: 88,
+            borderRadius: 999,
+            background: chat.color ?? "#43A047",
+            color: C.text,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontFamily: HEAD,
+            fontWeight: 700,
+            fontSize: 34,
+          }}
+        >
+          {initials}
+        </div>
+        <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 46, color: C.text, paddingBottom: 14 }}>{chat.name}</div>
+      </div>
+      <div style={{ textAlign: "center", fontFamily: BODY, fontWeight: 600, fontSize: 34, color: C.muted, marginTop: 420 }}>
+        {lang === "de" ? "Heute" : "Today"}
+      </div>
+      <div style={{ padding: "24px 40px" }}>
+        {chat.messages.map((m, i) => {
+          const at = m.at ?? -10; // no `at`: already in the thread when the beat starts
+          return (
+            <div
+              key={i}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: m.me ? "flex-end" : "flex-start",
+                marginTop: 28,
+                opacity: interpolate(frame, [at, at + 4], [0, 1], clamp),
+                translate: interpolate(frame, [at, at + 10], ["0px 30px", "0px 0px"], { ...clamp, easing: Easing.out(Easing.quad) }),
+              }}
+            >
+              <div
+                style={{
+                  maxWidth: 820,
+                  padding: "26px 34px",
+                  borderRadius: 34,
+                  background: m.me ? C.orangeFill : "#262626",
+                  color: C.text,
+                  fontFamily: BODY,
+                  fontWeight: 500,
+                  fontSize: 50,
+                  lineHeight: 1.3,
+                }}
+              >
+                {m.text[lang]}
+              </div>
+              <div style={{ fontFamily: BODY, fontSize: 30, color: C.muted, marginTop: 10 }}>{m.time}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ position: "absolute", left: 40, right: 40, bottom: 120, display: "flex", alignItems: "center", gap: 24 }}>
+        <div style={{ fontFamily: BODY, fontSize: 64, color: C.muted, lineHeight: 1 }}>+</div>
+        <div style={{ flex: 1, height: 104, borderRadius: 20, border: "3px solid #555", display: "flex", alignItems: "center", padding: "0 32px", fontFamily: BODY, fontSize: 42, color: C.muted }}>
+          {lang === "de" ? "Nachricht" : "Message"}
+        </div>
+        <div style={{ width: 104, height: 104, borderRadius: 999, background: C.orangeFill }} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// A plain note, the kind people log their sets in (no particular app's look).
+const Note: React.FC<{ note: NonNullable<Beat["note"]>; lang: Lang }> = ({ note, lang }) => (
+  <AbsoluteFill style={{ backgroundColor: "#1C1C1E", padding: "560px 90px 0" }}>
+    <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: 64, color: C.text, marginBottom: 28 }}>{note.title[lang]}</div>
+    {note.lines.map((l, i) => (
+      <div key={i} style={{ fontFamily: BODY, fontWeight: 500, fontSize: 54, lineHeight: 1.5, color: "#E6E6E6" }}>
+        {l[lang]}
+      </div>
+    ))}
+  </AbsoluteFill>
+);
+
 const BeatView: React.FC<{ beat: Beat; lang: Lang }> = ({ beat, lang }) => {
   const img = beat.shot ? sizeOf(beat.shot, lang) : null;
   const src = beat.shot ? srcOf(beat.shot, lang) : null;
@@ -140,7 +235,7 @@ const BeatView: React.FC<{ beat: Beat; lang: Lang }> = ({ beat, lang }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: "#0E0E0E" }}>
       {img && src ? (
-        beat.card && !beat.blur ? (
+        beat.card ? (
           <>
             <Screen src={src} img={img} rect={rect} box={[W, H]} maxZoom={4} filter="blur(28px) brightness(0.45)" />
             <div style={{ position: "absolute", left: 0, top: (H - beat.card) / 2 + 80 }}>
@@ -153,11 +248,14 @@ const BeatView: React.FC<{ beat: Beat; lang: Lang }> = ({ beat, lang }) => {
             img={img}
             rect={rect}
             box={[W, H]}
-            maxZoom={beat.blur ? 4 : 1.7}
+            maxZoom={1.7}
             tap={beat.tap}
-            filter={beat.blur ? "blur(14px) brightness(0.5)" : undefined}
           />
         )
+      ) : beat.chat ? (
+        <ChatThread chat={beat.chat} lang={lang} />
+      ) : beat.note ? (
+        <Note note={beat.note} lang={lang} />
       ) : null}
       <Caption text={beat.text[lang]} y={beat.y ?? 330} />
     </AbsoluteFill>

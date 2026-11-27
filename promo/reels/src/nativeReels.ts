@@ -1,25 +1,26 @@
 import type { NativeDef } from "./native";
 
 // Creator-style scripts. Captions are casual and mostly lower case, the
-// way people caption their own posts; the claims are the same shipped
-// behaviour as the ad reels (README, "Rules for new reels").
-// Tap and rect values are fractions of the screenshot, measured on the
-// same grids as reels.ts.
+// way people caption their own posts, with no emoji. The claims are the
+// same shipped behaviour as the ad reels (README, "Rules for new reels").
+// Every beat shows something sharp: a screenshot, a chat thread or a
+// note. A blurred, darkened screen behind a caption reads as a missing
+// frame. Tap and rect values are fractions of the screenshot, measured
+// on the same grids as reels.ts.
 
 const END_COACH = { en: "the app's called ForgeForm\nfree for 3 clients", de: "die App heißt ForgeForm\nkostenlos für 3 Kunden" };
-const END_GYM = { en: "ForgeForm · free on Google Play", de: "ForgeForm · kostenlos bei Google Play" };
+const END_GYM = { en: "ForgeForm, free on Google Play", de: "ForgeForm, kostenlos bei Google Play" };
 
 export const NATIVE: NativeDef[] = [
   {
     id: "Native-Sunday",
     beats: [
       {
-        frames: 50,
+        frames: 55,
         shot: "console/dashboard.webp",
         rect: [0.2, 0, 0.35, 1],
-        blur: true,
-        y: 720,
-        text: { en: "POV: sunday 9pm\nand 14 check-ins\nare still open 😮‍💨", de: "POV: Sonntag, 21 Uhr\nund 14 Check-ins\nsind noch offen 😮‍💨" },
+        tap: { x: 0.4, y: 0.31, at: 34 },
+        text: { en: "POV: sunday 9pm,\ncheck-in time", de: "POV: Sonntag, 21 Uhr,\nCheck-in-Zeit" },
       },
       {
         frames: 75,
@@ -34,7 +35,7 @@ export const NATIVE: NativeDef[] = [
         rect: [0.03, 0.62, 0.62, 0.36],
         card: 900,
         tap: { x: 0.155, y: 0.93, at: 28 },
-        text: { en: "read the note → reviewed ✅", de: "Notiz lesen → erledigt ✅" },
+        text: { en: "read the note, mark reviewed", de: "Notiz lesen, als geprüft markieren" },
       },
       { frames: 55, shot: "console/dashboard.webp", rect: [0.2, 0, 0.35, 1], text: END_COACH },
     ],
@@ -43,53 +44,79 @@ export const NATIVE: NativeDef[] = [
     id: "Native-AteClean",
     beats: [
       {
-        frames: 55,
-        shot: "console/chat.webp",
-        blur: true,
-        text: { en: "my client: “ate clean\nall week 🙏”", de: "meine Kundin: „hab die ganze\nWoche sauber gegessen 🙏“" },
+        frames: 60,
+        chat: {
+          name: "Lena Hoffmann",
+          messages: [{ text: { en: "Ate clean all week!", de: "Hab die ganze Woche sauber gegessen!" }, time: "19:42", at: 10 }],
+        },
+        text: { en: "my client:", de: "meine Kundin:" },
       },
       {
         frames: 70,
         shot: "console/nutrition.webp",
         rect: [0.02, 0.19, 0.33, 0.44],
         tap: { x: 0.19, y: 0.4, at: 25 },
-        text: { en: "their food diary: 👀", de: "ihr Ernährungstagebuch: 👀" },
+        text: { en: "her food diary:", de: "ihr Ernährungstagebuch:" },
       },
       {
         frames: 60,
         shot: "console/nutrition.webp",
         rect: [0.02, 0.6, 0.33, 0.38],
         tap: { x: 0.31, y: 0.74, at: 25 },
-        text: { en: "ok… new rest-day target 😅", de: "okay… neues Ruhetags-Ziel 😅" },
+        text: { en: "ok… new rest-day target", de: "okay… neues Ruhetags-Ziel" },
       },
-      { frames: 50, shot: "console/nutrition.webp", rect: [0.02, 0.19, 0.33, 0.44], blur: true, y: 760, text: END_COACH },
+      { frames: 50, shot: "console/nutrition.webp", rect: [0.02, 0.19, 0.33, 0.44], text: END_COACH },
     ],
   },
   {
     id: "Native-GreatWeek",
     beats: [
       {
-        frames: 50,
-        shot: "console/dashboard.webp",
-        rect: [0.21, 0.6, 0.25, 0.2],
-        blur: true,
-        y: 720,
-        text: { en: "client: “this week\nwas great 💪”", de: "Kunde: „Woche lief\nsuper 💪“" },
+        frames: 55,
+        chat: {
+          name: "Marco Silva",
+          color: "#00838F", // as on the roster
+          messages: [{ text: { en: "This week was great!", de: "Woche lief super!" }, time: "18:05", at: 10 }],
+        },
+        text: { en: "client:", de: "Kunde:" },
       },
       {
         frames: 70,
         shot: "console/dashboard.webp",
         rect: [0.21, 0.6, 0.25, 0.2],
         tap: { x: 0.425, y: 0.725, at: 25 },
-        text: { en: "the roster: 25% 💀", de: "die Kundenliste: 25 % 💀" },
+        y: 290,
+        text: { en: "the roster: 25%", de: "die Kundenliste: 25 %" },
       },
       {
-        frames: 60,
-        shot: "console/chat.webp",
-        blur: true,
-        text: { en: "message him today,\nnot when he cancels", de: "heute schreiben,\nnicht erst wenn er kündigt" },
+        frames: 75,
+        chat: {
+          name: "Marco Silva",
+          color: "#00838F", // as on the roster
+          messages: [
+            { text: { en: "This week was great!", de: "Woche lief super!" }, time: "18:05" },
+            {
+              me: true,
+              text: { en: "Glad to hear! Nothing's logged since the 3rd though. All good?", de: "Freut mich! Seit dem 3. ist aber nichts geloggt. Alles okay?" },
+              time: "18:07",
+              at: 22,
+            },
+          ],
+        },
+        text: { en: "message him today,\nnot when he cancels", de: "heute schreiben,\nnicht erst, wenn er kündigt" },
       },
-      { frames: 50, shot: "console/dashboard.webp", rect: [0.21, 0.6, 0.25, 0.2], blur: true, y: 760, text: END_COACH },
+      {
+        frames: 50,
+        chat: {
+          name: "Marco Silva",
+          color: "#00838F",
+          messages: [
+            { text: { en: "This week was great!", de: "Woche lief super!" }, time: "18:05" },
+            { me: true, text: { en: "Glad to hear! Nothing's logged since the 3rd though. All good?", de: "Freut mich! Seit dem 3. ist aber nichts geloggt. Alles okay?" }, time: "18:07" },
+          ],
+        },
+        text: END_COACH,
+      },
     ],
   },
   {
@@ -99,8 +126,6 @@ export const NATIVE: NativeDef[] = [
         frames: 45,
         shot: "console/checkin.webp",
         card: 1080,
-        blur: true,
-        y: 720,
         text: { en: "things i stopped doing\nas an online coach:", de: "Dinge, die ich als\nOnline-Coach nicht\nmehr mache:" },
       },
       {
@@ -166,9 +191,9 @@ export const NATIVE: NativeDef[] = [
         frames: 60,
         shot: "console/client-app.webp",
         card: 870,
-        text: { en: "…her app shows it 👌", de: "…ihre App zeigt es 👌" },
+        text: { en: "…and her app shows it", de: "…und ihre App zeigt es" },
       },
-      { frames: 50, shot: "console/client-app.webp", card: 870, blur: true, y: 760, text: END_COACH },
+      { frames: 50, shot: "console/client-app.webp", card: 870, text: END_COACH },
     ],
   },
   {
@@ -176,20 +201,26 @@ export const NATIVE: NativeDef[] = [
     beats: [
       {
         frames: 70,
-        y: 560,
-        text: {
-          en: "bench 80x8\n80x8\n77.5x7??\nwhat did i lift last week 🤔",
-          de: "Bank 80x8\n80x8\n77,5x7??\nwas hatte ich letzte Woche 🤔",
+        note: {
+          title: { en: "Push", de: "Push" },
+          lines: [
+            { en: "Bench 80x8", de: "Bankdrücken 80x8" },
+            { en: "80x8", de: "80x8" },
+            { en: "77.5x7", de: "77,5x7" },
+            { en: "Incline DB 30x10", de: "Schrägbank KH 30x10" },
+            { en: "?", de: "?" },
+          ],
         },
+        text: { en: "what did i lift last week?", de: "was hatte ich letzte Woche?" },
       },
       {
         frames: 75,
         shot: "phone/workout.png",
         rect: [0, 0.05, 1, 0.84],
         tap: { x: 0.6, y: 0.41, at: 30 },
-        text: { en: "or the app just tells you 👇", de: "oder die App sagt's dir 👇" },
+        text: { en: "or the app just tells you", de: "oder die App sagt's dir" },
       },
-      { frames: 50, shot: "phone/workout.png", rect: [0, 0.05, 1, 0.84], blur: true, y: 760, text: END_GYM },
+      { frames: 50, shot: "phone/workout.png", rect: [0, 0.05, 1, 0.84], text: END_GYM },
     ],
   },
   {
@@ -209,16 +240,16 @@ export const NATIVE: NativeDef[] = [
         rect: [0, 0.12, 1, 0.84],
         tap: { x: 0.5, y: 0.945, at: 28 },
         y: 1080,
-        text: { en: "scan → check ✅", de: "scannen → prüfen ✅" },
+        text: { en: "scan, check", de: "scannen, prüfen" },
       },
       {
         frames: 50,
         shot: "phone/diary.png",
         rect: [0, 0, 1, 0.84],
         y: 1080,
-        text: { en: "→ logged ✅", de: "→ geloggt ✅" },
+        text: { en: "logged", de: "geloggt" },
       },
-      { frames: 45, shot: "phone/diary.png", rect: [0, 0, 1, 0.84], blur: true, y: 760, text: END_GYM },
+      { frames: 45, shot: "phone/diary.png", rect: [0, 0, 1, 0.84], y: 1080, text: END_GYM },
     ],
   },
 ];
