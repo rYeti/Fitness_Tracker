@@ -6390,6 +6390,12 @@ abstract class AppLocalizations {
   /// **'Missed'**
   String get sessionMissed;
 
+  /// No description provided for @sessionPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get sessionPlanned;
+
   /// No description provided for @sessionSkipped.
   ///
   /// In en, this message translates to:

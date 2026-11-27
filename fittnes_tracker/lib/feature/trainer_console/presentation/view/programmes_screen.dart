@@ -429,23 +429,27 @@ class _ProgrammeView extends StatelessWidget {
           onCreateExercise: library.createExercise,
         );
       }
-      daysArea = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 220,
-            child: SingleChildScrollView(
-              child: DayChipList(
-                days: days,
-                selectedId: library.selectedDayId,
-                newDayOpen: library.draft?.isNew == true,
-                onSelect: (day) => _selectDay(context, day),
+      // The day list gives way on a narrow pane (a 1080 px window leaves about 470 px):
+      // the editor beside it was 228 px and "Tag speichern" wrapped onto three lines.
+      daysArea = LayoutBuilder(
+        builder: (context, box) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: box.maxWidth < 640 ? 160 : 220,
+              child: SingleChildScrollView(
+                child: DayChipList(
+                  days: days,
+                  selectedId: library.selectedDayId,
+                  newDayOpen: library.draft?.isNew == true,
+                  onSelect: (day) => _selectDay(context, day),
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 24),
-          Expanded(child: editor),
-        ],
+            const SizedBox(width: 24),
+            Expanded(child: editor),
+          ],
+        ),
       );
     }
 
@@ -583,25 +587,33 @@ class _ProgrammeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (isDesktop)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(child: text),
-                const SizedBox(width: 12),
-                actions,
-                const SizedBox(width: 8),
-                assign,
-              ],
-            )
-          else ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Expanded(child: text), actions],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(width: double.infinity, height: 48, child: assign),
-          ],
+          // Chosen by the card's own width, not the screen's: beside the sidebar and the
+          // programme list a 1080 px window leaves the card about 420 px, and the title
+          // was left 146 px of it and broke mid-word.
+          LayoutBuilder(
+            builder: (context, box) => box.maxWidth >= 520
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: text),
+                      const SizedBox(width: 12),
+                      actions,
+                      const SizedBox(width: 8),
+                      assign,
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [Expanded(child: text), actions],
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(height: 48, child: assign),
+                    ],
+                  ),
+          ),
           if (error != null) ...[
             const SizedBox(height: 12),
             Text(

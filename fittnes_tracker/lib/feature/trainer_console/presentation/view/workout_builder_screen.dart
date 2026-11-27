@@ -1420,13 +1420,16 @@ class _DaysEditor extends StatelessWidget {
       );
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(width: 220, child: dayList),
-        const SizedBox(width: 24),
-        Expanded(child: editor),
-      ],
+    // Narrower list on a narrow pane, so the editor keeps room for its save button.
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: box.maxWidth < 640 ? 160 : 220, child: dayList),
+          const SizedBox(width: 24),
+          Expanded(child: editor),
+        ],
+      ),
     );
   }
 }

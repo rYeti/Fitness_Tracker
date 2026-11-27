@@ -3702,6 +3702,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sessionMissed => 'Verpasst';
 
   @override
+  String get sessionPlanned => 'Geplant';
+
+  @override
   String get sessionSkipped => 'Übersprungen';
 
   @override
@@ -4145,7 +4148,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String builderDeletePlanConfirmBody(String name) {
-    return '$name wird entfernt. Die Tage bleiben beim Klienten erhalten – nur die Gruppierung wird entfernt, und dies kann nicht rückgängig gemacht werden.';
+    return '$name wird entfernt. Die Tage bleiben beim Kunden erhalten – nur die Gruppierung wird entfernt, und dies kann nicht rückgängig gemacht werden.';
   }
 
   @override
@@ -4384,7 +4387,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get programmesEmptyBody =>
-      'Erstelle ein Programm einmal und weise es beliebig vielen Klienten zu.';
+      'Erstelle ein Programm einmal und weise es beliebig vielen Kunden zu.';
 
   @override
   String get programmeSelectTitle => 'Programm auswählen';
@@ -4421,7 +4424,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String programmeDeleteConfirmBody(String name) {
-    return '„$name“ wird aus deiner Bibliothek entfernt. Klienten, die es schon haben, behalten ihre Kopie.';
+    return '„$name“ wird aus deiner Bibliothek entfernt. Kunden, die es schon haben, behalten ihre Kopie.';
   }
 
   @override
@@ -4440,7 +4443,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get programmeAssign => 'Klienten zuweisen';
+  String get programmeAssign => 'Kunden zuweisen';
 
   @override
   String programmeAssignTitle(String name) {
@@ -4449,7 +4452,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get programmeAssignHint =>
-      'Jeder Klient bekommt eine eigene Kopie. Spätere Änderungen an diesem Programm erreichen Klienten, die es schon haben, nicht.';
+      'Jeder Kunde bekommt eine eigene Kopie. Spätere Änderungen an diesem Programm erreichen Kunden, die es schon haben, nicht.';
 
   @override
   String get programmeMakeCurrent => 'Als aktuellen Plan setzen';
@@ -4459,7 +4462,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get programmeAssignNoClients =>
-      'Du hast noch keine aktiven Klienten, denen du zuweisen kannst.';
+      'Du hast noch keine aktiven Kunden, denen du zuweisen kannst.';
 
   @override
   String get programmeAssigned => 'Zugewiesen';
@@ -5382,7 +5385,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get scheduleFreeChoiceHint =>
-      'Der Klient wählt für jeden Trainingstag ein Workout.';
+      'Der Kunde wählt für jeden Trainingstag ein Workout.';
 
   @override
   String get scheduleCycleHint =>

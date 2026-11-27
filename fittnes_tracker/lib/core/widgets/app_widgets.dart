@@ -16,12 +16,18 @@ class AppCard extends StatelessWidget {
   final double radius;
   final VoidCallback? onTap;
 
+  /// What a screen reader says for a tappable card. Set it when the card holds nodes that
+  /// would be announced on their own and wrongly (a progress bar read as the card's role):
+  /// the children are then left out and this one label stands for the card.
+  final String? semanticLabel;
+
   const AppCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.radius = 12,
     this.onTap,
+    this.semanticLabel,
   });
 
   @override
@@ -52,6 +58,8 @@ class AppCard extends StatelessWidget {
       container: true,
       button: true,
       enabled: true,
+      label: semanticLabel,
+      excludeSemantics: semanticLabel != null,
       // Ink effects need to clip to the same radius or they bleed past the card.
       child: Material(
         color: Colors.transparent,

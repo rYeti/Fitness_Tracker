@@ -2408,6 +2408,8 @@
   "@sessionPartial": {},
   "sessionMissed": "Missed",
   "@sessionMissed": {},
+  "sessionPlanned": "Planned",
+  "@sessionPlanned": {},
   "sessionSkipped": "Skipped",
   "@sessionSkipped": {},
   "dateToday": "Today · {date}",

@@ -123,8 +123,10 @@ public class ExerciseRepository : IExerciseRepository
             .ToDictionaryAsync(e => e.Id, e => e.SourceExerciseId!.Value);
     }
 
+    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
     /// <inheritdoc/>
-    public async Task<Dictionary<Guid, string>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds)
+    public async Task<Dictionary<Guid, ExerciseNames>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds)
     {
         if (exerciseIds.Count == 0) return [];
 
@@ -132,14 +134,14 @@ public class ExerciseRepository : IExerciseRepository
         var rows = await _context.Exercise
             .AsNoTracking()
             .Where(e => ids.Contains(e.Id))
-            .Select(e => new { e.Id, e.Name })
+            .Select(e => new { e.Id, e.Name, e.NameDe })
             .ToListAsync();
 
-        return rows.ToDictionary(r => r.Id, r => r.Name);
+        return rows.ToDictionary(r => r.Id, r => new ExerciseNames(r.Name, Blank(r.NameDe)));
     }
 
     /// <inheritdoc/>
-    public async Task<Dictionary<Guid, string>> GetNamesByWorkoutExerciseIdsAsync(IReadOnlyCollection<Guid> workoutExerciseIds)
+    public async Task<Dictionary<Guid, ExerciseNames>> GetNamesByWorkoutExerciseIdsAsync(IReadOnlyCollection<Guid> workoutExerciseIds)
     {
         if (workoutExerciseIds.Count == 0) return [];
 
@@ -150,13 +152,13 @@ public class ExerciseRepository : IExerciseRepository
             from we in _context.WorkoutExercises.AsNoTracking()
             where ids.Contains(we.Id)
             join e in _context.Exercise.AsNoTracking() on we.ExerciseId equals e.Id
-            select new { WorkoutExerciseId = we.Id, e.Name })
+            select new { WorkoutExerciseId = we.Id, e.Name, e.NameDe })
             .ToListAsync();
 
         // An inner join can't produce duplicate keys here — Exercise.Id is the primary key —
         // but a workout-exercise row whose ExerciseId resolves to nothing simply drops out,
         // which is what callers' GetValueOrDefault(id, "") already expects.
-        return rows.ToDictionary(r => r.WorkoutExerciseId, r => r.Name);
+        return rows.ToDictionary(r => r.WorkoutExerciseId, r => new ExerciseNames(r.Name, Blank(r.NameDe)));
     }
 
 }

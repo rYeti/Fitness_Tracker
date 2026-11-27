@@ -357,7 +357,7 @@ public class TrainerWorkoutBuilderService(
         return ToClientWorkoutDto(workout, plans, names, loggedIds);
     }
 
-    private Task<Dictionary<Guid, string>> ExerciseNamesForAsync(IEnumerable<WorkoutExerciseResponseDto> exercises) =>
+    private Task<Dictionary<Guid, ExerciseNames>> ExerciseNamesForAsync(IEnumerable<WorkoutExerciseResponseDto> exercises) =>
         _exerciseService.GetNamesByIdsAsync(
             [.. exercises.Where(e => e.RemovedAt == null).Select(e => e.ExerciseId).Distinct()]);
 
@@ -371,7 +371,7 @@ public class TrainerWorkoutBuilderService(
     private static ClientWorkoutDto ToClientWorkoutDto(
         WorkoutResponseDto workout,
         List<WorkoutPlanResponseDto> plans,
-        Dictionary<Guid, string> exerciseNames,
+        Dictionary<Guid, ExerciseNames> exerciseNames,
         HashSet<Guid> loggedWorkoutExerciseIds) => new()
     {
         Id = workout.Id,
@@ -386,7 +386,8 @@ public class TrainerWorkoutBuilderService(
             {
                 Id = e.Id,
                 ExerciseId = e.ExerciseId,
-                ExerciseName = exerciseNames.GetValueOrDefault(e.ExerciseId, ""),
+                ExerciseName = exerciseNames.TryGetValue(e.ExerciseId, out var n) ? n.Name : "",
+                ExerciseNameDe = n?.NameDe,
                 OrderPosition = e.OrderPosition,
                 Notes = e.Notes,
                 SupersetGroupId = e.SupersetGroupId,
@@ -421,7 +422,7 @@ public class TrainerWorkoutBuilderService(
     /// the trainer from seeing them in the meantime.</remarks>
     private static IEnumerable<WorkoutExerciseResponseDto> FoldDuplicateExerciseSlots(
         List<WorkoutExerciseResponseDto> exercises,
-        Dictionary<Guid, string> exerciseNames,
+        Dictionary<Guid, ExerciseNames> exerciseNames,
         HashSet<Guid> loggedWorkoutExerciseIds)
     {
         var live = exercises.Where(e => e.RemovedAt == null && exerciseNames.ContainsKey(e.ExerciseId));

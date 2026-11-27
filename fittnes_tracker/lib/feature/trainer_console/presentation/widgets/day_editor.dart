@@ -190,7 +190,11 @@ class DayCard extends StatelessWidget {
     ].join(' · ');
     final preview = day.exercises
         .take(3)
-        .map((e) => e.exerciseName)
+        .map((e) => consoleExerciseName(
+              Localizations.localeOf(context).languageCode,
+              name: e.exerciseName,
+              nameDe: e.exerciseNameDe,
+            ))
         .join(' · ');
 
     // One node for the whole card: the AppCard's InkWell and the texts below
@@ -798,6 +802,12 @@ class ExerciseEditorCard extends StatelessWidget {
             ],
           );
 
+    final shownName = consoleExerciseName(
+      Localizations.localeOf(context).languageCode,
+      name: entry.exerciseName,
+      nameDe: entry.exerciseNameDe,
+    );
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -836,7 +846,7 @@ class ExerciseEditorCard extends StatelessWidget {
                         ],
                       )
                     : Text(
-                        entry.exerciseName,
+                        shownName,
                         style: TextStyle(
                           fontFamily: 'Exo 2',
                           fontWeight: FontWeight.w700,
@@ -882,7 +892,7 @@ class ExerciseEditorCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: ExerciseDemoButton(
                 mediaExerciseId: mediaId,
-                exerciseName: entry.exerciseName,
+                exerciseName: shownName,
               ),
             ),
           ],
@@ -1146,7 +1156,10 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
     final colors = Theme.of(context).colorScheme;
     final query = _query.trim().toLowerCase();
     final matches = widget.editor.exerciseLibrary
-        .where((e) => query.isEmpty || e.name.toLowerCase().contains(query))
+        .where((e) =>
+            query.isEmpty ||
+            e.name.toLowerCase().contains(query) ||
+            (e.nameDe ?? '').toLowerCase().contains(query))
         .toList();
 
     return DraggableScrollableSheet(
@@ -1250,7 +1263,11 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(
-                            option.name,
+                            consoleExerciseName(
+                              Localizations.localeOf(context).languageCode,
+                              name: option.name,
+                              nameDe: option.nameDe,
+                            ),
                             style: const TextStyle(
                               fontFamily: 'Exo 2',
                               fontWeight: FontWeight.w600,

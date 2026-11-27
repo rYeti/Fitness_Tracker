@@ -3665,6 +3665,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionMissed => 'Missed';
 
   @override
+  String get sessionPlanned => 'Planned';
+
+  @override
   String get sessionSkipped => 'Skipped';
 
   @override

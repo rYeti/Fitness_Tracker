@@ -321,6 +321,8 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     // is one of its sections.
     Navigator.of(context).pop();
     _activeClient.setActiveClient(clientId);
+    // Messages only opens a thread on a tap in its list, so open this one here.
+    _chat?.openThread(clientId);
     _selectRoute(TrainerConsoleRoute.messages);
   }
 
