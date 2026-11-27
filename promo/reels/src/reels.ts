@@ -9,8 +9,12 @@ type L = Record<Lang, string>;
 
 type Scene =
   | { kind: "hook"; frames: number; kicker?: L; text: L; strike?: Record<Lang, string[]> }
-  | ({ kind: "shot"; frames: number; shot: string; title: L; sub?: L } & Pick<ShotProps, "card" | "from" | "to" | "mark" | "markAt">)
+  | ({ kind: "shot"; frames: number; shot: string; title: L; sub?: L } & Pick<ShotProps, "card" | "from" | "to" | "mark" | "markAt" | "stamp">)
+  | { kind: "chat"; frames: number; title: L; name: string; messages: { text: L; me?: boolean }[] }
+  | { kind: "stack"; frames: number; title: L; panels: [PanelDef, PanelDef] }
   | { kind: "cta"; frames: number; audience: "trainer" | "trainee" };
+
+type PanelDef = { shot: string; rect: [number, number, number, number]; height: number; label: L };
 
 export type ReelDef = { id: string; audience: "trainer" | "trainee"; scenes: Scene[] };
 
@@ -370,6 +374,198 @@ export const REELS: ReelDef[] = [
         markAt: 35,
       },
       { kind: "cta", frames: 90, audience: "trainee" },
+    ],
+  },
+  // ── Personal trainers: formats from the second research round ──────
+  // (reports/Effective fitness app reels for PTs.md)
+  {
+    // The feature is the hook: the product is on screen from frame 0.
+    id: "PT-FilledItself",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "shot",
+        frames: 150,
+        shot: "console/checkin.webp",
+        title: { en: "This check-in\n*filled itself in.*", de: "Der Check-in?\n*Schon ausgefüllt.*" },
+        sub: { en: "Sessions, calories, protein days, weight: from the client's own logs.", de: "Einheiten, Kalorien, Protein-Tage, Gewicht: aus den Logs des Kunden." },
+        card: [960, 900],
+        from: [0.03, 0.05, 0.94, 0.62],
+        to: [0.03, 0.08, 0.94, 0.58],
+        mark: [0.045, 0.3, 0.91, 0.34],
+        markAt: 36,
+      },
+      {
+        kind: "shot",
+        frames: 95,
+        shot: "console/checkin.webp",
+        title: { en: "You read the note.\n*That's it.*", de: "Du liest die Notiz.\n*Fertig.*" },
+        card: [960, 720],
+        from: [0, 0.45, 1, 0.55],
+        to: [0.03, 0.66, 0.62, 0.33],
+        mark: [0.045, 0.895, 0.255, 0.07],
+        markAt: 36,
+      },
+      { kind: "cta", frames: 80, audience: "trainer" },
+    ],
+  },
+  {
+    // Claim, then the data. The punchline is the product, not the client.
+    id: "PT-AteClean",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "chat",
+        frames: 75,
+        title: { en: "The check-in says:", de: "Im Check-in steht:" },
+        name: "Lena Hoffmann",
+        messages: [{ text: { en: "Ate clean all week!", de: "Hab die ganze Woche sauber gegessen!" } }],
+      },
+      {
+        kind: "shot",
+        frames: 110,
+        shot: "console/nutrition.webp",
+        title: { en: "The food diary\n*says this.*", de: "Das Ernährungs-\ntagebuch *sagt das.*" },
+        sub: { en: "Logged by the client, against your targets.", de: "Vom Kunden geloggt, gegen deine Ziele." },
+        card: [960, 800],
+        from: [0, 0, 1, 1],
+        to: [0.02, 0.15, 0.36, 0.85],
+        mark: [0.025, 0.19, 0.33, 0.44],
+        markAt: 40,
+      },
+      {
+        kind: "shot",
+        frames: 100,
+        shot: "console/nutrition.webp",
+        title: { en: "No guessing.\n*Adjust the targets.*", de: "Kein Raten.\n*Ziele anpassen.*" },
+        sub: { en: "Separate numbers for rest days.", de: "Eigene Werte für Ruhetage." },
+        card: [960, 640],
+        from: [0, 0.5, 0.5, 0.5],
+        to: [0.02, 0.65, 0.35, 0.34],
+        mark: [0.025, 0.665, 0.335, 0.32],
+        markAt: 35,
+      },
+      { kind: "cta", frames: 80, audience: "trainer" },
+    ],
+  },
+  {
+    // The churn signal coaches describe: logging stops before the client quits.
+    id: "PT-QuietClient",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 80,
+        text: { en: "Clients don't\njust quit.\nThey go *quiet*\nfirst.", de: "Kunden gehen\nnicht einfach.\nSie werden\nerst *still.*" },
+      },
+      {
+        kind: "shot",
+        frames: 110,
+        shot: "console/dashboard.webp",
+        title: { en: "See it\n*on your roster*", de: "Du siehst es\n*in der Kundenliste*" },
+        sub: { en: "Adherence and last log, for every client.", de: "Trainingstreue und letzter Log, für jeden Kunden." },
+        card: [960, 760],
+        from: [0.17, 0, 0.83, 1],
+        to: [0.2, 0.58, 0.3, 0.25],
+        mark: [0.213, 0.627, 0.247, 0.163],
+        markAt: 45,
+      },
+      {
+        kind: "chat",
+        frames: 90,
+        title: { en: "Reach out\n*the same day*", de: "Am selben Tag\n*nachfragen*" },
+        name: "Marco Silva",
+        messages: [
+          { me: true, text: { en: "Hey Marco, missed you in the log this week. All good?", de: "Hey Marco, diese Woche nichts geloggt. Alles okay bei dir?" } },
+        ],
+      },
+      { kind: "cta", frames: 80, audience: "trainer" },
+    ],
+  },
+  {
+    // "A day in the life of an online coach", one screen per time stamp.
+    id: "PT-DayInCoaching",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 55,
+        kicker: { en: "Online coach", de: "Online-Coach" },
+        text: { en: "A day in\n*15 seconds.*", de: "Ein Tag in\n*15 Sekunden.*" },
+      },
+      {
+        kind: "shot",
+        frames: 85,
+        stamp: "07:30",
+        shot: "console/dashboard.webp",
+        title: { en: "Coffee.\n*Roster.*", de: "Kaffee.\n*Kundenliste.*" },
+        card: [960, 760],
+        from: [0.17, 0, 0.83, 1],
+        to: [0.2, 0.24, 0.53, 0.4],
+        mark: [0.21, 0.275, 0.51, 0.065],
+        markAt: 35,
+      },
+      {
+        kind: "shot",
+        frames: 85,
+        stamp: "12:15",
+        shot: "console/chat.webp",
+        title: { en: "Lena's shoulder.\n*Answered.*", de: "Lenas Schulter.\n*Beantwortet.*" },
+        card: [960, 700],
+        from: [0, 0, 1, 1],
+        to: [0, 0.1, 1, 0.6],
+      },
+      {
+        kind: "shot",
+        frames: 85,
+        stamp: "18:00",
+        shot: "console/session-review.webp",
+        title: { en: "Today's sessions,\n*set by set.*", de: "Heute trainiert:\n*Satz für Satz.*" },
+        card: [960, 760],
+        from: [0.3, 0, 0.7, 1],
+        to: [0.36, 0.5, 0.61, 0.46],
+        mark: [0.365, 0.535, 0.6, 0.41],
+        markAt: 35,
+      },
+      {
+        kind: "shot",
+        frames: 90,
+        stamp: "21:00",
+        shot: "console/checkin.webp",
+        title: { en: "Check-ins?\n*Already filled in.*", de: "Check-ins?\n*Schon ausgefüllt.*" },
+        card: [960, 860],
+        from: [0, 0, 1, 1],
+        to: [0.04, 0.08, 0.92, 0.58],
+        mark: [0.045, 0.3, 0.91, 0.34],
+        markAt: 35,
+      },
+      { kind: "cta", frames: 80, audience: "trainer" },
+    ],
+  },
+  {
+    // Client's view and coach's view of the same data.
+    id: "PT-BothSides",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "stack",
+        frames: 120,
+        title: { en: "They log a set.\n*You see it.*", de: "Kunde loggt.\n*Du siehst es.*" },
+        panels: [
+          { shot: "phone/workout.png", rect: [0.02, 0.37, 0.96, 0.27], height: 420, label: { en: "Client's app", de: "App des Kunden" } },
+          { shot: "console/session-review.webp", rect: [0.365, 0.52, 0.6, 0.42], height: 420, label: { en: "Your console", de: "Deine Konsole" } },
+        ],
+      },
+      {
+        kind: "stack",
+        frames: 120,
+        title: { en: "You set targets.\n*They see them.*", de: "Du setzt Ziele.\n*Ihre App zeigt sie.*" },
+        panels: [
+          { shot: "console/nutrition.webp", rect: [0.02, 0.66, 0.34, 0.33], height: 420, label: { en: "Your console", de: "Deine Konsole" } },
+          { shot: "console/client-app.webp", rect: [0.02, 0.55, 0.96, 0.43], height: 420, label: { en: "Client's app", de: "App des Kunden" } },
+        ],
+      },
+      { kind: "cta", frames: 80, audience: "trainer" },
     ],
   },
 ];

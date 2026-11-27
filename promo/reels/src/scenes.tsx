@@ -12,6 +12,16 @@ import {
 import { BODY, C, HEAD } from "./theme";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+
+// Text stays inside the area Reels, TikTok and Shorts leave uncovered:
+// clear of the top bar, the caption/username block at the bottom and the
+// like/comment column on the right (docs: README, "Safe area").
+// Top and bottom are the largest of the three platforms' margins (Shorts
+// at the top, all three at the bottom); the right keeps Reels' button
+// column clear (Shorts reserves 192, but titles are left-aligned and
+// rarely reach that far).
+export const SAFE = { top: 288, bottom: 672, left: 80, right: 160 };
+const TEXT_W = 1080 - SAFE.left - SAFE.right;
 const outExpo = Easing.bezier(0.16, 1, 0.3, 1);
 
 // "*word*" renders in Forge Orange; "\n" breaks the line.
@@ -73,7 +83,7 @@ export type HookProps = { kicker?: string; text: string; strike?: string[] };
 export const HookScene: React.FC<HookProps> = ({ kicker, text, strike }) => {
   const frame = useCurrentFrame();
   return (
-    <AbsoluteFill style={{ padding: "0 90px 200px", justifyContent: "center" }}>
+    <AbsoluteFill style={{ padding: `${SAFE.top}px ${SAFE.right}px ${SAFE.bottom}px ${SAFE.left}px`, justifyContent: "center" }}>
       {kicker ? (
         <Interactive.Div
           name="Kicker"
@@ -101,7 +111,7 @@ export const HookScene: React.FC<HookProps> = ({ kicker, text, strike }) => {
                   display: "table",
                   fontFamily: HEAD,
                   fontWeight: 700,
-                  fontSize: 84,
+                  fontSize: 72,
                   lineHeight: 1.25,
                   color: C.muted,
                   opacity: interpolate(frame, [start, start + 8], [0, 1], clamp),
@@ -124,8 +134,68 @@ export const HookScene: React.FC<HookProps> = ({ kicker, text, strike }) => {
           })}
         </div>
       ) : null}
-      <Headline text={text} size={120} delay={strike ? 4 + strike.length * 9 + 10 : 0} />
+      <Headline text={text} size={96} delay={strike ? 4 + strike.length * 9 + 10 : 0} />
     </AbsoluteFill>
+  );
+};
+
+// The name on screen from the first shot on, not only on the end card.
+const Brand: React.FC = () => (
+  <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+    <Img src={staticFile("icon.png")} style={{ width: 52, height: 52, borderRadius: 12 }} />
+    <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 36, color: C.muted }}>ForgeForm</div>
+  </div>
+);
+
+const Stamp: React.FC<{ text: string }> = ({ text }) => {
+  const frame = useCurrentFrame();
+  return (
+    <div
+      style={{
+        display: "inline-block",
+        padding: "6px 22px",
+        borderRadius: 999,
+        background: C.card,
+        border: `3px solid ${C.orange}`,
+        color: C.text,
+        fontFamily: HEAD,
+        fontWeight: 700,
+        fontSize: 44,
+        opacity: interpolate(frame, [0, 8], [0, 1], clamp),
+      }}
+    >
+      {text}
+    </div>
+  );
+};
+
+// Title, optional time chip and supporting line, left-aligned in the safe area.
+const TextBlock: React.FC<{ stamp?: string; title: string; sub?: string }> = ({ stamp, title, sub }) => {
+  const frame = useCurrentFrame();
+  return (
+    <div style={{ width: TEXT_W, alignSelf: "flex-start", marginLeft: SAFE.left }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 20 }}>
+        <Brand />
+        {stamp ? <Stamp text={stamp} /> : null}
+      </div>
+      <Headline text={title} size={84} />
+      {sub ? (
+        <Interactive.Div
+          name="Sub"
+          style={{
+            fontFamily: BODY,
+            fontWeight: 600,
+            fontSize: 44,
+            lineHeight: 1.25,
+            color: C.muted,
+            marginTop: 16,
+            opacity: interpolate(frame, [10, 22], [0, 1], clamp),
+          }}
+        >
+          <Marked text={sub} />
+        </Interactive.Div>
+      ) : null}
+    </div>
   );
 };
 
@@ -136,6 +206,7 @@ export type ShotProps = {
   img: [number, number]; // natural size in px
   title: string;
   sub?: string;
+  stamp?: string; // a time chip above the title ("07:30")
   card: [number, number]; // on-screen viewport, px
   from?: Rect; // camera at the start (default: whole image)
   to?: Rect; // camera at the end
@@ -158,7 +229,7 @@ const camera = (rect: Rect, img: [number, number], card: [number, number]) => {
   return { s, tx, ty };
 };
 
-export const ShotScene: React.FC<ShotProps> = ({ src, img, title, sub, card, from = [0, 0, 1, 1], to, mark, markAt = 24 }) => {
+export const ShotScene: React.FC<ShotProps> = ({ src, img, title, sub, stamp, card, from = [0, 0, 1, 1], to, mark, markAt = 24 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   // The camera arrives first; the ring pops once it has stopped.
@@ -178,17 +249,15 @@ export const ShotScene: React.FC<ShotProps> = ({ src, img, title, sub, card, fro
     : null;
 
   return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", paddingTop: 120, paddingBottom: 260 }}>
-      <div style={{ width: 920 }}>
-        <Headline text={title} size={88} />
-      </div>
+    <AbsoluteFill style={{ alignItems: "center", paddingTop: SAFE.top }}>
+      <TextBlock stamp={stamp} title={title} sub={sub} />
       <Interactive.Div
         name="Screenshot"
         style={{
           position: "relative",
           width: cw,
           height: ch,
-          marginTop: 48,
+          marginTop: 40,
           borderRadius: 32,
           overflow: "hidden",
           background: C.surface,
@@ -225,24 +294,6 @@ export const ShotScene: React.FC<ShotProps> = ({ src, img, title, sub, card, fro
           />
         ) : null}
       </Interactive.Div>
-      {sub ? (
-        <Interactive.Div
-          name="Sub"
-          style={{
-            width: 920,
-            fontFamily: BODY,
-            fontWeight: 600,
-            fontSize: 48,
-            lineHeight: 1.25,
-            color: C.text,
-            marginTop: 40,
-            opacity: interpolate(frame, [16, 28], [0, 1], clamp),
-            translate: interpolate(frame, [16, 30], ["0px 20px", "0px 0px"], { ...clamp, easing: outExpo }),
-          }}
-        >
-          <Marked text={sub} />
-        </Interactive.Div>
-      ) : null}
     </AbsoluteFill>
   );
 };
@@ -252,7 +303,7 @@ export type CtaProps = { line: string; action: string; foot: string };
 export const CtaScene: React.FC<CtaProps> = ({ line, action, foot }) => {
   const frame = useCurrentFrame();
   return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", padding: "0 90px", textAlign: "center" }}>
+    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", padding: `${SAFE.top}px 90px ${SAFE.bottom - 80}px`, textAlign: "center" }}>
       <Img
         src={staticFile("icon.png")}
         style={{
@@ -290,6 +341,167 @@ export const CtaScene: React.FC<CtaProps> = ({ line, action, foot }) => {
       >
         {foot}
       </Interactive.Div>
+    </AbsoluteFill>
+  );
+};
+
+export type ChatProps = {
+  title: string;
+  name: string; // the demo client, as named in the seeded screenshots
+  messages: { text: string; me?: boolean }[]; // me = the coach
+};
+
+// A neutral chat thread (ForgeForm's own colours, no messenger's look):
+// bubbles arrive one at a time, the way a message lands on a phone.
+export const ChatScene: React.FC<ChatProps> = ({ title, name, messages }) => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ alignItems: "center", paddingTop: SAFE.top }}>
+      <TextBlock title={title} />
+      <div
+        style={{
+          width: 900,
+          marginTop: 56,
+          borderRadius: 32,
+          background: C.surface,
+          border: "3px solid #3A3A3A",
+          padding: "28px 32px 40px",
+          opacity: interpolate(frame, [0, 10], [0, 1], clamp),
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 28 }}>
+          <div
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 999,
+              background: "#2E7D32",
+              color: C.text,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontFamily: HEAD,
+              fontWeight: 700,
+              fontSize: 30,
+            }}
+          >
+            {name
+              .split(" ")
+              .map((w) => w[0])
+              .join("")}
+          </div>
+          <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: 44, color: C.text }}>{name}</div>
+        </div>
+        {messages.map((m, i) => {
+          const at = 12 + i * 18;
+          return (
+            <div key={i} style={{ display: "flex", justifyContent: m.me ? "flex-end" : "flex-start", marginTop: 20 }}>
+              <div
+                style={{
+                  maxWidth: 640,
+                  padding: "22px 30px",
+                  borderRadius: 28,
+                  borderBottomLeftRadius: m.me ? 28 : 8,
+                  borderBottomRightRadius: m.me ? 8 : 28,
+                  background: m.me ? C.orangeFill : C.card,
+                  color: C.text,
+                  fontFamily: BODY,
+                  fontWeight: 500,
+                  fontSize: 46,
+                  lineHeight: 1.25,
+                  opacity: interpolate(frame, [at, at + 6], [0, 1], clamp),
+                  scale: interpolate(frame, [at, at + 12], [0.8, 1], { ...clamp, easing: Easing.spring({ damping: 12 }), output: "perceptual-scale" }),
+                  transformOrigin: m.me ? "right bottom" : "left bottom",
+                }}
+              >
+                {m.text}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export type Panel = { src: string; img: [number, number]; rect: Rect; height: number; label: string };
+
+// Two crops stacked with an arrow between them: what one side does, and
+// what the other side sees.
+export const StackScene: React.FC<{ title: string; panels: [Panel, Panel] }> = ({ title, panels }) => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ alignItems: "center", paddingTop: SAFE.top }}>
+      <TextBlock title={title} />
+      {panels.map((p, i) => {
+        const at = i === 0 ? 4 : 34;
+        const { s, tx, ty } = camera(p.rect, p.img, [960, p.height]);
+        return (
+          <React.Fragment key={i}>
+            {i === 1 ? (
+              <div
+                style={{
+                  fontFamily: HEAD,
+                  fontWeight: 700,
+                  fontSize: 64,
+                  lineHeight: 1,
+                  color: C.orange,
+                  margin: "12px 0",
+                  opacity: interpolate(frame, [26, 32], [0, 1], clamp),
+                  translate: interpolate(frame, [26, 36], ["0px -16px", "0px 0px"], { ...clamp, easing: outExpo }),
+                }}
+              >
+                ↓
+              </div>
+            ) : null}
+            <div
+              style={{
+                position: "relative",
+                width: 960,
+                height: p.height,
+                marginTop: i === 0 ? 40 : 0,
+                borderRadius: 28,
+                overflow: "hidden",
+                background: C.surface,
+                border: "3px solid #3A3A3A",
+                opacity: interpolate(frame, [at, at + 10], [0, 1], clamp),
+                scale: interpolate(frame, [at, at + 16], [0.94, 1], { ...clamp, easing: outExpo }),
+              }}
+            >
+              <Img
+                src={staticFile(p.src)}
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  width: p.img[0],
+                  height: p.img[1],
+                  maxWidth: "none",
+                  transformOrigin: "0 0",
+                  transform: `translate(${tx}px, ${ty}px) scale(${s})`,
+                }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  left: 20,
+                  top: 20,
+                  padding: "10px 22px",
+                  borderRadius: 999,
+                  background: C.orangeFill,
+                  color: C.text,
+                  fontFamily: BODY,
+                  fontWeight: 700,
+                  fontSize: 38,
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+                }}
+              >
+                {p.label}
+              </div>
+            </div>
+          </React.Fragment>
+        );
+      })}
     </AbsoluteFill>
   );
 };

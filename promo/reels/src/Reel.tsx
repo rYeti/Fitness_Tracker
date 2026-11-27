@@ -3,7 +3,7 @@ import { AbsoluteFill } from "remotion";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { slide } from "@remotion/transitions/slide";
-import { Background, CtaScene, HookScene, ShotScene } from "./scenes";
+import { Background, ChatScene, CtaScene, HookScene, type Panel, ShotScene, StackScene } from "./scenes";
 import { CTA, type Lang, type ReelDef, sizeOf, srcOf } from "./reels";
 
 export const TRANSITION = 8;
@@ -30,6 +30,22 @@ export const Reel: React.FC<{ reel: ReelDef; lang: Lang }> = ({ reel, lang }) =>
               to={s.to}
               mark={s.mark}
               markAt={s.markAt}
+              stamp={s.stamp}
+            />
+          ) : s.kind === "chat" ? (
+            <ChatScene title={s.title[lang]} name={s.name} messages={s.messages.map((m) => ({ me: m.me, text: m.text[lang] }))} />
+          ) : s.kind === "stack" ? (
+            <StackScene
+              title={s.title[lang]}
+              panels={
+                s.panels.map((p) => ({
+                  src: srcOf(p.shot, lang),
+                  img: sizeOf(p.shot, lang),
+                  rect: p.rect,
+                  height: p.height,
+                  label: p.label[lang],
+                })) as [Panel, Panel]
+              }
             />
           ) : (
             <CtaScene {...CTA[s.audience][lang]} />
