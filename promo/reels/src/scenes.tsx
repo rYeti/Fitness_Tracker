@@ -300,6 +300,7 @@ export const ShotScene: React.FC<ShotProps> = ({ src, img, title, sub, stamp, ca
 
 export type CtaProps = { line: string; action: string; foot: string };
 
+
 export const CtaScene: React.FC<CtaProps> = ({ line, action, foot }) => {
   const frame = useCurrentFrame();
   return (
@@ -502,6 +503,159 @@ export const StackScene: React.FC<{ title: string; panels: [Panel, Panel] }> = (
           </React.Fragment>
         );
       })}
+    </AbsoluteFill>
+  );
+};
+
+export type ListProps = {
+  title: string;
+  items: { text: string; tag?: string }[];
+  numbered?: boolean; // 1, 2, 3 instead of ticks
+};
+
+// Short statements that land one by one, each with a tick (or a number)
+// and an optional tag on the right ("1–5", "Text").
+export const ListScene: React.FC<ListProps> = ({ title, items, numbered }) => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ alignItems: "center", paddingTop: SAFE.top }}>
+      <TextBlock title={title} />
+      <div style={{ width: TEXT_W, alignSelf: "flex-start", marginLeft: SAFE.left, marginTop: 40 }}>
+        {items.map((item, i) => {
+          const at = 10 + i * 12;
+          return (
+            <div
+              key={i}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 24,
+                padding: "22px 26px",
+                marginBottom: 18,
+                borderRadius: 24,
+                background: C.surface,
+                border: "3px solid #3A3A3A",
+                opacity: interpolate(frame, [at, at + 8], [0, 1], clamp),
+                translate: interpolate(frame, [at, at + 14], ["40px 0px", "0px 0px"], { ...clamp, easing: outExpo }),
+              }}
+            >
+              <div
+                style={{
+                  flex: "0 0 auto",
+                  width: 60,
+                  height: 60,
+                  borderRadius: 999,
+                  background: C.orangeFill,
+                  color: C.text,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontFamily: HEAD,
+                  fontWeight: 700,
+                  fontSize: 32,
+                }}
+              >
+                {numbered ? i + 1 : "✓"}
+              </div>
+              <div style={{ flex: 1, fontFamily: BODY, fontWeight: 600, fontSize: 42, lineHeight: 1.2, color: C.text }}>{item.text}</div>
+              {item.tag ? (
+                <div
+                  style={{
+                    flex: "0 0 auto",
+                    padding: "6px 18px",
+                    borderRadius: 999,
+                    border: `2px solid ${C.muted}`,
+                    color: C.muted,
+                    fontFamily: BODY,
+                    fontWeight: 600,
+                    fontSize: 32,
+                  }}
+                >
+                  {item.tag}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export type ConsentProps = { title: string; sub?: string; heading: string; disclosure: string; checkbox: string; button: string };
+
+// The client's join step, drawn from the app's own strings (intl_*.arb:
+// joinTrainerDisclosure, joinTrainerConsentCheckbox), so the wording is
+// exactly what a client agrees to, in either language.
+export const ConsentScene: React.FC<ConsentProps> = ({ title, sub, heading, disclosure, checkbox, button }) => {
+  const frame = useCurrentFrame();
+  const ticked = frame >= 40;
+  return (
+    <AbsoluteFill style={{ alignItems: "center", paddingTop: SAFE.top }}>
+      <TextBlock title={title} sub={sub} />
+      <div
+        style={{
+          width: 960,
+          marginTop: 40,
+          borderRadius: 32,
+          background: C.surface,
+          border: "3px solid #3A3A3A",
+          padding: "26px 36px 30px",
+          opacity: interpolate(frame, [0, 10], [0, 1], clamp),
+        }}
+      >
+        <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 40, color: C.text, marginBottom: 14 }}>{heading}</div>
+        <div style={{ fontFamily: BODY, fontWeight: 500, fontSize: 26, lineHeight: 1.32, color: C.muted }}>{disclosure}</div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 20,
+            marginTop: 18,
+            padding: "12px 16px",
+            borderRadius: 18,
+            border: `5px solid ${ticked ? C.orange : "transparent"}`,
+            boxShadow: ticked ? "0 0 36px rgba(255,107,62,0.6)" : "none",
+          }}
+        >
+          <div
+            style={{
+              flex: "0 0 auto",
+              width: 52,
+              height: 52,
+              borderRadius: 10,
+              border: `4px solid ${ticked ? C.orange : C.muted}`,
+              background: ticked ? C.orange : "transparent",
+              color: "#000",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontFamily: HEAD,
+              fontWeight: 700,
+              fontSize: 36,
+              scale: interpolate(frame, [40, 46, 52], [1, 1.2, 1], clamp),
+            }}
+          >
+            {ticked ? "✓" : ""}
+          </div>
+          <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: 36, lineHeight: 1.25, color: C.text }}>{checkbox}</div>
+        </div>
+        <div
+          style={{
+            marginTop: 18,
+            padding: "20px 0",
+            borderRadius: 16,
+            textAlign: "center",
+            fontFamily: BODY,
+            fontWeight: 700,
+            fontSize: 40,
+            color: ticked ? C.text : C.muted,
+            background: ticked ? C.orangeFill : C.card,
+          }}
+        >
+          {button}
+        </div>
+      </div>
     </AbsoluteFill>
   );
 };

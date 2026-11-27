@@ -12,7 +12,9 @@ type Scene =
   | ({ kind: "shot"; frames: number; shot: string; title: L; sub?: L } & Pick<ShotProps, "card" | "from" | "to" | "mark" | "markAt" | "stamp">)
   | { kind: "chat"; frames: number; title: L; name: string; messages: { text: L; me?: boolean }[] }
   | { kind: "stack"; frames: number; title: L; panels: [PanelDef, PanelDef] }
-  | { kind: "cta"; frames: number; audience: "trainer" | "trainee" };
+  | { kind: "list"; frames: number; title: L; items: { text: L; tag?: L }[]; numbered?: boolean }
+  | { kind: "consent"; frames: number; title: L; sub?: L }
+  | { kind: "cta"; frames: number; audience: "trainer" | "trainee"; foot?: L };
 
 type PanelDef = { shot: string; rect: [number, number, number, number]; height: number; label: L };
 
@@ -42,6 +44,26 @@ export const srcOf = (shot: string, lang: Lang) => {
 const PHONE_CARD: [number, number] = [700, 1100];
 const PHONE_TOP: [number, number, number, number] = [0, 0, 1, 0.74];
 const REVIEW_CARD: [number, number] = [960, 780];
+
+// The client's join step, word for word from intl_en.arb / intl_de.arb
+// (joinTrainerTitle, joinTrainerDisclosure, joinTrainerConsentCheckbox,
+// joinTrainerAction). Change them here when the app's wording changes.
+export const CONSENT: Record<Lang, { heading: string; disclosure: string; checkbox: string; button: string }> = {
+  en: {
+    heading: "Join a Trainer",
+    disclosure:
+      "Your trainer will be able to see: your workouts and session history, including the notes you write on exercises; your weight and body measurements; your progress photos, including those taken before you joined; your food log with nutrients; your weekly check-ins, with sleep and energy scores; and your chat with them. They can also set your calorie targets, plans and meals. If their plan includes Pro, you get it while you are on their roster. You can leave at any time in Settings.",
+    checkbox: "I agree that my trainer can see and use all of this.",
+    button: "Join Trainer",
+  },
+  de: {
+    heading: "Trainer beitreten",
+    disclosure:
+      "Dein Trainer kann sehen: deine Trainings und den Verlauf, einschließlich deiner Notizen zu Übungen; dein Gewicht und deine Körpermaße; deine Fortschrittsfotos, auch die von vor deinem Beitritt; dein Ernährungstagebuch mit Nährwerten; deine wöchentlichen Check-ins mit Schlaf- und Energiewerten; und euren Chat. Er kann außerdem deine Kalorienziele, Pläne und Mahlzeiten festlegen. Wenn sein Tarif Pro enthält, bekommst du Pro, solange du auf seiner Liste stehst. Du kannst jederzeit in den Einstellungen austreten.",
+    checkbox: "Ich willige ein, dass mein Trainer all das sehen und nutzen darf.",
+    button: "Trainer beitreten",
+  },
+};
 
 export const CTA: Record<"trainer" | "trainee", Record<Lang, CtaProps>> = {
   trainer: {
@@ -564,6 +586,192 @@ export const REELS: ReelDef[] = [
           { shot: "console/nutrition.webp", rect: [0.02, 0.66, 0.34, 0.33], height: 420, label: { en: "Your console", de: "Deine Konsole" } },
           { shot: "console/client-app.webp", rect: [0.02, 0.55, 0.96, 0.43], height: 420, label: { en: "Client's app", de: "App des Kunden" } },
         ],
+      },
+      { kind: "cta", frames: 80, audience: "trainer" },
+    ],
+  },
+  // ── Personal trainers: the angles the first two rounds left open ──
+  {
+    // Health data: only what the code guarantees. No hosting-region claim:
+    // the database host is not recorded (docs/legal-compliance-eu-de.md §3).
+    id: "PT-Privacy",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 75,
+        text: { en: "Your clients'\nhealth data.\n*Who sees it?*", de: "Gesundheits-\ndaten deiner\nKunden.\n*Wer sieht sie?*" },
+      },
+      {
+        kind: "consent",
+        frames: 120,
+        title: { en: "Clients agree\n*first.*", de: "Kunden stimmen\n*zuerst zu.*" },
+        sub: { en: "In their app, before you see anything.", de: "In ihrer App, bevor du etwas siehst." },
+      },
+      {
+        kind: "list",
+        frames: 120,
+        title: { en: "Built in:", de: "Eingebaut:" },
+        items: [
+          { text: { en: "Chat is end-to-end encrypted.", de: "Der Chat ist Ende-zu-Ende-verschlüsselt." } },
+          { text: { en: "You see their data only while they're your client.", de: "Du siehst Daten nur, solange sie deine Kunden sind." } },
+          { text: { en: "Clients can leave at any time.", de: "Kunden können jederzeit austreten." } },
+          { text: { en: "On phones, the app's data is stored encrypted.", de: "Auf dem Handy sind die App-Daten verschlüsselt." } },
+        ],
+      },
+      { kind: "cta", frames: 80, audience: "trainer" },
+    ],
+  },
+  {
+    // Paid plans give Pro to every active client (docs/trainer-licensing.md).
+    id: "PT-ProIncluded",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 75,
+        kicker: { en: "On every paid plan", de: "In jedem bezahlten Tarif" },
+        text: { en: "Every client\ngets *Pro.*", de: "Jeder Kunde\nbekommt *Pro.*" },
+      },
+      {
+        kind: "shot",
+        frames: 105,
+        shot: "phone/progress.png",
+        title: { en: "Progress charts\n*for every client*", de: "Fortschritts-\ngrafiken *für alle*" },
+        sub: { en: "Pro, for as long as they're on your roster.", de: "Pro, solange sie auf deiner Liste stehen." },
+        card: PHONE_CARD,
+        from: PHONE_TOP,
+        to: [0.03, 0.12, 0.94, 0.76],
+      },
+      {
+        kind: "list",
+        frames: 110,
+        title: { en: "Also in Pro:", de: "Auch in Pro:" },
+        items: [
+          { text: { en: "Personal bests for every exercise", de: "Bestleistungen für jede Übung" } },
+          { text: { en: "Body measurements", de: "Körpermaße" } },
+          { text: { en: "Vitamins and minerals", de: "Vitamine und Mineralstoffe" } },
+          { text: { en: "An adaptive calorie target", de: "Ein adaptives Kalorienziel" } },
+        ],
+      },
+      {
+        kind: "cta",
+        frames: 80,
+        audience: "trainer",
+        foot: { en: "Pro for clients on every paid plan.", de: "Pro für Kunden in jedem bezahlten Tarif." },
+      },
+    ],
+  },
+  {
+    // The licensing rules that remove the risk (docs/trainer-licensing.md).
+    id: "PT-NoRisk",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 70,
+        text: { en: "Try it with\n*real clients.*", de: "Teste es mit\n*echten Kunden.*" },
+      },
+      {
+        kind: "list",
+        frames: 140,
+        title: { en: "No risk:", de: "Ohne Risiko:" },
+        items: [
+          { text: { en: "Free for 3 clients", de: "Kostenlos für 3 Kunden" } },
+          { text: { en: "No card needed", de: "Keine Karte nötig" } },
+          { text: { en: "Over your limit? Nobody is removed.", de: "Über dem Limit? Niemand wird entfernt." } },
+          { text: { en: "Plan ends? Read-only. Nothing is deleted.", de: "Tarif endet? Nur lesen. Nichts wird gelöscht." } },
+        ],
+      },
+      {
+        kind: "shot",
+        frames: 95,
+        shot: "console/dashboard.webp",
+        title: { en: "Invite your\n*first client*", de: "Lade deinen\n*ersten Kunden* ein" },
+        sub: { en: "By code or link.", de: "Per Code oder Link." },
+        card: [960, 760],
+        from: [0.17, 0, 0.83, 1],
+        to: [0.6, 0.3, 0.38, 0.22],
+        mark: [0.8, 0.37, 0.083, 0.065],
+        markAt: 40,
+      },
+      { kind: "cta", frames: 80, audience: "trainer" },
+    ],
+  },
+  {
+    // Custom check-in questions (docs/trainer-weekly-check-in.md §14).
+    id: "PT-YourQuestions",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "list",
+        frames: 120,
+        numbered: true,
+        title: { en: "Your check-in.\n*Your questions.*", de: "Dein Check-in.\n*Deine Fragen.*" },
+        items: [
+          { text: { en: "How was your energy this week?", de: "Wie war deine Energie diese Woche?" }, tag: { en: "1–5", de: "1–5" } },
+          { text: { en: "How did you sleep this week?", de: "Wie hast du diese Woche geschlafen?" }, tag: { en: "1–5", de: "1–5" } },
+          { text: { en: "Did you hit your step goal?", de: "Hast du dein Schrittziel geschafft?" }, tag: { en: "Yes/No", de: "Ja/Nein" } },
+          { text: { en: "Anything your coach should know?", de: "Gibt es etwas, das dein Coach wissen sollte?" }, tag: { en: "Text", de: "Text" } },
+        ],
+      },
+      {
+        kind: "shot",
+        frames: 115,
+        shot: "console/checkin.webp",
+        title: { en: "Answers arrive\n*with the numbers*", de: "Antworten,\n*mit den Zahlen*" },
+        sub: { en: "Up to 10 questions: ratings, yes/no or text.", de: "Bis zu 10 Fragen: Bewertung, Ja/Nein oder Text." },
+        card: [960, 620],
+        from: [0, 0.2, 1, 0.6],
+        to: [0.03, 0.64, 0.94, 0.26],
+        mark: [0.045, 0.668, 0.91, 0.205],
+        markAt: 40,
+      },
+      { kind: "cta", frames: 80, audience: "trainer" },
+    ],
+  },
+  {
+    // Trainers switch only if clients will use the app: show the client side.
+    id: "PT-ClientsUseIt",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 80,
+        text: { en: "A coaching app\nonly works if\nclients *use it.*", de: "Eine App hilft\nnur, wenn\nKunden sie\n*nutzen.*" },
+      },
+      {
+        kind: "shot",
+        frames: 95,
+        shot: "phone/workout.png",
+        title: { en: "Last time,\n*during every set*", de: "Letztes Mal,\n*bei jedem Satz*" },
+        card: PHONE_CARD,
+        from: PHONE_TOP,
+        to: [0.05, 0.18, 0.9, 0.5],
+        mark: [0.23, 0.365, 0.72, 0.095],
+        markAt: 35,
+      },
+      {
+        kind: "shot",
+        frames: 85,
+        shot: "phone/scanner.png",
+        title: { en: "Food? Scan\n*the barcode.*", de: "Essen? Barcode\n*scannen.*" },
+        card: PHONE_CARD,
+        from: PHONE_TOP,
+        to: [0.1, 0.3, 0.8, 0.45],
+        mark: [0.115, 0.465, 0.77, 0.14],
+        markAt: 30,
+      },
+      {
+        kind: "shot",
+        frames: 95,
+        shot: "console/client-app.webp",
+        title: { en: "Your targets,\n*in their app*", de: "Deine Ziele,\n*in ihrer App*" },
+        card: [960, 770],
+        from: [0, 0, 1, 1],
+        to: [0, 0.4, 1, 0.6],
+        mark: [0.04, 0.7, 0.92, 0.28],
+        markAt: 35,
       },
       { kind: "cta", frames: 80, audience: "trainer" },
     ],

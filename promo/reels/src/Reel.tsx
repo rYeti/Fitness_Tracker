@@ -3,8 +3,8 @@ import { AbsoluteFill } from "remotion";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { slide } from "@remotion/transitions/slide";
-import { Background, ChatScene, CtaScene, HookScene, type Panel, ShotScene, StackScene } from "./scenes";
-import { CTA, type Lang, type ReelDef, sizeOf, srcOf } from "./reels";
+import { Background, ChatScene, ConsentScene, CtaScene, HookScene, ListScene, type Panel, ShotScene, StackScene } from "./scenes";
+import { CONSENT, CTA, type Lang, type ReelDef, sizeOf, srcOf } from "./reels";
 
 export const TRANSITION = 8;
 
@@ -47,8 +47,12 @@ export const Reel: React.FC<{ reel: ReelDef; lang: Lang }> = ({ reel, lang }) =>
                 })) as [Panel, Panel]
               }
             />
+          ) : s.kind === "list" ? (
+            <ListScene title={s.title[lang]} numbered={s.numbered} items={s.items.map((it) => ({ text: it.text[lang], tag: it.tag?.[lang] }))} />
+          ) : s.kind === "consent" ? (
+            <ConsentScene title={s.title[lang]} sub={s.sub?.[lang]} {...CONSENT[lang]} />
           ) : (
-            <CtaScene {...CTA[s.audience][lang]} />
+            <CtaScene {...CTA[s.audience][lang]} {...(s.foot ? { foot: s.foot[lang] } : {})} />
           );
         const seq = (
           <TransitionSeries.Sequence key={`s${i}`} name={s.kind} durationInFrames={s.frames}>

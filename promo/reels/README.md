@@ -1,6 +1,6 @@
 # ForgeForm reels
 
-Twelve short vertical videos (1080 × 1920, 8–15 s, silent, text on screen), each in German and English, built with [Remotion](https://www.remotion.dev) from **real screenshots of the app**. Nine are for trainers and three for gym-goers. The research behind them is in two reports: [`ForgeForm promotion for trainers and users`](../../reports/ForgeForm%20promotion%20for%20trainers%20and%20users.md) (channels, law, a 90-day plan) and [`Effective fitness app reels for PTs`](../../reports/Effective%20fitness%20app%20reels%20for%20PTs.md) (which reel formats work and how to build them).
+Seventeen short vertical videos (1080 × 1920, 8–15 s, silent, text on screen), each in German and English, built with [Remotion](https://www.remotion.dev) from **real screenshots of the app**. Fourteen are for trainers and three for gym-goers. The research behind them is in two reports: [`ForgeForm promotion for trainers and users`](../../reports/ForgeForm%20promotion%20for%20trainers%20and%20users.md) (channels, law, a 90-day plan) and [`Effective fitness app reels for PTs`](../../reports/Effective%20fitness%20app%20reels%20for%20PTs.md) (which reel formats work and how to build them).
 
 | Reel | Audience | Hook | What it shows |
 |---|---|---|---|
@@ -21,6 +21,18 @@ The second round, for personal trainers, uses the formats the PT research found 
 | `PT-QuietClient` | Pain point | "Clients don't just quit. They go quiet first." | Marco at 25 % adherence on the roster → the coach checks in the same day |
 | `PT-DayInCoaching` | Day in the life, with time chips | "Online coach: a day in 15 seconds." | 07:30 roster, 12:15 chat, 18:00 session review, 21:00 check-ins already filled in |
 | `PT-BothSides` | Client's view and coach's view | "They log a set. You see it." | Client's app over the coach's console, both ways (sets up, targets down) |
+
+The third round covers the angles a trainer weighs before switching that the first two left open:
+
+| Reel | Angle | Hook | What it shows |
+|---|---|---|---|
+| `PT-Privacy` | Health data | "Your clients' health data. Who sees it?" | The client's consent step, in the app's own words → what's built in (encrypted chat, access only while they're a client, leave any time, encrypted on the phone) |
+| `PT-ProIncluded` | Value for clients | "On every paid plan: every client gets Pro." | Progress charts → what else Pro gives a client |
+| `PT-NoRisk` | Risk of trying | "Try it with real clients." | Free for 3, no card, nobody removed over the limit, nothing deleted when a plan ends → the Invite button |
+| `PT-YourQuestions` | Custom check-ins | "Your check-in. Your questions." | Four questions with their answer types → answers arriving with the numbers |
+| `PT-ClientsUseIt` | Will clients use it? | "A coaching app only works if clients use it." | Last time during a set → barcode scanning → the coach's targets in the client's app |
+
+Every claim in these maps to a rule in the code or docs: the consent text is copied from `intl_en.arb`/`intl_de.arb` (`CONSENT` in `reels.ts`, to be kept in step with the app), the licensing lines from `docs/trainer-licensing.md`, the Pro list from `PaywallScreen._features()`. `PT-Privacy` says nothing about where data is stored. The API runs in Frankfurt, but the database host isn't recorded anywhere in the repo (`docs/legal-compliance-eu-de.md` §3), and "your data stays in the EU" would be a claim the code can't back. Once the host is confirmed, it is the strongest line to add.
 
 ## Running it
 
@@ -45,7 +57,7 @@ That renders every reel to `out/<id>.mp4`. `npm run render -- Gym-ScanIt` render
 There are three files that matter:
 
 - **`src/reels.ts`**: the scripts. Each reel is a list of scenes (`hook`, `shot`, `cta`) with German and English copy side by side. **All editing of words and timing happens here.**
-- **`src/scenes.tsx`**: the scene components (`hook`, `shot`, `chat`, `stack`, `cta`) and the background. `chat` is a neutral message thread in ForgeForm's own colours (never a messenger's look); `stack` puts two screenshot crops above each other with an arrow, for "they do this, you see that"; a `shot` can carry a time chip (`stamp`).
+- **`src/scenes.tsx`**: the scene components (`hook`, `shot`, `chat`, `stack`, `cta`) and the background. `chat` is a neutral message thread in ForgeForm's own colours (never a messenger's look); `stack` puts two screenshot crops above each other with an arrow, for "they do this, you see that"; `list` lands short statements one by one (ticks, or numbers with a tag such as "1–5"); `consent` draws the client's join step from the app's own strings; a `shot` can carry a time chip (`stamp`), and a `cta` can replace its footnote (`foot`) when the default line would mislead, as "Free for 3 clients" would at the end of a reel about Pro.
 - **`src/Reel.tsx`**: plays a reel's scenes in a `TransitionSeries`, with a slide between scenes and a fade into the end card.
 
 ### Why screenshots and not screen recordings
