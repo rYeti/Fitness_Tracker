@@ -1,0 +1,375 @@
+import type { CtaProps, ShotProps } from "./scenes";
+
+// Every screen in these reels is a real screenshot of ForgeForm:
+// console shots from website/assets/shots (dark), phone shots from
+// store/screenshots/out. Copy only claims what the product ships.
+
+export type Lang = "en" | "de";
+type L = Record<Lang, string>;
+
+type Scene =
+  | { kind: "hook"; frames: number; kicker?: L; text: L; strike?: Record<Lang, string[]> }
+  | ({ kind: "shot"; frames: number; shot: string; title: L; sub?: L } & Pick<ShotProps, "card" | "from" | "to" | "mark" | "markAt">)
+  | { kind: "cta"; frames: number; audience: "trainer" | "trainee" };
+
+export type ReelDef = { id: string; audience: "trainer" | "trainee"; scenes: Scene[] };
+
+// Natural sizes; the German programme library is taller (longer labels).
+const SIZES: Record<string, Record<Lang, [number, number]>> = {
+  "console/dashboard.webp": { en: [2560, 1600], de: [2560, 1600] },
+  "console/checkin.webp": { en: [1440, 1440], de: [1440, 1440] },
+  "console/session-review.webp": { en: [2080, 1166], de: [2080, 1166] },
+  "console/nutrition.webp": { en: [2080, 1230], de: [2080, 1230] },
+  "console/programmes.webp": { en: [2080, 1148], de: [2080, 1232] },
+  "console/chat.webp": { en: [824, 569], de: [824, 569] },
+  "console/client-trends.webp": { en: [1440, 885], de: [1440, 885] },
+  "console/client-app.webp": { en: [780, 626], de: [780, 626] },
+};
+const PHONE: [number, number] = [1080, 2280];
+
+export const sizeOf = (shot: string, lang: Lang): [number, number] =>
+  shot.startsWith("phone/") ? PHONE : SIZES[shot][lang];
+
+export const srcOf = (shot: string, lang: Lang) => {
+  const [dir, file] = shot.split("/");
+  return `${dir}/${lang}/${file}`;
+};
+
+const PHONE_CARD: [number, number] = [700, 1100];
+const PHONE_TOP: [number, number, number, number] = [0, 0, 1, 0.74];
+const REVIEW_CARD: [number, number] = [960, 780];
+
+export const CTA: Record<"trainer" | "trainee", Record<Lang, CtaProps>> = {
+  trainer: {
+    en: { line: "The workspace for coaches.", action: "forgeform.de", foot: "Free for 3 clients. No card needed." },
+    de: { line: "Der Arbeitsplatz für Coaches.", action: "forgeform.de", foot: "Kostenlos für 3 Kunden. Ohne Karte." },
+  },
+  trainee: {
+    en: { line: "Training, food and progress.\nOne app.", action: "Free on Google Play", foot: "iPhone? It runs in your browser." },
+    de: { line: "Training, Ernährung, Fortschritt.\nEine App.", action: "Kostenlos bei Google Play", foot: "iPhone? Läuft im Browser." },
+  },
+};
+
+// Rects are [x, y, w, h] as fractions of the screenshot, measured on a
+// grid over the English capture; the German one shares the layout.
+export const REELS: ReelDef[] = [
+  // ── Trainers ─────────────────────────────────────────────
+  {
+    id: "Coach-SundayCheckins",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 75,
+        kicker: { en: "Sunday, 9 pm", de: "Sonntag, 21 Uhr" },
+        text: { en: "Still reading\n*check-ins*\none by one?", de: "Immer noch\n*Check-ins*\neinzeln lesen?" },
+      },
+      {
+        kind: "shot",
+        frames: 120,
+        shot: "console/checkin.webp",
+        title: { en: "They arrive\n*filled in*", de: "Sie kommen\n*ausgefüllt* an" },
+        sub: { en: "From what the client actually logged.", de: "Aus dem, was der Kunde wirklich geloggt hat." },
+        card: [960, 960],
+        from: [0, 0, 1, 1],
+        to: [0.04, 0.08, 0.92, 0.58],
+        mark: [0.045, 0.3, 0.91, 0.34],
+        markAt: 40,
+      },
+      {
+        kind: "shot",
+        frames: 105,
+        shot: "console/checkin.webp",
+        title: { en: "Read the note.\n*Mark reviewed.*", de: "Notiz lesen.\n*Erledigt.*" },
+        sub: { en: "Sessions, calories, protein days, weight trend: already there.", de: "Einheiten, Kalorien, Protein-Tage, Gewichtstrend: schon da." },
+        card: [960, 720],
+        from: [0, 0.45, 1, 0.55],
+        to: [0.03, 0.66, 0.62, 0.33],
+        mark: [0.045, 0.895, 0.255, 0.07],
+        markAt: 50,
+      },
+      {
+        kind: "shot",
+        frames: 105,
+        shot: "console/dashboard.webp",
+        title: { en: "Who needs you\n*this week*", de: "Wer dich diese\nWoche *braucht*" },
+        sub: { en: "Your whole roster on one screen.", de: "Alle Kunden auf einem Screen." },
+        card: [960, 800],
+        from: [0.17, 0, 0.83, 1],
+        to: [0.2, 0.24, 0.53, 0.4],
+        mark: [0.21, 0.275, 0.51, 0.065],
+        markAt: 45,
+      },
+      { kind: "cta", frames: 90, audience: "trainer" },
+    ],
+  },
+  {
+    id: "Coach-DidTheyTrain",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 75,
+        kicker: { en: "Client: \u201CTrained 4 times!\u201D", de: "Kunde: \u201E4-mal trainiert!\u201C" },
+        text: { en: "*Did they?*", de: "*Wirklich?*" },
+      },
+      {
+        kind: "shot",
+        frames: 120,
+        shot: "console/session-review.webp",
+        title: { en: "Every set\n*they logged*", de: "Jeder Satz,\n*den sie loggen*" },
+        sub: { en: "Weight, reps and RPE, set by set.", de: "Gewicht, Wdh. und RPE, Satz für Satz." },
+        card: REVIEW_CARD,
+        from: [0.3, 0, 0.7, 1],
+        to: [0.36, 0.5, 0.61, 0.46],
+        mark: [0.365, 0.535, 0.6, 0.41],
+        markAt: 50,
+      },
+      {
+        kind: "shot",
+        frames: 105,
+        shot: "console/client-trends.webp",
+        title: { en: "Adherence and\n*weight trend*", de: "Trainingstreue und\n*Gewichtstrend*" },
+        sub: { en: "No screenshots sent over WhatsApp.", de: "Keine Screenshots per WhatsApp." },
+        card: [960, 700],
+        from: [0, 0, 1, 1],
+        to: [0, 0, 0.68, 0.55],
+        mark: [0.015, 0.01, 0.32, 0.265],
+        markAt: 35,
+      },
+      { kind: "cta", frames: 90, audience: "trainer" },
+    ],
+  },
+  {
+    id: "Coach-BuildOnce",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 75,
+        text: { en: "Writing the\nsame plan for\n*every client?*", de: "Den gleichen\nPlan für\n*jeden Kunden?*" },
+      },
+      {
+        kind: "shot",
+        frames: 110,
+        shot: "console/programmes.webp",
+        title: { en: "Build it\n*once*", de: "Einmal\n*bauen*" },
+        sub: { en: "Days, exercises and sets, saved in your library.", de: "Tage, Übungen und Sätze, gespeichert in deiner Bibliothek." },
+        card: [960, 760],
+        from: [0, 0, 1, 1],
+        to: [0.3, 0.36, 0.5, 0.4],
+        mark: [0.315, 0.42, 0.225, 0.3],
+        markAt: 45,
+      },
+      {
+        kind: "shot",
+        frames: 100,
+        shot: "console/programmes.webp",
+        title: { en: "Assign a copy\n*to each client*", de: "Jedem Kunden\n*eine Kopie*" },
+        sub: { en: "Adjust one without touching the rest.", de: "Einen anpassen, ohne die anderen zu ändern." },
+        card: [960, 600],
+        from: [0.3, 0, 0.7, 0.6],
+        to: [0.62, 0.12, 0.37, 0.3],
+        mark: [0.74, 0.205, 0.215, 0.11],
+        markAt: 30,
+      },
+      {
+        kind: "shot",
+        frames: 100,
+        shot: "console/chat.webp",
+        title: { en: "Then coach\n*in the same place*", de: "Dann coachen,\n*am selben Ort*" },
+        sub: { en: "End-to-end encrypted chat.", de: "Ende-zu-Ende-verschlüsselter Chat." },
+        card: [960, 700],
+        from: [0, 0, 1, 1],
+        to: [0, 0.1, 1, 0.6],
+      },
+      { kind: "cta", frames: 90, audience: "trainer" },
+    ],
+  },
+  {
+    id: "Coach-OneScreen",
+    audience: "trainer",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 105,
+        strike: {
+          en: ["WhatsApp", "Spreadsheets", "Their tracking app", "Your notes"],
+          de: ["WhatsApp", "Excel-Tabellen", "Ihre Tracking-App", "Deine Notizen"],
+        },
+        text: { en: "*One* workspace.", de: "*Ein* Arbeitsplatz." },
+      },
+      {
+        kind: "shot",
+        frames: 95,
+        shot: "console/dashboard.webp",
+        title: { en: "Roster and\n*weekly KPIs*", de: "Kundenliste und\n*Wochen-KPIs*" },
+        card: [960, 800],
+        from: [0.17, 0, 0.83, 1],
+        to: [0.2, 0.08, 0.53, 0.3],
+        mark: [0.21, 0.11, 0.51, 0.155],
+        markAt: 35,
+      },
+      {
+        kind: "shot",
+        frames: 95,
+        shot: "console/nutrition.webp",
+        title: { en: "Nutrition\n*they logged today*", de: "Ernährung,\n*heute geloggt*" },
+        sub: { en: "Separate targets for rest days.", de: "Eigene Ziele für Ruhetage." },
+        card: [960, 800],
+        from: [0, 0, 1, 1],
+        to: [0.02, 0.15, 0.36, 0.85],
+        mark: [0.025, 0.665, 0.335, 0.32],
+        markAt: 40,
+      },
+      {
+        kind: "shot",
+        frames: 95,
+        shot: "console/session-review.webp",
+        title: { en: "Every session\n*reviewed*", de: "Jede Einheit\n*im Blick*" },
+        card: REVIEW_CARD,
+        from: [0, 0.1, 0.6, 0.9],
+        to: [0, 0.15, 0.6, 0.85],
+      },
+      { kind: "cta", frames: 90, audience: "trainer" },
+    ],
+  },
+  // ── Trainees ─────────────────────────────────────────────
+  {
+    id: "Gym-NotesApp",
+    audience: "trainee",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 75,
+        text: { en: "Still logging\nsets in your\n*Notes app?*", de: "Sätze immer\nnoch in der\n*Notizen-App?*" },
+      },
+      {
+        kind: "shot",
+        frames: 115,
+        shot: "phone/workout.png",
+        title: { en: "Last time,\n*right there*", de: "Letztes Mal,\n*direkt da*" },
+        sub: { en: "Beat it by one rep.", de: "Schlag es um eine Wiederholung." },
+        card: PHONE_CARD,
+        from: PHONE_TOP,
+        to: [0.05, 0.18, 0.9, 0.5],
+        mark: [0.23, 0.365, 0.72, 0.095],
+        markAt: 40,
+      },
+      {
+        kind: "shot",
+        frames: 100,
+        shot: "phone/plan.png",
+        title: { en: "Your plan\n*on the calendar*", de: "Dein Plan\n*im Kalender*" },
+        card: PHONE_CARD,
+        from: PHONE_TOP,
+        to: [0.05, 0.3, 0.9, 0.6],
+        mark: [0.1, 0.665, 0.85, 0.19],
+        markAt: 40,
+      },
+      {
+        kind: "shot",
+        frames: 100,
+        shot: "phone/library.png",
+        title: { en: "870+ exercises\n*built in*", de: "870+ Übungen\n*eingebaut*" },
+        sub: { en: "Or add your own.", de: "Oder eigene anlegen." },
+        card: PHONE_CARD,
+        from: PHONE_TOP,
+        to: [0, 0.1, 1, 0.7],
+      },
+      { kind: "cta", frames: 90, audience: "trainee" },
+    ],
+  },
+  {
+    id: "Gym-ScanIt",
+    audience: "trainee",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 60,
+        text: { en: "Scan it.\n*Logged.*", de: "Scannen.\n*Geloggt.*" },
+      },
+      {
+        kind: "shot",
+        frames: 90,
+        shot: "phone/scanner.png",
+        title: { en: "Point at\n*the barcode*", de: "Auf den\n*Barcode* halten" },
+        card: PHONE_CARD,
+        from: PHONE_TOP,
+        to: [0.1, 0.3, 0.8, 0.45],
+        mark: [0.115, 0.465, 0.77, 0.14],
+        markAt: 25,
+      },
+      {
+        kind: "shot",
+        frames: 100,
+        shot: "phone/scanned.png",
+        title: { en: "Calories and\n*macros, done*", de: "Kalorien und\n*Makros, fertig*" },
+        card: PHONE_CARD,
+        from: PHONE_TOP,
+        to: [0.03, 0.08, 0.94, 0.65],
+        mark: [0.035, 0.4, 0.92, 0.29],
+        markAt: 35,
+      },
+      {
+        kind: "shot",
+        frames: 100,
+        shot: "phone/diary.png",
+        title: { en: "Your day\n*at a glance*", de: "Dein Tag\n*auf einen Blick*" },
+        card: PHONE_CARD,
+        from: PHONE_TOP,
+        to: [0.03, 0.05, 0.94, 0.6],
+        mark: [0.04, 0.095, 0.91, 0.29],
+        markAt: 35,
+      },
+      { kind: "cta", frames: 90, audience: "trainee" },
+    ],
+  },
+  {
+    id: "Gym-WithACoach",
+    audience: "trainee",
+    scenes: [
+      {
+        kind: "hook",
+        frames: 75,
+        kicker: { en: "Training with a coach?", de: "Mit Coach am Trainieren?" },
+        text: { en: "Stop sending\n*screenshots.*", de: "Schluss mit\n*Screenshots.*" },
+      },
+      {
+        kind: "shot",
+        frames: 105,
+        shot: "phone/workout.png",
+        title: { en: "You log\n*your sets*", de: "Du loggst\n*deine Sätze*" },
+        card: PHONE_CARD,
+        from: PHONE_TOP,
+        to: [0.05, 0.3, 0.9, 0.5],
+        mark: [0.03, 0.49, 0.92, 0.17],
+        markAt: 35,
+      },
+      {
+        kind: "shot",
+        frames: 110,
+        shot: "console/session-review.webp",
+        title: { en: "Your coach\n*sees them*", de: "Dein Coach\n*sieht sie*" },
+        sub: { en: "Only while you train together.", de: "Nur solange ihr zusammen trainiert." },
+        card: REVIEW_CARD,
+        from: [0.3, 0, 0.7, 1],
+        to: [0.36, 0.5, 0.61, 0.46],
+        mark: [0.365, 0.535, 0.6, 0.41],
+        markAt: 40,
+      },
+      {
+        kind: "shot",
+        frames: 105,
+        shot: "console/client-app.webp",
+        title: { en: "Targets set\n*by your coach*", de: "Ziele von\n*deinem Coach*" },
+        card: [960, 770],
+        from: [0, 0, 1, 1],
+        to: [0, 0.4, 1, 0.6],
+        mark: [0.04, 0.7, 0.92, 0.28],
+        markAt: 35,
+      },
+      { kind: "cta", frames: 90, audience: "trainee" },
+    ],
+  },
+];
