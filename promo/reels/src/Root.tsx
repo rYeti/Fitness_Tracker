@@ -1,4 +1,6 @@
 import { Composition, Folder } from "remotion";
+import { NativeReel, nativeFrames } from "./native";
+import { NATIVE } from "./nativeReels";
 import { Reel, reelFrames } from "./Reel";
 import { REELS, type Lang } from "./reels";
 import { FPS, fontsLoaded } from "./theme";
@@ -29,5 +31,25 @@ export const RemotionRoot: React.FC = () => (
         )}
       </Folder>
     ))}
+    <Folder name="Native">
+      {NATIVE.flatMap((def) =>
+        LANGS.map((lang) => (
+          <Composition
+            key={`${def.id}-${lang}`}
+            id={`${def.id}-${lang.toUpperCase()}`}
+            component={NativeReel}
+            defaultProps={{ def, lang }}
+            durationInFrames={nativeFrames(def)}
+            fps={FPS}
+            width={1080}
+            height={1920}
+            calculateMetadata={async () => {
+              await fontsLoaded;
+              return {};
+            }}
+          />
+        )),
+      )}
+    </Folder>
   </>
 );

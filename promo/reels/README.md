@@ -52,6 +52,28 @@ npm run render
 
 That renders every reel to `out/<id>.mp4`. `npm run render -- Gym-ScanIt` renders only the ids containing that text. In an environment that can't download Remotion's own browser, point it at an installed Chromium with `REMOTION_BROWSER=/path/to/chrome`.
 
+## Native set: for the Reels audience, not the ad audience
+
+The reels above read as software marketing: a brand mark, framed screenshots with drop shadows, a logo end card with a button. That fits a paid placement, where a viewer expects an ad. An organic post from a founder account needs to look like what people on Reels post themselves. The seven `Native-*` reels (`src/native.tsx`, scripts in `src/nativeReels.ts`) change the form, not the claims:
+
+- **The screen fills the frame**, like a screen recording. A desktop screenshot is shown as a full-height strip (which reads like the console on a phone) or as a full-width crop over a blurred copy of itself.
+- **Captions use the platforms' own style**: a white box per line, black bold text, casual and mostly lower case, emoji where a person would use one (the Noto Color Emoji font must be installed where it renders).
+- **Taps show as a ripple**, beats change by **hard cut**, and a reel lasts 6–11 s.
+- **No logo card.** The app is named in the last caption ("the app's called ForgeForm, free for 3 clients"), the way a creator names a tool.
+- **Meme and POV formats**: "POV: sunday 9pm and 14 check-ins are still open", "my client: 'ate clean all week' / their food diary:", "things i stopped doing as an online coach", "my client logs a set… and it's on my screen".
+
+| Reel | Format |
+|---|---|
+| `Native-Sunday` | POV: Sunday-night check-ins → they fill themselves in → reviewed |
+| `Native-AteClean` | "my client: ate clean all week" → their food diary → new rest-day target |
+| `Native-GreatWeek` | "client: this week was great" → the roster says 25 % → message him today |
+| `Native-StoppedDoing` | "things i stopped doing as an online coach", four items over four screens |
+| `Native-BothScreens` | client logs a set → it's on my screen; I change her target → her app shows it |
+| `Native-NotesApp` | a Notes-style set log → the app shows last time |
+| `Native-Scan` | scan → check → logged |
+
+Post the `Native-*` cuts on the founder account and keep the ad set for paid tests. Add a sound in the app when posting; a native reel without one looks unfinished.
+
 ## How it's built
 
 There are three files that matter:
