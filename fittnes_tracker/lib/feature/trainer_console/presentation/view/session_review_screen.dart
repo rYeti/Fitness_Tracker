@@ -588,10 +588,13 @@ class _SessionDetail extends StatelessWidget {
         if (session.isEmpty)
           EmptyStateView(
             icon: Icons.event_busy_outlined,
-            title: AppLocalizations.of(context)!.noWorkoutLoggedTitle,
-            message: AppLocalizations.of(
-              context,
-            )!.noWorkoutLoggedBody(client.firstName),
+            // A Planned day can still be trained; "didn't record" would contradict its badge.
+            title: session.status == SessionStatus.planned
+                ? AppLocalizations.of(context)!.noWorkoutPlannedTitle
+                : AppLocalizations.of(context)!.noWorkoutLoggedTitle,
+            message: session.status == SessionStatus.planned
+                ? AppLocalizations.of(context)!.noWorkoutPlannedBody(client.firstName)
+                : AppLocalizations.of(context)!.noWorkoutLoggedBody(client.firstName),
             inCard: true,
           )
         else

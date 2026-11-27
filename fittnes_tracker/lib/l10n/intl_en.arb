@@ -2442,6 +2442,16 @@
       }
     }
   },
+  "noWorkoutPlannedTitle": "Not started yet",
+  "@noWorkoutPlannedTitle": {},
+  "noWorkoutPlannedBody": "{name} can still train this session today.",
+  "@noWorkoutPlannedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "newPr": "NEW PR",
   "@newPr": {},
   "pr": "PR",

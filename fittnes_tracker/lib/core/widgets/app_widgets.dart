@@ -60,6 +60,8 @@ class AppCard extends StatelessWidget {
       enabled: true,
       label: semanticLabel,
       excludeSemantics: semanticLabel != null,
+      // The InkWell's own tap action sits on an excluded descendant when a label is set.
+      onTap: onTap,
       // Ink effects need to clip to the same radius or they bleed past the card.
       child: Material(
         color: Colors.transparent,

@@ -1771,6 +1771,8 @@
   "workout": "Training",
   "noWorkoutLoggedTitle": "Kein Training erfasst",
   "noWorkoutLoggedBody": "{name} hat diese Einheit nicht erfasst.",
+  "noWorkoutPlannedTitle": "Noch nicht begonnen",
+  "noWorkoutPlannedBody": "{name} kann diese Einheit heute noch trainieren.",
   "newPr": "NEUER PR",
   "pr": "PR",
   "volume": "Volumen",

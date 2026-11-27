@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3691,6 +3692,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String noWorkoutLoggedBody(String name) {
     return '$name didn’t record this session.';
+  }
+
+  @override
+  String get noWorkoutPlannedTitle => 'Not started yet';
+
+  @override
+  String noWorkoutPlannedBody(String name) {
+    return '$name can still train this session today.';
   }
 
   @override

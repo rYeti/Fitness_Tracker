@@ -563,6 +563,9 @@ public class TrainerClientProgressService(
 
         var loggedAnything = workout.Exercises.Any(e => e.Sets.Count > 0);
         if (loggedAnything) return SessionStatusDto.Partial;
+        // shortcut: the client's zone is unknown, so a day counts as over only once it is over
+        // in UTC-12. A UTC or European client's yesterday reads Planned until 12:00 UTC, never a
+        // wrong Missed. Revisit if the client's zone is ever stored (docs/console-pre-launch-fixes.md §2).
         return ClientDayWindow.HasEnded(ClientDayWindow.DayOf(workout.ScheduledDate), now)
             ? SessionStatusDto.Missed
             : SessionStatusDto.Planned;

@@ -81,7 +81,12 @@ class DayChipList extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: ChoiceChip(
-                  label: Text(day.name.isEmpty ? l10n.builderNewDay : day.name),
+                  // One line, cut with an ellipsis: the list can be 160 px wide.
+                  label: Text(
+                    day.name.isEmpty ? l10n.builderNewDay : day.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   selected: selectedId == day.id,
                   onSelected: (_) => onSelect(day),
                 ),

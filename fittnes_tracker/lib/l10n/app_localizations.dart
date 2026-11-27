@@ -6438,6 +6438,18 @@ abstract class AppLocalizations {
   /// **'{name} didn’t record this session.'**
   String noWorkoutLoggedBody(String name);
 
+  /// No description provided for @noWorkoutPlannedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started yet'**
+  String get noWorkoutPlannedTitle;
+
+  /// No description provided for @noWorkoutPlannedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can still train this session today.'**
+  String noWorkoutPlannedBody(String name);
+
   /// No description provided for @newPr.
   ///
   /// In en, this message translates to:
