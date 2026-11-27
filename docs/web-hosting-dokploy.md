@@ -313,3 +313,22 @@ plugin on Windows (chat encryption, secure storage, notifications), Store review
 and from then on desktop builds in the field that the API must keep serving, a
 burden the always-current web app never has. The macOS app icon is still
 Flutter's default (`macos/Runner/Assets.xcassets`); fix it before any Mac build.
+
+**Making the install findable (November 2026).** The question came back as "a
+download for trainers that only account holders can get". Gating the download
+would protect nothing: the binary carries no secret, and every console endpoint
+already checks the caller's licence and Active relationship, so the installer
+without an account is a login screen. The browser install already answers it: it
+installs the console, which only opens for a signed-in trainer. What was wrong
+was that the only mention sat in one FAQ answer, so a trainer looking for "the
+desktop app" never read that far. The *From sign-up to first check-in* section of
+both language pages now ends in a short block (`aside.desktop`) saying where
+Install is. It is copy and CSS only. Chrome's `beforeinstallprompt` banner in the
+console was the alternative; it is code in the Flutter shell, works in neither
+Safari nor Firefox, and is worth it only if trainers still miss the install.
+
+`tools/make-de.py` has the block's strings, but the German page was edited by hand
+before this change (two English strings it expects are gone, and regenerating
+`de/index.html` from the current English page changes 26 lines), so the German
+page was edited by hand again rather than regenerated. Bring the script back in
+line with the committed German page before relying on it.
