@@ -344,5 +344,5 @@ subject. A request counts if it names what the browser install doesn't do for
 the trainer (a missing capability, or a workplace that blocks installing from
 Chrome), not just "a real app". When enough of those arrive, start with the
 Microsoft Store route above, a public download with sign-in inside the app. Never
-gate the download behind an account: the reasoning at the top of this paragraph
+gate the download behind an account: the reasoning in "Making the install findable"
 hasn't changed. Once a download exists, take this sentence off the website.
