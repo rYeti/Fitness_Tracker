@@ -42,6 +42,9 @@ class TrainerConsoleGate extends StatelessWidget {
   /// Messages, which is what made the omission visible.
   final TrainerConsoleRoute initialRoute;
 
+  /// Forwarded to [TrainerConsoleHome.initialClientId].
+  final String? initialClientId;
+
   /// Forwarded to [TrainerConsoleHome.syncUrl] — see its doc comment. False
   /// by default: a gate reached by pushing a route (Settings, a notification
   /// tap) must never let switching sections rewrite the address bar out from
@@ -53,6 +56,7 @@ class TrainerConsoleGate extends StatelessWidget {
     this.fallback,
     this.onExitConsole,
     this.initialRoute = TrainerConsoleRoute.dashboard,
+    this.initialClientId,
     this.repository,
     this.licenceProvider,
     this.syncUrl = false,
@@ -85,6 +89,7 @@ class TrainerConsoleGate extends StatelessWidget {
         repository: repository,
         licenceProvider: licenceProvider,
         initialRoute: initialRoute,
+        initialClientId: initialClientId,
         syncUrl: syncUrl,
       );
     }

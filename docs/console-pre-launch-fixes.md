@@ -22,7 +22,11 @@ A third state, `Planned`, is the honest answer. "Ended" is `ClientDayWindow.HasE
 
 The button set the shared active client and switched section. `MessagesScreen` never read the active client; it opened a thread only on a tap, and whether the thread showed on a phone was a local bool. Two pieces of state ("which client is active" and "which thread is open") were assumed to be one.
 
-The fix opens the thread from the shell, and makes `MessagesScreen` ask the provider whether a thread is open (open, still joining, or failed to join, so a retry stays on screen) instead of keeping its own flag. One owner for "is a thread open".
+The first fix opened the thread from the shell, and the browser showed it still didn't work. A `print` in `openThread` said it had succeeded; a second one in the screen said the provider it was reading had no thread. They were two different `ChatProvider`s. After a sign-in the login screen pushes `PostAuthHome` imperatively, on top of a router page that is still the login page. The first section change calls `GoRouter.go('/console/…')`, which builds a page for the `/console/:section` pattern: a second console, with its own chat connection and its own selections, which becomes the one on screen (`docs/trainer-console-route-collision.md` describes the same family of problem). The thread was opened in the console being replaced.
+
+Sharing a page key between `/` and `/console/:section` did not help, because the first console is not a router page at all. What survives the swap is the address, so "Message client" now goes to `/console/messages?client=<id>` and `TrainerConsoleHome.initialClientId` applies it in whichever console the router lands on (only if it is shaped like a Guid; the hub checks membership itself). The local call stays for the case where no swap happens. `MessagesScreen` also asks the provider whether a thread is open (open, still joining, or failed to join, so a retry stays on screen) instead of keeping its own flag, so there is one owner for "is a thread open".
+
+**The lesson:** state set on "the console" is set on one instance of it. When a route can build the same widget twice, a request that has to outlive the swap goes in the address, not in a provider. And a unit test that mounts the console directly never sees this: it has no router in the tree.
 
 ## 4. Layout chosen by the screen, spent by the pane
 
@@ -42,6 +46,8 @@ One word, two translations, seven strings. The German console says "Kunden" 66 t
 
 **The lesson:** a non-nullable value type in a query string is optional with a default nobody chose.
 
-## Not verified here
+## How it was checked
 
-The session that wrote this had neither `dotnet` nor `flutter`, so nothing was compiled, no test was run and `dart format` was not applied. The first thing to do is `dotnet test`, `flutter analyze` and `flutter test`, then look at the console at 1080 and 1440 px in German.
+`dotnet test` (797), `flutter analyze` (no errors) and `flutter test` (1227) pass, and so do the repository's own Playwright specs (30). The fixes were then driven in a real browser (German locale, 1440 and 1080 px) against a local API seeded with `e2e`'s `seed-review-data.mjs` from git history: today's session reads "Geplant" and yesterday's "Verpasst"; a roster card is one button named "Robert Meyer, Upper / Lower, 0%" with no progress bar in the tree; "Nachricht an Robert" opens his thread straight after a sign-in; the programme title and "Tag speichern" stay on one line at 1080 px; no "Klient" is left on the Programmes page; the Workout Builder shows "Bankdrücken". A request without `date` answers 400 `date_required`. Catalogue exercises with no stored German name (the seeded programme's) correctly stay English.
+
+Not checked: a screen reader itself (only the semantics tree), the phone layouts, and a restored session instead of a fresh sign-in. `dart format` was not run.

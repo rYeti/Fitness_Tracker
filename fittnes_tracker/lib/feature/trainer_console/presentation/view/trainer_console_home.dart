@@ -91,6 +91,15 @@ class TrainerConsoleHome extends StatefulWidget {
   /// they tapped. See `docs/trainer-console-route-collision.md`.
   final bool syncUrl;
 
+  /// A client to open a conversation with as soon as the console starts.
+  ///
+  /// "Message client" can't rely on the console it was pressed in: after a sign-in the
+  /// first section change makes `go()` build a second console (a new page for
+  /// `/console/:section`, see `docs/trainer-console-route-collision.md`), and the thread
+  /// opened in the first one was in a chat provider nobody was looking at. The address
+  /// carries the intent (`?client=`) so whichever console the router lands on applies it.
+  final String? initialClientId;
+
   const TrainerConsoleHome({
     super.key,
     this.repository,
@@ -99,6 +108,7 @@ class TrainerConsoleHome extends StatefulWidget {
     this.exerciseDemoProvider,
     this.liveUpdates,
     this.initialRoute = TrainerConsoleRoute.dashboard,
+    this.initialClientId,
     this.onExitConsole,
     this.syncUrl = false,
   });
@@ -108,6 +118,8 @@ class TrainerConsoleHome extends StatefulWidget {
 }
 
 class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
+  static final _guid = RegExp(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$');
+
   late final ActiveClientProvider _activeClient;
   late final ProgrammeAssigner _assigner;
 
@@ -212,6 +224,12 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     // joins this device to every thread's hub group. Both have to happen whether or not the
     // trainer ever opens Messages.
     unawaited(_chat?.loadConversations() ?? Future<void>.value());
+    // An id is only a Guid here: it reaches a hub join, which the server checks itself.
+    final startWith = widget.initialClientId;
+    if (startWith != null && _guid.hasMatch(startWith)) {
+      _activeClient.setActiveClient(startWith);
+      unawaited(_chat?.openThread(startWith) ?? Future<void>.value());
+    }
     _ownsLicenceProvider = widget.licenceProvider == null;
     _licence = widget.licenceProvider ?? TrainerLicenceProvider();
     _ownsDemos = widget.exerciseDemoProvider == null;
@@ -323,7 +341,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     _activeClient.setActiveClient(clientId);
     // Messages only opens a thread on a tap in its list, so open this one here.
     _chat?.openThread(clientId);
-    _selectRoute(TrainerConsoleRoute.messages);
+    _selectRoute(TrainerConsoleRoute.messages, clientId: clientId);
   }
 
   /// Switches section *and* puts it in the address bar.
@@ -334,7 +352,7 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
   /// visit. Keeping `_route` as the source of truth for the visible pane means
   /// `LazyIndexedStack` still holds each section's state across switches —
   /// routing rebuilds the URL, not the panes.
-  void _selectRoute(TrainerConsoleRoute route) {
+  void _selectRoute(TrainerConsoleRoute route, {String? clientId}) {
     if (route == _route) return;
     setState(() => _route = route);
     // Only the instance PostAuthHome mounts at the current location owns the
@@ -344,7 +362,8 @@ class _TrainerConsoleHomeState extends State<TrainerConsoleHome> {
     // could be embedded anywhere else, and it should not require a router to
     // function. The URL is an enhancement on top of the section state, not
     // the state itself.
-    GoRouter.maybeOf(context)?.go('/console/${AppRouter.segmentFor(route)}');
+    final client = clientId == null ? '' : '?client=$clientId';
+    GoRouter.maybeOf(context)?.go('/console/${AppRouter.segmentFor(route)}$client');
   }
 
   @override
