@@ -1,4 +1,4 @@
-<!-- /metrics-dashboard · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /metrics-dashboard · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # Metrics dashboard: ForgeForm
 
@@ -19,8 +19,8 @@
 **2. Invite redemption rate (console to app)**
 - Definition: invites redeemed within 7 days ÷ invites created.
 - Target: 50%, 55%, 60%.
-- Why: the bridge between the two products, and the measure of the iPhone gap.
-- If below: ask trainers who didn't join. If iPhone is the reason, iOS goes before any spend.
+- Why: the bridge between the two products, and the measure of the iPhone gap. Invites are links now, so count redemptions, not codes typed.
+- If below: ask trainers who didn't join. If iPhone is the reason, check W1 first (an iPhone client who joins through the web app sees an empty app until it is fixed), then iOS goes before any spend.
 
 **3. Week-2 logging rate (solo app)**
 - Definition: solo users (no trainer) who logged a workout or meal on 3 or more days in their second week ÷ solo users who registered that week.
@@ -85,7 +85,9 @@ The apps deliberately carry no analytics SDK. That keeps the web bundle free of 
 | solo_joined_trainer | Relationship whose client registered more than 7 days earlier | Solo-to-coached bridge |
 | subscription_paid / relationship_ended | Stripe / rows | Revenue and churn |
 
-**Health check (not one of the five, but read it every Monday):** API validation refusals per day, from the API log (`ValidationFailureLogging`). In the browser check one refused workout was retried 15 times in an hour while the user saw nothing (D1 in `founder/feature-check.md`). A refused row never leaves the phone, so this number is the only sign of silent data loss. Target: 0 recurring refusals.
+**Health checks (not among the five, but read them every Monday):**
+- **API validation refusals per day**, from the API log (`ValidationFailureLogging`). In October one refused workout was retried 15 times in an hour while the user saw nothing (D1, since fixed). A refused row never leaves the phone, so this number is the only sign of that kind of loss. Target: 0 recurring refusals.
+- **New accounts with nothing on the server after 24 hours:** no plan, meal, session or weigh-in. The rerun found that in a browser nothing saves since 23 November (W1 in `founder/feature-check.md`), and the server sees no error at all, only silence. Split by platform if the data allows. Target: under 30% once W1 is fixed (estimate). A jump on the web side is the alarm.
 
 **Attribution:**
 - one landing URL per channel, counted in server logs;

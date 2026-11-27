@@ -1,4 +1,4 @@
-<!-- /pricing-strategy · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /pricing-strategy · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # Pricing strategy: ForgeForm
 
@@ -9,9 +9,12 @@ There are two price lists, and they constrain each other.
 | Solo users | Free, or Pro at 4.89 EUR a month or 49.99 EUR a year, with a 2-week trial on the annual plan (`docs/paywall-free-trial.md`, `docs/trainer-licensing.md`). Confirm both prices in the Play Console. |
 | Trainers (your idea, may change) | Free 3 clients · Solo 10 at 59 · Pro 30 at 119 · Studio 200 at 239. Every paid plan includes Pro for the trainer and every client. |
 
-**What the browser check found** (`founder/feature-check.md`):
-- **Web:** solo Pro can't be bought in the web app ("No plans available"), and Pro bought on Android isn't recognised there (D5). Every solo euro goes through the Play Store until iOS or web billing exists.
-- **Revenue leak:** Free-choice mode, sold on the paywall, can be switched on without Pro from the plan editor (D3). Close it before launch, or take it off the paywall list.
+**What changed since October** (`founder/feature-check.md`, `docs/web-pro-billing.md`, `docs/legal-compliance-eu-de.md` §3):
+- **Web Pro is built but off.** A RevenueCat checkout (Stripe as the payment gateway) at the Play price is ready. It stays off until the legal items in `docs/web-pro-billing.md` §6 are done. Until then the web app says Pro is sold in the Android app, and it recognises Pro bought there.
+- **The Free-choice leak (D3) is closed:** the plan editor now asks for Pro.
+- **Kleinunternehmer, decided 12 November:** trainer plans carry no VAT while turnover stays under the §19 UStG limits (25,000 EUR last year, 100,000 EUR this year). Invoices carry the §19 note.
+- **Trainer prices are now shown** on the plan screen, read from Stripe.
+- **W1 blocks web sales anyway** (`founder/feature-check.md`).
 
 **The constraint between them** (`docs/trainer-licensing.md`): a trainer seat must not be a cheaper way to buy Pro than the store. Otherwise a group of friends buys a trainer plan instead ("bulk-discount pooling").
 
@@ -20,10 +23,8 @@ There are two price lists, and they constrain each other.
 | Model | Solo app | Console | Notes |
 |---|---|---|---|
 | Flat subscription | 4 | 2 | Solo: the category norm. Console: ignores roster size |
-| Usage-based | 1 | 1 | No natural unit |
 | Per-seat (banded) | n/a | 5 | Every coaching rival does it |
 | Freemium | 5 | 4 | Solo users need to log for weeks before they see value |
-| Credits | 1 | 1 | Confusing |
 | One-time (lifetime) | 3 | 1 | Hevy and Strong offer it. It hurts recurring revenue |
 
 **Recommendation:**
@@ -49,15 +50,12 @@ Both are what you already have. The changes below are the numbers.
 | Progress photos, no ads | Yes | Yes | Yes |
 
 **Why the monthly price goes up:**
-- At 4.89 a month the annual plan saves only 15% (58.68 against 49.99), so few people choose it, and the annual plan is where the trial and retention are.
+- At 4.89 a month the annual plan saves only 15% (58.68 against 49.99), and the annual plan carries the trial.
 - At 6.99 the annual plan saves 40%, about the size of Hevy's discount (33%) and Strong's (50%) ([SensAI](https://www.sensai.fit/blog/fitness-app-pricing-free-tier-comparison), [SensAI review](https://www.sensai.fit/blog/strong-app-review-2026)).
 
-**Upgrade triggers:**
-- the first time a chart would show day 91;
-- a second plan;
-- a fourth meal template.
+**Upgrade triggers:** a chart's day 91, a second plan, a fourth meal template.
 
-The 90-day limit is the honest one: the user's own history is what they're paying to keep seeing.
+The 90-day limit is honest: users pay to keep seeing their own history.
 
 ### Console
 
@@ -107,17 +105,29 @@ The message: **"Hevy plus YAZIO in one app, for less than both."**
 | Hosting per active user (sync, photos) | estimate 0.05 EUR a month |
 | Gross margin | about 98% |
 
-- RevenueCat is free below a revenue threshold. Its current terms were not checked.
 
 **Console Solo, 49 EUR a month:**
+- No VAT while you are a Kleinunternehmer, so 49 is what you keep before fees.
 - Less Stripe fees: estimate 1.5% + 0.25 = about 1.00 EUR.
 - Storage: about 0.50 EUR.
 - Gross margin: about 97%.
-- VAT handling depends on Stripe Tax, which is not configured yet.
+- Past the limit, VAT comes out of the same 49 (a 16% cut) unless prices rise. Decide now.
+
+**Solo Pro annual through the web checkout, once it is live (estimate):**
+
+| Step | Amount |
+|---|---|
+| Price | 49.99 |
+| VAT | 0 while §19 applies to these sales. Confirm with a tax adviser: sales to consumers in other EU countries follow their own threshold |
+| Less Stripe fees (estimate 1.5% + 0.25) | about 1.00 |
+| Less RevenueCat's fee | Not checked |
+| Net a year | up to about 48.99, against 35.71 through Play |
+
+A web sale keeps up to a third more per subscriber: worth having after W1, never by steering Android users away from Play.
 
 **Fixed infrastructure** (Cloud Run Frankfurt, Postgres, storage, email): estimate 60 EUR a month. Check the actual bill.
 
-**Break-even on infrastructure:** 2 Solo trainers, or 20 annual Pro subscribers.
+**Break-even on infrastructure:** 2 Solo trainers, or 20 annual Pro subscribers. Add the Dokploy server's cost.
 
 **Break-even on a 3,000 EUR monthly founder salary (assumption):**
 - about 39 trainers at an 80 EUR blended margin;
@@ -131,14 +141,14 @@ The trainer side gets there with 25 times fewer customers. That is why it leads.
 - **Anchor (solo):** show monthly 6.99 first, struck against annual "4.17 a month, billed 49.99 a year, 40% off". The trial is attached to annual.
 - **Anchor (console):** highlight Pro (119 for 30) in the middle. Studio at 239 is the decoy that makes Pro look sensible.
 - **Framing:** solo, "less than Hevy plus YAZIO". Console, "your clients get Pro included (worth 49.99 a year each)".
-- **PAngV (German price rules):** always show the full price, with VAT and the billing period. The paywall already does this since #144.
+- **PAngV (German price rules):** always show the final price and the billing period. The paywall does this, and the console's plan screen now shows Stripe's price with its period. As a Kleinunternehmer, say "no VAT is charged (§19 UStG)" rather than "incl. VAT".
 
 ## 6. Launch pricing vs. scale pricing
 
 - **Launch:**
   - Solo: keep 49.99 a year and add a launch offer of 34.99 for the first year, for the first 1,000 subscribers (store promo or intro price).
   - Console: founding trainers get Solo at 29 a month for 12 months, as a Stripe coupon, never a code change.
-- **Grandfathering:** launch prices hold for as long as the subscription runs. Store intro prices end after the intro period by design; say so on the paywall.
+- **Grandfathering:** launch prices hold while the subscription runs.
 - **Raise prices when:**
   - solo annual: iOS and Health Connect ship, and month-12 renewal is above 40%;
   - console: 30 paying trainers on Solo with monthly churn under 5% for 3 months.

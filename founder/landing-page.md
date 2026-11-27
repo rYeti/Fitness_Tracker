@@ -1,13 +1,13 @@
-<!-- /landing-page · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /landing-page · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # Landing page copy: ForgeForm
 
 There are two pages:
-- **Part A** is new: the app for solo users. Use it for the Play Store listing and a page at `/app`.
-- **Part B** is the existing trainer page in `website/`. It needs four corrections.
+- **Part A** is the app for solo users. `forgeform.de/app` now exists (`website/app.html`, English and German) and follows this copy closely. Use Part A for the Play Store listing and to check that page.
+- **Part B** is the trainer page in `website/`. Three of its four corrections are still open.
 
 Assumption: prices are 6.99 EUR a month or 49.99 EUR a year, as recommended in `founder/pricing-strategy.md`. Today's price is 4.89 a month. Use whichever is live.
-Correction carried into both pages: **the app is Android only.** The October copy said "iPhone or Android", which is not true yet.
+Correction carried into both pages: **there is no App Store app.** iPhone users are sent to the web app in Safari, and `website/` already says so.
 
 ## Part A: the ForgeForm app (solo users)
 
@@ -84,7 +84,7 @@ The annual plan starts with a 2-week free trial.
 Yes. Logging workouts and food, barcode scanning and your targets are free, with no ads. Pro is for deeper history and analysis.
 
 **Is there an iPhone version?**
-Not yet. ForgeForm runs on Android and in your browser. `[Planned iOS date, once decided]`
+Not in the App Store yet. On an iPhone, ForgeForm runs in Safari from your Home Screen. `[Planned iOS date, once decided]`
 
 **What happens to my health data?**
 It is stored on servers in Frankfurt and used only to run the app. Nothing is sold or shown to advertisers. You consent before anything is processed, and you can delete your account and everything in it from Settings.
@@ -93,7 +93,7 @@ It is stored on servers in Frankfurt and used only to run the app. Nothing is so
 Yes, from a FitNotes export. Other imports are `[planned / not planned]`.
 
 **What if I get a coach later?**
-Enter your coach's invite code. Your history stays (checked in the browser: plan, sessions, food and weigh-ins all carried over), and your coach sees only what you share while you work together.
+Open the invite link your coach sends you. Your history stays (checked in the browser: plan, session, sets and weigh-in carried over), and your coach sees only what you share while you work together.
 
 ### 8. Final call to action
 
@@ -109,18 +109,18 @@ Enter your coach's invite code. Your history stays (checked in the browser: plan
 - **Meta description:** Log workouts and scan food in one app. Weight, calories and lifts on one screen. Free barcode scanner, no ads, in English and German.
 - **Keywords:** Trainingsplan App mit Kalorienzähler · workout and calorie tracker app · Kalorienzähler ohne Werbung
 
-**Before this page goes live:** the hero promises "see if the diet is working". On a new account the weight card currently shows invented progress (D2 in `founder/feature-check.md`), and a plan with a rest day doesn't sync (D1). Fix both first, or the first screen contradicts the page.
+**Before sending anyone to the iPhone steps:** the page's iPhone route ("Open app.forgeform.de in Safari") and its coach promise ("everything you have logged comes with you") both run through the web app. Since 23 November that app can't store its database, so a new user's plan doesn't save and a coached client's history doesn't appear (W1 in `founder/feature-check.md`). Until W1 is fixed, swap the iPhone button for "iPhone: coming soon, leave your email" or take it down. October's D1 and D2, which contradicted the hero, are fixed.
 
 ## Part B: trainer page corrections (`website/`)
 
-The October copy stands, with four changes:
+The October copy stands, with four changes. Status on 27 November:
 
-1. **"Your clients use the ForgeForm app on iPhone or Android"** (FAQ "Do I need to install anything?") becomes "on Android or in the browser; iPhone `[date]`". Also check "How it works", step 2.
-2. **Pricing table:**
+1. **Done:** the page now says Android, with iPhone coming, and the browser route has its own page.
+2. **Open: pricing table.** The page still shows Solo 59 and Studio 200 clients, while the code grants Studio 100:
    - Solo 49 (was 59);
    - Studio 100 clients (was 200);
    - per-seat line: "At 10 clients, Solo costs 4.90 per client, and each gets Pro (49.99 a year on its own) included."
-3. **A new FAQ entry,** "My client already uses ForgeForm": "They enter your code in the app they already have. Their history stays, so your first check-in already has their past weeks."
-4. **SEO:** add the keyword "Online-Coaching Software DSGVO".
+3. **Open: a new FAQ entry,** "My client already uses ForgeForm": "They open your invite link in the app they already have. Their history stays, so your first check-in already has their past weeks."
+4. **Open: SEO.** Add the keyword "Online-Coaching Software DSGVO".
 
 The headline ("Coach every client's training and nutrition from one screen"), problem, solution, social-proof placeholders and final call to action stay as written.

@@ -1,4 +1,4 @@
-<!-- /user-interviews · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /user-interviews · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # User interviews: trainers and solo users
 
@@ -10,7 +10,7 @@ There are two scripts with the same structure. Run each interview before showing
 |---|---|---|---|
 | T1 | Check-ins cost PTs 2+ hours a week | They describe last week's check-ins with a time | Under 30 minutes, or no check-ins |
 | T2 | PTs coach blind on nutrition | They name a client they coached blind this month | They already get reliable logs |
-| T3 | Clients will install an Android-only app | Under 40% of clients on iPhone | Over 60% on iPhone |
+| T3 | Clients accept Android or, on an iPhone, a web app on the Home Screen | Under 40% of clients on iPhone, or iPhone clients still log in week 2 | Over 60% on iPhone and they won't use a web app |
 | S1 | Solo lifters split training and food across two apps and dislike it | They name both apps and a moment the split annoyed them | They use one app, or don't track food |
 | S2 | Seeing progress past 90 days is worth paying for | They've paid for an app to keep their history or charts | They've never paid for a fitness app |
 | S3 | They'd switch if their history came with them | They ask about importing (FitNotes, Strong, Hevy CSV) | History doesn't matter to them |
@@ -120,14 +120,15 @@ Say: "ForgeForm is one app for lifting and food: workouts, a barcode scanner and
 
 ## 3b. Usability tasks (5 minutes, after the interview, solo users)
 
-The browser check found the path to adding exercises hard to see. Watch, don't help:
+In October the path to adding exercises was hidden under More Options; tapping a plan now opens its editor. Check that the fix works for real people. Watch, don't help:
 1. "Create a plan with three training days and a rest day."
 2. "Add squats with three sets to the first day."
 3. "Log today's workout."
 
 Note:
 - where they hesitate;
-- whether they find **More Options → Edit Details**;
+- whether they tap the plan to edit it, or look elsewhere;
+- for anyone on an iPhone: run the tasks in Safari only once W1 is fixed (`founder/feature-check.md`), then ask them to reload and check the plan is still there;
 - how long task 2 takes. Over 2 minutes is a fail.
 
 ## 4. Analysis

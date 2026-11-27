@@ -1,4 +1,4 @@
-<!-- /pitch-deck · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /pitch-deck · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # Pitch deck outline: ForgeForm
 
@@ -38,11 +38,11 @@ Assumption: no raise is set. This is a draft for about March 2027 (`founder/fund
 ## Slide 4: Product
 **Headline:** A solo user becomes a coached client with one invite code, and keeps their history
 1. A solo user logs workouts and meals for weeks.
-2. They hire a PT, who sends a code.
+2. They hire a PT, who sends an invite link.
 3. The PT's first check-in already shows the past weeks.
 4. The PT's licence gives the client Pro.
 
-- Verified end to end in a browser on 2026-10-22: invite code, consent, history carried over, encrypted chat, targets, pre-filled check-in (`founder/feature-check.md`).
+- Verified end to end in two browser checks (22 Oct, 27 Nov): invite link, consent, history carried over, sets visible to the coach, encrypted chat, targets, pre-filled check-in with the trainer's own questions (`founder/feature-check.md`).
 - **Visual:** the loop diagram, with screenshots from `founder/feature-check/` (06, 09, 10).
 
 ## Slide 5: Market
@@ -66,7 +66,7 @@ Assumption: no raise is set. This is a draft for about March 2027 (`founder/fund
 ## Slide 6: Traction
 **Headline:** [N] activated trainers, [N] solo users, [N] paying after 12 weeks
 - [Activated trainers], [invite redemption %], [solo week-2 logging %], [store rating and count], [paying trainers], [Pro subscribers].
-- Today (Oct 2026): 0 users; Android and web shipped; 36 builds of 1.0.2; 18 flows verified end to end in a browser.
+- Today (Nov 2026): 0 users recorded; Android shipped to the internal track; console and website live on `forgeform.de`; version 1.0.2 at build 45.
 - **Visual:** weekly activated trainers, and solo week-2 retention by cohort.
 
 ## Slide 7: Business model
@@ -85,7 +85,7 @@ Assumption: no raise is set. This is a draft for about March 2027 (`founder/fund
 **Headline:** Rivals cover either training or nutrition, and either solo users or coaches; ForgeForm covers both twice
 - 2×2 axes: "training and nutrition in one app" × "solo and coached in the same app".
 - Hevy/Hevy Coach: training only. YAZIO, FDDB, MyFitnessPal: nutrition only. MacroFactor: both, as two apps at $89.99, no coaching. Trainerize and Everfit: coaching, with nutrition as a paid add-on.
-- Defensible because of German and GDPR-first design, pre-filled check-ins and the bridge from solo to coached.
+- Defensible because of German and GDPR-first design (an encrypted database on the phone, health-data consent enforced by the API), pre-filled check-ins and the bridge from solo to coached.
 - **Visual:** the 2×2 with a sources footnote.
 
 ## Slide 9: Go-to-market
@@ -93,6 +93,7 @@ Assumption: no raise is set. This is a draft for about March 2027 (`founder/fund
 - Trainers: personal outreach and certification schools. CAC [N].
 - Each trainer installs the app for 3 to 30 clients.
 - Store: German ASO first. Paid installs only after 20+ ratings.
+- iPhone: the web app from the Home Screen until an App Store app exists. Show it only once W1 is fixed.
 - What the money changes: iOS, a growth hire, paid acquisition.
 - **Visual:** the flywheel.
 

@@ -1,4 +1,4 @@
-<!-- /persona-gen · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /persona-gen · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # Personas: ForgeForm
 
@@ -71,7 +71,7 @@ All three are estimates.
 - "The barcode scanner is behind a paywall in the big app."
 - "I don't know my real maintenance calories. The formula's guess was off."
 
-(ForgeForm answers the German-food part of this with 7,140 BLS foods in German, verified in the browser. The first-run weight card currently works against him; see D2 in `founder/feature-check.md`.)
+(ForgeForm answers the German-food part of this with 7,140 BLS foods in German. The invented weight card that greeted him in October is fixed: a new account now shows nothing until his first weigh-in. If Lukas has an iPhone, his only route today is the web app, and the rerun found it can't keep his data (W1 in `founder/feature-check.md`). He would see an empty diary after his first reload and leave without saying why.)
 
 **Workarounds:**
 - A calorie-counting app (free tier with ads, or about 40 to 80 EUR a year).

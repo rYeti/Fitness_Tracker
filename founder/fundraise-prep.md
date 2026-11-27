@@ -1,9 +1,9 @@
-<!-- /fundraise-prep · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /fundraise-prep · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # Fundraise prep: ForgeForm
 
 Assumption: you haven't said you want to raise, or how much. This answers "should ForgeForm raise, and when?"
-Assumption: a German company. The API runs in Frankfurt and the legal work targets German law. The legal form is not decided (`docs/legal-compliance-eu-de.md` §3).
+Assumption: a German business. The API runs in Frankfurt and the legal work targets German law. The operator is a Kleinunternehmer for VAT (decided 12 Nov); the legal form for a round is not decided (`docs/legal-compliance-eu-de.md` §3).
 Assumption: one founder.
 
 ## 1. Readiness
@@ -13,7 +13,7 @@ Assumption: one founder.
 | Traction | 1 | Pre-seed: early users and engagement | 0 trainers, 0 store ratings, 0 revenue |
 | Team | 2 | Full-time, technical plus commercial | Strong solo builder; marketing reach unknown |
 | Market | 3 | Venture-sized | Solo fitness apps are a large market, but dominated by incumbents (YAZIO about 2M weekly users in Germany, [Sensor Tower](https://sensortower.com/blog/2025-q2-unified-top-5-health%20and%20fitness-revenue-de-600af518241bc16eb8dce802)). DACH trainer software is solid but small. The PT count is unknown ([Statista](https://de.statista.com/statistik/daten/studie/664704/umfrage/personal-trainer-in-deutschland-nach-ort-der-dienstleistung)) |
-| Product | 4 | Working MVP | Two products shipped, and 18 flows verified in a browser (`founder/feature-check.md`). Missing iOS, a public listing and a hosted console; two sync and first-run defects (D1, D2) to fix |
+| Product | 4 | Working MVP | Two products shipped and hosted; October's defects fixed and verified in a second browser check (`founder/feature-check.md`). Missing iOS and a public listing; one new blocker (W1: the web app can't keep its data), which is also the iPhone route |
 | Unit economics | 2 | Rough CAC and LTV | Margins about 97% (estimate); CAC and retention unknown |
 | Story | 3 | 30 seconds that make someone care | "One app for training and nutrition; your coach can join in the same app" is clear, but unproven |
 
@@ -77,7 +77,7 @@ Until then, a bootstrapped path is realistic. Break-even on infrastructure is 2 
 | One-pager | Must | Not started |
 | 24-month model (two revenue lines: licences and Pro) | Should | Not started |
 | Data room | Should | Not started |
-| Demo (app and console) | Must | Exists; console needs hosting |
+| Demo (app and console) | Must | Live at `app.forgeform.de`. Demo it on Android or after W1 is fixed: a fresh browser shows an empty app today |
 | References (2 to 3 trainers, store reviews) | Nice | None yet |
 | Cap table | Must | Waits on the legal form |
 
@@ -100,4 +100,4 @@ Until then, a bootstrapped path is realistic. Break-even on infrastructure is 2 
 | Pitching two products as two markets | It sounds bigger | Pitch one loop: solo users feed trainers, trainers feed users |
 | Top-down market numbers | Big and easy | Bottom-up per side, with sources |
 | Spending on solo installs before retention | Installs look like growth | Spend only after 30% week-2 logging and 20+ ratings |
-| Hiding the iOS gap | It sounds bad | Say it, with a date |
+| Hiding the iOS gap | It sounds bad | Say it, with a date, and show the web route working |

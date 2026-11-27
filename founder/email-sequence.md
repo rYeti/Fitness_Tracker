@@ -1,12 +1,12 @@
-<!-- /email-sequence · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /email-sequence · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # Onboarding email sequences: trainers and solo users
 
 There are two sequences. Write them in English here, and send them in the account's language (German for German accounts), properly translated.
 
-**Blocker:** S1 to S3 send users into the plan, food and progress flows checked in `founder/feature-check.md`. Hold the solo sequence until D1 (plans with a rest day don't sync) and D2 (invented weight progress) are fixed.
+**Blocker:** October's D1 and D2 are fixed. The rerun found W1 (`founder/feature-check.md`): in a browser, nothing saves and synced history never appears. Send S1 to S3 only to Android users until it is fixed. T1's invite link opens the web app on an iPhone, so hold T1 for trainers whose clients use iPhones.
 
-**Blocker:** transactional email goes through a personal Gmail account today. Move to a provider on your own domain before sending either sequence.
+**Blocker:** transactional email still goes out through the Gmail API (`GmailApiEmailService`), now including the address confirmation every new account gets. Move to a provider on `forgeform.de` before sending either sequence.
 
 ## 1. Strategy
 
@@ -28,7 +28,7 @@ The flows follow `founder/mvp-scope.md`:
 - Subject: Your console is ready. Invite one client · A/B: Start with one client today
 - Preview: It takes about 3 minutes on their side.
 
-> Hi [First name], I'm [Your first name], I built ForgeForm. One thing for today: invite a client you'll see this week. Open Clients, tap Invite, send the code. They enter it in the ForgeForm app (Android) and appear on your dashboard. If they already use ForgeForm, their history comes with them.
+> Hi [First name], I'm [Your first name], I built ForgeForm. One thing for today: invite a client you'll see this week. Tap Invite, then Copy link, and send it. It opens their app with the code filled in, and they appear on your dashboard. If they already use ForgeForm, their history comes with them.
 >
 > **[Invite a client]**
 >
@@ -54,7 +54,7 @@ The flows follow `founder/mvp-scope.md`:
 - Subject: Your first check-in fills itself in · A/B: What Sunday night could look like
 - Preview: Sessions, calories, weight. Already done.
 
-> Ask your client for a check-in. When they submit it, sessions, average calories, days on target and weight trend are already there. You read three answers and reply.
+> Pick a check-in day for your client, and your own questions if you like. When they submit, sessions, average calories, days on target and weight trend are already there. You read their answers and reply.
 >
 > `[Quote from a founding trainer: check-in time before and after]`
 >
@@ -66,7 +66,7 @@ The flows follow `founder/mvp-scope.md`:
 
 > *Under 3 clients:* If something got in the way, book 15 minutes and we'll invite the rest together.
 >
-> *At 3 clients:* Solo covers 10 clients, includes Pro for every one of them, and starts with a 14-day trial. The price with VAT is on the plan page.
+> *At 3 clients:* Solo covers 10 clients, includes Pro for every one of them, and starts with a 14-day trial. The price is on the plan page.
 >
 > **[Book 15 minutes] / [See plans]**
 
@@ -76,7 +76,7 @@ The flows follow `founder/mvp-scope.md`:
 - Subject: Log your first workout today · A/B: Your first set takes 10 seconds
 - Preview: Pick a plan or start empty.
 
-> Hi [First name], I'm [Your first name], I built ForgeForm. It does one thing the big apps split in two: your training and your food in one place. Start with today's workout: open Gym, create a plan, then add exercises under More Options → Edit Details, and log your first set.
+> Hi [First name], I'm [Your first name], I built ForgeForm. It does one thing the big apps split in two: your training and your food in one place. Start with today's workout: open Gym, create a plan, tap it to add exercises, and log your first set.
 >
 > **[Open Gym]**
 >

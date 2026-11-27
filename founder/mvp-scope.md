@@ -1,11 +1,11 @@
-<!-- /mvp-scope · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /mvp-scope · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # MVP scope: ForgeForm
 
 ForgeForm is past an MVP:
-- 342 Dart files and 147 test files in the app;
-- a full API;
-- 36 builds of version 1.0.2.
+- an app and a full API (.NET 10 since November);
+- version 1.0.2 at build 45;
+- the console and website hosted at `app.forgeform.de` and `forgeform.de`.
 
 So this scope answers three questions: what must work for the first trainers and the first store users, what to stop building, and what to freeze.
 
@@ -24,9 +24,11 @@ So this scope answers three questions: what must work for the first trainers and
 | E2E chat with attachments | Console | Should have | Trainers can keep WhatsApp at first |
 | Progress photos, measurements, demo videos | Both | Should have | Shipped; keep |
 | Micronutrients, correlation chart, adaptive estimate | Solo Pro | Should have | Shipped Pro reasons; freeze |
-| **iOS app** | Both | **Must have (gap)** | Blocks both audiences |
-| **Public Play Store listing with screenshots in DE and EN** | Solo | **Must have (gap)** | Solo users can't find an internal-track app |
-| **Hosted console URL** | Console | **Must have (gap)** | Trainers have nowhere to go |
+| **A web app that keeps its data (W1)** | Both | **Must have (gap, new)** | The web app is the iPhone route for clients and solo users. Since 23 November it can't store its database |
+| **iOS app** | Both | **Must have (gap)** | The web app is the stopgap until then |
+| **Public Play Store listing with screenshots in DE and EN** | Solo | **Must have (gap)** | The listing text exists; the app is still on the internal track |
+| Hosted console URL | Console | Done | `app.forgeform.de` |
+| Invite by link | Both | Done | Saves the client typing a 12-character code |
 | Health Connect / Apple Health | Solo | Won't have yet | Expected, but not needed to log a workout and a meal |
 | Client billing | Console | Won't have | Big and legally heavy |
 | Lifetime purchase | Solo | Won't have | Revisit after 100 subscribers |
@@ -38,20 +40,18 @@ So this scope answers three questions: what must work for the first trainers and
 - **Solo:** a gym-goer can install ForgeForm, log today's workout and scan today's lunch in under 5 minutes, and see both on one progress screen by the end of the week.
 - **Console:** a trainer can invite a client, assign a programme and set targets in under 15 minutes, and read that client's first pre-filled check-in a week later.
 
-Gaps that stand between that and today. The browser check (`founder/feature-check.md`) added the first two:
-1. **D1:** a rest day saved with a 0-minute duration blocks the plan's sync;
-2. **D2:** invented weight defaults on a new account;
-3. a public store listing;
-4. iOS;
-5. a hosted console;
-6. a working email sender;
-7. the Impressum and terms pages.
+Gaps that stand between that and today. October's D1 (sync) and D2 (invented weights), the hosted console and the legal pages are done. The rerun (`founder/feature-check.md`) added the first item:
+1. **W1:** the web app's database outgrew the browser's storage, so in a browser nothing saves and synced data never appears;
+2. a public store listing;
+3. iOS;
+4. an email sender on your own domain;
+5. the legal items before web Pro can be sold (`docs/web-pro-billing.md` §6).
 
 ## 3. User flows
 
 **Solo**
 ```
-Step 1: Finds ForgeForm in Play Store search, installs (60 s)
+Step 1: Finds ForgeForm in Play Store search, or on forgeform.de/app with an iPhone (60 s)
 Step 2: Registers, consents to health data, 3-page profile gives a calorie target (60 s)
 Step 3: Logs a workout from a built-in plan, scans a barcode for lunch (2 to 3 min)
 Step 4: After 1 to 2 weeks the progress screen shows weight, calories and lifts together (value)
@@ -61,7 +61,7 @@ Step 5: Hits the 90-day history limit or wants personal bests: starts the 2-week
 **Console**
 ```
 Step 1: Trainer registers as "Coaching clients" in the browser (60 s)
-Step 2: Sends an invite code; the client installs and joins (3 to 5 min, client side)
+Step 2: Sends an invite link; the client installs, or opens the web app, and joins (3 to 5 min, client side)
 Step 3: Assigns a programme and sets targets (60 s each)
 Step 4: A week later the check-in arrives filled in (value)
 Step 5: Invites client 4: starts the paid trial (conversion)
@@ -82,18 +82,18 @@ Step 5: Invites client 4: starts the paid trial (conversion)
 
 | Item | Time |
 |---|---|
-| Fix D1: give the rest-day workout a valid duration and heal stuck rows with a migration (`docs/mobile-data-usage.md`) | 1 day |
-| Fix D2: no invented weights; show an empty state until the first weigh-in | 0.5 day |
-| Fix D3 (Free-choice switch ungated in the plan editor) and D4 (plan start date one day early in the console) | 0.5 day |
-| Console hosting plus the deploy step in `web.yml` | 1 day |
-| Play production listing: store text and 8 screenshots in DE and EN, data-safety form, content rating | 2 to 3 days |
+| W1: move the web database out of `localStorage` (drift offers IndexedDB storage and a WASM database), mark a seed done only once it is saved, show a sentence instead of the exception, and add a browser test that reloads after first sign-in | 2 to 3 days |
+| Play production listing: 8 screenshots in DE and EN, data-safety form, content rating (the text exists) | 1 to 2 days |
 | iOS: signing, privacy strings (already added), App Store listing, review | 1 to 2 weeks (needs a Mac and an Apple Developer account) |
-| Email provider | 1 day |
+| Email provider on your own domain | 1 day |
 | Studio seats (100 in code, 200 in your price list) | 1 hour |
-| Legal pages | Text, after the operator decision |
-| **Total** | **About 3.5 to 4.5 weeks** |
+| Web Pro legal items: withdrawal function, German order button, processors in the privacy policy, lawyer's review | Mostly outside code |
+| Small copy: "1 Sets"; roster grid cards announced as buttons | 0.5 day |
+| **Total** | **About 2.5 to 3.5 weeks**, most of it iOS |
 
-- **Hosting:** the console is a static bundle. The website is already on Netlify, which can host the console too, if unknown paths rewrite to `/index.html`. Free-tier limits were not checked this session.
+Done since October: D1 to D4, D9, console hosting, legal pages, invite links, the barcode scanner in a phone's browser.
+
+- **Hosting:** done. Website and console run on one Dokploy server (`docs/web-hosting-dokploy.md`); the API stays on Cloud Run.
 
 ## 5. What you're not building, and why
 
@@ -110,12 +110,13 @@ Step 5: Invites client 4: starts the paid trial (conversion)
 **Must work:**
 - [ ] The app is public on Play in DE and EN with real screenshots.
 - [ ] iOS is either in TestFlight, or every page says "Android only".
-- [ ] A solo user can register, log a workout and a meal, and see both on the progress screen. *Verified in the browser on 2026-10-22.*
-- [ ] A Cycle plan with a rest day syncs: a second device and the trainer see its exercises and sets (D1).
-- [ ] A new account shows no weight progress until the first weigh-in (D2).
-- [ ] The paywall shows the price with its period, the trial and the legal links, and those pages exist.
-- [ ] The console is reachable; invite, assign, set targets and check-in all work.
-- [ ] A trainer's trial starts with a card, and the price shown includes VAT.
+- [ ] A solo user can register, log a workout and a meal, and see both on the progress screen. *Fails in a browser today (W1); worked in October.*
+- [ ] In a fresh browser profile, a new plan survives a reload and a client's synced history appears (W1).
+- [x] A Cycle plan with a rest day syncs: the trainer sees its sets (D1). *Verified 2026-11-27.*
+- [x] A new account shows no weight progress until the first weigh-in (D2). *Verified 2026-11-27.*
+- [ ] The paywall shows the price with its period, the trial and the legal links. The pages now exist on `forgeform.de`; a lawyer has not reviewed them yet.
+- [x] The console is reachable at `app.forgeform.de`; invite (link and code) and custom check-in questions verified 2026-11-27.
+- [ ] A trainer's trial starts with a card, and the plan screen shows the Stripe price. As a Kleinunternehmer (decided 12 Nov) you charge no VAT, so that price is final and invoices carry the §19 UStG note.
 - [ ] Account deletion works from the app.
 
 **Can be rough:**

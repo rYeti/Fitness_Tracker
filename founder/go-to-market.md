@@ -1,4 +1,4 @@
-<!-- /go-to-market · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /go-to-market · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # Go-to-market: ForgeForm, trainers and solo users
 
@@ -6,27 +6,29 @@ This sits on top of the 12-week campaign brief **"Coach ohne Chaos"** (26 Oct 20
 
 Not verified this session: subreddit activity and each platform's self-promotion rules. Check both before posting.
 
+The brief's launch week (23 Nov) has passed. Nothing in `founder/` records whether it ran or what it produced; add the numbers to `founder/facts.md` and the targets below can be checked against them.
+
 ## 1. Launch readiness
 
 | Item | Trainers | Solo users | Status |
 |---|---|---|---|
 | Product | Enough | Enough | Shipped |
-| Console hosted | Needed | n/a | **Open** |
-| Public Play listing (production, DE/EN screenshots, data-safety form) | Clients need it too | Needed | **Unknown**: releases go to the internal track |
-| iOS | Clients on iPhone are lost | Half the audience is out (iOS share not checked) | **Open** |
-| Impressum, terms, withdrawal pages (the app links to them; they 404) | Needed | Needed | **Open** |
-| Stripe live, VAT | Needed | n/a (store billing) | Partly done in #144 |
-| Email provider (not personal Gmail) | Needed | Needed | **Open** |
-| D1: Cycle plans with a rest day don't sync (`founder/feature-check.md`) | Trainers don't see the client's sets | History and second devices break | **Open, found 2026-10-22** |
-| D2: invented weight progress on new accounts | n/a | The first screen is wrong | **Open, found 2026-10-22** |
-| D5: Pro can't be bought or seen in the web app | n/a | Solo revenue is Android only | **Open, by design today** |
+| Console and website hosted | Needed | Needed | **Done:** `app.forgeform.de`, `forgeform.de` |
+| Public Play listing (production, DE/EN screenshots, data-safety form) | Clients need it too | Needed | **Open:** listing text written, releases still on the internal track |
+| iPhone | Clients are sent to the web app | Same | **Blocked by W1** below; no App Store app |
+| Impressum, terms, withdrawal, cancellation button | Needed | Needed | **Done**, lawyer's review open |
+| Stripe live; tax | Needed | n/a (store billing) | Kleinunternehmer decided 12 Nov: no VAT, §19 note on invoices |
+| Email provider on your own domain | Needed | Needed | **Open:** still the Gmail API |
+| D1, D2: rest-day sync, invented weights | Needed | Needed | **Fixed, verified 2026-11-27** |
+| **W1: the web app can't keep its data** (`founder/feature-check.md`) | iPhone clients see an empty app | iPhone users can't save a plan | **Open, found 2026-11-27** |
+| Web Pro | n/a | Solo revenue is Android only | Built, off until the legal items in `docs/web-pro-billing.md` §6 |
 
 **Biggest risk:**
-- **Trainers:** iOS.
+- **Trainers:** iPhone clients. The web route that was meant to cover them is broken by W1.
 - **Solo users:** going public with zero ratings in a category led by YAZIO, with about 2M weekly users in Germany ([Sensor Tower](https://sensortower.com/blog/2025-q2-unified-top-5-health%20and%20fitness-revenue-de-600af518241bc16eb8dce802)). An app with no ratings ranks nowhere.
 
 The fix for both is the same order:
-0. fix D1 and D2, which the browser check found and which hit exactly the users this plan brings in;
+0. fix W1, which breaks the iPhone route both sides now depend on;
 1. trainers first;
 2. each trainer installs the app for 3 to 30 clients;
 3. those clients produce the first ratings;
@@ -52,7 +54,7 @@ The fix for both is the same order:
   - [r/loseit](https://www.reddit.com/r/loseit/) for the English side.
 
   Only answer questions honestly ("I built a free app that does both, here's why"), where the rules allow it.
-- **No waitlist.** The app exists. Send people to the store.
+- **No waitlist for Android.** The app exists; send people to the store. For iPhone, collect emails on `/app` until W1 is fixed.
 
 **Five posts before launch:**
 1. LinkedIn: "How I stopped adding up check-ins on Sunday night" (trainers).
@@ -83,8 +85,8 @@ The fix for both is the same order:
 
 | # | Channel | Side | CAC | Time to results | First action this week |
 |---|---|---|---|---|---|
-| 1 | Personal outreach to PTs | Trainers | 0 cash, about 1 h per activated trainer | 1 to 2 weeks | 10 DMs, after D1 and D2 are fixed |
-| 2 | Trainer invites | Solo app | 0 | Immediate | Invite template that says "Android" |
+| 1 | Personal outreach to PTs | Trainers | 0 cash, about 1 h per activated trainer | 1 to 2 weeks | 10 DMs; ask each how many clients use an iPhone |
+| 2 | Trainer invites (now a link) | Solo app | 0 | Immediate | Until W1 is fixed, the trainer sends links to Android clients only |
 | 3 | Play Store search (ASO) in German | Solo | 0 | 1 to 3 months | Write the listing, run the screenshot experiment |
 | 4 | German SEO and comparison pages | Both | 0 | 3 to 6 months | Draft the two blog posts above |
 | 5 | Google Play ads (App campaigns) | Solo | about 1 to 3 EUR per install, estimate; 40 to 100 EUR per paying user, estimate | 2 weeks | Not before 20 ratings |
@@ -104,10 +106,10 @@ Reuse each post as a LinkedIn post (trainers) or a Reel (solo).
 1. Certification schools, for trainers (in the brief).
 2. Open Food Facts: contribute missing German products and say so publicly. It improves the scanner and builds credibility with the open-data community.
 
-**Proof you can show now:** the browser check verified the whole bridge (invite code, consent, history carried over, encrypted chat, targets, a pre-filled check-in), so the demo video can be recorded from real screens today.
+**Proof you can show now:** two browser checks verified the bridge: invite link, consent, history carried over, sets visible to the coach, encrypted chat, targets, a pre-filled check-in with the trainer's own questions. Record the demo video on Android or with W1 fixed, never from a fresh browser profile today.
 
 **Growth tactics specific to ForgeForm:**
-- **Bridge from solo to coached:** after 4 weeks of logging, a single line in Settings: "Training with a coach? Enter their invite code." A coached client pulls their trainer into the console.
+- **Bridge from solo to coached:** after 4 weeks of logging, a single line in Settings: "Training with a coach? Ask them for an invite link." A coached client pulls their trainer into the console.
 - **Bridge from coached to store rating:** coached clients are your most engaged users. Ask them for the store rating first.
 
 ## 5. Metrics
@@ -115,7 +117,7 @@ Reuse each post as a LinkedIn post (trainers) or a Reel (solo).
 | Metric | Day 30 | Day 60 | Day 90 | Tool | If below |
 |---|---|---|---|---|---|
 | Activated trainers | 10 | 25 | 50 | Database | Screen-share 3 trainers; fix the step they stop at |
-| Invite redemption | 50% | 55% | 60% | Database | Ask which clients didn't join; if iPhone, move iOS forward |
+| Invite redemption | 50% | 55% | 60% | Database | Ask which clients didn't join; if iPhone, check W1 is fixed, then move iOS forward |
 | Store ratings (count, average) | 10, 4.3 | 30, 4.4 | 60, 4.5 | Play Console | Fix the top complaint, then re-prompt |
 | Solo week-2 logging (3+ days in week 2) | 25% | 28% | 30% | Database | Read S4 email replies; fix the named screen |
 | Paid: trainer licences and Pro subscribers | 0 and 3 | 3 and 8 | 12 and 15 | Stripe, RevenueCat | Call trainers who cancelled; review the paywall copy |
@@ -125,9 +127,9 @@ Full setup: `founder/metrics-dashboard.md`.
 ## 6. Budget (0 to 500 EUR a month)
 
 **Fixed first, not marketing:**
-- legal texts;
-- an email provider;
-- hosting;
+- a lawyer's review of the terms (needed before web Pro);
+- an email provider on `forgeform.de`;
+- the Dokploy server, now that hosting is yours;
 - the Apple Developer account for iOS (99 USD a year, general knowledge; confirm on Apple's site).
 
 **Free:**
@@ -140,4 +142,4 @@ Full setup: `founder/metrics-dashboard.md`.
 
 **From week 8, if the numbers hold:** 200 EUR a month on Google Play App campaigns in German, only after the listing has 20 or more ratings at 4.3 or higher. Before that the money buys installs that leave.
 
-**Best single spend under 200 EUR:** the legal texts. Both audiences hit 404s without them, paid plans can't be sold without them, and "GDPR from Germany" is the one claim rivals don't make.
+**Best single spend under 200 EUR:** none this month. W1 costs time, not money, and it decides whether the iPhone half of both audiences can use ForgeForm at all. After that, the lawyer's review of the terms, which web Pro needs.

@@ -1,4 +1,4 @@
-<!-- /competitor-matrix · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /competitor-matrix · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # Competitor matrix: ForgeForm (trainers and solo users)
 
@@ -26,11 +26,13 @@ ForgeForm today: Free 3 · Solo 59 for 10 · Pro 119 for 30 · Studio 239 for 20
 | Logged sets with RPE for the coach | Yes | Unknown | Unknown | Unknown | Yes | Unknown |
 | Nutrition targets plus visible diary | Yes, included | Paid add-on | Unknown | Paid add-on | No | Unknown |
 | Check-in pre-filled from logs | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
+| Trainer's own check-in questions | Yes (new) | Unknown | Unknown | Unknown | Unknown | Unknown |
+| Invite by link | Yes (new) | Yes (per `docs/trainer-invite-links.md`, not sourced here) | Unknown | Yes (same) | Unknown | Unknown |
 | E2E encrypted chat | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
 | Client billing | No | Paid add-on | Partial (fees) | Unknown | No | Unknown |
 | Branded app | No | Paid add-on | Unknown | Unknown | No | Paid add-on |
 | Automation and habits | No | Unknown | Unknown | Paid add-on | Unknown | Unknown |
-| iPhone app | **No** | Unknown | Unknown | Unknown | Yes (Hevy is on iOS) | Unknown |
+| iPhone app | **No; web app in Safari, broken today (W1)** | Unknown | Unknown | Unknown | Yes (Hevy is on iOS) | Unknown |
 | German UI and GDPR posture | Yes | Unknown | Unknown | Unknown | Unknown | Unknown |
 
 ## Part B: The app for solo users
@@ -62,21 +64,21 @@ ForgeForm Pro: 4.89 EUR a month, 49.99 EUR a year, 2-week trial.
 | German interface | Yes | Yes | Yes | Unknown | Unknown | Unknown | Unknown |
 | Verified German food database | **Yes: BLS 4.0, 7,140 foods (checked in browser)** | Unknown | Yes (its core pitch) | Unknown | n/a | n/a | Unknown |
 | No ads | Yes | Unknown | Unknown | No (free tier) | Unknown | Unknown | Unknown |
-| iPhone app | **No** | Yes | Unknown | Yes | Yes | Yes | Yes |
+| iPhone app | **No; web app in Safari, broken today (W1)** | Yes | Unknown | Yes | Yes | Yes | Yes |
 | Coach can join later in the same app | Yes | No | No | No | Yes (Hevy Coach) | No | No |
 
 ## What ForgeForm is still missing
 
 | # | Gap | Sides | Notes |
 |---|---|---|---|
-| 1 | **iPhone app** | Both | Every solo competitor above is on iOS. In the console's invite loop, every iPhone client is lost |
-| 2 | **Public store presence** | App | Releases go to the Play internal track; whether production is live is Unknown from the repo. No ratings or reviews yet |
+| 1 | **A working iPhone route** | Both | Every solo competitor above is on iOS. Since November an iPhone user is sent to the web app (Safari, Add to Home Screen), and the invite link opens it. But since 23 November the web app can't store its own database, so a new user's first plan fails and a client's history never appears (W1 in `founder/feature-check.md`). Fixing W1 restores the stopgap; a real iOS app is still the gap |
+| 2 | **Public store presence** | App | Releases still go to the Play internal track. The English and German listing text is written (in the repo). No ratings or reviews yet |
 | 3 | **Health Connect, Apple Health and wearables** | Both | Nothing in the code. Solo users expect steps and calories burned |
 | 4 | **Client billing** | Console | Rivals sell it as an add-on |
-| 5 | **Pro in the web app** | App | A Pro subscription bought in the Android store isn't recognised in the browser, and "Upgrade" there says "No plans available" (D5 in `founder/feature-check.md`). Only trainer-granted Pro works on the web |
+| 5 | **Pro in the web app** | App | Built but switched off: a RevenueCat web checkout waits on legal items (withdrawal function, German order button, processor list in the privacy policy; `docs/web-pro-billing.md` §6). The web now recognises Pro bought on Android, and says where to buy instead of "No plans available" |
 | 6 | **Lifetime purchase option** | App | Hevy and Strong offer one; some lifters prefer it |
-| 7 | **Two defects that break solo trust** | App | A Cycle plan with a rest day never syncs its exercises or sets (D1); a new user sees invented weight progress (D2). Both found in the browser check |
-| 8 | **Launch basics** | Both | The Impressum and terms pages the app links to return 404; the console is not hosted; email goes through a personal Gmail account |
+| 7 | **The web app losing its data (W1)** | Both | October's two trust defects (D1 sync, D2 invented weights) are fixed and verified. The rerun's new one is bigger: every write in the browser fails once the bundled databases are loaded |
+| 8 | **Launch basics** | Both | Mostly done: website and console hosted on `forgeform.de`, Impressum, terms, withdrawal notice and a cancellation button published. Still open: a lawyer's review of the terms, and email still goes out through the Gmail API |
 
 ## Positioning gaps
 
@@ -104,5 +106,5 @@ ForgeForm Pro: 4.89 EUR a month, 49.99 EUR a year, 2-week trial.
 ## Recommendations
 
 - **Position to own:** "One app for training and nutrition, in German, with the German government's food database built in, and your coach in the same app when you want one." Lead the console pitch with check-ins, and the app pitch with the bundle.
-- **Ship first:** the D1 and D2 fixes from `founder/feature-check.md` (days, not weeks), then iOS. iOS is the only gap that blocks both audiences at once. Health Connect comes next for solo users, and client billing for trainers.
+- **Ship first:** the W1 fix from `founder/feature-check.md`, because the web app is now the iPhone route for both audiences. Then a public Play listing, then iOS. Health Connect comes next for solo users, and client billing for trainers.
 - **Watch:** Hevy. It has iOS, a cheap Pro and a coaching product. Nutrition is all it lacks to meet ForgeForm head-on.

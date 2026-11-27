@@ -1,4 +1,4 @@
-<!-- /validate-idea · 2026-10-22 · input: rerun after a Playwright feature check of both clients (founder/feature-check.md) -->
+<!-- /validate-idea · 2026-11-27 · input: rerun with the current repo (main at 1840bf1) and a second Playwright check of both clients (founder/feature-check.md) -->
 
 # Validate the idea: ForgeForm, two products in one
 
@@ -9,11 +9,11 @@ ForgeForm sells to two audiences from one codebase:
 
 Assumption: there is one founder, a developer, who built both (the repo's history). Coaching network and marketing experience are unknown.
 
-What the solo user gets today, verified in a browser on 2026-10-22 (`founder/feature-check.md`):
+What the solo user gets today (`founder/feature-check.md`, rechecked in a browser on 2026-11-27):
 
 | | Included |
 |---|---|
-| **Free** | Food diary with 7,140 verified German foods (BLS 4.0) and barcode scanning on phones (Open Food Facts) · 873 built-in exercises in English and German · workout logging with a rest timer · 1 own workout plan of 4 to 12 weeks · 3 meal templates · weight log · progress photos · 90 days of progress charts · FitNotes CSV import · offline use with sync to the web app · no ads |
+| **Free** | Food diary with 7,140 verified German foods (BLS 4.0) and barcode scanning on phones, now in a phone's browser too (Open Food Facts) · 873 built-in exercises in English and German · workout logging with a rest timer · 1 own workout plan of 4 to 12 weeks · 3 meal templates · weight log · progress photos · 90 days of progress charts · FitNotes CSV import · offline use with sync to the web app · joining a coach by invite link · no ads |
 | **Pro** | All-time and custom history · personal bests all-time and per plan · unlimited plans of up to a year · Free-choice workout mode · unlimited meal templates · weight and calorie correlation chart · adaptive calorie estimate · vitamins and minerals with your own tracked nutrients · body measurements |
 
 ## 1. The 30-second assessment
@@ -51,8 +51,8 @@ What is different for ForgeForm:
 - a path from solo user to coached client with no app switch.
 
 **Q3: Distribution**
-- **Trainers:** manual outreach. Each trainer brings 3 to 30 app users at no cost, which is the best channel the solo app has.
-- **Solo users:** the app store's own search, ratings and German keywords. That is slow and needs reviews, and you have none yet.
+- **Trainers:** manual outreach. Each trainer brings 3 to 30 app users at no cost, which is the best channel the solo app has. Since November the invite is a link, so a client no longer types a code. On an iPhone that link opens the web app, which W1 currently leaves empty.
+- **Solo users:** the app store's own search, ratings and German keywords, plus the website's new page for people who train alone (`forgeform.de/app`). That is slow and needs reviews, and you have none yet.
 - **The loop is one-way today.** A coached client never becomes a reason for a solo user to find ForgeForm, because nothing in the app lets a solo user find a coach.
 
 **Q4: Big business or feature?**
@@ -65,15 +65,18 @@ What is different for ForgeForm:
 Estimate for solo: at a 2% to 5% conversion from active free users, 20,000 subscribers needs 400,000 to 1,000,000 active users. That is YAZIO-scale distribution. Solo alone is unlikely to reach it without paid acquisition.
 
 **Q5: Can the founder build it?**
-Yes. Both apps exist, with sync, encryption, payments and legal work done. The browser check confirmed 18 flows end to end, including the move from solo to coached client with history intact. It also found two defects that would hurt solo users first:
-- **D1:** a Cycle plan with a rest day never syncs its exercises or logged sets, because the rest day is saved with a 0-minute duration the API refuses.
-- **D2:** a new user sees invented weight progress, "-21.6 kg, 100%" after their first weigh-in.
+Yes, and fast. In the five weeks since the first browser check:
+- the two defects that would have hurt solo users first are fixed and verified: plans with a rest day now sync (D1), and new users no longer see invented weights (D2);
+- the console and website are hosted at `app.forgeform.de` and `forgeform.de`;
+- invite links, a barcode scanner in a phone's browser and custom check-in questions shipped;
+- a security review's findings were fixed, and the device database is now encrypted.
 
-Both are small fixes. Neither would be caught by store reviews before the damage is done.
+The rerun found one new blocker, W1. Since 23 November the web app can't keep its own data: its database outgrew the browser's storage. A new user's first plan fails to save, and a client's synced history never appears. That matters because the web app is now the iPhone route. It is a storage change, not a redesign, but it has to come first.
 
 The remaining gaps are:
-- iOS (Android only today);
-- a public store listing (releases go to the Play internal track; whether production is live is Unknown from the repo);
+- W1;
+- iOS as a real app (the browser route is the stopgap);
+- a public store listing (releases still go to the Play internal track);
 - marketing.
 
 ## 3. Idea scorecard
@@ -106,9 +109,9 @@ The remaining gaps are:
 
 ## 5. The honest verdict
 
-**Build it, with the trainer console as the business and the solo app as the funnel.** Don't spend money acquiring solo users until two things are true: iOS exists, and the store listing has 20 or more real ratings.
+**Build it, with the trainer console as the business and the solo app as the funnel.** Don't spend money acquiring solo users until two things are true: iPhone users have a working route (W1 fixed, or an iOS app), and the store listing has 20 or more real ratings.
 
 The most important thing this week:
-1. Fix D1 and D2 (about a day each).
-2. Get the console hosted.
+1. Fix W1, and add a browser test that reloads after the first sign-in.
+2. Make the Play listing public.
 3. Send 10 trainer DMs. Every trainer you activate installs the app for 3 to 30 people, who then rate it in the store. That is how the solo side gets its first ratings for free.

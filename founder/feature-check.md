@@ -1,74 +1,103 @@
-<!-- /feature-check · 2026-10-22 · input: use Playwright to go through both clients and check all the features, then rerun the founder skills with what was found -->
+<!-- /feature-check · 2026-11-27 · input: rerun with the current repo (main at 1840bf1), again driving both clients with Playwright -->
 
-# Feature check: both clients, driven in a real browser
+# Feature check: both clients, rerun on the current repo
 
 **How this was run:**
-- The Flutter web bundle (`flutter build web --release --no-web-resources-cdn`) ran against a local API and Postgres, seeded with `e2e/tools/seed-review-data.mjs`.
-- Chromium was driven through Playwright using the accessibility tree, the same way the e2e suite does.
-- Desktop at 1440 × 900, and the console also at 390 × 844.
+- `main` at `1840bf1` (232 commits after the 22 October check), merged into this branch.
+- The Flutter web bundle (`flutter build web --release --no-web-resources-cdn`, Flutter 3.47.9) against a local API (.NET 10) and Postgres.
+- The seed script the e2e suite used to carry (`e2e/tools/seed-review-data.mjs`, restored from history for this run only).
+- Chromium through Playwright:
+  - desktop at 1440 × 900;
+  - an emulated iPhone 13 with a fake camera, its `navigator.platform` set to "iPhone" so Flutter treats it as iOS.
 
-**Accounts:**
-- Nina (trainer): on the Free plan first, then on Solo, set in the database because Stripe isn't configured locally.
-- Robert: Nina's client.
-- Lena: started with no trainer, as a solo user.
-- Tobias: a new account registered for this check.
+**Accounts** (same as last time):
+- Nina, trainer, on the Free plan.
+- Robert, her client.
+- Lena, solo until she joined Nina by invite link.
+- Tobias, registered during this check.
 
-Screenshots are in `founder/feature-check/`. Every defect below was reproduced in the browser and then traced to the line of code or data that causes it.
+Screenshots are in `founder/feature-check/`.
 
-**Limits of this check:**
-- Web only. The Android app, the barcode scanner, push notifications, store purchases and Stripe checkout were not exercised.
-- Demo videos were not verified: the button never appeared on the seeded programme.
+**Limits:**
+- Chromium only, so Safari itself was not run.
+- Not exercised: Android, push, Stripe, RevenueCat and email (none configured locally).
+- Not rechecked: German, profile pictures, exercise images, demo videos.
+- The local server has none of the 873 built-in exercises: production loaded them outside the repo (`docs/built-in-exercise-images.md`). So set sync was checked with a custom exercise.
 
-## 1. What works, verified end to end
+## 1. New blocker: the web app can't keep its own data (W1)
 
-| # | Flow | Side | Result |
-|---|---|---|---|
-| 1 | Food search and logging | Solo | **7,140 verified foods from BLS 4.0** (the German federal food database, Max Rubner-Institut 2025) are bundled, with German and English names. "Magerquark" and "banana" both return exact matches. Logged in two taps; the decimal comma is accepted |
-| 2 | Meal templates and custom foods | Solo | Create screen with batch weight and category; "Add a custom food" at the end of every search |
-| 3 | Exercise library | Solo | 873 exercises with instructions, filtered by muscle group, fully German in German; custom exercises |
-| 4 | Plan wizard | Solo | Name → Cycle (or Free choice) → Start date; 4/8/12 weeks free, 26/52 weeks locked |
-| 5 | Active workout | Solo | Weight and reps per set, previous-set hint, 90 s rest timer (±15/30 s), set list, finish summary |
-| 6 | Progress | Solo | Workout frequency, streaks, a per-exercise chart, calorie trend. Pro cards show a dimmed preview behind a lock |
-| 7 | Weight, progress photos, measurements | Solo | Weight log works; photos are free; measurements are correctly locked for free users |
-| 8 | Language | Solo | Switching to German translates the app, exercises and food names |
-| 9 | Account and data | Solo | CSV and JSON export, withdraw health consent, delete account, legal links |
-| 10 | Registration | Solo | Account type, health-data consent box; a 15-year-old is refused ("You must be at least 16 years old") |
-| 11 | Invite and join | Bridge | A 12-character code valid 7 days holds a seat. A solo user redeems it under "Join a trainer" after a consent list of everything the trainer will see |
-| 12 | History carries over | Bridge | After joining, the console showed the solo user's own plan, this week's session, today's food and her weigh-in, all logged before she joined |
-| 13 | End-to-end encrypted chat | Both | Messages both ways in the browser, decrypted on the other side |
-| 14 | Nutrition targets | Both | Separate training-day and rest-day targets. The client app shows "Set by your trainer · Rest day" (after a fresh sign-in, see D6) |
-| 15 | Weekly check-in | Both | The client sees sessions, average calories against target, protein days and weight, already filled in, answers three questions and sends. The console marks it "To review" and badges the nav |
-| 16 | Programme assign | Console | Per-client schedule, "Make it their current plan", "Each client gets their own copy" |
-| 17 | Paid plan gives clients Pro | Both | After Nina went to Solo, Lena lost "Go Premium" and gained All Time, coach-tracked micronutrients and measurements |
-| 18 | Console on a phone | Console | Bottom bar with Home, Chat, Workouts, Review and More; the check-in badge carries over |
+**What happens.** In a fresh browser profile, which every new web or iPhone user has:
 
-## 2. Defects found
+| Who | What they saw |
+|---|---|
+| Robert (client, seeded data on the server) | An empty dashboard: 0 kcal, no workouts, "No weight records yet". The server holds 7 days of meals, 7 weigh-ins and 15 sessions (screenshot 01) |
+| Tobias (registered today) | His first plan won't save: "Save failed: QuotaExceededError: Failed to execute 'setItem' on 'Storage' ... exceeded the quota", shown raw in a snackbar. Nothing reaches the server (03) |
+| Lena on an emulated iPhone | "No scheduled workouts", although her plan and today's finished session are on the server (05) |
+| Lena after a reload | Food search finds none of the 7,140 bundled BLS foods and falls back to Open Food Facts. The app has recorded the food seed as done, so it never loads it again (04) |
 
-| # | Severity | What happens | Cause |
-|---|---|---|---|
-| D1 | **High** | A solo user who adds a rest day to a Cycle plan never syncs that plan's exercises or logged sets. The API refused `POST /api/Workout` **15 times** in this run ("EstimatedDurationMinutes must be between 1 and 1440"). The server copy of her workout has 0 exercises and 0 sets, so the trainer saw "No strength data" and a second device showed no exercise progress | `create_view.dart:251-257` saves the "Rest Day" workout with `estimatedDurationMinutes: 0`. It is the refused-dirty-row pattern from `docs/mobile-data-usage.md` |
-| D2 | **High** | A new user who skips the profile questionnaire sees invented weight data: 85 kg, "-5.0 kg", 50% to goal. After her first real weigh-in (68.4 kg) the dashboard says **"-21.6 kg, 100%"** against a 90 kg start and an 80 kg goal she never set. A second device showed "Starting 80, Goal 70" for the same account | Defaults in `user_goals_provider.dart:22-24` (85/90/80) and `user_settings_dao.dart:59` (80) |
-| D3 | Medium | Free users can switch on Free-choice mode, which the paywall sells as Pro | The plan wizard checks Pro (`create_view.dart:604-608`); the plan editor's switch doesn't |
-| D4 | Medium | The console shows a plan "Started 21 Oct" that the client started on 22 Oct. It is one day early for every client east of UTC | `client_detail_screen.dart:400` formats the stored instant with `DateFormat`, not `ClientDayWindow`/`DisplayFormat`, against `docs/trainer-console-session-dates.md` |
-| D5 | Medium | In the browser, "Upgrade" and every locked chip answer "No plans available." Pro bought in the Android store is not recognised in the web app (Tobias had an active RevenueCat entitlement and still saw "Go Premium"). Only trainer-granted Pro works on the web | Web blocks the RevenueCat SDK by design; the app reads store Pro only from the device |
-| D6 | Medium (partly verified) | An already-open client app did not pick up new trainer targets within 5 minutes, including after "Sync now". A fresh sign-in did | Production relies on a "sync requested" push that wasn't configured locally; whether the web client gets one wasn't tested |
-| D7 | Low (unconfirmed) | The dashboard says "Workout done · Full Body A" and "Rest day" at the same time | Seen after switching the plan to Free choice; not traced |
-| D8 | Low | The roster didn't show a newly joined client until another section was opened; grid cards aren't buttons for screen readers (only table rows are) | |
-| D9 | Low (copy) | "Scheduled for next days" (number missing, in `intl_en.arb:582`); "1 Days"; "158 Avg Calories" and "23 kcal/day" on one screen; a 15-word subtitle "Description & Duration" on the only path to adding exercises | |
-| D10 | Sales / legal | The trainer plan picker shows no prices; a trainer first sees one on Stripe's page | `licence_screen.dart:352`, by design; PAngV wants the price before checkout |
+The Trainer Console reads the API directly and works. But its clients on an iPhone or in a browser use exactly this app.
 
-**Not product defects:**
-- The seed marks a session two days in the future as completed, which made the console's "Last: 25 Oct" and the 14% KPI disagree.
-- `forgefrom.netlify.app` is spelled that way in every legal link, so it is probably the real subdomain. The proxy blocked a check.
+**Why.**
+- The web build keeps its SQLite database in `localStorage` (`app_database_connection_web.dart:7`, drift's `WebDatabase`). Chromium allows about 5.2 million characters there (measured).
+- Without foods the database is 1.67 million. With the 7,140 bundled foods and the 873 exercises it no longer fits.
+- After that, every write fails when drift tries to persist it: the sync's pull, a new plan, a meal.
 
-## 3. What this changes for the plan
+**When it started.** Commit `c229786` (23 Nov), "Ship every exercise description in full, in English and German". It grew `seed_exercises_data.dart` from 843 KB to 1.36 MB.
+- The build just before it was served from this same setup: there the database with foods is 4.62 million characters, and Robert's data appears normally.
+- So the margin was about 0.6 million characters before, and the change used it up.
 
-- **Fix D1 and D2 before any solo user arrives.** D1 breaks the three promises the plan sells:
-  - sync across devices;
-  - "your history comes with you";
-  - the trainer seeing every set.
+**Proof it's the cause:** with the food seed skipped (its version pre-set in the profile), the same build shows Robert's 2,186 / 2,900 kcal, "Upper A" and 96.1 kg at once (02). The rest of this check ran that way.
 
-  D2 tells a new user something false about their body on the first screen.
-- **The German food database is a strength, not a gap.** BLS 4.0 is the government's own dataset; FDDB's pitch is a German database too.
-- **The bridge from solo to coached works,** including history, consent and Pro through the trainer's plan. It can be marketed once D1 is fixed.
-- **The web can't sell solo Pro.** All solo revenue goes through Android until iOS or web billing exists.
+**Why nothing caught it.**
+- No test reloads a browser after the seeds have run.
+- Compiling, the API tests and the e2e boot check all pass.
+- On a phone, SQLite has no such limit.
+
+**Direction, for you to decide:**
+- Move the web database out of `localStorage` (drift offers IndexedDB storage and a WASM database).
+- Record a seed as done only once its write has been saved.
+- Show a sentence instead of the exception text.
+- Add a browser test that reloads after first sign-in.
+
+## 2. The October defects
+
+| # | October finding | Now |
+|---|---|---|
+| D1 | A plan with a rest day never synced its exercises or sets | **Fixed.** Lena's Cycle plan with a rest day synced; the server stores the rest day at 1 minute, with no refusals in the API log. Her logged set (60 kg × 10) reached the server, and Nina's Client Detail shows it under "Strength progression" |
+| D2 | Invented weights on a new account | **Fixed.** "No weight records yet". After a first weigh-in: "68.4 kg · No goal set yet. Tap edit to add one". The goal form shows only "e.g." hints (06) |
+| D3 | Free choice ungated in the plan editor | **Fixed.** The switch now asks for Pro (07) |
+| D4 | Console showed the plan start a day early | **Fixed.** "Started 27 Nov 2026", the day Lena started (10) |
+| D5 | Web said "No plans available"; Android Pro not recognised | **Changed.** The message now says Pro is sold in the Android app and then works in the browser too. A web checkout through RevenueCat is built and stays off until the legal items in `docs/web-pro-billing.md` §6 are done. Android Pro on the web was not rechecked (no RevenueCat here) |
+| D6 | Open app missed new trainer targets | Fixed in code ("Bring a trainer's targets to an app left open without push"); not rechecked |
+| D7 | "Rest day" and "Workout done" together | **Not seen.** The dashboard showed "Upper ✓" alone |
+| D8 | Roster missed a new client; grid cards not buttons | **Half fixed.** Lena appeared on Nina's roster within seconds (09). Grid cards still read as "progressbar" to a screen reader |
+| D9 | Copy | **Fixed:** "Sessions are scheduled for 12 weeks from this date", "1 day". Tapping a plan opens its editor directly |
+| D10 | No trainer prices before Stripe | Fixed in code: prices are read from Stripe. Not shown here because Stripe isn't configured, as designed |
+
+## 3. New since October, verified
+
+| Flow | Result |
+|---|---|
+| Invite link | The console offers "Copy link" and "Copy code". The link page offers "Open ForgeForm in your browser", and the app opens on Join a trainer with the code filled in (08) |
+| Barcode scanner in a phone's browser | Opens the camera with the self-hosted reader, no blocked script (12). A desktop browser still says phones only, by design |
+| Custom check-in questions | Per client, Standard or Custom, each with a rating or text answer (11) |
+| Email confirmation | A gentle banner with Resend on every account; it blocks nothing |
+| Registration | Unchanged: account type, health-data consent, date of birth |
+
+## 4. Smaller findings
+
+- "1 Sets" in the workout editor.
+- The join screen's code field announces "No characters remaining" to screen readers.
+- The seed marks a future session as completed ("Last: 30 Nov" on the roster). That comes from the seed, not the product.
+- A server built from this repo has no built-in exercises, so a workout using one can't sync on a fresh test server. Production is unaffected, but no local or CI run can check this path.
+
+## 5. What this changes for the plan
+
+- **W1 comes before everything aimed at people without Android:**
+  - the iPhone-through-Safari route on the website's `/app` page;
+  - the invite link's "Open in your browser" button;
+  - web Pro sales.
+
+  Until it's fixed, an iPhone client a trainer invites sees an empty app.
+- **The October blockers are closed:** D1 to D4 and D9 are fixed and verified. "Your history comes with you" and "your coach sees every set" held up end to end.
+- **Hosting is done:** `forgeform.de` and `app.forgeform.de`. The launch list now centres on W1, iOS, the public Play listing and the web-billing legal items.
