@@ -327,8 +327,22 @@ Install is. It is copy and CSS only. Chrome's `beforeinstallprompt` banner in th
 console was the alternative; it is code in the Flutter shell, works in neither
 Safari nor Firefox, and is worth it only if trainers still miss the install.
 
-`tools/make-de.py` has the block's strings, but the German page was edited by hand
-before this change (two English strings it expects are gone, and regenerating
-`de/index.html` from the current English page changes 26 lines), so the German
-page was edited by hand again rather than regenerated. Bring the script back in
-line with the committed German page before relying on it.
+`tools/make-de.py` had drifted from the German page: two entries still said
+"iPhone or Android" after the English page changed, and six strings (the nav's
+*The app* and *Sign in*, the hero's *Not a trainer?* link, the footer's *Terms*
+and *Cancel contracts here*, and the FAQ's install sentence) had been translated by
+hand on the German page only. Each run printed `NOT FOUND` and wrote a German page
+with English in it, so nobody ran it and the drift grew. The script now
+reproduces `de/index.html` exactly. Check that after any change: run it into a
+scratch file and `diff` it against `de/index.html`; any difference other than
+your own change is drift.
+
+**When a native download becomes worth building.** The block ends by asking
+trainers who want a downloadable app to email the operator, with the subject
+*Desktop app request* filled in, so requests are counted by searching for that
+subject. A request counts if it names what the browser install doesn't do for
+the trainer (a missing capability, or a workplace that blocks installing from
+Chrome), not just "a real app". When enough of those arrive, start with the
+Microsoft Store route above, a public download with sign-in inside the app. Never
+gate the download behind an account: the reasoning at the top of this paragraph
+hasn't changed. Once a download exists, take this sentence off the website.
