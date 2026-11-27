@@ -11,6 +11,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- App and web: the food search scrolls smoothly again. The whole screen was a `SingleChildScrollView` over a `Column`, so "Recently added" (every food in the library, unbounded) and up to 130 search results were all built, laid out and repainted on every scroll frame; with 800 foods one frame in three missed its 16 ms budget, and the cost grew with the library. The screen is now a `CustomScrollView` whose rows come from one lazy `SliverList.builder` (`_rowList`), so only the rows on screen are built and painted. Measured in a browser with Playwright: p90 UI-thread frame time 57 ms → 8 ms at 800 foods, 148 ms → 8 ms at 2000. See `docs/food-search-scrolling.md`.
+
 ## 1.0.2+45
 
 - App, API and web: a start no longer waits on the network before it draws. An expired access token (every start after a few hours away) was renewed in `restoreSession` before the first frame, against an API Cloud Run had scaled to zero; the stored session is now shown at once and renewed behind it through `TokenRefreshService`, so the first screen's own renewals join it instead of spending the refresh token twice. A refused refresh token still ends the session, now via `onAuthExpired`. `AccessProvider` sets `roleResolved` before the status answer notifies (the gates used to wait for RevenueCat as well) and writes its cached flags together; `api/Avatar` is read once on a start instead of twice; the API deploys with `--cpu-boost`; the console's nginx gzips the bundle. New: a `[boot]` timeline in the app's log (`BootTimeline`) and a `Server-Timing` header with API and database time on every API response. See `docs/startup-performance.md`.

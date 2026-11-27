@@ -11,6 +11,10 @@ Releases up to 1.0.2+40 went out with English notes only.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Die Lebensmittelsuche scrollt wieder flüssig, egal wie viele Lebensmittel du gespeichert hast.
+
 ## 1.0.2+45
 
 - Die App startet schneller, wenn sie eine Weile geschlossen war.

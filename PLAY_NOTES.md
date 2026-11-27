@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Scrolling the food search is smooth again, however many foods you've saved.
+
 ## 1.0.2+45
 
 - The app opens faster after it has been closed for a while.
