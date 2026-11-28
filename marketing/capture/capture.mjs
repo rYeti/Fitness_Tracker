@@ -6,6 +6,7 @@
  *
  *   console-desktop  Nina's Trainer Console at 1440x900 (x3, so close-up crops stay sharp)
  *   console-mobile   the same console at 390x844 (x3)
+ *   trainee          Sophie's phone app at 360x760 (x3): food details and the exercise library
  *   client           Sophie's phone app at 360x760 (x3), a coached client
  *
  * Writes ../public/marketing/screenshots/<lang>/<group>/<shot>.png. German first (LANG=de, the
@@ -119,6 +120,40 @@ const openClient = (name) => async (page) => { await tap(page, t('consoleNavDash
 // A shell section shows the active client, which opening their detail sets.
 const section = (client, name) => async (page) => { await openClient(client)(page); await home(page); await tap(page, name, true, 5000); };
 
+// The Food tab's add buttons sit below a 760 px phone's fold, and a wheel doesn't scroll a touch
+// page: open the search on a tall viewport, then return to the phone's size.
+async function openFoodSearch(page) {
+  for (let i = 0; i < 3; i++) { // back out of an earlier search or food (its back button reads "Zurück Zurück")
+    const back = page.getByRole('button', { name: /^Zurück/ });
+    if (!(await back.count())) break;
+    await press(page, back.first()); await settle(page, 1500);
+  }
+  await page.setViewportSize({ width: 360, height: 1400 }); await settle(page, 1500);
+  await tab(page, t('food')); await tap(page, 'Lebensmittel zu Snacks hinzufügen', true, 3000);
+  await page.setViewportSize({ width: 360, height: 760 }); await settle(page, 1500);
+}
+// The search field carries no label in the semantics tree; it is the box under the app bar.
+async function searchFood(page, text) {
+  await typeReliably(page.getByLabel('Nach Lebensmitteln suchen').first(), text); await settle(page, 3000);
+}
+
+// The exercise library, from the Training tab (backing out of whatever was open first).
+async function openLibrary(page) {
+  for (let i = 0; i < 4; i++) {
+    const back = page.getByRole('button', { name: /^Zurück/ });
+    if (!(await back.count())) break;
+    await press(page, back.first()); await settle(page, 1500);
+  }
+  await tab(page, 'Training'); await tap(page, 'Übungen verwalten', true, 3000);
+}
+
+// The library's search box re-renders as it filters, so type once and don't read it back.
+async function searchExercise(page, text) {
+  const field = page.getByLabel('Übungen suchen...').first();
+  await field.click(); await page.waitForTimeout(600);
+  await page.keyboard.type(text, { delay: 70 }); await settle(page, 2500);
+}
+
 const GROUPS = {
   'console-desktop': {
     view: { width: 1440, height: 900 }, scale: 3, account: TRAINER, themes: ['light'],
@@ -157,6 +192,26 @@ const GROUPS = {
       ['nutrition-2', async (page, view, scale) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavNutrition'), false, 5000); await scroll(page, view, 650, scale); }],
       ['check-ins', async (page) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavCheckIns'), false, 4000); }],
       ['programmes', async (page) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavProgrammes'), false, 4000); }],
+    ],
+  },
+  // Sophie's phone app for the user reels: screens that read only the app's own bundled data (the
+  // verified food list, the built-in exercises), so they don't depend on the browser's sync. Light,
+  // as her settings are; the older trainee/ shots from the store capture are dark.
+  trainee: {
+    view: { width: 360, height: 760 }, scale: 3, account: CLIENT, themes: ['light'], mobile: true,
+    shots: [
+      // The library filtered to one exercise: its name and how it's done, as a user looks it up.
+      ...[['bankdruecken', 'Bankdrücken mit Langhantel'], ['rudern', 'Vorgebeugtes Rudern mit Langhantel'], ['schulterdruecken', 'Schulterdrücken mit Langhantel'],
+        ['kniebeuge', 'Kniebeuge mit Langhantel'], ['rdl', 'Rumänisches Kreuzheben'], ['wadenheben', 'Wadenheben im Sitzen'],
+        ['schraegbank', 'Schrägbankdrücken'], ['latzug', 'Breiter Latzug'], ['split-kniebeuge', 'Split-Kniebeuge mit Kurzhanteln'],
+      ].map(([name, q]) => [`ex-${name}`, async (page) => { await openLibrary(page); await searchExercise(page, q); }]),
+      ...[['skyr', 'Skyr', /^Skyr, Frischkäse/, '200'], ['magerquark', 'Magerquark', /^Speisequark Magerstufe/, '200'], ['koerniger-frischkaese', 'Körniger', /^Körniger Frischkäse/, '200'],
+        ['thunfisch', 'Thunfisch im eigenen', /^Thunfisch im eigenen Saft/, '120'], ['tofu', 'Tofu', /^Tofu 115/, '150'], ['mandeln', 'Mandel', /^Mandel süß \d/, '30'],
+      ].map(([name, query, result, grams]) => [`food-${name}`, async (page) => {
+        await openFoodSearch(page); await searchFood(page, query);
+        await press(page, page.getByRole('button', { name: result }).first()); await settle(page, 3000);
+        await typeReliably(page.getByLabel('Menge').first(), grams); await page.keyboard.press('Tab'); await settle(page, 1500);
+      }]),
     ],
   },
   client: {

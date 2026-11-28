@@ -66,6 +66,8 @@ export const R = {
   scannedCard: r(0.04, 0.18, 0.92, 0.5),
   progressCard: r(0.04, 0.11, 0.92, 0.3),
   diaryCard: r(0.04, 0.08, 0.92, 0.28),
+  foodNutrients: r(0.03, 0.1, 0.94, 0.4), // trainee/food-*.png: portion and nutrition for that amount
+  exFirst: r(0.03, 0.32, 0.94, 0.14), // trainee/ex-*.png: the exercise the library search found
   planCalendar: r(0, 0.14, 1, 0.5), // trainee/plan.png: the month, today marked
   // client/profile.png
   yourCoach: r(0.04, 0.26, 0.92, 0.09),

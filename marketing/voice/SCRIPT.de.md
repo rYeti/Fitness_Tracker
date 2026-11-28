@@ -161,7 +161,7 @@ Each line is one file in `marketing/public/voice/`. Record a line, save it as th
 | `b4eebbd8.mp3` | hook 2: Der Plan für jeden, der keinen hat |
 | `76eba5a1.mp3` | hook 3: 4 Tage. Ganzer Körper. Fertig. |
 | `c29cb0a0.mp3` | step: Tag eins, Oberkörper. Bankdrücken, vier Sätze mit sechs bis acht Wiederholungen. |
-| `64370fa7.mp3` | step: Dazu Langhantelrudern, vier mal acht bis zehn. |
+| `7c425408.mp3` | step: Dazu vorgebeugtes Rudern mit der Langhantel, vier mal acht bis zehn. |
 | `81e8a898.mp3` | step: Und Schulterdrücken, drei Sätze. |
 | `75753828.mp3` | step: Die Regel: immer gleich viel drücken wie ziehen. |
 | `247a7714.mp3` | step: Tag zwei, Unterkörper. Kniebeuge, vier mal fünf bis acht. |
@@ -169,8 +169,8 @@ Each line is one file in `marketing/public/voice/`. Record a line, save it as th
 | `d70f3ef7.mp3` | step: Und Wadenheben zum Schluss. |
 | `5ed8f4ab.mp3` | step: Schwere Übungen zuerst, leichte am Ende. |
 | `24c984f9.mp3` | step: Tag drei und vier: dieselben Muskeln, andere Übungen. |
-| `7a0b94da.mp3` | step: Latziehen statt Rudern. |
-| `7aee9684.mp3` | step: Bulgarische Kniebeuge statt Langhantel. |
+| `67fd5ba1.mp3` | step: Latzug statt Rudern. |
+| `dfd37186.mp3` | step: Split-Kniebeuge mit Kurzhanteln statt Langhantel. |
 | `929d96be.mp3` | step: Montag, Dienstag, Donnerstag, Freitag. |
 | `82ba4143.mp3` | step: Und der eigentliche Trick: schlag jedes Mal das letzte Mal. |
 | `de70982e.mp3` | step: Letztes Mal achtzig Kilo mal acht, heute zweiundachtzigeinhalb. |
@@ -181,16 +181,16 @@ Each line is one file in `marketing/public/voice/`. Record a line, save it as th
 
 | File | Line |
 |---|---|
-| `389b072d.mp3` | intro: Fünf Snacks mit über zwanzig Gramm Protein. |
-| `dd7af77d.mp3` | hook 1: 5 Snacks mit über 20 g Protein |
+| `f4a19ef9.mp3` | intro: Fünf Snacks mit zwanzig Gramm Protein und mehr. |
+| `f995bd25.mp3` | hook 1: 5 Snacks mit 20 g Protein und mehr |
 | `b4d4efa5.mp3` | hook 2: Satt, 20 g Protein, unter 200 kcal |
 | `4cb9165d.mp3` | hook 3: Die Snacks, die wirklich Protein haben |
-| `11e263aa.mp3` | step: Zweihundert Gramm Skyr: über zwanzig Gramm Protein, hundertachtundzwanzig Kalorien. |
-| `4808f7e4.mp3` | step: Magerquark, gleiche Menge: knapp vierundzwanzig Gramm. |
-| `0dd5d060.mp3` | step: Körniger Frischkäse: fast genauso viel. |
+| `a02c7df9.mp3` | step: Zweihundert Gramm Skyr: zwanzig Gramm Protein, hundertachtundzwanzig Kalorien. |
+| `608da8b4.mp3` | step: Magerquark, gleiche Menge: vierundzwanzig Gramm. |
+| `e01a379c.mp3` | step: Körniger Frischkäse: auch vierundzwanzig. |
 | `9a9a0a0e.mp3` | step: Alle drei billig und in jedem Supermarkt. |
-| `52f7b033.mp3` | step: Eine Dose Thunfisch im eigenen Saft: über siebenundzwanzig Gramm. |
-| `2bb39df3.mp3` | step: Pflanzlich: hundertfünfzig Gramm Tofu. |
+| `998e2208.mp3` | step: Eine Dose Thunfisch im eigenen Saft: achtundzwanzig Gramm. |
+| `20d497d4.mp3` | step: Pflanzlich: hundertfünfzig Gramm Tofu, vierundzwanzig Gramm. |
 | `23bcd7ca.mp3` | step: Und alle fünf bleiben unter zweihundert Kalorien. |
 | `70ab8528.mp3` | step: Das gilt aber nur, wenn die Portion stimmt. |
 | `3afce2ac.mp3` | step: Darum scannen statt schätzen. |
@@ -207,10 +207,10 @@ Each line is one file in `marketing/public/voice/`. Record a line, save it as th
 | `a805ddc6.mp3` | hook 3: Deine Zahl, ausgerechnet |
 | `9c12787d.mp3` | step: Schritt eins: die Zahl. Etwa eins Komma sechs Gramm pro Kilo Körpergewicht. |
 | `07ee53a0.mp3` | step: Mehr brachte in einer großen Auswertung von neunundvierzig Studien keinen zusätzlichen Muskelaufbau. |
-| `62e7c904.mp3` | step: Schritt zwei: mal dein Gewicht. Zum Beispiel siebzig Kilo. |
-| `a6c65226.mp3` | step: Siebzig mal eins Komma sechs, das sind hundertzwölf Gramm am Tag. |
+| `5aa5ae6a.mp3` | step: Schritt zwei: mal dein Gewicht. Hier vierundachtzig Komma sechs Kilo. |
+| `02d31857.mp3` | step: Mal eins Komma sechs, das sind rund hundertfünfunddreißig Gramm am Tag. |
 | `a83c991c.mp3` | step: Das ist dein Tagesziel. |
-| `a217be92.mp3` | step: Schritt drei: verteil es auf vier Mahlzeiten. Je etwa achtundzwanzig Gramm. |
+| `0cca0395.mp3` | step: Schritt drei: verteil es auf vier Mahlzeiten. Je etwa vierunddreißig Gramm. |
 | `05d327a2.mp3` | step: Getrackt sieht das dann so aus. |
 | `afc92c13.mp3` | outro: Speicher dir das für den nächsten Einkauf. |
 

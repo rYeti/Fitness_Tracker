@@ -484,3 +484,42 @@ same Notes list, but each list item is a function and each one cuts straight to
 its screen, so the app is on screen for most of the reel. They are `product`
 reels; the rest are `education`. The chat is not in the console reel because
 the seeded trainer has no conversation worth showing.
+
+### The app in every chapter
+
+The first Notes renders put the lesson on the note and the app on one step in
+three, so a reel like `protein-snacks` was 35 seconds of a white page and four
+of the app. The owner: "you are focusing too much on the notes screens … there
+is nothing of the app". The note was meant to carry the lesson; it ended up
+being the video.
+
+Now the app is the backdrop of every chapter that has a screen, and every
+chapter has one:
+
+- A step can name the screen behind it (`screen` in `types.ts`). A step without
+  one shows the nearest screen in its chapter, earlier first, and the recording
+  keeps running from where it was, so three lines in a row play over one
+  continuous screen instead of jumping back each beat.
+- The step's line is a white box over the recording (the takeaway on the
+  highlighter), and the subtitles appear only where a step has no line, so
+  there is never more than one block of words over the app.
+- The note is left with the opening title and the closing recap.
+
+That meant capturing the screens the lessons are about. The browser client
+still doesn't sync, so the new `trainee` capture group photographs only what
+the app holds itself: a verified food's details at the portion the reel names
+(the Food tab, search, the BLS entry, the amount typed in), and the exercise
+library searched to the exercise the plan names. Two things changed in the
+reels because the app said so. The exercises are named as the library names
+them (vorgebeugtes Rudern, Breiter Latzug, Split-Kniebeuge), since there is no
+"Latziehen" or "Bulgarische Kniebeuge" to show. And over a food's own screen
+the line only names it ("Skyr, 200 g"): the app rounds 20.7 g of protein to
+20 g, so the narration says what the screen says, and the decimal figures stay
+in the data, where `qa.mjs` checks them against the BLS file. `protein-rechnung`
+now works the example with the weight on its own screen (84,6 kg × 1,6 ≈ 135 g)
+instead of a 70 kg nobody can see.
+
+Two capture lessons: the Food tab's add buttons sit below a 760 px phone's
+fold and a mouse wheel doesn't scroll a touch page, so the capture opens the
+search on a tall viewport and shrinks it back; and the library's search box
+re-renders while it filters, so it is typed into once and never read back.

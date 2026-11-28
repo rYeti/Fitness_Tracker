@@ -24,6 +24,8 @@ export type Step = {
   /** Small, muted line: a source. */
   note?: string;
   callout?: string;
+  /** The app screen shown behind this step's line; a chapter's steps without one show the nearest step's. */
+  screen?: { shot: Shot; focus: Rect };
 };
 
 export type Chapter = { heading: string; tag?: string; steps: Step[] };

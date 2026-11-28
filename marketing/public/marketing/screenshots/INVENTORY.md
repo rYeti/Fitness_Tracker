@@ -45,6 +45,8 @@ English uses Marcus Hale and Daniel Ortiz.
 | `trainee/scanner.png` | 1080 × 2280 | Barcode scanner viewfinder (drawn product label via Chromium's fake camera; the scan is decoded for real) | Scan to log |
 | `trainee/scanned.png` | 1080 × 2280 | Food details: Skyr 150 g, 96 kcal, 15 g protein | Exact nutrition |
 | `trainee/search.png` | 1080 × 2280 | Food search: own foods + verified (BLS) results | Verified database |
+| `trainee/food-*.png` | 1080 × 2280 | Food details for a verified (BLS) food at a portion: skyr, low-fat quark, cottage cheese 200 g, tuna 120 g, tofu 150 g, almonds 30 g (light theme, captured 29 Nov) | Protein snacks, calorie mistakes |
+| `trainee/ex-*.png` | 1080 × 2280 | The exercise library searched to one exercise, with its how-to line (light) | The 4-day split, progression |
 | `trainee/library.png` | 1080 × 2280 | Exercise library with categories, create custom | 873 exercises |
 
 ## Defects visible in these captures (in the app, not the capture)

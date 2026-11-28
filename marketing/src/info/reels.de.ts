@@ -53,7 +53,7 @@ export const REELS_DE: InfoReel[] = [
     hooks: ['3 Fragen + {y:4 Zahlen}. Mehr braucht es nicht.', 'Der Check-in in {y:einer Minute}', 'Was du {r:nicht} mehr abfragen musst'],
     chapters: [
       { heading: 'Teil 1', tag: 'Die Fragen', steps: [
-        { vo: 'Drei Fragen an den Kunden. Energie, von eins bis fünf.', item: { kind: 'stat', value: '1–5', label: 'Energie' } },
+        { vo: 'Drei Fragen an den Kunden. Energie, von eins bis fünf.', item: { kind: 'stat', value: '1–5', label: 'Energie' }, screen: { shot: 'console-mobile/client-sophie.png', focus: M.answers } },
         { vo: 'Schlaf, auch eins bis fünf.', item: { kind: 'stat', value: '1–5', label: 'Schlaf' } },
         { vo: 'Und eine offene Frage: Was war los diese Woche?', item: { kind: 'stat', value: '?', label: 'Notiz' } },
         { vo: 'Jede Woche gleich, damit man sie vergleichen kann.', line: 'Jede Woche {y:gleich}' },
@@ -87,7 +87,7 @@ export const REELS_DE: InfoReel[] = [
         { vo: 'Keine Antwort ist auch eine Antwort.', line: '{r:Kein Check-in}, keine Antwort' },
       ] },
       { heading: 'Signal #3', tag: 'Essen', steps: [
-        { vo: 'Signal drei: das Essen wird nicht mehr geloggt. Zum Beispiel drei von vierzehn Tagen.', item: { kind: 'stat', value: '3/14', label: 'Tage geloggt' } },
+        { vo: 'Signal drei: das Essen wird nicht mehr geloggt. Zum Beispiel drei von vierzehn Tagen.', item: { kind: 'stat', value: '3/14', label: 'Tage geloggt' }, screen: { shot: 'console-mobile/dashboard.png', focus: M.roster } },
         { vo: 'Dann nicht warten. Heute anschreiben.', callout: 'Heute {y:anschreiben}' },
       ] },
       desk('dashboard', R.tomTile),
@@ -114,7 +114,7 @@ export const REELS_DE: InfoReel[] = [
         { vo: 'Die Kopie kannst du für ihn anpassen.', line: 'Eigene {y:Kopie}, frei anpassbar' },
       ] },
       { heading: 'Schritt 4', tag: 'Check-in-Tag', steps: [
-        { vo: 'Schritt vier: den Check-in-Tag festlegen.', item: { kind: 'stat', value: 'Sa', label: 'Check-in-Tag' } },
+        { vo: 'Schritt vier: den Check-in-Tag festlegen.', item: { kind: 'stat', value: 'Sa', label: 'Check-in-Tag' }, screen: { shot: 'console-mobile/client-sophie.png', focus: M.checkinStats } },
         { vo: 'Ab dann kommt jede Woche ein Check-in, in dem die Zahlen schon drinstehen.', line: 'Jede Woche, {g:Zahlen schon drin}' },
         { vo: 'Fertig. Vier Schritte.', callout: 'Fertig in 4 Schritten' },
       ] },
@@ -130,17 +130,17 @@ export const REELS_DE: InfoReel[] = [
     hooks: ['Ein Kalorienziel oder {y:zwei}?', 'Ruhetag heißt {r:weniger} essen?', 'Was an Ruhetagen {y:gleich} bleibt'],
     chapters: [
       { heading: 'Teil 1', tag: 'Die Idee', steps: [
-        { vo: 'Die Idee: an Trainingstagen etwas mehr Energie.', line: 'Trainingstag: {y:mehr} Energie' },
+        { vo: 'Die Idee: an Trainingstagen etwas mehr Energie.', line: 'Trainingstag: {y:mehr} Energie', screen: { shot: 'console-mobile/nutrition.png', focus: M.ring } },
         { vo: 'An Ruhetagen etwas weniger.', line: 'Ruhetag: {g:etwas weniger}' },
         { vo: 'Das ist eine Option, keine Pflicht. Am Ende zählt der Wochenschnitt.', note: 'Eine Option, keine Pflicht: der Wochenschnitt zählt.' },
       ] },
       { heading: 'Teil 2', tag: 'Das Beispiel', steps: [
-        { vo: 'Ein Beispiel: vier Trainingstage mit achtzehnhundertfünfzig Kalorien.', item: { kind: 'stat', value: '1.850', label: 'Trainingstag · 4 pro Woche' } },
+        { vo: 'Ein Beispiel: vier Trainingstage mit achtzehnhundertfünfzig Kalorien.', item: { kind: 'stat', value: '1.850', label: 'Trainingstag · 4 pro Woche' }, screen: { shot: 'console-mobile/nutrition.png', focus: M.targets } },
         { vo: 'Drei Ruhetage mit sechzehnhundert.', item: { kind: 'stat', value: '1.600', label: 'Ruhetag · 3 pro Woche' } },
         { vo: 'Im Schnitt sind das etwa siebzehnhundertdreiundvierzig am Tag.', line: 'Schnitt: {y:≈ 1.743 kcal} am Tag' },
       ] },
       { heading: 'Teil 3', tag: 'Was gleich bleibt', steps: [
-        { vo: 'Das Protein bleibt an beiden Tagen gleich.', item: { kind: 'stat', value: '130 g', label: 'Protein an beiden Tagen' } },
+        { vo: 'Das Protein bleibt an beiden Tagen gleich.', item: { kind: 'stat', value: '130 g', label: 'Protein an beiden Tagen' }, screen: { shot: 'console-mobile/nutrition.png', focus: M.targets } },
         { vo: 'Was sich bewegt, sind vor allem die Kohlenhydrate.', item: { kind: 'stat', value: '208 / 152 g', label: 'Kohlenhydrate Training / Ruhe' } },
         { vo: 'Protein bleibt, Kohlenhydrate wandern.', callout: 'Protein bleibt' },
       ] },
@@ -159,7 +159,7 @@ export const REELS_DE: InfoReel[] = [
     hooks: ['Einmal bauen, {y:allen} zuweisen', 'Noch {r:12 Tabellen} für ein Programm?', 'So skaliert dein {y:Coaching}'],
     chapters: [
       { heading: 'Schritt 1', tag: 'Einmal bauen', steps: [
-        { vo: 'Schritt eins: das Programm einmal bauen. Tag eins: Bankdrücken, vier Sätze, die erste Wiederholung pausiert.', item: { kind: 'exercise', name: 'Bankdrücken mit Langhantel', muscle: 'Erste Wdh. pausieren', dose: '5-5-5-8' } },
+        { vo: 'Schritt eins: das Programm einmal bauen. Tag eins: Bankdrücken, vier Sätze, die erste Wiederholung pausiert.', item: { kind: 'exercise', name: 'Bankdrücken mit Langhantel', muscle: 'Erste Wdh. pausieren', dose: '5-5-5-8' }, screen: { shot: 'console-mobile/programmes.png', focus: M.programme } },
         { vo: 'Brustgestütztes Rudern, drei mal acht bis zehn.', item: { kind: 'exercise', name: 'Brustgestütztes Rudern', muscle: 'Rücken', dose: '3 × 8–10' } },
         { vo: 'Tag zwei: Kniebeuge und rumänisches Kreuzheben.', item: { kind: 'exercise', name: 'Kniebeuge', muscle: 'Beine', dose: '3 × 5' } },
         { vo: 'Gespeichert in deiner Bibliothek.', item: { kind: 'exercise', name: 'Rumän. Kreuzheben', muscle: 'Beinbeuger', dose: '3 × 8' } },
@@ -169,7 +169,7 @@ export const REELS_DE: InfoReel[] = [
         { vo: 'Jeder Kunde bekommt seine eigene Kopie.', line: 'Jeder Kunde: {y:eigene Kopie}' },
       ] },
       { heading: 'Schritt 3', tag: 'Anpassen', steps: [
-        { vo: 'Schritt drei: anpassen. Du änderst die Kopie für einen Kunden, und das Original und alle anderen bleiben, wie sie sind.', line: 'Kopie ändern, {g:Original bleibt}' },
+        { vo: 'Schritt drei: anpassen. Du änderst die Kopie für einen Kunden, und das Original und alle anderen bleiben, wie sie sind.', line: 'Kopie ändern, {g:Original bleibt}', screen: { shot: 'console-mobile/programmes.png', focus: M.programme } },
         { vo: 'Ein Programm, zehn Kunden.', callout: '1 Programm · 10 Kunden' },
       ] },
       desk('programmes', R.assignButton),
@@ -192,7 +192,7 @@ export const REELS_DE: InfoReel[] = [
         { vo: 'Wenn wochenlang nichts steigt, passt der Plan nicht mehr.', line: 'Wochenlang gleich? {y:Plan anpassen}' },
       ] },
       { heading: 'Punkt 3', tag: 'RPE', steps: [
-        { vo: 'Punkt drei: das RPE. Ein neuner im letzten Satz heißt: noch eine Wiederholung im Tank.', item: { kind: 'stat', value: 'RPE 9', label: 'letzter Satz' } },
+        { vo: 'Punkt drei: das RPE. Ein neuner im letzten Satz heißt: noch eine Wiederholung im Tank.', item: { kind: 'stat', value: 'RPE 9', label: 'letzter Satz' }, screen: { shot: 'console-mobile/session-detail.png', focus: M.sets } },
         { vo: 'Liegt alles immer bei zehn, lieber das Gewicht halten.', line: 'Immer {r:RPE 10}? Gewicht {y:halten}' },
       ] },
       desk('session-review', R.setTable),
@@ -234,21 +234,21 @@ export const REELS_DE: InfoReel[] = [
     hooks: ['Jeder Muskel {y:2× pro Woche}', 'Der Plan für {y:jeden}, der keinen hat', '4 Tage. {y:Ganzer Körper.} Fertig.'],
     chapters: [
       { heading: 'Tag 1', tag: 'Oberkörper A', steps: [
-        { vo: 'Tag eins, Oberkörper. Bankdrücken, vier Sätze mit sechs bis acht Wiederholungen.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Brust', dose: '4 × 6–8' } },
-        { vo: 'Dazu Langhantelrudern, vier mal acht bis zehn.', item: { kind: 'exercise', name: 'Langhantelrudern', muscle: 'Rücken', dose: '4 × 8–10' } },
-        { vo: 'Und Schulterdrücken, drei Sätze.', item: { kind: 'exercise', name: 'Schulterdrücken', muscle: 'Schultern', dose: '3 × 8–10' } },
+        { vo: 'Tag eins, Oberkörper. Bankdrücken, vier Sätze mit sechs bis acht Wiederholungen.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Brust', dose: '4 × 6–8' }, screen: { shot: 'trainee/ex-bankdruecken.png', focus: R.exFirst } },
+        { vo: 'Dazu vorgebeugtes Rudern mit der Langhantel, vier mal acht bis zehn.', item: { kind: 'exercise', name: 'Vorgebeugtes Rudern', muscle: 'Rücken', dose: '4 × 8–10' }, screen: { shot: 'trainee/ex-rudern.png', focus: R.exFirst } },
+        { vo: 'Und Schulterdrücken, drei Sätze.', item: { kind: 'exercise', name: 'Schulterdrücken', muscle: 'Schultern', dose: '3 × 8–10' }, screen: { shot: 'trainee/ex-schulterdruecken.png', focus: R.exFirst } },
         { vo: 'Die Regel: immer gleich viel drücken wie ziehen.', line: '{y:Drücken} + {g:Ziehen} = ausgeglichen' },
       ] },
       { heading: 'Tag 2', tag: 'Unterkörper A', steps: [
-        { vo: 'Tag zwei, Unterkörper. Kniebeuge, vier mal fünf bis acht.', item: { kind: 'exercise', name: 'Kniebeuge', muscle: 'Beine', dose: '4 × 5–8' } },
-        { vo: 'Rumänisches Kreuzheben für die Rückseite.', item: { kind: 'exercise', name: 'Rumän. Kreuzheben', muscle: 'Beinbeuger', dose: '3 × 8–10' } },
-        { vo: 'Und Wadenheben zum Schluss.', item: { kind: 'exercise', name: 'Wadenheben', muscle: 'Waden', dose: '3 × 12–15' } },
+        { vo: 'Tag zwei, Unterkörper. Kniebeuge, vier mal fünf bis acht.', item: { kind: 'exercise', name: 'Kniebeuge', muscle: 'Beine', dose: '4 × 5–8' }, screen: { shot: 'trainee/ex-kniebeuge.png', focus: R.exFirst } },
+        { vo: 'Rumänisches Kreuzheben für die Rückseite.', item: { kind: 'exercise', name: 'Rumänisches Kreuzheben', muscle: 'Beinbeuger', dose: '3 × 8–10' }, screen: { shot: 'trainee/ex-rdl.png', focus: R.exFirst } },
+        { vo: 'Und Wadenheben zum Schluss.', item: { kind: 'exercise', name: 'Wadenheben', muscle: 'Waden', dose: '3 × 12–15' }, screen: { shot: 'trainee/ex-wadenheben.png', focus: R.exFirst } },
         { vo: 'Schwere Übungen zuerst, leichte am Ende.', line: '{y:Schwer} zuerst, {g:leicht} am Ende' },
       ] },
       { heading: 'Tag 3 + 4', tag: 'Variante B', steps: [
-        { vo: 'Tag drei und vier: dieselben Muskeln, andere Übungen.', item: { kind: 'exercise', name: 'Schrägbank Kurzhantel', muscle: 'Brust', dose: '3 × 8–10' } },
-        { vo: 'Latziehen statt Rudern.', item: { kind: 'exercise', name: 'Latziehen', muscle: 'Rücken', dose: '3 × 10–12' } },
-        { vo: 'Bulgarische Kniebeuge statt Langhantel.', item: { kind: 'exercise', name: 'Bulgarische Kniebeuge', muscle: 'Beine', dose: '3 × 8–10' } },
+        { vo: 'Tag drei und vier: dieselben Muskeln, andere Übungen.', item: { kind: 'exercise', name: 'Schrägbankdrücken', muscle: 'Brust', dose: '3 × 8–10' }, screen: { shot: 'trainee/ex-schraegbank.png', focus: R.exFirst } },
+        { vo: 'Latzug statt Rudern.', item: { kind: 'exercise', name: 'Breiter Latzug', muscle: 'Rücken', dose: '3 × 10–12' }, screen: { shot: 'trainee/ex-latzug.png', focus: R.exFirst } },
+        { vo: 'Split-Kniebeuge mit Kurzhanteln statt Langhantel.', item: { kind: 'exercise', name: 'Split-Kniebeuge', muscle: 'Beine', dose: '3 × 8–10' }, screen: { shot: 'trainee/ex-split-kniebeuge.png', focus: R.exFirst } },
         { vo: 'Montag, Dienstag, Donnerstag, Freitag.', callout: 'Mo · Di · Do · Fr' },
       ] },
       { heading: 'Der Trick', tag: 'Progression', steps: [
@@ -262,19 +262,19 @@ export const REELS_DE: InfoReel[] = [
   },
   {
     id: 'protein-snacks', lang: 'de', title: '5 Protein-Snacks unter 200 kcal', audience: 'independent', category: 'education', series: 'Protein',
-    intro: { title: 'Protein-Snacks', tag: 'unter 200 kcal', vo: 'Fünf Snacks mit über zwanzig Gramm Protein.',
+    intro: { title: 'Protein-Snacks', tag: 'unter 200 kcal', vo: 'Fünf Snacks mit zwanzig Gramm Protein und mehr.',
       items: [{ kind: 'food', name: 'Skyr', grams: 200, kcal: 128, protein: 20.7, bls: 'M710100' }, { kind: 'food', name: 'Thunfisch', grams: 120, kcal: 114, protein: 27.4, bls: 'T121902' }, { kind: 'food', name: 'Magerquark', grams: 200, kcal: 132, protein: 23.7, bls: 'M713100' }] },
-    hooks: ['5 Snacks mit {y:über 20 g Protein}', 'Satt, {y:20 g Protein}, unter 200 kcal', 'Die Snacks, die {y:wirklich} Protein haben'],
+    hooks: ['5 Snacks mit {y:20 g Protein} und mehr', 'Satt, {y:20 g Protein}, unter 200 kcal', 'Die Snacks, die {y:wirklich} Protein haben'],
     chapters: [
       { heading: 'Aus dem Kühlregal', tag: 'Milch', steps: [
-        { vo: 'Zweihundert Gramm Skyr: über zwanzig Gramm Protein, hundertachtundzwanzig Kalorien.', item: { kind: 'food', name: 'Skyr', grams: 200, kcal: 128, protein: 20.7, bls: 'M710100' } },
-        { vo: 'Magerquark, gleiche Menge: knapp vierundzwanzig Gramm.', item: { kind: 'food', name: 'Magerquark', grams: 200, kcal: 132, protein: 23.7, bls: 'M713100' } },
-        { vo: 'Körniger Frischkäse: fast genauso viel.', item: { kind: 'food', name: 'Körniger Frischkäse', grams: 200, kcal: 146, protein: 23.6, bls: 'M711100' } },
+        { vo: 'Zweihundert Gramm Skyr: zwanzig Gramm Protein, hundertachtundzwanzig Kalorien.', item: { kind: 'food', name: 'Skyr', grams: 200, kcal: 128, protein: 20.7, bls: 'M710100' }, screen: { shot: 'trainee/food-skyr.png', focus: R.foodNutrients } },
+        { vo: 'Magerquark, gleiche Menge: vierundzwanzig Gramm.', item: { kind: 'food', name: 'Magerquark', grams: 200, kcal: 132, protein: 23.7, bls: 'M713100' }, screen: { shot: 'trainee/food-magerquark.png', focus: R.foodNutrients } },
+        { vo: 'Körniger Frischkäse: auch vierundzwanzig.', item: { kind: 'food', name: 'Körniger Frischkäse', grams: 200, kcal: 146, protein: 23.6, bls: 'M711100' }, screen: { shot: 'trainee/food-koerniger-frischkaese.png', focus: R.foodNutrients } },
         { vo: 'Alle drei billig und in jedem Supermarkt.', line: '{g:Billig} und in {y:jedem} Supermarkt' },
       ] },
       { heading: 'Ohne Kühlschrank', tag: 'Dose + Tofu', steps: [
-        { vo: 'Eine Dose Thunfisch im eigenen Saft: über siebenundzwanzig Gramm.', item: { kind: 'food', name: 'Thunfisch im Saft', grams: 120, kcal: 114, protein: 27.4, bls: 'T121902' } },
-        { vo: 'Pflanzlich: hundertfünfzig Gramm Tofu.', item: { kind: 'food', name: 'Tofu', grams: 150, kcal: 173, protein: 23.3, bls: 'H861000' } },
+        { vo: 'Eine Dose Thunfisch im eigenen Saft: achtundzwanzig Gramm.', item: { kind: 'food', name: 'Thunfisch im Saft', grams: 120, kcal: 114, protein: 27.4, bls: 'T121902' }, screen: { shot: 'trainee/food-thunfisch.png', focus: R.foodNutrients } },
+        { vo: 'Pflanzlich: hundertfünfzig Gramm Tofu, vierundzwanzig Gramm.', item: { kind: 'food', name: 'Tofu', grams: 150, kcal: 173, protein: 23.3, bls: 'H861000' }, screen: { shot: 'trainee/food-tofu.png', focus: R.foodNutrients } },
         { vo: 'Und alle fünf bleiben unter zweihundert Kalorien.', callout: 'Alle {y:unter 200 kcal}' },
       ] },
       { heading: 'Der Haken', tag: 'Abwiegen', steps: [
@@ -293,21 +293,21 @@ export const REELS_DE: InfoReel[] = [
     hooks: ['Wie viel du {y:wirklich} brauchst', 'Nein, keine {r:2 g pro Kilo}', 'Deine Zahl, {y:ausgerechnet}'],
     chapters: [
       { heading: 'Schritt 1', tag: 'Die Zahl', steps: [
-        { vo: 'Schritt eins: die Zahl. Etwa eins Komma sechs Gramm pro Kilo Körpergewicht.', item: { kind: 'stat', value: '1,6 g', label: 'pro kg am Tag' } },
+        { vo: 'Schritt eins: die Zahl. Etwa eins Komma sechs Gramm pro Kilo Körpergewicht.', item: { kind: 'stat', value: '1,6 g', label: 'pro kg am Tag' }, screen: { shot: 'trainee/progress.png', focus: R.progressCard } },
         { vo: 'Mehr brachte in einer großen Auswertung von neunundvierzig Studien keinen zusätzlichen Muskelaufbau.', line: '{y:Mehr} brachte keinen {g:extra Muskel}', note: 'Morton et al., Br J Sports Med 2018 · 49 Studien' },
       ] },
       { heading: 'Schritt 2', tag: 'Dein Gewicht', steps: [
-        { vo: 'Schritt zwei: mal dein Gewicht. Zum Beispiel siebzig Kilo.', item: { kind: 'stat', value: '70 kg', label: 'Körpergewicht' } },
-        { vo: 'Siebzig mal eins Komma sechs, das sind hundertzwölf Gramm am Tag.', item: { kind: 'stat', value: '112 g', label: 'Protein am Tag' } },
-        { vo: 'Das ist dein Tagesziel.', line: '70 × 1,6 = {y:112 g}' },
+        { vo: 'Schritt zwei: mal dein Gewicht. Hier vierundachtzig Komma sechs Kilo.', item: { kind: 'stat', value: '84,6 kg', label: 'Körpergewicht' }, screen: { shot: 'trainee/weight.png', focus: R.weightChart } },
+        { vo: 'Mal eins Komma sechs, das sind rund hundertfünfunddreißig Gramm am Tag.', item: { kind: 'stat', value: '135 g', label: 'Protein am Tag' } },
+        { vo: 'Das ist dein Tagesziel.', line: '84,6 × 1,6 ≈ {y:135 g}' },
       ] },
       { heading: 'Schritt 3', tag: 'Aufteilen', steps: [
-        { vo: 'Schritt drei: verteil es auf vier Mahlzeiten. Je etwa achtundzwanzig Gramm.', callout: '4 × {y:28 g}' },
+        { vo: 'Schritt drei: verteil es auf vier Mahlzeiten. Je etwa vierunddreißig Gramm.', callout: '4 × {y:34 g}' },
         { vo: 'Getrackt sieht das dann so aus.', item: { kind: 'screen', shot: 'trainee/diary.png', focus: R.diaryCard } },
       ] },
     ],
     outro: { ask: 'Speicher dir das für den nächsten Einkauf.', sub: 'Teil 2: {y:Protein-Snacks}', vo: 'Speicher dir das für den nächsten Einkauf.' },
-    post: 'Etwa 1,6 g Protein pro kg Körpergewicht: darüber brachte mehr Protein in einer Meta-Analyse aus 49 Studien keinen zusätzlichen Muskelzuwachs (Morton et al., Br J Sports Med 2018). Bei 70 kg: 112 g am Tag, 4 × 28 g. App: ForgeForm, Link in Bio. #protein #muskelaufbau ' + SOLO,
+    post: 'Etwa 1,6 g Protein pro kg Körpergewicht: darüber brachte mehr Protein in einer Meta-Analyse aus 49 Studien keinen zusätzlichen Muskelzuwachs (Morton et al., Br J Sports Med 2018). Bei 84,6 kg: rund 135 g am Tag, 4 × 34 g. App: ForgeForm, Link in Bio. #protein #muskelaufbau ' + SOLO,
   },
   {
     id: 'kalorien-fehler', lang: 'de', title: '3 Fehler beim Kalorienzählen', audience: 'independent', category: 'education', series: 'Kalorien',
@@ -321,7 +321,7 @@ export const REELS_DE: InfoReel[] = [
         { vo: 'Darum: Barcode scannen. Hundertfünfzig Gramm Skyr, sechsundneunzig Kalorien.', item: { kind: 'screen', shot: 'trainee/scanned.png', focus: R.scannedCard } },
       ] },
       { heading: 'Fehler #2', tag: 'Kleinigkeiten', steps: [
-        { vo: 'Fehler zwei: die Kleinigkeiten. Eine Handvoll Mandeln hat über hundertsechzig Kalorien.', item: { kind: 'food', name: 'Mandeln', grams: 30, kcal: 163, protein: 6.7, bls: 'H210100' } },
+        { vo: 'Fehler zwei: die Kleinigkeiten. Eine Handvoll Mandeln hat über hundertsechzig Kalorien.', item: { kind: 'food', name: 'Mandeln', grams: 30, kcal: 163, protein: 6.7, bls: 'H210100' }, screen: { shot: 'trainee/food-mandeln.png', focus: R.foodNutrients } },
         { vo: 'Die zählen genauso.', line: '{r:Nicht} geloggt heißt {y:trotzdem} gegessen' },
       ] },
       { heading: 'Fehler #3', tag: 'Nur heute', steps: [
@@ -340,15 +340,15 @@ export const REELS_DE: InfoReel[] = [
     hooks: ['Das Prinzip, das {y:alles} entscheidet', 'Seit Monaten {r:dasselbe} Gewicht?', 'Stärker werden in {y:3 Wochen}'],
     chapters: [
       { heading: 'Woche 1', tag: 'Start', steps: [
-        { vo: 'Woche eins: Bankdrücken, achtzig Kilo, acht Wiederholungen. Gerade so geschafft.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 1', dose: '80 × 8' } },
+        { vo: 'Woche eins: Bankdrücken, achtzig Kilo, acht Wiederholungen. Gerade so geschafft.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 1', dose: '80 × 8' }, screen: { shot: 'trainee/ex-bankdruecken.png', focus: R.exFirst } },
         { vo: 'Das ist dein Startpunkt.', line: 'Dein {y:Startpunkt}' },
       ] },
       { heading: 'Woche 2', tag: '+1 Wiederholung', steps: [
-        { vo: 'Woche zwei: gleiches Gewicht, eine Wiederholung mehr.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 2', dose: '80 × 9' } },
+        { vo: 'Woche zwei: gleiches Gewicht, eine Wiederholung mehr.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 2', dose: '80 × 9' }, screen: { shot: 'trainee/ex-bankdruecken.png', focus: R.exFirst } },
         { vo: 'Erst die Wiederholungen hoch.', line: 'Erst {g:Wiederholungen} hoch' },
       ] },
       { heading: 'Woche 3', tag: '+2,5 kg', steps: [
-        { vo: 'Woche drei: zweieinhalb Kilo mehr, zurück auf acht.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 3', dose: '82,5 × 8' } },
+        { vo: 'Woche drei: zweieinhalb Kilo mehr, zurück auf acht.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 3', dose: '82,5 × 8' }, screen: { shot: 'trainee/workout.png', focus: R.workoutCard } },
         { vo: 'Dann das Gewicht. Das nennt man doppelte Progression.', callout: 'Doppelte {y:Progression}' },
       ] },
       { heading: 'Der Haken', tag: 'Notieren', steps: [

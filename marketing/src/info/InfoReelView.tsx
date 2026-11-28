@@ -57,6 +57,16 @@ const lineOf = (step: Step, fmt: (n: number, d?: number) => string): { text: str
   return null;
 };
 
+/**
+ * A step's line, except that a food or an exercise shown over its own app screen is only named:
+ * its numbers are the app's, on screen (and the app rounds them its own way).
+ */
+const stepLine = (step: Step, fmt: (n: number, d?: number) => string) => {
+  const it = step.screen && step.item && step.item.kind !== 'screen' && step.item.kind !== 'stat' ? step.item : undefined;
+  if (!it) return lineOf(step, fmt);
+  return { text: it.kind === 'food' ? `${it.name}, ${fmt(it.grams)} g` : `${it.name} – {y:${it.dose}}`, kind: 'line' as const };
+};
+
 /** The list item a chapter opens: "1. Einladen" when its heading carries a number, else a bullet. */
 const itemOf = (chapter: Chapter) => {
   const n = chapter.heading.match(/\d+/)?.[0];
@@ -203,11 +213,39 @@ function noteUpTo(reel: InfoReel, beats: Beat[], now: Beat, f: number, fmt: (n: 
     const chapter = reel.chapters[b.chapter];
     const since = f - b.at;
     if (b.step === 0) lines.push({ text: itemOf(chapter), kind: 'item', since: since + 99 }); // the item is there as the chapter opens
-    const l = lineOf(chapter.steps[b.step], fmt);
+    const l = stepLine(chapter.steps[b.step], fmt);
     if (l) lines.push({ ...l, since });
   }
   return lines;
 }
+
+/**
+ * The app screen behind a chapter beat: the step's own, else the nearest one in its chapter
+ * (earlier first), so the app stays on screen while the lesson's lines land over it. `from` is
+ * the step whose screen it is. A chapter with no screen at all is shown as the note.
+ */
+function screenAt(reel: InfoReel, b: Extract<Beat, { part: 'chapter' }>) {
+  const steps = reel.chapters[b.chapter].steps;
+  const own = (i: number): Extract<Item, { kind: 'screen' }> | undefined => {
+    const s = steps[i];
+    if (s.item?.kind === 'screen') return s.item;
+    return s.screen ? { kind: 'screen', ...s.screen } : undefined;
+  };
+  for (let i = b.step; i >= 0; i--) { const sc = own(i); if (sc) return { screen: sc, from: i }; }
+  for (let i = b.step + 1; i < steps.length; i++) { const sc = own(i); if (sc) return { screen: sc, from: i }; }
+  return undefined;
+}
+
+/** A lesson line over the recording: a white box, or the highlighter for the takeaway. */
+const LineBox: React.FC<{ text: string; marker?: boolean; t: number; low: boolean }> = ({ text, marker, t, low }) => (
+  <div style={{ position: 'absolute', ...(low ? { bottom: SAFE.bottom + 40 } : { top: 520 }), left: SAFE.left - 20, right: SAFE.right - 40, textAlign: 'center',
+    transform: `scale(${0.9 + 0.1 * t})`, opacity: t > 0.05 ? 1 : 0 }}>
+    <span style={{ display: 'inline', background: marker ? MARKER : '#fff', color: '#000', fontFamily: INTER, fontWeight: 600, fontSize: 64, lineHeight: 1.42,
+      padding: '8px 24px', borderRadius: 14, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone', boxShadow: '0 8px 30px rgba(0,0,0,0.35)' }}>
+      <Typed text={text} />
+    </span>
+  </div>
+);
 
 /** Whether a recording's focus ends up in the lower part of the screen, where the subtitles sit. */
 const focusLow = (item: Extract<Item, { kind: 'screen' }>, lang: string) => {
@@ -224,17 +262,24 @@ export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ vid
   const now = [...beats].reverse().find((b) => f >= b.at) ?? beats[0];
   const since = f - now.at;
   const step = now.part === 'chapter' ? reel.chapters[now.chapter].steps[now.step] : undefined;
-  const screen = step?.item?.kind === 'screen' ? step.item : undefined;
+  const shown = now.part === 'chapter' ? screenAt(reel, now) : undefined;
 
   let view: React.ReactNode;
-  if (screen) {
-    const chapter = reel.chapters[(now as Extract<Beat, { part: 'chapter' }>).chapter];
+  if (shown && now.part === 'chapter') {
+    const { screen, from } = shown;
+    const chapter = reel.chapters[now.chapter];
     const desk = screen.shot.startsWith('console-desktop');
+    const line = stepLine(step!, fmt);
+    // the recording keeps running while the same screen stays up, so it doesn't jump back each beat
+    const screenSince = f - beats.find((b) => b.part === 'chapter' && b.chapter === now.chapter && b.step === from)!.at;
     view = (
       <>
-        {desk ? <Browser item={screen} since={since} /> : <Recording item={screen} since={since} />}
+        {desk ? <Browser item={screen} since={screenSince} /> : <Recording item={screen} since={screenSince} />}
         <TextBox text={desk ? 'Geht auch am Rechner, im Browser' : itemOf(chapter).replace(/^• /, '')} top={SAFE.top + 40} dark />
-        <Subtitles vo={now.vo} since={since} frames={now.frames} high={!desk && focusLow(screen, reel.lang)} />
+        {line && line.kind !== 'note'
+          ? <LineBox text={line.text} marker={line.kind === 'marker'} t={enter(since)} low={!focusLow(screen, reel.lang)} />
+          : <Subtitles vo={now.vo} since={since} frames={now.frames} high={!desk && focusLow(screen, reel.lang)} />}
+        {line?.kind === 'note' && <div style={{ position: 'absolute', top: SAFE.top + 140, left: SAFE.left, right: SAFE.right - 40, textAlign: 'center', fontFamily: INTER, fontWeight: 700, fontSize: 30, color: '#fff', textShadow: OUTLINE }}>{line.text}</div>}
       </>
     );
   } else {
