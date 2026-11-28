@@ -2,271 +2,260 @@ import React, { useContext } from 'react';
 import { AbsoluteFill, Audio, Img, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import '../fonts';
 import { ratioOf, shotSrc } from '../components/ScreenRecording';
-import { enter } from '../components/motion';
+import { enter, progress } from '../components/motion';
 import { LangContext, useNumber } from '../lang';
 import { SAFE, WIDTH } from '../theme';
-import { beatsOf, type Beat, voiceKey } from './timeline';
+import { beatsOf, type Beat, stripMarks, voiceKey } from './timeline';
 import manifest from './voice-manifest.json';
-import type { Chapter, InfoReel, Item } from './types';
+import type { Chapter, InfoReel, Item, Step } from './types';
 
-// The look of a fitness explainer, built from what fitness content is made of
-// (docs/marketing/video-engine.md §9): a training log filled in row by row (a tick, the
-// exercise, its sets × reps), foods with a protein bar in the app's protein red, a big
-// number, the phone screen itself, and a stamp for the takeaway. A plain dark background
-// with no motif; poster-style condensed headings. The handle is the only brand mark.
-export const HANDLE = '@forgeform'; // placeholder: the account's real handle once it exists
-const C = { orange: '#FF7A4D', fill: '#B24B2B', green: '#4ADE80', red: '#FF5A5F', blue: '#5BC0FF', protein: '#E53935', ink: '#FFFFFF', muted: 'rgba(255,255,255,0.62)' };
-const ANTON = 'Anton, Montserrat, sans-serif';
-const SANS = 'Montserrat, sans-serif';
-const W = WIDTH - SAFE.left - SAFE.right;
+// What a creator's post is made of (docs/marketing/video-engine.md §10): their phone's notes,
+// the list typed line by line, and a cut to a screen recording whenever the app is shown, with
+// the platform's own text boxes and subtitles over it. No brand colour, no heading face, no
+// device mockup, no logo: the only amber is the Notes app's own.
+const INTER = 'Inter, sans-serif';
+const INK = '#111111';
+const GREY = '#8a8a8e';
+const AMBER = '#D9A000'; // the Notes app's accent
+const MARKER = '#FFE27A'; // a highlighter over the takeaway
+const LEFT = SAFE.left, TEXT_W = WIDTH - SAFE.left - SAFE.right;
 
-/** "{y:20 g} Protein" with each marked word in its colour (y = orange, the accent). */
-const Marked: React.FC<{ text: string }> = ({ text }) => (
-  <>{text.split(/(\{[ygrb]:[^}]*\})/g).filter(Boolean).map((p, i) => {
-    const m = p.match(/^\{([ygrb]):(.*)\}$/);
-    return m ? <span key={i} style={{ color: { y: C.orange, g: C.green, r: C.red, b: C.blue }[m[1] as 'y'] }}>{m[2]}</span> : <span key={i}>{p}</span>;
-  })}</>
-);
+// ── text helpers ───────────────────────────────────────────────────────────────────────────
 
-const Background: React.FC = () => <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 35%, #1d1d1f 0%, #121213 60%, #0a0a0a 100%)' }} />;
-
-/** Handle and series, and under them how far through the reel we are, like a story's bar. */
-const Header: React.FC<{ series: string; progress: number }> = ({ series, progress }) => (
-  <div style={{ position: 'absolute', top: SAFE.top, left: SAFE.left, right: SAFE.right }}>
-    <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 28, color: C.muted, letterSpacing: 1 }}>{HANDLE} · <span style={{ color: C.ink }}>{series}</span></div>
-    <div style={{ marginTop: 14, height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.15)' }}>
-      <div style={{ width: `${progress * 100}%`, height: '100%', borderRadius: 3, background: C.orange }} />
-    </div>
-  </div>
-);
-
-const Heading: React.FC<{ chapter: Chapter }> = ({ chapter }) => (
-  <div style={{ position: 'absolute', top: SAFE.top + 70, left: SAFE.left, right: SAFE.right }}>
-    <div style={{ fontFamily: ANTON, fontSize: 46, color: C.orange, letterSpacing: 2, textTransform: 'uppercase' }}>{chapter.heading}</div>
-    {chapter.tag && <div style={{ fontFamily: ANTON, fontSize: 104, lineHeight: 1, color: C.ink, textTransform: 'uppercase' }}>{chapter.tag}</div>}
-  </div>
-);
-
-/** A tick that draws itself as the row lands, like a set being logged. */
-const Tick: React.FC<{ t: number }> = ({ t }) => (
-  <svg width={64} height={64} viewBox="0 0 56 56" style={{ flexShrink: 0 }}>
-    <circle cx={28} cy={28} r={25} fill={t > 0.5 ? C.fill : 'none'} stroke={C.orange} strokeWidth={4} />
-    <path d="M16 29 l8 8 l16 -18" fill="none" stroke="#fff" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={40} strokeDashoffset={40 * (1 - t)} />
-  </svg>
-);
-
-/** One log row: tick, what it is, and its number on the right. */
-const Row: React.FC<{ item: Exclude<Item, { kind: 'screen' }>; t: number; compact?: boolean }> = ({ item, t, compact }) => {
-  const fmt = useNumber();
-  const name = item.kind === 'stat' ? item.label : item.name;
-  const sub = item.kind === 'exercise' ? item.muscle : item.kind === 'food' ? `${fmt(item.grams)} g · ${fmt(item.kcal)} kcal` : undefined;
-  const value = item.kind === 'exercise' ? item.dose : item.kind === 'food' ? `${fmt(item.protein, 1)} g` : item.value;
+/** "{y:20 g} Protein" with the marked words bold (Notes has bold, not colours), cut at `chars`. */
+const Typed: React.FC<{ text: string; chars?: number }> = ({ text, chars = Infinity }) => {
+  let left = chars;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 26, padding: compact ? '22px 28px' : '30px 32px', borderRadius: 22, background: 'rgba(255,255,255,0.08)',
-      borderLeft: `8px solid ${C.orange}`, opacity: Math.min(1, t * 2), transform: `translateX(${(1 - t) * -70}px)` }}>
-      <Tick t={t} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: compact ? 46 : 54, color: C.ink, lineHeight: 1.1 }}>{name}</div>
-        {sub && <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: compact ? 30 : 34, color: C.muted, marginTop: 6 }}>{sub}</div>}
-        {item.kind === 'food' && (
-          <div style={{ marginTop: 12, height: 12, borderRadius: 6, background: 'rgba(255,255,255,0.12)' }}>
-            <div style={{ width: `${Math.min(1, item.protein / 30) * 100 * t}%`, height: '100%', borderRadius: 6, background: C.protein }} />
-          </div>
-        )}
-      </div>
-      <div style={{ fontFamily: ANTON, fontSize: compact ? 64 : 80, color: C.orange, whiteSpace: 'nowrap', textAlign: 'right', lineHeight: 1 }}>
-        {value}{item.kind === 'food' && <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 24, color: C.muted, marginTop: 4 }}>Protein</div>}
-      </div>
-    </div>
+    <>{text.split(/(\{[ygrb]:[^}]*\})/g).filter(Boolean).map((p, i) => {
+      const m = p.match(/^\{[ygrb]:(.*)\}$/);
+      const s = m ? m[1] : p;
+      const shown = s.slice(0, Math.max(0, left));
+      left -= s.length;
+      return m ? <b key={i} style={{ fontWeight: 800 }}>{shown}</b> : <span key={i}>{shown}</span>;
+    })}</>
   );
 };
 
-/** A number on its own, scoreboard size. */
-const BigStat: React.FC<{ item: Extract<Item, { kind: 'stat' }>; t: number }> = ({ item, t }) => (
-  <div style={{ textAlign: 'center', transform: `scale(${0.85 + 0.15 * t})`, opacity: Math.min(1, t * 2) }}>
-    <div style={{ fontFamily: ANTON, fontSize: 240, lineHeight: 1, color: C.orange }}>{item.value}</div>
-    <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 48, color: C.ink, marginTop: 10 }}>{item.label}</div>
-  </div>
+/** How many characters are typed `since` frames into a line: quick, like someone who types a lot. */
+const typedChars = (since: number) => Math.floor(Math.max(0, since - 2) * 2.4);
+
+const Cursor: React.FC<{ frame: number }> = ({ frame }) => (
+  <span style={{ display: 'inline-block', width: 5, height: '1.05em', marginLeft: 4, verticalAlign: '-0.15em', background: AMBER, opacity: Math.floor(frame / 15) % 2 ? 0 : 1 }} />
 );
 
-/**
- * Every app moment looks the same: a phone running ForgeForm, its screen scrolling to the part
- * that matters, which gets an outline, and under it the app's icon and name. A cropped fragment
- * of a screen doesn't read as an app; the phone and the name do (owner's review, 28 Nov 2026).
- */
-const Phone: React.FC<{ item: Extract<Item, { kind: 'screen' }>; t: number; since: number }> = ({ item, t, since }) => {
-  const lang = useContext(LangContext);
-  const shot = `${lang}/${item.shot}`;
-  const r = ratioOf(shot);
-  // The phone takes whatever height the chapter leaves, so everything below is a fraction of the
-  // capture: the screen shows SEEN of its height (a modern phone's 1 : 2.08), scrolled to the focus.
-  const SEEN = Math.min(1, 2.08 / r);
-  const focusMid = item.focus.y + item.focus.h / 2;
-  const target = Math.max(0, Math.min(1 - SEEN, focusMid - SEEN / 2));
-  const scrolled = target * interpolate(since, [6, 30], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }); // the screen scrolls to it, as a person would
-  const ring = enter(since, 26, 16);
-  const app = item.label ?? (item.shot.startsWith('console') ? 'ForgeForm · Trainer-Konsole' : 'ForgeForm');
-  const pct = (v: number) => `${v * 100}%`;
+/** What a step writes into the note, as one line of text. */
+const lineOf = (step: Step, fmt: (n: number, d?: number) => string): { text: string; kind: 'line' | 'marker' | 'note' } | null => {
+  if (step.callout) return { text: stripMarks(step.callout), kind: 'marker' };
+  if (step.line) return { text: step.line, kind: 'line' };
+  if (step.item && step.item.kind !== 'screen') {
+    const it = step.item;
+    if (it.kind === 'stat') return { text: `${it.label}: {y:${it.value}}`, kind: 'line' };
+    if (it.kind === 'exercise') return { text: `${it.name} – {y:${it.dose}} (${it.muscle})`, kind: 'line' };
+    return { text: `${it.name}, ${fmt(it.grams)} g – {y:${fmt(it.protein, 1)} g Protein}, ${fmt(it.kcal)} kcal`, kind: 'line' };
+  }
+  if (step.note) return { text: step.note, kind: 'note' };
+  return null;
+};
+
+/** The list item a chapter opens: "1. Einladen" when its heading carries a number, else a bullet. */
+const itemOf = (chapter: Chapter) => {
+  const n = chapter.heading.match(/\d+/)?.[0];
+  const what = chapter.tag ?? chapter.heading;
+  return n ? `${n}. ${what}` : `• ${what}`;
+};
+
+// ── the note ───────────────────────────────────────────────────────────────────────────────
+
+type NoteLine = { text: string; kind: 'title' | 'item' | 'line' | 'marker' | 'note'; since: number };
+
+const SIZE = { title: 88, item: 64, line: 54, marker: 58, note: 38 } as const;
+const PER_LINE = { title: 18, item: 24, line: 30, marker: 28, note: 44 } as const; // characters per row at that size
+const heightOf = (l: NoteLine) => Math.ceil(stripMarks(l.text).length / PER_LINE[l.kind]) * SIZE[l.kind] * 1.25 + (l.kind === 'item' ? 34 : 16);
+
+/** The phone's Notes app: the list so far, the newest line being typed, scrolled to keep it in view. */
+const NOTE_TOP = 330;
+/** Where the note's text ends on screen, after scrolling to keep the newest line in view. */
+const noteEnd = (lines: NoteLine[], reserve = 0) => {
+  const total = lines.reduce((h, l) => h + heightOf(l), 0);
+  const scroll = Math.max(0, total - (1920 - NOTE_TOP - SAFE.bottom - 40 - reserve));
+  return { scroll, end: NOTE_TOP + total - scroll };
+};
+
+const Note: React.FC<{ lines: NoteLine[]; frame: number; reserve?: number }> = ({ lines, frame, reserve = 0 }) => {
+  const top = NOTE_TOP;
+  const { scroll } = noteEnd(lines, reserve);
+  const last = lines.length - 1;
   return (
-    <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22, opacity: Math.min(1, t * 2), transform: `translateY(${(1 - t) * 80}px)` }}>
-      <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', borderRadius: 64, background: '#050505', padding: 14, boxShadow: '0 30px 80px rgba(0,0,0,0.7), inset 0 0 0 3px #2a2a2c' }}>
-        <div style={{ height: '100%', aspectRatio: `1 / 2.08`, borderRadius: 52, overflow: 'hidden', position: 'relative', background: '#fff' }}>
-          <div style={{ position: 'absolute', left: 0, top: 0, width: '100%', aspectRatio: `1 / ${r}`, transform: `translateY(${pct(-scrolled)})` }}>
-            <Img src={shotSrc(shot)} style={{ width: '100%', height: '100%', display: 'block' }} />
-            <div style={{ position: 'absolute', left: `calc(${pct(item.focus.x)} + 6px)`, width: `calc(${pct(item.focus.w)} - 12px)`, top: pct(item.focus.y), height: pct(item.focus.h),
-              border: `5px solid ${C.orange}`, borderRadius: 18, opacity: ring, boxShadow: `0 0 0 ${6 * (1 - ring)}px rgba(255,122,77,0.4)` }} />
-          </div>
+    <AbsoluteFill style={{ background: '#fff', fontFamily: INTER, color: INK }}>
+      <div style={{ position: 'absolute', top: SAFE.top, left: LEFT, right: SAFE.left, display: 'flex', justifyContent: 'space-between', color: AMBER, fontSize: 44, fontWeight: 500 }}>
+        <span>‹ Notizen</span><span style={{ fontWeight: 600 }}>Fertig</span>
+      </div>
+      <div style={{ position: 'absolute', top: SAFE.top + 92, left: 0, right: 0, textAlign: 'center', color: GREY, fontSize: 30, fontWeight: 500 }}>28. November 2026 um 21:14</div>
+      <div style={{ position: 'absolute', top, left: LEFT, width: TEXT_W + 50, bottom: SAFE.bottom, overflow: 'hidden' }}>
+        <div style={{ transform: `translateY(${-scroll}px)` }}>
+          {lines.map((l, i) => {
+            const chars = typedChars(l.since);
+            const typing = i === last && chars < stripMarks(l.text).length;
+            return (
+              <div key={i} style={{ fontSize: SIZE[l.kind], lineHeight: 1.25, fontWeight: l.kind === 'title' ? 800 : l.kind === 'item' ? 700 : 500,
+                color: l.kind === 'note' ? GREY : INK, marginTop: l.kind === 'item' ? 34 : 16, paddingLeft: l.kind === 'line' || l.kind === 'marker' || l.kind === 'note' ? 56 : 0 }}>
+                <span style={l.kind === 'marker' ? { background: MARKER, padding: '0 8px', boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone', fontWeight: 700 } : undefined}>
+                  <Typed text={l.text} chars={chars} />
+                </span>
+                {(typing || (i === last && Math.floor(frame / 15) % 2 === 0)) && <Cursor frame={typing ? 0 : frame} />}
+              </div>
+            );
+          })}
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <Img src={staticFile('brand/app_icon.png')} style={{ width: 54, height: 54, borderRadius: 13 }} />
-        <span style={{ fontFamily: SANS, fontWeight: 700, fontSize: 32, color: C.ink }}>{app}</span>
-      </div>
+    </AbsoluteFill>
+  );
+};
+
+// ── the platform's text ────────────────────────────────────────────────────────────────────
+
+/** A text box as TikTok and Reels draw it: white box, black text (or black box over a white page). */
+const TextBox: React.FC<{ text: string; top: number; dark?: boolean; t?: number }> = ({ text, top, dark, t = 1 }) => (
+  <div style={{ position: 'absolute', top, left: SAFE.left - 20, right: SAFE.right - 40, textAlign: 'center', opacity: t > 0 ? 1 : 0 }}>
+    <span style={{ display: 'inline', background: dark ? '#000' : '#fff', color: dark ? '#fff' : '#000', fontFamily: INTER, fontWeight: 800, fontSize: 60,
+      lineHeight: 1.42, padding: '6px 22px', borderRadius: 14, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>{text}</span>
+  </div>
+);
+
+const OUTLINE = [[-3, -3], [3, -3], [-3, 3], [3, 3], [0, -4], [0, 4], [-4, 0], [4, 0]].map(([x, y]) => `${x}px ${y}px 0 #000`).join(',');
+
+/** Subtitles of the narration: a few words at a time, white with a black outline. */
+const Subtitles: React.FC<{ vo: string; since: number; frames: number; high?: boolean }> = ({ vo, since, frames, high }) => {
+  const chunks = vo.split(/(?<=[.,:;?!])\s+/).flatMap((c) => {
+    const w = c.split(/\s+/);
+    return w.length <= 6 ? [c] : [w.slice(0, Math.ceil(w.length / 2)).join(' '), w.slice(Math.ceil(w.length / 2)).join(' ')];
+  });
+  const total = chunks.reduce((n, c) => n + c.length, 0);
+  let at = 0, shown = chunks[chunks.length - 1];
+  for (const c of chunks) { const len = (c.length / total) * frames; if (since < at + len) { shown = c; break; } at += len; }
+  return (
+    <div style={{ position: 'absolute', ...(high ? { top: 520 } : { bottom: SAFE.bottom + 40 }), left: SAFE.left, right: SAFE.right - 40, textAlign: 'center', fontFamily: INTER, fontWeight: 800, fontSize: 60, lineHeight: 1.2, color: '#fff', textShadow: OUTLINE }}>
+      {shown}
     </div>
   );
 };
 
-/** A desktop capture in a browser window at the console's address: the same app, at a desk. */
-const Browser: React.FC<{ item: Extract<Item, { kind: 'screen' }>; t: number; since: number }> = ({ item, t, since }) => {
+// ── the screen recordings ──────────────────────────────────────────────────────────────────
+
+/** The app on a phone, recorded full screen: it scrolls to the part that matters and a tap lands on it. */
+const Recording: React.FC<{ item: Extract<Item, { kind: 'screen' }>; since: number }> = ({ item, since }) => {
   const lang = useContext(LangContext);
   const shot = `${lang}/${item.shot}`;
-  const r = ratioOf(shot);
-  const pct = (v: number) => `${v * 100}%`;
-  // The window is shown whole first, so it reads as a browser, then zooms toward the focus as
-  // a person would (Ctrl +); the address bar stays put.
-  const zoom = 1 + (Math.min(1.9, 0.75 / item.focus.w) - 1) * interpolate(since, [24, 60], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const ring = enter(since, 20, 16);
-  const origin = `${pct(item.focus.x + item.focus.w / 2)} ${pct(item.focus.y + item.focus.h / 2)}`;
+  const zoom = 1.08; // a recording is never pixel-exact either
+  const w = WIDTH * zoom, h = w * ratioOf(shot);
+  const mid = (item.focus.y + item.focus.h / 2) * h;
+  const target = Math.max(0, Math.min(h - 1920, mid - 1920 * 0.52));
+  const y = target * progress(since, 4, 26);
+  const tap = progress(since, 24, 40);
+  const tx = (item.focus.x + Math.min(item.focus.w, 0.4) / 2) * w - (w - WIDTH) / 2, ty = mid - y;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22, opacity: Math.min(1, t * 2), transform: `translateY(${(1 - t) * 80}px)` }}>
-      <div style={{ width: '100%', borderRadius: 18, overflow: 'hidden', background: '#2a2a2c', boxShadow: '0 30px 80px rgba(0,0,0,0.7), inset 0 0 0 2px #3a3a3c' }}>
+    <AbsoluteFill style={{ background: '#fff', overflow: 'hidden' }}>
+      <Img src={shotSrc(shot)} style={{ position: 'absolute', left: -(w - WIDTH) / 2, top: -y, width: w, height: h }} />
+      {tap > 0 && tap < 1 && (
+        <div style={{ position: 'absolute', left: tx - 70, top: ty - 70, width: 140, height: 140, borderRadius: 70, background: `rgba(255,255,255,${0.45 * (1 - tap)})`,
+          border: `5px solid rgba(120,120,120,${0.7 * (1 - tap)})`, transform: `scale(${0.6 + 0.6 * tap})` }} />
+      )}
+    </AbsoluteFill>
+  );
+};
+
+/** The same console in a browser at a desk: the window whole first, then zoomed in like Ctrl +. */
+const Browser: React.FC<{ item: Extract<Item, { kind: 'screen' }>; since: number }> = ({ item, since }) => {
+  const lang = useContext(LangContext);
+  const shot = `${lang}/${item.shot}`;
+  const pct = (v: number) => `${v * 100}%`;
+  const zoom = 1 + (Math.min(1.9, 0.75 / item.focus.w) - 1) * interpolate(since, [24, 60], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  return (
+    <AbsoluteFill style={{ background: '#1c1c1e', justifyContent: 'center', padding: '0 40px' }}>
+      <div style={{ borderRadius: 18, overflow: 'hidden', background: '#2a2a2c', boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}>
         <div style={{ height: 64, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
           {['#ff5f57', '#febc2e', '#28c840'].map((c) => <div key={c} style={{ width: 16, height: 16, borderRadius: 8, background: c }} />)}
           <div style={{ flex: 1, marginLeft: 16, height: 40, borderRadius: 20, background: '#1a1a1c', display: 'flex', alignItems: 'center', padding: '0 20px', gap: 10,
-            fontFamily: SANS, fontWeight: 600, fontSize: 24, color: '#d8d8d8' }}>
-            <svg width="18" height="22" viewBox="0 0 18 22"><rect x="1" y="9" width="16" height="12" rx="3" fill="#bdbdbd" /><path d="M4.5 9V6.5a4.5 4.5 0 0 1 9 0V9" stroke="#bdbdbd" strokeWidth="2.5" fill="none" /></svg>app.forgeform.de
+            fontFamily: INTER, fontWeight: 600, fontSize: 24, color: '#d8d8d8' }}>
+            <svg width="18" height="22" viewBox="0 0 18 22"><rect x="1" y="9" width="16" height="12" rx="3" fill="#bdbdbd" /><path d="M4.5 9V6.5a4.5 4.5 0 0 1 9 0V9" stroke="#bdbdbd" strokeWidth="2.5" fill="none" /></svg>
+            app.forgeform.de
           </div>
         </div>
-        <div style={{ width: '100%', aspectRatio: `1 / ${r}`, overflow: 'hidden', position: 'relative', background: '#fff' }}>
-          <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})`, transformOrigin: origin }}>
+        <div style={{ width: '100%', aspectRatio: `1 / ${ratioOf(shot)}`, overflow: 'hidden', position: 'relative', background: '#fff' }}>
+          <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})`, transformOrigin: `${pct(item.focus.x + item.focus.w / 2)} ${pct(item.focus.y + item.focus.h / 2)}` }}>
             <Img src={shotSrc(shot)} style={{ width: '100%', height: '100%', display: 'block' }} />
-            <div style={{ position: 'absolute', left: pct(item.focus.x), width: pct(item.focus.w), top: pct(item.focus.y), height: pct(item.focus.h),
-              border: `${5 / zoom}px solid ${C.orange}`, borderRadius: 12 / zoom, opacity: ring }} />
           </div>
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <Img src={staticFile('brand/app_icon.png')} style={{ width: 54, height: 54, borderRadius: 13 }} />
-        <span style={{ fontFamily: SANS, fontWeight: 700, fontSize: 32, color: C.ink }}>{item.label ?? 'ForgeForm · Trainer-Konsole im Browser'}</span>
-      </div>
-    </div>
+    </AbsoluteFill>
   );
 };
 
-/** The chapter so far: its rows (or a big number, or a screen), then lines, notes and the stamp. */
-const Body: React.FC<{ chapter: Chapter; upTo: number; since: (step: number) => number }> = ({ chapter, upTo, since }) => {
-  // Every step is laid out from the start (later ones invisible), so the log is centred at its
-  // finished size and rows appear in place instead of pushing the block around.
-  const steps = chapter.steps.map((s, i) => ({ ...s, i }));
-  const items = chapter.steps.filter((s) => s.item);
-  const onlyStat = items.length === 1 && items[0].item!.kind === 'stat';
-  const compact = items.length > 3;
-  return (
-    <div style={{ position: 'absolute', top: chapter.tag ? 440 : 360, bottom: SAFE.bottom + 20, left: SAFE.left, right: SAFE.right, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 26 }}>
-      {steps.map((s) => {
-        const t = s.i > upTo ? 0 : enter(since(s.i), 0, 16);
-        return (
-          <div key={s.i} style={{ display: 'contents', visibility: s.i > upTo ? 'hidden' : 'visible' }}>
-            {s.item && (s.item.kind === 'screen' ? (s.item.shot.startsWith('console-desktop') ? <Browser item={s.item} t={t} since={since(s.i)} /> : <Phone item={s.item} t={t} since={since(s.i)} />)
-              : onlyStat && s.item.kind === 'stat' ? <BigStat item={s.item} t={t} /> : <Row item={s.item} t={t} compact={compact} />)}
-            {s.line && <div style={{ fontFamily: ANTON, fontSize: items.length ? 70 : 96, lineHeight: 1.15, color: C.ink, textTransform: 'uppercase', marginTop: 14, opacity: Math.min(1, t * 2) }}><Marked text={s.line} /></div>}
-            {s.note && <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: 32, color: C.muted, opacity: t }}>{s.note}</div>}
-            {s.callout && (
-              <div style={{ alignSelf: 'flex-start', marginTop: 16, padding: '12px 40px', borderRadius: 16, background: C.fill, fontFamily: ANTON, fontSize: 92, color: '#fff',
-                textTransform: 'uppercase', transform: `rotate(-2deg) scale(${1.3 - 0.3 * t})`, opacity: Math.min(1, t * 3), boxShadow: '0 16px 40px rgba(0,0,0,0.5)' }}>
-                {/* white on the orange fill: marked words keep their emphasis by weight of the stamp, not colour (contrast) */}
-                {s.callout.replace(/\{[ygrb]:([^}]*)\}/g, '$1')}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-};
-
-const Intro: React.FC<{ reel: InfoReel; promise: string; step: number; since: number }> = ({ reel, promise, step, since }) => {
-  const size = Math.min(150, W / (reel.intro.title.length * 0.5)); // a long German compound stays on one line
-  return (
-    <div style={{ position: 'absolute', top: SAFE.top + 90, left: SAFE.left, right: SAFE.right }}>
-      <div style={{ fontFamily: ANTON, fontSize: 52, color: C.orange, textTransform: 'uppercase', letterSpacing: 2 }}>{reel.intro.tag}</div>
-      <div style={{ fontFamily: ANTON, fontSize: size, lineHeight: 1, color: C.ink, textTransform: 'uppercase' }}>{reel.intro.title}</div>
-      {reel.intro.items && (
-        <div style={{ marginTop: 50, display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {reel.intro.items.map((it, i) => it.kind !== 'screen' && <Row key={i} item={it} t={1} compact />)}
-        </div>
-      )}
-      {step >= 1 && (
-        <div style={{ marginTop: 50, fontFamily: ANTON, fontSize: 70, lineHeight: 1.15, color: C.ink, textTransform: 'uppercase', opacity: Math.min(1, enter(since, 0, 14) * 2) }}>
-          <Marked text={promise} />
-          <div style={{ marginTop: 14, width: 220 * enter(since, 4, 14), height: 10, borderRadius: 5, background: C.orange }} />
-        </div>
-      )}
-    </div>
-  );
-};
-
-/** The ending: the question, and the word to comment shown as a comment would look. */
-const Outro: React.FC<{ reel: InfoReel; since: number }> = ({ reel, since }) => {
-  const t = enter(since, 4, 14);
-  return (
-    <div style={{ position: 'absolute', top: 560, left: SAFE.left, right: SAFE.right }}>
-      <div style={{ fontFamily: ANTON, fontSize: 84, lineHeight: 1.1, color: C.ink, textTransform: 'uppercase' }}><Marked text={reel.outro.ask} /></div>
-      {reel.outro.keyword && (
-        <div style={{ marginTop: 44, display: 'flex', alignItems: 'center', gap: 22, opacity: Math.min(1, t * 2), transform: `translateY(${(1 - t) * 40}px)` }}>
-          <div style={{ width: 84, height: 84, borderRadius: 42, background: '#3a3a3d', flexShrink: 0 }} />
-          <div style={{ background: '#fff', borderRadius: 30, borderTopLeftRadius: 6, padding: '18px 34px' }}>
-            <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: 26, color: '#777' }}>du · jetzt</div>
-            <div style={{ fontFamily: ANTON, fontSize: 84, color: '#111', lineHeight: 1.05, textTransform: 'uppercase' }}>{reel.outro.keyword}</div>
-          </div>
-        </div>
-      )}
-      <div style={{ marginTop: 44, fontFamily: SANS, fontWeight: 700, fontSize: 40, color: C.muted }}><Marked text={reel.outro.sub} /></div>
-    </div>
-  );
-};
+// ── the reel ───────────────────────────────────────────────────────────────────────────────
 
 const voiceExists = (lang: string, text: string) => (manifest as Record<string, number>)[voiceKey(lang, text)] !== undefined;
 
-/** The whole reel: what is on screen at each beat of the narration. */
+/** The note as it stands at beat `upTo`: the title, then each chapter's item and the lines its steps wrote. */
+function noteUpTo(reel: InfoReel, beats: Beat[], now: Beat, f: number, fmt: (n: number, d?: number) => string): NoteLine[] {
+  const lines: NoteLine[] = [{ text: reel.title, kind: 'title', since: f - beats[0].at }];
+  for (const b of beats) {
+    if (b.at > now.at || b.part !== 'chapter') continue;
+    const chapter = reel.chapters[b.chapter];
+    const since = f - b.at;
+    if (b.step === 0) lines.push({ text: itemOf(chapter), kind: 'item', since: since + 99 }); // the item is there as the chapter opens
+    const l = lineOf(chapter.steps[b.step], fmt);
+    if (l) lines.push({ ...l, since });
+  }
+  return lines;
+}
+
+/** Whether a recording's focus ends up in the lower part of the screen, where the subtitles sit. */
+const focusLow = (item: Extract<Item, { kind: 'screen' }>, lang: string) => {
+  const h = WIDTH * 1.08 * ratioOf(`${lang}/${item.shot}`);
+  const mid = (item.focus.y + item.focus.h / 2) * h;
+  return mid - Math.max(0, Math.min(h - 1920, mid - 1920 * 0.52)) > 1150;
+};
+
 export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ video: reel, hook = 0 }) => {
   const f = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
+  const fmt = useNumber();
   const { beats } = beatsOf(reel, hook);
   const now = [...beats].reverse().find((b) => f >= b.at) ?? beats[0];
-  const startOf = (pred: (b: Beat) => boolean) => beats.find(pred)?.at ?? 0;
-  let body: React.ReactNode;
-  if (now.part === 'intro') {
-    body = <Intro reel={reel} promise={reel.hooks[hook] ?? reel.hooks[0]} step={now.step} since={f - startOf((b) => b.part === 'intro' && b.step === 1)} />;
-  } else if (now.part === 'chapter') {
-    const chapter = reel.chapters[now.chapter];
-    const since = (step: number) => f - startOf((b) => b.part === 'chapter' && b.chapter === now.chapter && b.step === step);
-    body = <><Heading chapter={chapter} /><Body chapter={chapter} upTo={now.step} since={since} /></>;
+  const since = f - now.at;
+  const step = now.part === 'chapter' ? reel.chapters[now.chapter].steps[now.step] : undefined;
+  const screen = step?.item?.kind === 'screen' ? step.item : undefined;
+
+  let view: React.ReactNode;
+  if (screen) {
+    const chapter = reel.chapters[(now as Extract<Beat, { part: 'chapter' }>).chapter];
+    const desk = screen.shot.startsWith('console-desktop');
+    view = (
+      <>
+        {desk ? <Browser item={screen} since={since} /> : <Recording item={screen} since={since} />}
+        <TextBox text={desk ? 'Geht auch am Rechner, im Browser' : itemOf(chapter).replace(/^• /, '')} top={SAFE.top + 40} dark />
+        <Subtitles vo={now.vo} since={since} frames={now.frames} high={!desk && focusLow(screen, reel.lang)} />
+      </>
+    );
   } else {
-    body = <Outro reel={reel} since={f - now.at} />;
+    const lines = noteUpTo(reel, beats, now, f, fmt);
+    view = (
+      <>
+        <Note lines={lines} frame={f} reserve={now.part === 'outro' ? 300 : 0} />
+        {now.part === 'intro' && now.step === 1 && <TextBox text={stripMarks(reel.hooks[hook] ?? reel.hooks[0])} top={1180} dark t={enter(since)} />}
+        {now.part === 'outro' && <TextBox text={reel.outro.keyword ? `${stripMarks(reel.outro.ask)} Kommentier „${reel.outro.keyword}“` : stripMarks(reel.outro.ask)} top={noteEnd(lines, 300).end + 50} dark t={enter(since)} />}
+      </>
+    );
   }
   return (
     <LangContext.Provider value={reel.lang}>
       <AbsoluteFill>
-        <Background />
-        <Header series={reel.series} progress={f / durationInFrames} />
-        {body}
+        {view}
         {/* the bed sits well under the voice, and fades over the last second */}
         <Audio src={staticFile('audio/pulse.wav')} volume={(fr) => interpolate(fr, [0, durationInFrames - fps, durationInFrames], [0.12, 0.12, 0], { extrapolateRight: 'clamp' })} />
         {beats.map((b, i) => (
           <Sequence key={i} from={b.at} durationInFrames={b.frames + fps} layout="none">
             {voiceExists(reel.lang, b.vo) && <Audio src={staticFile(`voice/${voiceKey(reel.lang, b.vo)}.mp3`)} />}
-            {i > 0 && <Audio src={staticFile('audio/pop.wav')} volume={0.25} />}
           </Sequence>
         ))}
       </AbsoluteFill>

@@ -416,3 +416,54 @@ of, rather than to tune the old thing. And consistency is a property of the
 sequence, not of a frame: each crop looked fine alone, and only watched one
 after another did they stop reading as one app. Stills are now reviewed as a
 contact sheet across reels for exactly that reason.
+
+## 10. From a training log to someone's notes
+
+The training-log reels of §9, phone frame and browser window included, still
+read as "too corporate". When the owner said it a second time, two mockups of
+the same moment were made and shown to him before anything was rebuilt: a
+full-screen screen recording with the platform's text boxes, and a Notes-app
+list typed line by line. He picked both together, and that is the look now.
+
+It is worth naming what made the §9 version corporate, because none of it was
+wrong on its own: a brand accent on every heading, number and outline; a
+condensed poster face in capitals; numbered "Teil / Schritt" headings like a
+slide deck; a device mockup with a drop shadow; and the app's icon and name
+under every screen. Each is a reasonable design decision. Together they are
+what a company's video looks like, made by someone choosing a palette, and a
+viewer reads that before reading a word. A person's post is made of what is on
+their phone.
+
+So a reel is now two things, cut between hard:
+
+- **The note.** A white Notes page ("‹ Notizen", the date, "Fertig"; its amber
+  is the Notes app's, not ours). The reel's title is typed first, then each
+  chapter adds a list item ("1. Einladen" when its heading carries a number,
+  a bullet otherwise) and each step types its line under it: a line keeps its
+  marked words as bold, a number becomes "Label: value", the takeaway gets a
+  highlighter. The page scrolls to keep the newest line in view, above the
+  bottom safe zone where the platform's own buttons and caption sit.
+- **The recording.** Whenever a step shows the app, the video cuts to it full
+  screen: the phone capture fills the frame (slightly zoomed, as a recording
+  is never pixel-exact), scrolls to the region the line is about, and a tap
+  ripple lands on it. A black text box at the top says what this is ("1.
+  Einladen"), and subtitles of the narration run a few words at a time,
+  moved to the upper half when the region sits low on the screen. The desktop
+  console keeps its browser window, now on a dark desk colour, under the box
+  "Geht auch am Rechner, im Browser".
+
+The hook and the closing question are black text boxes over the note, as a
+creator adds text to a screen recording of their notes. Nothing else carries a
+mark: no handle, no progress bar, no logo. The app is recognisable because the
+recording *is* the app.
+
+The data did not change. `reels.de.ts` still describes chapters and steps;
+only `InfoReelView.tsx` draws them differently, which is why this was a
+one-file rebuild. The fonts are Inter (close to what a phone's notes and the
+platforms' captions use), and Anton is gone.
+
+**The lesson.** Three rounds in a row fixed what the owner named and kept what
+he hadn't: the ad signature went and the brand palette stayed; the TCG cards
+went and the poster headings stayed. "Corporate" was never one element; it was
+every element having been designed. Asking with two images cost one message
+and settled in one answer what three full renders had not.

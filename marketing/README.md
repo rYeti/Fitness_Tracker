@@ -7,7 +7,7 @@ folder is the machinery.
 | Path | What it is |
 |---|---|
 | `src/info/reels.de.ts` | **The primary set**: German info reels as data (intro, hooks, chapters of narrated steps, outro, upload description); six for coaches, five for solo users |
-| `src/info/` | `InfoReelView.tsx` (the training-log look and the `Phone`), `timeline.ts` (beats from the voice lengths), `voice-manifest.json` (generated) |
+| `src/info/` | `InfoReelView.tsx` (the Notes page, the recordings, the text boxes and subtitles), `timeline.ts` (beats from the voice lengths), `voice-manifest.json` (generated) |
 | `public/voice/`, `voice/SCRIPT.de.md` | One MP3 per spoken line (placeholder voice until someone records the script) and the script that names each file |
 | `src/videos.ts` | The English set (17) in the older screen-recording format |
 | `src/regions.ts` | Named regions of the screenshots that cameras and crops focus on |
@@ -84,10 +84,11 @@ capture. Recorded in `docs/marketing/video-engine.md` §6.
 
 ## Rules that aren't optional
 
-- It teaches first and shows the app second, narrated, building up like a
-  training log; every app moment is the same `Phone` with the app's name under
-  it; no logo card or store chip, and the link goes in the upload description
-  (`docs/marketing/video-engine.md` §8–9).
+- It teaches first and shows the app second, narrated: a Notes-app list typed
+  line by line, cut hard to full-screen recordings of the app, with the
+  platform's own text boxes and subtitles. No brand colour, device mockup,
+  logo or store chip; the link goes in the upload description
+  (`docs/marketing/video-engine.md` §8–10).
 - The narrator says "du" and never speaks as a coach or a user with results.
 
 - No screen is drawn or edited. A video that needs a screen the app doesn't

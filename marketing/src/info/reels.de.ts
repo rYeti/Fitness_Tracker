@@ -10,7 +10,7 @@ const COACH = '#personaltrainer #onlinecoaching #fitnesscoach #coaching';
 
 /** The same console in a browser window: the closing chapter of every coach reel. */
 const desk = (shot: string, focus: (typeof R)[keyof typeof R]) => ({
-  heading: 'Auch am Rechner', tag: 'Im Browser',
+  heading: 'Auch am Rechner', tag: 'Auch im Browser',
   steps: [{ vo: 'Die Trainer-Konsole läuft auch im Browser am Rechner, mit denselben Daten wie am Handy.', item: { kind: 'screen' as const, shot: `console-desktop/${shot}.png`, focus } }],
 });
 
