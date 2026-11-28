@@ -1,0 +1,29 @@
+{
+  "name": "forgeform-marketing",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Short-form video engine for ForgeForm: real app captures, Remotion compositions, performance tracking.",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "node scripts/render.mjs",
+    "stills": "node scripts/render.mjs --stills",
+    "qa": "node scripts/qa.mjs",
+    "analyze": "node analytics/analyze.mjs",
+    "seed": "node capture/seed-trainer.mjs",
+    "capture": "node capture/capture.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.544",
+    "@remotion/cli": "4.0.544",
+    "@remotion/renderer": "4.0.544",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.544"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}

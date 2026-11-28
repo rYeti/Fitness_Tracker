@@ -1,0 +1,227 @@
+# The short-form video engine: how it was built, and what it taught
+
+November 2026. This explains `marketing/`: a Remotion project that turns real
+captures of ForgeForm into vertical marketing videos, German first. The
+strategy behind it is in this folder's other documents (`research.md`,
+`competitor-analysis.md`, `retention-framework.md`, `creative-playbook.md`,
+`video-concepts.md`). This one is about the machine, the decisions that aren't
+visible in its diff, and the mistakes that nothing but looking would have
+caught.
+
+## 1. What was needed
+
+The brief was a repeatable way to make short videos that stop the scroll,
+hold attention and show the real product, for two audiences (coaches and people
+who train alone), on three platforms. Midway through, the owner added the
+deciding constraint: **German mainly**. ForgeForm's first market is Germany,
+the app ships in German, and its best data asset (7,140 foods with values from
+the Bundeslebensmittelschlüssel) only matters to a German viewer.
+
+Three things made this harder than "make some videos":
+
+1. **The screens had to be real.** PRODUCT.md's first principle is that every
+   claim maps to shipped behaviour, and `founder/facts.md` says there are no
+   users, testers or testimonials yet. So nothing could be mocked up and no
+   social proof could be shown. The only honest material is the app itself.
+2. **The app is local-first.** A trainee screen reads a database on the device
+   that a sync fills from the API. There is no screenshot without a running API
+   holding plausible data, and no plausible data without going through the
+   app's own endpoints (`store/screenshots/README.md` learned this first).
+3. **Video has no compiler for taste.** A composition that type-checks can still
+   open on a blank frame, show text too small to read on a phone, or put a
+   caption under TikTok's buttons. Every one of those happened here, and only
+   rendered frames revealed them.
+
+## 2. The shape of the machine
+
+```
+ seed-trainer.mjs ──► local API (Postgres) ──► Flutter web bundle ──► capture.mjs (Playwright)
+   trainer + 6 clients,       real endpoints          German locale          public/marketing/screenshots/de/…
+   German names                                                                         │
+                                                                                        ▼
+ videos.de.ts (data) ──► Video.tsx (one composition) ──► render.mjs ──► out/videos/de/*.mp4
+   hooks, scenes,          scene renderers,              qa.mjs checks the rules first
+   captions, regions       camera, captions, audio       stills for human QA
+                                                                                        │
+                                                         analytics/performance.csv ◄────┘ (after posting)
+                                                         analyze.mjs → next experiments
+```
+
+### Capturing: a seed that behaves like a roster
+
+`capture/seed-trainer.mjs` registers a trainer and six clients and gives each a
+different *shape* of behaviour: two on track, two slipping, one new, one who
+stopped logging. Adherence, days of meals logged, calorie accuracy and weight
+direction are parameters; the console then computes everything it shows
+(adherence badges, check-in figures, days on target) from rows written through
+the real endpoints. That's why the roster looks like a roster: Tom's red 35% is
+the API's arithmetic, not a number typed into a mock.
+
+Two shortcuts were taken, both local-only and both stated in the code. The
+trainer's licence is raised to Pro with one SQL `UPDATE` (a Free plan has three
+seats, the roster needs six; on a real account that's Stripe's job, and
+`docs/trainer-licensing.md` forbids any code path that grants it). And every
+seeded address is marked confirmed, so the console doesn't show its
+confirm-your-email banner in every frame.
+
+The seed is German by default because a food's or a workout's name is stored
+once, in the language it was typed in. A German console over English rows
+("Rolled oats" in a German meal list) would have shown a German viewer an app
+that looks half-translated, which ForgeForm isn't.
+
+`capture/capture.mjs` drives the bundle in Chromium and finds every control by
+its accessible name, read from the app's own ARB files in the capture's
+language. Flutter paints into a canvas, so the semantics tree is the only thing
+Playwright can see (`docs/e2e-playwright.md`). The capture inherits the store
+pipeline's hard-won tricks: typing until a field holds its value, tapping the
+exact centre of the semantics placeholder under an Android user agent. It
+adds three of its own:
+
+- **The bundle's CSP blocked the local API.** Sign-in silently did nothing:
+  `connect-src` names the production API, so the browser refused the request
+  before it left. `e2e/tools/serve-web.mjs` already swaps in a local origin when
+  `E2E_API_ORIGIN` is set; nothing failed loudly, so it took a request log to see.
+- **Roster tiles aren't buttons in the semantics tree.** A grid tile is a
+  `progressbar` whose label contains the client's name. `getByRole('button')`
+  finds nothing; a label match does.
+- **The desktop console is captured at 3×.** A 1440-wide console page shown
+  across 1080 vertical pixels makes 14 px text about 10 px: unreadable. Close-up
+  crops fix that only if the pixels are there, so the console is photographed at
+  4320 × 2700.
+
+### Composing: one composition, many videos
+
+Every video is data (`src/videos.de.ts`, `src/videos.ts`): id, language, style,
+tempo, music, three hooks, and a list of typed scenes. `Video.tsx` renders any
+config; `Root.tsx` registers one composition per video, language and hook
+variant (`de-protein-math`, `de-protein-math--h2`). A hook variant replaces only
+the first line, so an A/B test compares one thing.
+
+Captures are named without a language (`console-desktop/nutrition.png`) and
+resolved into `de/` or `en/` at render time, so both languages share regions,
+structure and code. The German copy is written, not translated: German hooks
+are shorter in words and longer in letters, numbers use the decimal comma
+(`useNumber` formats through `Intl` with the video's language), and the copy
+says "du", like the app (112 of its strings do; nine leftover "Sie" strings are
+a defect listed in the screenshot inventory).
+
+A **camera** (`useCamera` in `AnimatedPhone.tsx`) moves a device toward one named
+region of its screen. Regions are fractions of the image, measured once on a 10%
+grid overlay and named in `src/regions.ts`, so a video says
+`focus: R.sessionsTile` rather than repeating coordinates.
+
+### Checking: the rules a script can enforce
+
+`docs/marketing/retention-framework.md` turned the research into rules.
+`scripts/qa.mjs` compiles the configs with the esbuild Remotion already ships
+and checks the mechanical ones before anything renders: the first scene is a
+hook, every hook variant has nine words or fewer, a product video shows the app
+within three seconds, captions don't exceed twelve words or ask for more than
+4.5 words a second, no static scene runs past 4.6 s, the CTA is last and short,
+videos are 15–35 s, every capture exists, and no two videos share a style *and*
+a format. On its first run it failed eleven times; those failures were real
+(statement scenes too fast to read, five videos under 15 seconds).
+
+## 3. Mistakes nothing reported
+
+These are the ones worth remembering, because the type checker, the build and
+the render all said "success".
+
+**A render that wrote nothing.** The first full render reported seventeen videos
+"rendered in ~27 s" and produced no files. `renderMedia` in Remotion 4 takes
+`outputLocation`; the script passed `output`, which `renderStill` uses. An
+unknown property in a JavaScript options object is simply ignored, so the
+frames were encoded into memory and dropped. The lesson isn't about Remotion:
+a step that reports success without its artefact is unverified. Check for the
+file, not the log line.
+
+**Frame zero was blank.** The kinetic headline animated every word in from
+opacity 0, so the first frame (the one that decides whether anyone stays) was
+an empty background. The rule "frame 0 already shows the hook" was written down
+before the component; the component broke it anyway, and only the contact sheet
+showed it. The hook now starts its word animation ten frames *before* the scene,
+so the words are already landing on frame 0.
+
+**Readable on a monitor, unreadable on a phone.** The first check-in close-ups
+cropped whole stat tiles. They looked fine in a 1440 px preview and were tiny
+in the 9:16 frame. Crops are now tight around the number and its label, and the
+card is sized to the band between the label and the caption, not to a fixed
+top. The general rule: judge a vertical video at phone size, never in a desktop
+preview.
+
+**Layers that met only in motion.** The German chat illustration's last bubble
+landed on the caption; the "After" card slid under it; a phone's camera push
+covered its own label. None of these exist in any single component; they
+appear when components share a frame. Labels are now drawn after the device,
+on a solid chip, and the stacking layouts end above the caption band.
+
+**Quiet, then clipped.** The first renders measured −22.4 LUFS integrated:
+fine on headphones, nearly silent next to other videos once a platform
+normalises to about −14 LUFS. The first fix overshot to −8.5 LUFS with peaks at
+0 dBFS, which is audible distortion. Loudness is a measured property of the
+mixed file, not of any one track's volume, so the render is checked with
+`ffmpeg -af ebur128=peak=true`; the beds are now softly saturated at synthesis
+and mixed at 0.48, which lands at −13.8 LUFS with 5 dB of peak headroom.
+
+**A colour range nobody asked for.** `pixelFormat: 'yuv420p'` still produced
+full-range `yuvj420p`, because JPEG frames carry full range into ffmpeg.
+Rendering from PNG frames gives the standard limited range the platforms expect,
+at about half the speed. Only `ffprobe` on the output showed it.
+
+**An argument filter off by one.** `render.mjs de-checkin-autofill` re-rendered
+everything: the parser skipped "the argument after `--lang`", and with no
+`--lang` that was index 0. A filter that silently selects everything looks like
+success until the run takes twenty minutes.
+
+**Flaky order.** The German mobile capture photographed the dashboard instead of
+the client: the previous shot had scrolled the roster, so the tap missed the
+tile. Run alone, it worked. Shots that depend on scroll position now run before
+the shot that scrolls.
+
+## 4. Decisions, and what the alternatives would have cost
+
+| Decision | Alternative | Why not |
+|---|---|---|
+| Target −14 LUFS, measured on the file | Trust track volumes | Volumes don't add up to loudness; only the mix can be measured |
+| Capture the real app through a real API | Figma mock-ups, or editing screenshots | Breaks PRODUCT.md principle 1 and would drift from the app with every release |
+| German data in a German seed | Translate captions over English screens | Shows a German viewer an English app |
+| Videos as data, one composition | A hand-built composition per video | Thirty-five compositions to maintain; no shared rules; no clean A/B |
+| Our own synthesised music (`make-audio.mjs`) | Stock or chart music | Licences, GEMA, platform muting; TikTok/Reels can still swap in a trending sound at upload |
+| Text-led, no voice-over | AI voice | A synthetic voice in German reads as cheap; muted viewing is common (`research.md` §2) |
+| Commit only the German MP4s | Commit both sets, or none | The container is temporary; English is reproducible with one command; ~70 MB is the line |
+| QA script + stills + human checklist | Visual regression tests | Taste isn't assertable (`docs/testing-guidelines.md`: pixels are checked by looking) |
+
+## 5. What the research could not do
+
+`research.md` §0 says it plainly: no TikTok or Instagram account was connected
+and video playback wasn't available, so the "50 videos watched" step was
+replaced by published teardowns and platform documentation, every claim
+labelled by evidence strength. The first task in the testing protocol
+(`creative-playbook.md` §7) is the hour in TikTok's Creative Center that closes
+that gap, logged into `analytics/swipe-file.csv`. Likewise, no performance
+numbers exist: `analytics/performance.csv` is empty on purpose, and
+`analyze.mjs` refuses to name a winner below three posts with 1,000+ views.
+
+## 6. An app defect found on the way
+
+**The browser client never syncs.** Signed in as a coached client in Chromium,
+the app sends no `api/Sync/changes` request at all. The boot timeline shows the
+initial sync finishing about 30 seconds after the status answer, which is
+exactly `SyncLease.run`'s wait: `_tryAcquire` never returns true, and
+`ForegroundPull` swallows the null as "try later". Settings → Sync now does the
+same. The store screenshots of 9 November had working browser sync, and the
+SQLCipher change (`docs/device-encryption-and-pinning.md`) landed after that
+date, so that is the first place to look. It matters beyond marketing:
+`docs/iphone-web-app.md` makes the web app the only ForgeForm for iPhone users.
+Not fixed here (out of this change's scope, and the owner writes the app's
+code), but reproduced with `LOGNET=1 node capture/capture.mjs client`.
+
+## 7. The lesson that outlives this change
+
+Most of what went wrong here was invisible to every automated check and
+obvious within a second of looking at a frame. A pipeline that produces visual
+or audible artefacts needs a step where a person (or a contact sheet) looks at
+the artefact itself, and that step belongs *before* the expensive render, not
+after the upload. Write the rules down first (`retention-framework.md`),
+enforce the mechanical half in code (`qa.mjs`), and make the other half cheap
+to inspect (`npm run stills`). Then believe the frames over the logs.

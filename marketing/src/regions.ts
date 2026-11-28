@@ -1,0 +1,63 @@
+import type { Rect } from './types';
+
+// Regions of the captured screens, as fractions of each image, measured on a 10% grid
+// overlay of the files in public/marketing/screenshots/ (see screenshots/INVENTORY.md).
+// Recapturing can move them; scripts/render.mjs --stills shows where they land.
+const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
+
+export const R = {
+  // console-desktop/client-sophie.png: the weekly check-in, already filled in
+  checkinCard: r(0.02, 0.1, 0.96, 0.7),
+  checkinStats: r(0.03, 0.25, 0.94, 0.28),
+  sessionsTile: r(0.195, 0.28, 0.14, 0.095),
+  kcalTile: r(0.665, 0.28, 0.14, 0.095),
+  proteinTile: r(0.195, 0.42, 0.14, 0.09),
+  weightTile: r(0.665, 0.42, 0.14, 0.09),
+  answers: r(0.02, 0.55, 0.3, 0.25),
+  // console-desktop/nutrition.png
+  ring: r(0.2, 0.13, 0.16, 0.25),
+  targets: r(0.19, 0.47, 0.17, 0.17),
+  meals: r(0.36, 0.12, 0.4, 0.3),
+  templates: r(0.36, 0.46, 0.4, 0.16),
+  // console-desktop/dashboard.png
+  roster: r(0.18, 0.39, 0.8, 0.31),
+  sophieTile: r(0.185, 0.4, 0.2, 0.15),
+  tomTile: r(0.39, 0.55, 0.2, 0.15),
+  adherenceKpi: r(0.4, 0.09, 0.2, 0.13),
+  reviewBanner: r(0.18, 0.245, 0.8, 0.06),
+  seats: r(0.88, 0.02, 0.11, 0.07),
+  // console-desktop/client-tom.png
+  tomStats: r(0.02, 0.25, 0.96, 0.27),
+  tomSessions: r(0.195, 0.28, 0.14, 0.095),
+  tomWaiting: r(0.02, 0.54, 0.3, 0.15),
+  tomAdherence: r(0.02, 0.7, 0.32, 0.14),
+  // console-desktop/session-review.png
+  history: r(0.19, 0.12, 0.23, 0.76),
+  setTable: r(0.43, 0.33, 0.4, 0.24),
+  sessionDetail: r(0.43, 0.12, 0.55, 0.7),
+  // console-desktop/check-ins.png
+  checkinList: r(0.18, 0.1, 0.45, 0.5),
+  // console-desktop/programmes.png and builder.png
+  programmeHeader: r(0.37, 0.08, 0.61, 0.1),
+  assignButton: r(0.8, 0.08, 0.18, 0.08),
+  builderDays: r(0.18, 0.1, 0.42, 0.5),
+  // console-desktop/invite.png
+  inviteSheet: r(0.28, 0.64, 0.44, 0.33),
+  // trainee/*.png (1080 x 2280 phone captures)
+  diarySummary: r(0.04, 0.08, 0.92, 0.25),
+  progressTiles: r(0.04, 0.11, 0.92, 0.18),
+  progressChart: r(0.04, 0.34, 0.92, 0.38),
+  lastTime: r(0.04, 0.3, 0.92, 0.09),
+  weightReps: r(0.04, 0.4, 0.92, 0.13),
+  nutritionInfo: r(0.04, 0.32, 0.92, 0.24),
+  weightChart: r(0.04, 0.07, 0.92, 0.33),
+  calendar: r(0.04, 0.14, 0.92, 0.39),
+  todayWorkout: r(0.04, 0.54, 0.92, 0.15),
+  verifiedList: r(0.04, 0.27, 0.92, 0.5),
+  // client/profile.png
+  yourCoach: r(0.04, 0.26, 0.92, 0.09),
+  // console-mobile/dashboard.png
+  mobileKpis: r(0, 0.1, 1, 0.26),
+  // console-mobile/client-sophie.png
+  mobileCheckin: r(0.03, 0.1, 0.94, 0.45),
+} as const;
