@@ -6,18 +6,18 @@ folder is the machinery.
 
 | Path | What it is |
 |---|---|
-| `src/videos.de.ts` | **The primary set**: 18 German videos as data (hooks, scenes, captions) |
+| `src/videos.de.ts` | **The primary set**: 18 German videos as data (hooks, scenes, captions, upload description) |
 | `src/videos.ts` | The English set (17), and the combined list the compositions are made from |
 | `src/regions.ts` | Named regions of the screenshots that cameras and crops focus on |
-| `src/theme.ts` | App design tokens, safe zones, tempos, the six visual styles |
-| `src/components/` | `AnimatedPhone` (+ `BrowserFrame`), `ScreenshotShowcase`, `KineticTypography`, `AnimatedCounter` (+ `ProgressAnimation`), `Captions` (+ `FeatureHighlight`), `CTA`, `SceneTransition`, `BackgroundEffects`, `AudioManager` |
+| `src/theme.ts` | App design tokens, safe zones, tempos, the native text colours |
+| `src/components/` | `ScreenRecording` (+ `Backdrop`), `NativeText`, `Captions` (+ `Label`), `AnimatedCounter`, `AudioManager` |
 | `src/scenes/SceneView.tsx` | One renderer per scene type, including `VideoHook` |
 | `src/Video.tsx`, `src/Root.tsx` | One composition renders any config; one composition per video, language and hook variant |
 | `public/marketing/screenshots/<de\|en>/` | The captures (see `INVENTORY.md` there) |
 | `capture/` | `seed-trainer.mjs` (trainer + six clients on a local API), `capture.mjs` (Playwright), `reset-local.sh` |
 | `scripts/` | `render.mjs`, `qa.mjs` (retention rules), `make-audio.mjs` (our own music and SFX) |
 | `analytics/` | `performance.csv` (fill in), `swipe-file.csv` (research log), `analyze.mjs` |
-| `videos/de/` | The rendered German MP4s, committed so they survive this container |
+| `videos/de/` | The rendered German MP4s, each with its upload description (`<id>.txt`), committed so they survive this container |
 
 ## Commands
 
@@ -75,6 +75,10 @@ the profile screen and the trainee screens come from the 9 November store
 capture. Recorded in `docs/marketing/video-engine.md` §6.
 
 ## Rules that aren't optional
+
+- It looks like a post, not an ad: full-screen captures, platform-style text
+  boxes, hard cuts, no logo card or store chip. The link goes in the upload
+  description (`docs/marketing/video-engine.md` §8).
 
 - No screen is drawn or edited. A video that needs a screen the app doesn't
   have waits for the app.

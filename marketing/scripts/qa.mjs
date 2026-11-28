@@ -42,7 +42,7 @@ for (const v of VIDEOS) {
   if (v.hooks.length < 3) problems.push('Each video carries three hook variants for testing');
   // O4: real app on screen by 3 s in product and promo videos
   const appTypes = new Set(['phone', 'desktop', 'zoom', 'split', 'montage', 'compare']);
-  const firstApp = v.scenes.findIndex((s) => appTypes.has(s.type) || (s.type === 'hook' && s.peek));
+  const firstApp = v.scenes.findIndex((s) => appTypes.has(s.type) || (s.type === 'hook' && s.shot));
   if (PRODUCT.has(v.category) && (firstApp < 0 || (v.scenes[firstApp].type !== 'hook' && starts[firstApp] > 3.2 * FPS)))
     problems.push('O4 product video shows no app screen within 3 s');
   // B3: caption pace and on-screen word count
@@ -51,7 +51,7 @@ for (const v of VIDEOS) {
     if (s.caption && words(s.caption) > 12) problems.push(`B3 scene ${i + 1} caption has ${words(s.caption)} words (max 12)`);
     if (s.type !== 'list' && s.type !== 'chaos' && words(textOf(s)) / secs > 4.5) problems.push(`B3 scene ${i + 1} asks for ${(words(textOf(s)) / secs).toFixed(1)} words/s`);
     if (secs > 4.6 && !['counter', 'list', 'chaos', 'compare', 'macros', 'montage'].includes(s.type)) problems.push(`B1 scene ${i + 1} holds ${secs.toFixed(1)} s`);
-    for (const shot of [s.shot, s.peek, s.left?.shot, s.right?.shot, ...(s.shots ?? []).map((m) => m.shot)].filter(Boolean))
+    for (const shot of [s.shot, s.left?.shot, s.right?.shot, ...(s.shots ?? []).map((m) => m.shot)].filter(Boolean))
       if (!existsSync(resolve(root, 'public/marketing/screenshots', v.lang, shot))) problems.push(`B4 scene ${i + 1} uses a missing capture: ${v.lang}/${shot}`);
   });
   // P2/P3: CTA last and short
@@ -61,7 +61,11 @@ for (const v of VIDEOS) {
   // Length: 15–35 s by default
   if (seconds < 15 || seconds > 35) problems.push(`length ${seconds.toFixed(1)} s is outside 15–35 s`);
 
-  console.log(`${problems.length ? '✗' : '✓'} ${v.lang} ${v.id.padEnd(26)} ${seconds.toFixed(1).padStart(5)} s  ${v.category.padEnd(9)} ${v.style}/${v.tempo}`);
+  // Native, not an ad (video-engine.md §8): the CTA is a line in the account's voice, and the
+  // link, store and hashtags go in the upload description, which German videos must carry.
+  if (v.lang === 'de' && !v.post) problems.push('the German video has no upload description (post)');
+  if (/google play|play store|jetzt (laden|herunterladen)|download now/i.test(last.line ?? '')) problems.push('the closing line reads like an ad; put the store in the post');
+  console.log(`${problems.length ? '✗' : '✓'} ${v.lang} ${v.id.padEnd(26)} ${seconds.toFixed(1).padStart(5)} s  ${v.category.padEnd(9)} ${v.tempo}`);
   for (const p of problems) console.log(`    ${p}`);
   failures += problems.length;
 }
@@ -70,7 +74,5 @@ console.log('');
 for (const [lang, c] of Object.entries(counts)) {
   const n = Object.values(c).reduce((a, b) => a + b, 0);
   console.log(`Mix (${lang}, ${n} videos): ${Object.entries(c).map(([k, x]) => `${k} ${Math.round((x / n) * 100)}%`).join(' · ')} (plan: education 40 · product 30 · problem 20 · promo 10)`);
-  const set = VIDEOS.filter((v) => v.lang === lang);
-  if (new Set(set.map((v) => `${v.style}/${v.format}`)).size < set.length) { console.log('  Two videos share a style and a format: make each one its own creative.'); failures++; }
 }
 process.exit(failures ? 1 : 0);

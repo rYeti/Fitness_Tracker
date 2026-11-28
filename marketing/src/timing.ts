@@ -11,7 +11,7 @@ export function sceneSeconds(scene: Scene, video: VideoConfig): number {
     case 'montage': return scene.shots.length * Math.max(1.1, beat * 0.6);
     case 'list': return 1.4 + scene.items.length * Math.max(1.6, beat * 0.8);
     case 'chaos': return Math.max(3.2, beat * 1.3);
-    case 'counter': case 'macros': case 'compare': return Math.max(3.4, beat * 1.3);
+    case 'counter': case 'compare': return Math.max(3.4, beat * 1.3);
     case 'desktop': case 'phone': case 'zoom': return Math.max(2.4, beat * 1.15);
     case 'statement': return Math.max(3.2, beat * 1.2);
     default: return beat;

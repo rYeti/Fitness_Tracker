@@ -14,7 +14,7 @@
 import { bundle } from '@remotion/bundler';
 import { getCompositions, renderMedia, renderStill } from '@remotion/renderer';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,6 +51,9 @@ for (const comp of comps) {
     continue;
   }
   const output = resolve(root, 'out/videos', comp.id.slice(0, 2), `${comp.id.slice(3)}.mp4`);
+  // The upload description travels with the file, so whoever posts it has the caption, link and hashtags.
+  const post = comp.props.video.post;
+  if (post) { mkdirSync(dirname(output), { recursive: true }); writeFileSync(output.replace(/\.mp4$/, '.txt'), `${post}\n`); }
   const started = Date.now();
   await renderMedia({
     composition: comp, serveUrl, codec: 'h264', outputLocation: output, browserExecutable, concurrency: 4,

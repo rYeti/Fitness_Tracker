@@ -35,6 +35,7 @@ video's config before render; the rest are the human QA checklist in
 | B2 | One idea per screen. When a screenshot is up, the text points at one thing in it. | Cognitive load [Observed] | Human |
 | B3 | Caption pace ≤ 3 words/s averaged over a scene; ≤ 10 words on screen at once. | 5–10 words/s is the *ceiling* while also watching UI [Platform] | `qa.mjs`: words per scene vs. duration |
 | B4 | Every screenshot is genuine and unedited; zooms and crops only. | PRODUCT.md principle 1; trust | Human, against `screenshots/INVENTORY.md` |
+| B6 | It looks like a post: captures full-screen, platform-style text boxes, hard cuts, no mockups or designed backgrounds. | Viewers swipe what looks like an ad [Observed]; owner's review | Built into the components (`creative-playbook.md` §3) |
 | B5 | Text sits inside the safe zone: 150 px clear at top, 380 px at bottom, 120 px on the right (platform UI). | Platform overlays cover captions | Components lay out inside `SAFE` (`src/theme.ts`) |
 
 ### Payoff and end
@@ -42,8 +43,8 @@ video's config before render; the rest are the human QA checklist in
 | # | Rule | Why | Checked by |
 |---|---|---|---|
 | P1 | The question opened in the hook is answered on screen before the CTA. | A gap that never closes is clickbait [Study] | Human |
-| P2 | Payoff at 70–85% of runtime; CTA after it, ≤ 3 s. | The swipe after a CTA must not cut off the payoff [Observed] | `qa.mjs`: CTA scene ≤ 3.5 s and last |
-| P3 | No outro, no end slate longer than the CTA. | Watch-through counts [Platform] | `qa.mjs` |
+| P2 | Payoff at 70–85% of runtime; the closing line after it, ≤ 3 s. | The swipe after an ending must not cut off the payoff [Observed] | `qa.mjs`: CTA scene ≤ 3.5 s and last |
+| P3 | No outro, no logo end card, no store chip. The closing line is the account talking (a question, a save or send prompt); the link and store go in the upload description. | An ad-looking ending is swiped and earns no follow (owner's review, 28 Nov 2026); watch-through counts [Platform] | `qa.mjs` refuses store wording in the closing line and a German video without `post` |
 | P4 | Loop videos end on a frame that leads into frame 0. | Replays add watch time [Observed] | Human |
 
 ### Sound

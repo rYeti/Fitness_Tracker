@@ -105,8 +105,8 @@ are shorter in words and longer in letters, numbers use the decimal comma
 says "du", like the app (112 of its strings do; nine leftover "Sie" strings are
 a defect listed in the screenshot inventory).
 
-A **camera** (`useCamera` in `AnimatedPhone.tsx`) moves a device toward one named
-region of its screen. Regions are fractions of the image, measured once on a 10%
+A **camera** (`ScreenRecording.tsx`) zooms a full-screen capture toward one named
+region of it (the first version moved a phone or browser mockup; §8 says why that went). Regions are fractions of the image, measured once on a 10%
 grid overlay and named in `src/regions.ts`, so a video says
 `focus: R.sessionsTile` rather than repeating coordinates.
 
@@ -187,6 +187,7 @@ the shot that scrolls.
 | German data in a German seed | Translate captions over English screens | Shows a German viewer an English app |
 | Videos as data, one composition | A hand-built composition per video | Thirty-five compositions to maintain; no shared rules; no clean A/B |
 | Our own synthesised music (`make-audio.mjs`) | Stock or chart music | Licences, GEMA, platform muting; TikTok/Reels can still swap in a trending sound at upload |
+| Look like a post (screen recordings, platform text boxes, hard cuts, no logo) | A brand look (mockups, designed backgrounds, logo end card) | Read as an ad and got swiped; see §8 |
 | Text-led, no voice-over | AI voice | A synthetic voice in German reads as cheap; muted viewing is common (`research.md` §2) |
 | Commit only the German MP4s | Commit both sets, or none | The container is temporary; English is reproducible with one command; ~70 MB is the line |
 | QA script + stills + human checklist | Visual regression tests | Taste isn't assertable (`docs/testing-guidelines.md`: pixels are checked by looking) |
@@ -225,3 +226,60 @@ the artefact itself, and that step belongs *before* the expensive render, not
 after the upload. Write the rules down first (`retention-framework.md`),
 enforce the mechanical half in code (`qa.mjs`), and make the other half cheap
 to inspect (`npm run stills`). Then believe the frames over the logs.
+
+## 8. From an ad to a post
+
+The first renders passed every rule in `retention-framework.md` and still failed
+the one test that matters, which no rule had named. The owner watched them and
+said they read like software ads (brand mark, logo end card), not like posts from
+someone you'd follow.
+
+Look at what the first version was made of: a 3D phone mockup and a browser
+frame with the URL bar, six designed backgrounds with drifting orange glows,
+headlines that animated in word by word, whooshes on every cut and an impact hit
+on every number, a pill reading "TRAINER CONSOLE", and an end card with the app
+icon, the wordmark and "Kostenlos bei Google Play". Each of those is a reasonable
+motion-design choice. Together they are the visual signature of an ad, and people
+on TikTok and Reels have learned to swipe that signature before reading a word.
+An ad also earns no follow: nobody follows a commercial.
+
+What a person's post looks like, and what the engine now does:
+
+- **The screen is the video.** Creators screen-record and post the recording
+  full-screen, then zoom in with their editor. `ScreenRecording` fills the frame
+  with the capture and pushes toward the focus region; a desktop capture starts
+  as a vertical slice of the console (about a third of its width), so a focus
+  region for a desktop scene is at most ~0.33 wide (`regions.ts` says so).
+- **Text is the platform's.** A white box per line for the main line, a dark box
+  for captions and labels (readable over the light console), white text with a
+  black outline for small lines over blurred footage. It appears whole, like a
+  sticker, fully opaque on its first frame, so frame 0 still carries the hook.
+- **Hard cuts and a soft pop**, not transitions and whooshes. The bed is quiet
+  enough to be replaced by a trending sound at upload.
+- **An ending that is someone talking**: a question ("Wie macht ihr das: ein Ziel
+  oder zwei?"), a save prompt, a send prompt, plus one plain mention ("App:
+  ForgeForm"). The link, the store and the hashtags move to where creators put
+  them, the upload description (`post` in each config, written as `<id>.txt`
+  next to the MP4).
+- **A voice.** Advice says "du"; product videos are the founder showing what he
+  built ("Hab ich für meine App gebaut"). That voice speaks for a real person, so
+  those lines are drafts for him to confirm; and nothing pretends to be a coach
+  with clients or a user with results, because that would be an invented persona
+  making claims nobody can back.
+
+Two things went wrong on the way and are worth knowing. **`-webkit-text-stroke`
+with `paint-order` renders the outline over the letters in Chromium**, so the
+first outlined captions came out hollow and garbled; the outline is now sixteen
+offset shadows (`outline()` in `NativeText.tsx`). And **regions measured on
+thumbnails were a card's height off**: the red circle in progressive-overload
+sat above the card it pointed at. Regions are now checked by drawing them onto
+the full-size capture.
+
+The general lesson: a rulebook catches what it names. "Hook in frame 0" and
+"CTA under 3.5 s" were all satisfied by a video nobody would follow. The rules
+describe mechanics; whether something reads as a post or an ad is a judgement
+about the whole, and the only instrument for it is a person watching it the way
+the audience will. `retention-framework.md` now has rules B6 and P3 for the
+parts of that judgement that can be named; the rest stays on the human
+checklist.
+

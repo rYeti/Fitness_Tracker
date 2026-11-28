@@ -91,29 +91,14 @@ function bed({ bpm, seconds, drums, clapOn, bassWave, padVol, hatVol }) {
   return out;
 }
 
-function whoosh() {
-  const n = SR * 0.45, out = new Float32Array(n); let lp = 0;
-  for (let i = 0; i < n; i++) { const t = i / n, c = 0.02 + 0.5 * Math.sin(Math.PI * t) ** 2; lp += c * (noise() - lp); out[i] = lp * Math.sin(Math.PI * t) ** 1.5; }
-  return out;
-}
 function pop() {
   const n = SR * 0.14, out = new Float32Array(n); let ph = 0;
   for (let i = 0; i < n; i++) { const t = i / SR; ph += 2 * Math.PI * (1200 - 700 * t / 0.14) / SR; out[i] = Math.sin(ph) * Math.exp(-t * 30); }
   return out;
 }
-function impact() {
-  const out = new Float32Array(SR * 1.1);
-  add(out, 0, tone(55, 1.1, { wave: 'sine', attack: 0.002, decay: 0.35 }), 1);
-  const n = hat(0.3); add(out, 0, n, 0.5);
-  return out;
-}
-function tick() { return tone(2400, 0.03, { wave: 'square', attack: 0.001, decay: 0.008, cutoff: 0.6 }); }
 
 mkdirSync(OUT, { recursive: true });
 wav('drive', bed({ bpm: 124, seconds: 40, drums: true, clapOn: true, bassWave: 'saw', padVol: 0.12, hatVol: 0.22 }), 2.5);
 wav('pulse', bed({ bpm: 104, seconds: 40, drums: true, clapOn: false, bassWave: 'square', padVol: 0.16, hatVol: 0.16 }), 2.5);
 wav('glow', bed({ bpm: 88, seconds: 45, drums: false, clapOn: false, bassWave: 'sine', padVol: 0.3, hatVol: 0 }), 2);
-wav('whoosh', whoosh());
 wav('pop', pop());
-wav('impact', impact());
-wav('tick', tick());

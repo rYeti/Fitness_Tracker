@@ -58,41 +58,56 @@ is kept for later and for English-speaking coaches in Germany.
 
 Short, direct, specific: the app's own copy rules (CLAUDE.md "Copy & tone").
 
+Write like a person posts, not like a brand advertises. Advice is "du". Where
+the founder shows what he built, it's "ich" ("Hab ich für meine App gebaut"):
+those lines are drafts until he confirms or rewords them, because they speak for
+him. Never invent a persona: no "meine Kunden", no "ich hab 10 kg verloren".
+Endings ask a question, prompt a save or a send, or stop; they never say "jetzt
+herunterladen".
+
 | Write | Not |
 |---|---|
 | Your client's check-in, already filled in. | Revolutionise your coaching workflow! |
 | Tom: 35%. | Gain powerful insights into client engagement. |
-| Free on Google Play | Download now!!! 🔥🔥 |
+| Schick das deinem Trainingspartner. | Jetzt kostenlos bei Google Play laden! |
 | 150 g of skyr: 96 kcal. | Super accurate nutrition tracking. |
 
 Hooks are statements or questions a person would say out loud. Captions are one
 clause. Numbers beat adjectives.
 
-## 3. Visual system
+## 3. Visual system: a post, not an ad
 
-Every video uses the app's tokens (`marketing/src/theme.ts`): Forge Orange
-accents, `forgeOrangeFill` (#B24B2B) under white text, Montserrat for headlines
-and numbers, Exo 2 for captions, the app's 12/16 px radii scaled up.
+The first version had a brand look: device mockups, a browser frame with the URL,
+six designed backgrounds with orange glows, kinetic titles, whooshes, and a logo
+end card with "Kostenlos bei Google Play". The owner's verdict: *it reads like a
+software ad, not like a post from someone you'd follow.* He was right, and it
+matters for reach: people swipe past what looks like an ad before the first word
+lands, and an ad earns no follows. So every video now looks the way creators
+post their own clips:
 
-Six looks, so a feed of ForgeForm videos isn't one template on repeat:
+| Then (ad) | Now (post) |
+|---|---|
+| Phone and browser mockups | The capture full-screen, like a screen recording, with the editor's slow zoom toward the thing that matters |
+| Designed backgrounds | Text-only beats sit on the video's own screen, blurred and darkened |
+| Kinetic word-by-word titles | The platforms' own text boxes (white box for the main line, dark box for captions and labels) that pop in whole |
+| Slides, whips and zooms between scenes | Hard cuts |
+| Whooshes and impact hits | A soft pop when a text box appears; the bed can be swapped for a trending sound at upload |
+| Logo end card, store chip | A last line in the account's voice ("Schick das deinem Trainingspartner.") and one plain mention ("App: ForgeForm") |
+| Highlight glows | The red circle an editor draws around a number |
+| Link and store in the video | Link, store and hashtags in the upload description (`post`, written next to each MP4) |
 
-| Style | Look | Enters by | Suits |
-|---|---|---|---|
-| `ember` | Charcoal, drifting orange glow | rise | Premium product reveals |
-| `noir` | Black, light sweep | whip | Confrontational hooks, montages |
-| `paper` | Warm off-white, editorial | slide | Lists, calm education, the console's light UI |
-| `blueprint` | Navy grid | rise | Science and numbers |
-| `slate` | Graphite, dot grid | zoom | Problem → solution for coaches |
-| `signal` | Forge Orange fill | whip | Brand moments, punchy demos |
+One look for every video, the way a creator's account has one. Variety comes from
+the formats and the screens, not from backgrounds.
 
-`qa.mjs` refuses two videos with the same style *and* format.
+Brand tokens still apply where the app is on screen (it is the app) and in the
+type: Montserrat for every text box.
 
 ## 4. The engine in one paragraph
 
-A video is a config in `src/videos.ts`: an id, a style, a tempo, a music bed,
-three hooks and a list of scenes (`hook`, `statement`, `phone`, `desktop`,
-`zoom`, `counter`, `list`, `compare`, `chaos`, `split`, `montage`, `macros`,
-`cta`). Scene lengths come from the tempo unless set. One `Video` composition
+A video is a config in `src/videos.de.ts` (or `src/videos.ts` for English): an
+id, a tempo, a music bed, three hooks, a list of scenes (`hook`, `statement`,
+`phone`, `desktop`, `zoom`, `counter`, `list`, `compare`, `chaos`, `split`,
+`montage`, `cta`) and `post`, the upload description. Scene lengths come from the tempo unless set. One `Video` composition
 renders any config; each extra hook is its own composition (`id--h2`, `id--h3`)
 that changes only the first line, so an A/B test compares one variable. Focus
 regions on the screenshots are named in `src/regions.ts`.
@@ -133,7 +148,8 @@ MP4, at phone size, **once muted and once with sound**:
       unless it's a deliberate camera push.
 - [ ] The question in the hook is answered before the CTA.
 - [ ] Cuts land on beats; the hit lands on the number.
-- [ ] The CTA is the last 3 s and names where to get it.
+- [ ] It looks like a post: no logo card, no mockup, no store chip; the last line is the account talking.
+- [ ] The upload description (`<id>.txt`) has the link and the hashtags.
 - [ ] Pro features are labelled Pro where shown.
 - [ ] German version (if any): labels fit, the app is in German.
 
