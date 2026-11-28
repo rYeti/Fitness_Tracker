@@ -32,7 +32,6 @@ export const REELS_DE: InfoReel[] = [
         { vo: 'Die Zahlen fragst du nicht ab. Die kommen aus dem, was geloggt wurde.', line: '{r:Nicht abfragen}, {g:aus dem Log}' },
         { vo: 'Einheiten, Kalorienschnitt, Tage im Proteinziel, Gewicht zur Vorwoche: alles schon drin.', item: { kind: 'screen', shot: 'console-mobile/client-sophie.png', focus: M.checkinStats } },
         { vo: 'Vier von vier Einheiten, sieben von sieben Tagen im Ziel.', line: '{y:4 von 4} Einheiten · {y:7 von 7} Tage' },
-        { vo: 'Das sind Demodaten.', note: 'Demodaten' },
       ] },
       { heading: 'Teil 3', tag: 'Der Ablauf', steps: [
         { vo: 'Am Sonntag: lesen, antworten, als geprüft markieren.', item: { kind: 'screen', shot: 'console-mobile/check-ins.png', focus: M.inbox } },
@@ -60,12 +59,11 @@ export const REELS_DE: InfoReel[] = [
       { heading: 'Signal #3', tag: 'Essen', steps: [
         { vo: 'Signal drei: das Essen wird nicht mehr geloggt. Zum Beispiel drei von vierzehn Tagen.', item: { kind: 'stat', value: '3/14', label: 'Tage geloggt' } },
         { vo: 'Dann nicht warten. Heute anschreiben.', callout: 'Heute {y:anschreiben}' },
-        { vo: 'Die Screens sind Demodaten.', note: 'Demodaten' },
       ] },
       desk('dashboard', R.tomTile),
     ],
     outro: { ask: 'Welches Signal übersiehst du am ehesten?', keyword: '1, 2 oder 3', sub: 'Teil 2: {y:die Nachricht}, die du dann schickst', vo: 'Welches Signal übersiehst du am ehesten? Eins, zwei oder drei?' },
-    post: 'Drei Warnsignale: Trainingstreue unter 50 % über zwei Wochen, kein Check-in, Essen nicht mehr geloggt. In der ForgeForm Trainer-Konsole siehst du alle drei auf einem Bildschirm (Demodaten). Link in Bio. ' + COACH,
+    post: 'Drei Warnsignale: Trainingstreue unter 50 % über zwei Wochen, kein Check-in, Essen nicht mehr geloggt. In der ForgeForm Trainer-Konsole siehst du alle drei auf einem Bildschirm. Link in Bio. ' + COACH,
   },
   {
     id: 'onboarding', lang: 'de', title: 'Neuen Kunden onboarden in 4 Schritten', audience: 'trainers', category: 'education', series: 'Für Coaches',
@@ -79,7 +77,7 @@ export const REELS_DE: InfoReel[] = [
       ] },
       { heading: 'Schritt 2', tag: 'Ziele', steps: [
         { vo: 'Schritt zwei: die Ziele. Kalorien und Makros, auf Wunsch getrennt für Ruhetage.', item: { kind: 'screen', shot: 'console-mobile/nutrition.png', focus: M.targets } },
-        { vo: 'Zum Beispiel achtzehnhundertfünfzig an Trainingstagen und sechzehnhundert an Ruhetagen.', line: 'Training {y:1.850}, Ruhetag {y:1.600} kcal', note: 'Demodaten' },
+        { vo: 'Zum Beispiel achtzehnhundertfünfzig an Trainingstagen und sechzehnhundert an Ruhetagen.', line: 'Training {y:1.850}, Ruhetag {y:1.600} kcal' },
       ] },
       { heading: 'Schritt 3', tag: 'Plan', steps: [
         { vo: 'Schritt drei: den Plan zuweisen. Aus deiner Bibliothek, als eigene Kopie für diesen Kunden.', item: { kind: 'screen', shot: 'console-mobile/programmes.png', focus: M.programme } },
@@ -93,7 +91,7 @@ export const REELS_DE: InfoReel[] = [
       desk('invite', R.inviteCard),
     ],
     outro: { ask: 'Was vergisst du beim Onboarding am ehesten?', sub: 'Teil 2: der {y:erste Check-in}', vo: 'Was vergisst du beim Onboarding am ehesten? Schreib es in die Kommentare.' },
-    post: 'Neuen Online-Kunden onboarden: 1. einladen (Link oder Code), 2. Kalorien- und Makroziele setzen, auf Wunsch getrennt für Ruhetage, 3. Plan aus der Bibliothek zuweisen, 4. Check-in-Tag festlegen. So in der ForgeForm Trainer-Konsole (Demodaten). Link in Bio. ' + COACH,
+    post: 'Neuen Online-Kunden onboarden: 1. einladen (Link oder Code), 2. Kalorien- und Makroziele setzen, auf Wunsch getrennt für Ruhetage, 3. Plan aus der Bibliothek zuweisen, 4. Check-in-Tag festlegen. So in der ForgeForm Trainer-Konsole. Link in Bio. ' + COACH,
   },
   {
     id: 'ruhetag-ziele', lang: 'de', title: 'Kalorienziele für Trainings- und Ruhetage', audience: 'trainers', category: 'education', series: 'Für Coaches',
@@ -118,12 +116,11 @@ export const REELS_DE: InfoReel[] = [
       ] },
       { heading: 'In der App', tag: 'Trainer-Konsole', steps: [
         { vo: 'In der Trainer-Konsole setzt du beide Ziele, und die App des Kunden nimmt automatisch das Ziel des Tages.', item: { kind: 'screen', shot: 'console-mobile/nutrition.png', focus: M.targets } },
-        { vo: 'Die Zahlen hier sind Demodaten.', note: 'Demodaten' },
       ] },
       desk('nutrition', R.targets),
     ],
     outro: { ask: 'Ein Ziel oder zwei: wie macht ihr das?', sub: 'Teil 2: {y:Makros} verteilen', vo: 'Und ihr: ein Ziel oder zwei? Schreibt es in die Kommentare.' },
-    post: 'Getrennte Kalorienziele für Trainings- und Ruhetage: z. B. 4 × 1.850 kcal und 3 × 1.600 kcal ergeben im Schnitt ≈ 1.743 kcal am Tag. Protein bleibt gleich, die Kohlenhydrate wandern. In der ForgeForm Trainer-Konsole setzt du beide Ziele (Demodaten). Link in Bio. ' + COACH,
+    post: 'Getrennte Kalorienziele für Trainings- und Ruhetage: z. B. 4 × 1.850 kcal und 3 × 1.600 kcal ergeben im Schnitt ≈ 1.743 kcal am Tag. Protein bleibt gleich, die Kohlenhydrate wandern. In der ForgeForm Trainer-Konsole setzt du beide Ziele. Link in Bio. ' + COACH,
   },
   {
     id: 'programm-bibliothek', lang: 'de', title: 'Ein Programm für viele Kunden', audience: 'trainers', category: 'education', series: 'Für Coaches',
@@ -167,12 +164,11 @@ export const REELS_DE: InfoReel[] = [
       { heading: 'Punkt 3', tag: 'RPE', steps: [
         { vo: 'Punkt drei: das RPE. Ein neuner im letzten Satz heißt: noch eine Wiederholung im Tank.', item: { kind: 'stat', value: 'RPE 9', label: 'letzter Satz' } },
         { vo: 'Liegt alles immer bei zehn, lieber das Gewicht halten.', line: 'Immer {r:RPE 10}? Gewicht {y:halten}' },
-        { vo: 'Die Screens zeigen Demodaten.', note: 'Demodaten' },
       ] },
       desk('session-review', R.setTable),
     ],
     outro: { ask: 'Was prüfst du als Erstes?', keyword: '1, 2 oder 3', sub: 'Teil 2: {y:Feedback}, das ankommt', vo: 'Was prüfst du als Erstes? Eins, zwei oder drei?' },
-    post: 'Trainingsrückblick in drei Punkten: 1. wurde trainiert, 2. steigen Gewicht oder Wiederholungen, 3. wie hoch ist das RPE. In der ForgeForm Trainer-Konsole siehst du jeden Satz, den dein Kunde loggt (Demodaten). Link in Bio. ' + COACH,
+    post: 'Trainingsrückblick in drei Punkten: 1. wurde trainiert, 2. steigen Gewicht oder Wiederholungen, 3. wie hoch ist das RPE. In der ForgeForm Trainer-Konsole siehst du jeden Satz, den dein Kunde loggt. Link in Bio. ' + COACH,
   },
   // ───────────── For people training on their own (next round) ─────────────
   {
@@ -252,7 +248,6 @@ export const REELS_DE: InfoReel[] = [
       { heading: 'Schritt 3', tag: 'Aufteilen', steps: [
         { vo: 'Schritt drei: verteil es auf vier Mahlzeiten. Je etwa achtundzwanzig Gramm.', callout: '4 × {y:28 g}' },
         { vo: 'Getrackt sieht das dann so aus.', item: { kind: 'screen', shot: 'trainee/diary.png', focus: R.diaryCard } },
-        { vo: 'Das hier sind Demodaten aus der App.', note: 'Demodaten' },
       ] },
     ],
     outro: { ask: 'Speicher dir das für den nächsten Einkauf.', sub: 'Teil 2: {y:Protein-Snacks}', vo: 'Speicher dir das für den nächsten Einkauf.' },

@@ -17,7 +17,6 @@ Each line is one file in `marketing/public/voice/`. Record a line, save it as th
 | `45719c6e.mp3` | step: Die Zahlen fragst du nicht ab. Die kommen aus dem, was geloggt wurde. |
 | `362c24ff.mp3` | step: Einheiten, Kalorienschnitt, Tage im Proteinziel, Gewicht zur Vorwoche: alles schon drin. |
 | `c73f29f8.mp3` | step: Vier von vier Einheiten, sieben von sieben Tagen im Ziel. |
-| `d831afb7.mp3` | step: Das sind Demodaten. |
 | `d02fea3b.mp3` | step: Am Sonntag: lesen, antworten, als geprüft markieren. |
 | `b868b011.mp3` | step: Eine Minute pro Kunde. |
 | `cbf888a7.mp3` | step: Die Trainer-Konsole läuft auch im Browser am Rechner, mit denselben Daten wie am Handy. |
@@ -37,7 +36,6 @@ Each line is one file in `marketing/public/voice/`. Record a line, save it as th
 | `cabfeb72.mp3` | step: Keine Antwort ist auch eine Antwort. |
 | `127b5b4d.mp3` | step: Signal drei: das Essen wird nicht mehr geloggt. Zum Beispiel drei von vierzehn Tagen. |
 | `ce96c25d.mp3` | step: Dann nicht warten. Heute anschreiben. |
-| `d6226098.mp3` | step: Die Screens sind Demodaten. |
 | `cbf888a7.mp3` | step: Die Trainer-Konsole läuft auch im Browser am Rechner, mit denselben Daten wie am Handy. |
 | `fd1d7837.mp3` | outro: Welches Signal übersiehst du am ehesten? Eins, zwei oder drei? |
 
@@ -79,7 +77,6 @@ Each line is one file in `marketing/public/voice/`. Record a line, save it as th
 | `907b3148.mp3` | step: Was sich bewegt, sind vor allem die Kohlenhydrate. |
 | `c647a7c8.mp3` | step: Protein bleibt, Kohlenhydrate wandern. |
 | `a4b1c19e.mp3` | step: In der Trainer-Konsole setzt du beide Ziele, und die App des Kunden nimmt automatisch das Ziel des Tages. |
-| `4ec4c44b.mp3` | step: Die Zahlen hier sind Demodaten. |
 | `cbf888a7.mp3` | step: Die Trainer-Konsole läuft auch im Browser am Rechner, mit denselben Daten wie am Handy. |
 | `aa86989a.mp3` | outro: Und ihr: ein Ziel oder zwei? Schreibt es in die Kommentare. |
 
@@ -116,7 +113,6 @@ Each line is one file in `marketing/public/voice/`. Record a line, save it as th
 | `3fb501fc.mp3` | step: Wenn wochenlang nichts steigt, passt der Plan nicht mehr. |
 | `30aaf629.mp3` | step: Punkt drei: das RPE. Ein neuner im letzten Satz heißt: noch eine Wiederholung im Tank. |
 | `9af3ae61.mp3` | step: Liegt alles immer bei zehn, lieber das Gewicht halten. |
-| `a8088d40.mp3` | step: Die Screens zeigen Demodaten. |
 | `cbf888a7.mp3` | step: Die Trainer-Konsole läuft auch im Browser am Rechner, mit denselben Daten wie am Handy. |
 | `86c3b79f.mp3` | outro: Was prüfst du als Erstes? Eins, zwei oder drei? |
 
@@ -180,7 +176,6 @@ Each line is one file in `marketing/public/voice/`. Record a line, save it as th
 | `a83c991c.mp3` | step: Das ist dein Tagesziel. |
 | `a217be92.mp3` | step: Schritt drei: verteil es auf vier Mahlzeiten. Je etwa achtundzwanzig Gramm. |
 | `05d327a2.mp3` | step: Getrackt sieht das dann so aus. |
-| `ab16d2b6.mp3` | step: Das hier sind Demodaten aus der App. |
 | `afc92c13.mp3` | outro: Speicher dir das für den nächsten Einkauf. |
 
 ## kalorien-fehler: 3 Fehler beim Kalorienzählen

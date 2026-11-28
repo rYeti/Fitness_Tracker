@@ -92,7 +92,8 @@ capture. Recorded in `docs/marketing/video-engine.md` §6.
 
 - No screen is drawn or edited. A video that needs a screen the app doesn't
   have waits for the app.
-- A number on screen is the app's (demo data, labelled) or a cited study's.
+- A number on screen is the app's (seeded demo data, never presented as a
+  real client's result) or a cited study's.
 - No testimonials, user counts or results we don't have (`founder/facts.md`).
 - The music and sound effects are synthesised by `make-audio.mjs`; no
   third-party track is used, so nothing needs a licence (GEMA included).

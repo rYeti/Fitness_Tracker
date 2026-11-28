@@ -315,7 +315,7 @@ spoken line), hook variants, chapters of steps, an outro (a question and an
 optional comment keyword) and the upload description. A **step** is one spoken
 line (`vo`) plus whatever lands with it: a row (an exercise with its dose, a
 food with its protein, a number), a line with marked words, a muted note
-("Demodaten"), a stamp, or a phone showing the app.
+(a source), a stamp, or a phone showing the app.
 
 Time comes from the voice. `scripts/make-voice.mjs` writes one MP3 per line to
 `public/voice/<key>.mp3`, where the key is an FNV hash of language and text, and
@@ -397,8 +397,11 @@ what a coach can do today.
 
 The narrator says "du" to the viewer and never "ich, als Coach": there is no
 coach behind this account and inventing one would be an invented persona making
-claims (§8). Every figure on a console screen is the seed's and the chapter says
-"Demodaten" aloud and on screen; the studied numbers (the protein per kilogram,
+claims (§8). Every figure on a console screen is the seed's. The first renders said
+"Demodaten" aloud and on screen; the owner dropped that (it cost a beat in
+every reel and told the viewer nothing they needed), so the rule is now the
+narrower one that matters: a demo figure is never presented as a real
+client's result, and nobody on screen is called a real client; the studied numbers (the protein per kilogram,
 the 7 × average of two targets) are arithmetic the post spells out. A comment
 keyword in the outro ("Kommentiere CHECK-IN") promises a reply, so it is used
 only once reply automation exists, or the owner answers by hand.

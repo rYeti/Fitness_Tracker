@@ -21,7 +21,7 @@ export type Step = {
   vo: string;
   item?: Item;
   line?: Line;
-  /** Small, muted line: a source, "Demodaten". */
+  /** Small, muted line: a source. */
   note?: string;
   callout?: string;
 };

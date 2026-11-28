@@ -42,8 +42,9 @@ is kept for later and for English-speaking coaches in Germany.
   and German exercise names. `bls-verified` exists only in German.
 - **Legal points for German posts** (see `docs/legal-compliance-eu-de.md` before
   changing any of them):
-  - No misleading claims (§5 UWG): every number is the app's or a cited study's,
-    and demo data says "Demodaten"/"Demokunde".
+  - No misleading claims (§5 UWG): every number is the app's or a cited study's.
+    The app's screens show seeded demo data, unlabelled by the owner's choice
+    (28 November 2026), so they are never presented as a real client's result.
   - No comparisons that name or identify a competitor (§6 UWG); the copy asks
     questions ("Von irgendwem eingetippt? Oder nachgemessen?") instead of
     disparaging other apps.
@@ -146,7 +147,7 @@ MP4, at phone size, **once muted and once with sound**:
 - [ ] Frame 0 shows the hook; nothing to wait for.
 - [ ] The hook is specific; it would make *me* stop.
 - [ ] Every screenshot is real and unedited; the crop doesn't change its meaning.
-- [ ] Every number is the app's (labelled demo where needed) or cited.
+- [ ] Every number is the app's or cited, and no demo figure is presented as a real result.
 - [ ] Text is readable at phone size; nothing important sits under the platform's
       bottom bar or right rail (`SAFE` in `theme.ts`).
 - [ ] No text overlaps another layer; no element is cut at the frame edge
