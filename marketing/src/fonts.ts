@@ -8,6 +8,7 @@ const faces: [string, string, string][] = [
   ['Exo 2', 'Exo2-Medium.ttf', '500'],
   ['Exo 2', 'Exo2-SemiBold.ttf', '600'],
   ['Exo 2', 'Exo2-Bold.ttf', '700'],
+  ['Anton', 'Anton-Regular.woff2', '400'], // the info reels' condensed headline face (OFL, via @fontsource/anton 5.2.7)
 ];
 
 if (typeof document !== 'undefined') {

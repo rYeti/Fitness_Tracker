@@ -19,7 +19,7 @@ export const R = {
   answers: r(0.02, 0.55, 0.3, 0.25),
   // console-desktop/nutrition.png
   ring: r(0.2, 0.13, 0.16, 0.25),
-  targets: r(0.19, 0.47, 0.17, 0.17),
+  targets: r(0.19, 0.46, 0.18, 0.2),
   meals: r(0.36, 0.12, 0.4, 0.3),
   templates: r(0.36, 0.46, 0.4, 0.16),
   // console-desktop/dashboard.png
@@ -42,7 +42,7 @@ export const R = {
   checkinList: r(0.18, 0.1, 0.35, 0.5),
   // console-desktop/programmes.png and builder.png
   programmeHeader: r(0.37, 0.08, 0.35, 0.4), // the programme's name and its days
-  assignButton: r(0.81, 0.11, 0.18, 0.06),
+  assignButton: r(0.8, 0.135, 0.17, 0.05),
   builderDays: r(0.18, 0.1, 0.42, 0.5),
   // console-desktop/invite.png
   inviteSheet: r(0.28, 0.64, 0.44, 0.33),
@@ -57,10 +57,35 @@ export const R = {
   calendar: r(0.04, 0.14, 0.92, 0.39),
   todayWorkout: r(0.04, 0.54, 0.92, 0.15),
   verifiedList: r(0.04, 0.27, 0.92, 0.5),
+  // Crops for the info reels' inline screens (src/info/). Inline, a console crop is drawn at most
+  // 890 px wide, so one wider than ~0.3 of the console shrinks its 14 px text below readable.
+  inviteCard: r(0.28, 0.66, 0.26, 0.2), // "Kunden einladen", 6 von 30 Kunden
+  historyTop: r(0.19, 0.12, 0.23, 0.3), // the first sessions of the history
+  setColumns: r(0.43, 0.33, 0.26, 0.24), // set, reps and weight of one exercise
+  workoutCard: r(0.04, 0.2, 0.92, 0.47), // from the exercise name to weight and reps
+  scannedCard: r(0.04, 0.18, 0.92, 0.5),
+  progressCard: r(0.04, 0.11, 0.92, 0.3),
+  diaryCard: r(0.04, 0.08, 0.92, 0.28),
   // client/profile.png
   yourCoach: r(0.04, 0.26, 0.92, 0.09),
   // console-mobile/dashboard.png
   mobileKpis: r(0, 0.1, 1, 0.26),
   // console-mobile/client-sophie.png
   mobileCheckin: r(0.03, 0.1, 0.94, 0.45),
+} as const;
+
+// console-mobile/*.png: the Trainer Console in its phone layout (1170 x 2532). The info reels show
+// these inside a phone, scrolled to the region and outlined, so every app moment reads as the app.
+export const M = {
+  inviteSheet: r(0, 0.66, 1, 0.32), // invite.png: "Kunden einladen", 6 von 30 Kunden, create code
+  targets: r(0, 0.68, 1, 0.18), // nutrition.png: training-day and rest-day targets
+  ring: r(0, 0.36, 1, 0.24), // nutrition.png: calories against target
+  programme: r(0, 0.215, 1, 0.08), // programmes.png: the programme in the library
+  sets: r(0, 0.59, 1, 0.22), // session-detail.png: one exercise's sets with reps, weight, RPE
+  sessions: r(0, 0.25, 1, 0.07), // session-detail.png: the session history strip
+  inbox: r(0, 0.19, 1, 0.47), // check-ins.png: who sent, who is due
+  checkinStats: r(0, 0.24, 1, 0.32), // client-sophie.png: 4 von 4, 1.644 / 1.743, 7 von 7, -0,4 kg
+  answers: r(0, 0.57, 1, 0.2), // client-sophie.png: energy, sleep, note
+  tomWaiting: r(0, 0.53, 1, 0.16), // client-tom.png: waiting for answers, Message Tom
+  tomAdherence: r(0, 0.74, 1, 0.14), // client-tom.png: 34 % adherence, last 28 days
 } as const;

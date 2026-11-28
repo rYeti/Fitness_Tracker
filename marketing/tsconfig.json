@@ -7,7 +7,14 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "lib": ["DOM", "DOM.Iterable", "ES2022"]
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2022"
+    ],
+    "resolveJsonModule": true
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ]
 }

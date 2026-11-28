@@ -1,0 +1,311 @@
+import { M, R } from '../regions';
+import type { InfoReel } from './types';
+
+// German info reels: information first, the app as one item among the content.
+// Food values are BLS per-100 g figures from the app's own list (fittnes_tracker/assets/data/
+// verified_foods_de.json), scaled to the portion; qa.mjs recomputes them from that file.
+// App screens show the seeded demo accounts and say so. Opinions are worded as opinions.
+const SOLO = '#fitness #krafttraining #gym #ernährung #fitnesstipps';
+const COACH = '#personaltrainer #onlinecoaching #fitnesscoach #coaching';
+
+/** The same console in a browser window: the closing chapter of every coach reel. */
+const desk = (shot: string, focus: (typeof R)[keyof typeof R]) => ({
+  heading: 'Auch am Rechner', tag: 'Im Browser',
+  steps: [{ vo: 'Die Trainer-Konsole läuft auch im Browser am Rechner, mit denselben Daten wie am Handy.', item: { kind: 'screen' as const, shot: `console-desktop/${shot}.png`, focus } }],
+});
+
+export const REELS_DE: InfoReel[] = [
+  // ───────────── For coaches (first) ─────────────
+  {
+    id: 'checkin-vorlage', lang: 'de', title: 'Wochen-Check-in für Coaches', audience: 'trainers', category: 'education', series: 'Für Coaches',
+    intro: { title: 'Wochen-Check-in', tag: 'für Coaches', vo: 'Coaches: so sieht ein Wochen-Check-in aus, der in einer Minute erledigt ist.',
+      items: [{ kind: 'stat', value: '1–5', label: 'Energie' }, { kind: 'stat', value: '4/4', label: 'Einheiten' }, { kind: 'stat', value: '1–5', label: 'Schlaf' }] },
+    hooks: ['3 Fragen + {y:4 Zahlen}. Mehr braucht es nicht.', 'Der Check-in in {y:einer Minute}', 'Was du {r:nicht} mehr abfragen musst'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Die Fragen', steps: [
+        { vo: 'Drei Fragen an den Kunden. Energie, von eins bis fünf.', item: { kind: 'stat', value: '1–5', label: 'Energie' } },
+        { vo: 'Schlaf, auch eins bis fünf.', item: { kind: 'stat', value: '1–5', label: 'Schlaf' } },
+        { vo: 'Und eine offene Frage: Was war los diese Woche?', item: { kind: 'stat', value: '?', label: 'Notiz' } },
+        { vo: 'Jede Woche gleich, damit man sie vergleichen kann.', line: 'Jede Woche {y:gleich}' },
+      ] },
+      { heading: 'Teil 2', tag: 'Die Zahlen', steps: [
+        { vo: 'Die Zahlen fragst du nicht ab. Die kommen aus dem, was geloggt wurde.', line: '{r:Nicht abfragen}, {g:aus dem Log}' },
+        { vo: 'Einheiten, Kalorienschnitt, Tage im Proteinziel, Gewicht zur Vorwoche: alles schon drin.', item: { kind: 'screen', shot: 'console-mobile/client-sophie.png', focus: M.checkinStats } },
+        { vo: 'Vier von vier Einheiten, sieben von sieben Tagen im Ziel.', line: '{y:4 von 4} Einheiten · {y:7 von 7} Tage' },
+        { vo: 'Das sind Demodaten.', note: 'Demodaten' },
+      ] },
+      { heading: 'Teil 3', tag: 'Der Ablauf', steps: [
+        { vo: 'Am Sonntag: lesen, antworten, als geprüft markieren.', item: { kind: 'screen', shot: 'console-mobile/check-ins.png', focus: M.inbox } },
+        { vo: 'Eine Minute pro Kunde.', callout: '{y:1 Minute} pro Kunde' },
+      ] },
+      desk('client-sophie', R.checkinStats),
+    ],
+    outro: { ask: 'Coaches, wollt ihr die Vorlage?', keyword: 'Check-in', sub: 'Teil 2: {y:Warnsignale}', vo: 'Coaches, wollt ihr die Vorlage? Kommentiert Check-in.' },
+    post: 'Wochen-Check-in: drei Fragen (Energie, Schlaf, Notiz) plus vier Zahlen aus dem Log (Einheiten, Kalorienschnitt, Tage im Ziel, Gewichtstrend). In der ForgeForm Trainer-Konsole kommen die Zahlen schon ausgefüllt an. Kommentiere CHECK-IN für die Vorlage. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'warnsignale', lang: 'de', title: '3 Warnsignale, dass ein Kunde abspringt', audience: 'trainers', category: 'education', series: 'Für Coaches',
+    intro: { title: 'Kunde springt ab?', tag: '3 Warnsignale', vo: 'Drei Warnsignale, dass ein Kunde bald abspringt.',
+      items: [{ kind: 'stat', value: '34 %', label: 'Trainingstreue' }, { kind: 'stat', value: '–', label: 'Check-in' }, { kind: 'stat', value: '3/14', label: 'Tage geloggt' }] },
+    hooks: ['Erkenn es, {y:bevor} er kündigt', 'Diese Kunden {r:kündigen} als Nächstes', 'Woran du es {y:vorher} siehst'],
+    chapters: [
+      { heading: 'Signal #1', tag: 'Trainingstreue', steps: [
+        { vo: 'Signal eins: die Trainingstreue fällt. Hier vierunddreißig Prozent in den letzten vier Wochen.', item: { kind: 'screen', shot: 'console-mobile/client-tom.png', focus: M.tomAdherence } },
+        { vo: 'Wenn das zwei Wochen so bleibt, ist es kein Ausrutscher mehr.', line: '{r:Unter 50 %}, zwei Wochen lang' },
+      ] },
+      { heading: 'Signal #2', tag: 'Check-in', steps: [
+        { vo: 'Signal zwei: der Check-in bleibt aus.', item: { kind: 'screen', shot: 'console-mobile/client-tom.png', focus: M.tomWaiting } },
+        { vo: 'Keine Antwort ist auch eine Antwort.', line: '{r:Kein Check-in}, keine Antwort' },
+      ] },
+      { heading: 'Signal #3', tag: 'Essen', steps: [
+        { vo: 'Signal drei: das Essen wird nicht mehr geloggt. Zum Beispiel drei von vierzehn Tagen.', item: { kind: 'stat', value: '3/14', label: 'Tage geloggt' } },
+        { vo: 'Dann nicht warten. Heute anschreiben.', callout: 'Heute {y:anschreiben}' },
+        { vo: 'Die Screens sind Demodaten.', note: 'Demodaten' },
+      ] },
+      desk('dashboard', R.tomTile),
+    ],
+    outro: { ask: 'Welches Signal übersiehst du am ehesten?', keyword: '1, 2 oder 3', sub: 'Teil 2: {y:die Nachricht}, die du dann schickst', vo: 'Welches Signal übersiehst du am ehesten? Eins, zwei oder drei?' },
+    post: 'Drei Warnsignale: Trainingstreue unter 50 % über zwei Wochen, kein Check-in, Essen nicht mehr geloggt. In der ForgeForm Trainer-Konsole siehst du alle drei auf einem Bildschirm (Demodaten). Link in Bio. ' + COACH,
+  },
+  {
+    id: 'onboarding', lang: 'de', title: 'Neuen Kunden onboarden in 4 Schritten', audience: 'trainers', category: 'education', series: 'Für Coaches',
+    intro: { title: 'Onboarding', tag: 'Online-Coaching', vo: 'So onboardest du einen neuen Online-Kunden in vier Schritten.',
+      items: [{ kind: 'stat', value: '1', label: 'Einladen' }, { kind: 'stat', value: '2', label: 'Ziele setzen' }, { kind: 'stat', value: '3', label: 'Plan zuweisen' }, { kind: 'stat', value: '4', label: 'Check-in-Tag' }] },
+    hooks: ['Neuer Kunde? {y:4 Schritte}, dann läuft es.', 'Onboarding ohne {r:PDF} und Tabelle', 'Was du am {y:ersten Tag} einrichtest'],
+    chapters: [
+      { heading: 'Schritt 1', tag: 'Einladen', steps: [
+        { vo: 'Schritt eins: einladen. Du schickst einen Link oder einen Code, und der Kunde tritt in seiner App bei.', item: { kind: 'screen', shot: 'console-mobile/invite.png', focus: M.inviteSheet } },
+        { vo: 'Kein Formular, keine Tabelle.', line: 'Ein {y:Link}. Kein Formular-Chaos.' },
+      ] },
+      { heading: 'Schritt 2', tag: 'Ziele', steps: [
+        { vo: 'Schritt zwei: die Ziele. Kalorien und Makros, auf Wunsch getrennt für Ruhetage.', item: { kind: 'screen', shot: 'console-mobile/nutrition.png', focus: M.targets } },
+        { vo: 'Zum Beispiel achtzehnhundertfünfzig an Trainingstagen und sechzehnhundert an Ruhetagen.', line: 'Training {y:1.850}, Ruhetag {y:1.600} kcal', note: 'Demodaten' },
+      ] },
+      { heading: 'Schritt 3', tag: 'Plan', steps: [
+        { vo: 'Schritt drei: den Plan zuweisen. Aus deiner Bibliothek, als eigene Kopie für diesen Kunden.', item: { kind: 'screen', shot: 'console-mobile/programmes.png', focus: M.programme } },
+        { vo: 'Die Kopie kannst du für ihn anpassen.', line: 'Eigene {y:Kopie}, frei anpassbar' },
+      ] },
+      { heading: 'Schritt 4', tag: 'Check-in-Tag', steps: [
+        { vo: 'Schritt vier: den Check-in-Tag festlegen.', item: { kind: 'stat', value: 'Sa', label: 'Check-in-Tag' } },
+        { vo: 'Ab dann kommt jede Woche ein Check-in, in dem die Zahlen schon drinstehen.', line: 'Jede Woche, {g:Zahlen schon drin}' },
+        { vo: 'Fertig. Vier Schritte.', callout: 'Fertig in 4 Schritten' },
+      ] },
+      desk('invite', R.inviteCard),
+    ],
+    outro: { ask: 'Was vergisst du beim Onboarding am ehesten?', sub: 'Teil 2: der {y:erste Check-in}', vo: 'Was vergisst du beim Onboarding am ehesten? Schreib es in die Kommentare.' },
+    post: 'Neuen Online-Kunden onboarden: 1. einladen (Link oder Code), 2. Kalorien- und Makroziele setzen, auf Wunsch getrennt für Ruhetage, 3. Plan aus der Bibliothek zuweisen, 4. Check-in-Tag festlegen. So in der ForgeForm Trainer-Konsole (Demodaten). Link in Bio. ' + COACH,
+  },
+  {
+    id: 'ruhetag-ziele', lang: 'de', title: 'Kalorienziele für Trainings- und Ruhetage', audience: 'trainers', category: 'education', series: 'Für Coaches',
+    intro: { title: 'Ruhetag-Kalorien', tag: 'Für Coaches', vo: 'Gleiche Kalorien an Ruhetagen? So setzt du zwei Ziele.',
+      items: [{ kind: 'stat', value: '1.850', label: 'Trainingstag' }, { kind: 'stat', value: '1.600', label: 'Ruhetag' }] },
+    hooks: ['Ein Kalorienziel oder {y:zwei}?', 'Ruhetag heißt {r:weniger} essen?', 'Was an Ruhetagen {y:gleich} bleibt'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Die Idee', steps: [
+        { vo: 'Die Idee: an Trainingstagen etwas mehr Energie.', line: 'Trainingstag: {y:mehr} Energie' },
+        { vo: 'An Ruhetagen etwas weniger.', line: 'Ruhetag: {g:etwas weniger}' },
+        { vo: 'Das ist eine Option, keine Pflicht. Am Ende zählt der Wochenschnitt.', note: 'Eine Option, keine Pflicht: der Wochenschnitt zählt.' },
+      ] },
+      { heading: 'Teil 2', tag: 'Das Beispiel', steps: [
+        { vo: 'Ein Beispiel: vier Trainingstage mit achtzehnhundertfünfzig Kalorien.', item: { kind: 'stat', value: '1.850', label: 'Trainingstag · 4 pro Woche' } },
+        { vo: 'Drei Ruhetage mit sechzehnhundert.', item: { kind: 'stat', value: '1.600', label: 'Ruhetag · 3 pro Woche' } },
+        { vo: 'Im Schnitt sind das etwa siebzehnhundertdreiundvierzig am Tag.', line: 'Schnitt: {y:≈ 1.743 kcal} am Tag' },
+      ] },
+      { heading: 'Teil 3', tag: 'Was gleich bleibt', steps: [
+        { vo: 'Das Protein bleibt an beiden Tagen gleich.', item: { kind: 'stat', value: '130 g', label: 'Protein an beiden Tagen' } },
+        { vo: 'Was sich bewegt, sind vor allem die Kohlenhydrate.', item: { kind: 'stat', value: '208 / 152 g', label: 'Kohlenhydrate Training / Ruhe' } },
+        { vo: 'Protein bleibt, Kohlenhydrate wandern.', callout: 'Protein bleibt' },
+      ] },
+      { heading: 'In der App', tag: 'Trainer-Konsole', steps: [
+        { vo: 'In der Trainer-Konsole setzt du beide Ziele, und die App des Kunden nimmt automatisch das Ziel des Tages.', item: { kind: 'screen', shot: 'console-mobile/nutrition.png', focus: M.targets } },
+        { vo: 'Die Zahlen hier sind Demodaten.', note: 'Demodaten' },
+      ] },
+      desk('nutrition', R.targets),
+    ],
+    outro: { ask: 'Ein Ziel oder zwei: wie macht ihr das?', sub: 'Teil 2: {y:Makros} verteilen', vo: 'Und ihr: ein Ziel oder zwei? Schreibt es in die Kommentare.' },
+    post: 'Getrennte Kalorienziele für Trainings- und Ruhetage: z. B. 4 × 1.850 kcal und 3 × 1.600 kcal ergeben im Schnitt ≈ 1.743 kcal am Tag. Protein bleibt gleich, die Kohlenhydrate wandern. In der ForgeForm Trainer-Konsole setzt du beide Ziele (Demodaten). Link in Bio. ' + COACH,
+  },
+  {
+    id: 'programm-bibliothek', lang: 'de', title: 'Ein Programm für viele Kunden', audience: 'trainers', category: 'education', series: 'Für Coaches',
+    intro: { title: 'Programme', tag: 'Für Coaches', vo: 'Ein Programm für zehn Kunden, ohne zehn Tabellen.',
+      items: [{ kind: 'stat', value: '1 ×', label: 'bauen' }, { kind: 'stat', value: '10 ×', label: 'zuweisen' }] },
+    hooks: ['Einmal bauen, {y:allen} zuweisen', 'Noch {r:12 Tabellen} für ein Programm?', 'So skaliert dein {y:Coaching}'],
+    chapters: [
+      { heading: 'Schritt 1', tag: 'Einmal bauen', steps: [
+        { vo: 'Schritt eins: das Programm einmal bauen. Tag eins: Bankdrücken, vier Sätze, die erste Wiederholung pausiert.', item: { kind: 'exercise', name: 'Bankdrücken mit Langhantel', muscle: 'Erste Wdh. pausieren', dose: '5-5-5-8' } },
+        { vo: 'Brustgestütztes Rudern, drei mal acht bis zehn.', item: { kind: 'exercise', name: 'Brustgestütztes Rudern', muscle: 'Rücken', dose: '3 × 8–10' } },
+        { vo: 'Tag zwei: Kniebeuge und rumänisches Kreuzheben.', item: { kind: 'exercise', name: 'Kniebeuge', muscle: 'Beine', dose: '3 × 5' } },
+        { vo: 'Gespeichert in deiner Bibliothek.', item: { kind: 'exercise', name: 'Rumän. Kreuzheben', muscle: 'Beinbeuger', dose: '3 × 8' } },
+      ] },
+      { heading: 'Schritt 2', tag: 'Zuweisen', steps: [
+        { vo: 'Schritt zwei: aus der Bibliothek den Kunden zuweisen.', item: { kind: 'screen', shot: 'console-mobile/programmes.png', focus: M.programme } },
+        { vo: 'Jeder Kunde bekommt seine eigene Kopie.', line: 'Jeder Kunde: {y:eigene Kopie}' },
+      ] },
+      { heading: 'Schritt 3', tag: 'Anpassen', steps: [
+        { vo: 'Schritt drei: anpassen. Du änderst die Kopie für einen Kunden, und das Original und alle anderen bleiben, wie sie sind.', line: 'Kopie ändern, {g:Original bleibt}' },
+        { vo: 'Ein Programm, zehn Kunden.', callout: '1 Programm · 10 Kunden' },
+      ] },
+      desk('programmes', R.assignButton),
+    ],
+    outro: { ask: 'Wie viele Grundprogramme nutzt du für alle Kunden?', sub: 'Teil 2: {y:Fortschritt} prüfen', vo: 'Wie viele Grundprogramme nutzt du für alle deine Kunden?' },
+    post: 'Ein Programm einmal bauen, beliebig vielen Kunden zuweisen: Jeder bekommt eine eigene Kopie, die du anpassen kannst, ohne das Original zu ändern. ForgeForm Trainer-Konsole, Link in Bio. ' + COACH,
+  },
+  {
+    id: 'trainingsrueckblick', lang: 'de', title: 'Worauf du im Trainingsrückblick achtest', audience: 'trainers', category: 'education', series: 'Für Coaches',
+    intro: { title: 'Trainings-Review', tag: 'Für Coaches', vo: 'Drei Dinge, auf die du im Trainingsrückblick deiner Kunden achten solltest.',
+      items: [{ kind: 'stat', value: '1', label: 'Erledigt?' }, { kind: 'stat', value: '2', label: 'Gewicht und Wiederholungen' }, { kind: 'stat', value: '3', label: 'RPE' }] },
+    hooks: ['3 Dinge, die du {y:jede Woche} prüfst', '„Hab trainiert“ reicht {r:nicht}', 'So liest du die {y:Sätze} deiner Kunden'],
+    chapters: [
+      { heading: 'Punkt 1', tag: 'Erledigt?', steps: [
+        { vo: 'Punkt eins: wurde trainiert? Gemacht, übersprungen oder verpasst.', item: { kind: 'screen', shot: 'console-mobile/session-detail.png', focus: M.sessions } },
+        { vo: 'Zwei verpasste Einheiten hintereinander sind ein Gespräch wert.', line: '2× {r:verpasst} = nachfragen' },
+      ] },
+      { heading: 'Punkt 2', tag: 'Die Sätze', steps: [
+        { vo: 'Punkt zwei: die Sätze. Steigen Gewicht oder Wiederholungen von Woche zu Woche?', item: { kind: 'screen', shot: 'console-mobile/session-detail.png', focus: M.sets } },
+        { vo: 'Wenn wochenlang nichts steigt, passt der Plan nicht mehr.', line: 'Wochenlang gleich? {y:Plan anpassen}' },
+      ] },
+      { heading: 'Punkt 3', tag: 'RPE', steps: [
+        { vo: 'Punkt drei: das RPE. Ein neuner im letzten Satz heißt: noch eine Wiederholung im Tank.', item: { kind: 'stat', value: 'RPE 9', label: 'letzter Satz' } },
+        { vo: 'Liegt alles immer bei zehn, lieber das Gewicht halten.', line: 'Immer {r:RPE 10}? Gewicht {y:halten}' },
+        { vo: 'Die Screens zeigen Demodaten.', note: 'Demodaten' },
+      ] },
+      desk('session-review', R.setTable),
+    ],
+    outro: { ask: 'Was prüfst du als Erstes?', keyword: '1, 2 oder 3', sub: 'Teil 2: {y:Feedback}, das ankommt', vo: 'Was prüfst du als Erstes? Eins, zwei oder drei?' },
+    post: 'Trainingsrückblick in drei Punkten: 1. wurde trainiert, 2. steigen Gewicht oder Wiederholungen, 3. wie hoch ist das RPE. In der ForgeForm Trainer-Konsole siehst du jeden Satz, den dein Kunde loggt (Demodaten). Link in Bio. ' + COACH,
+  },
+  // ───────────── For people training on their own (next round) ─────────────
+  {
+    id: 'ober-unter-plan', lang: 'de', title: '4-Tage-Split Ober/Unter', audience: 'independent', category: 'education', series: 'Trainingspläne',
+    intro: { title: '4-Tage-Split', tag: 'Ober / Unter', vo: 'Kein Plan fürs Gym? Dann nimm diesen hier.',
+      items: [{ kind: 'exercise', name: 'Bankdrücken', muscle: 'Brust', dose: '4 × 6–8' }, { kind: 'exercise', name: 'Kniebeuge', muscle: 'Beine', dose: '4 × 5–8' }, { kind: 'exercise', name: 'Langhantelrudern', muscle: 'Rücken', dose: '4 × 8–10' }] },
+    hooks: ['Jeder Muskel {y:2× pro Woche}', 'Der Plan für {y:jeden}, der keinen hat', '4 Tage. {y:Ganzer Körper.} Fertig.'],
+    chapters: [
+      { heading: 'Tag 1', tag: 'Oberkörper A', steps: [
+        { vo: 'Tag eins, Oberkörper. Bankdrücken, vier Sätze mit sechs bis acht Wiederholungen.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Brust', dose: '4 × 6–8' } },
+        { vo: 'Dazu Langhantelrudern, vier mal acht bis zehn.', item: { kind: 'exercise', name: 'Langhantelrudern', muscle: 'Rücken', dose: '4 × 8–10' } },
+        { vo: 'Und Schulterdrücken, drei Sätze.', item: { kind: 'exercise', name: 'Schulterdrücken', muscle: 'Schultern', dose: '3 × 8–10' } },
+        { vo: 'Die Regel: immer gleich viel drücken wie ziehen.', line: '{y:Drücken} + {g:Ziehen} = ausgeglichen' },
+      ] },
+      { heading: 'Tag 2', tag: 'Unterkörper A', steps: [
+        { vo: 'Tag zwei, Unterkörper. Kniebeuge, vier mal fünf bis acht.', item: { kind: 'exercise', name: 'Kniebeuge', muscle: 'Beine', dose: '4 × 5–8' } },
+        { vo: 'Rumänisches Kreuzheben für die Rückseite.', item: { kind: 'exercise', name: 'Rumän. Kreuzheben', muscle: 'Beinbeuger', dose: '3 × 8–10' } },
+        { vo: 'Und Wadenheben zum Schluss.', item: { kind: 'exercise', name: 'Wadenheben', muscle: 'Waden', dose: '3 × 12–15' } },
+        { vo: 'Schwere Übungen zuerst, leichte am Ende.', line: '{y:Schwer} zuerst, {g:leicht} am Ende' },
+      ] },
+      { heading: 'Tag 3 + 4', tag: 'Variante B', steps: [
+        { vo: 'Tag drei und vier: dieselben Muskeln, andere Übungen.', item: { kind: 'exercise', name: 'Schrägbank Kurzhantel', muscle: 'Brust', dose: '3 × 8–10' } },
+        { vo: 'Latziehen statt Rudern.', item: { kind: 'exercise', name: 'Latziehen', muscle: 'Rücken', dose: '3 × 10–12' } },
+        { vo: 'Bulgarische Kniebeuge statt Langhantel.', item: { kind: 'exercise', name: 'Bulgarische Kniebeuge', muscle: 'Beine', dose: '3 × 8–10' } },
+        { vo: 'Montag, Dienstag, Donnerstag, Freitag.', callout: 'Mo · Di · Do · Fr' },
+      ] },
+      { heading: 'Der Trick', tag: 'Progression', steps: [
+        { vo: 'Und der eigentliche Trick: schlag jedes Mal das letzte Mal.', item: { kind: 'screen', shot: 'trainee/workout.png', focus: R.workoutCard } },
+        { vo: 'Letztes Mal achtzig Kilo mal acht, heute zweiundachtzigeinhalb.', line: 'Letztes Mal {y:80 kg × 8}, heute {g:82,5 kg}' },
+        { vo: 'Plus zweieinhalb Kilo. Jede Woche ein bisschen.', callout: '{y:+2,5 kg}' },
+      ] },
+    ],
+    outro: { ask: 'Willst du den ganzen Plan?', keyword: 'Plan', sub: 'Teil 2: {y:Ernährung} dazu', vo: 'Willst du den ganzen Plan? Kommentier Plan.' },
+    post: '4-Tage-Split Ober/Unter: jeder Muskel zweimal pro Woche, Mo/Di/Do/Fr. Kommentiere PLAN für den kompletten Plan. Getrackt mit ForgeForm (Link in Bio). #trainingsplan #oberkörperunterkörper ' + SOLO,
+  },
+  {
+    id: 'protein-snacks', lang: 'de', title: '5 Protein-Snacks unter 200 kcal', audience: 'independent', category: 'education', series: 'Protein',
+    intro: { title: 'Protein-Snacks', tag: 'unter 200 kcal', vo: 'Fünf Snacks mit über zwanzig Gramm Protein.',
+      items: [{ kind: 'food', name: 'Skyr', grams: 200, kcal: 128, protein: 20.7, bls: 'M710100' }, { kind: 'food', name: 'Thunfisch', grams: 120, kcal: 114, protein: 27.4, bls: 'T121902' }, { kind: 'food', name: 'Magerquark', grams: 200, kcal: 132, protein: 23.7, bls: 'M713100' }] },
+    hooks: ['5 Snacks mit {y:über 20 g Protein}', 'Satt, {y:20 g Protein}, unter 200 kcal', 'Die Snacks, die {y:wirklich} Protein haben'],
+    chapters: [
+      { heading: 'Aus dem Kühlregal', tag: 'Milch', steps: [
+        { vo: 'Zweihundert Gramm Skyr: über zwanzig Gramm Protein, hundertachtundzwanzig Kalorien.', item: { kind: 'food', name: 'Skyr', grams: 200, kcal: 128, protein: 20.7, bls: 'M710100' } },
+        { vo: 'Magerquark, gleiche Menge: knapp vierundzwanzig Gramm.', item: { kind: 'food', name: 'Magerquark', grams: 200, kcal: 132, protein: 23.7, bls: 'M713100' } },
+        { vo: 'Körniger Frischkäse: fast genauso viel.', item: { kind: 'food', name: 'Körniger Frischkäse', grams: 200, kcal: 146, protein: 23.6, bls: 'M711100' } },
+        { vo: 'Alle drei billig und in jedem Supermarkt.', line: '{g:Billig} und in {y:jedem} Supermarkt' },
+      ] },
+      { heading: 'Ohne Kühlschrank', tag: 'Dose + Tofu', steps: [
+        { vo: 'Eine Dose Thunfisch im eigenen Saft: über siebenundzwanzig Gramm.', item: { kind: 'food', name: 'Thunfisch im Saft', grams: 120, kcal: 114, protein: 27.4, bls: 'T121902' } },
+        { vo: 'Pflanzlich: hundertfünfzig Gramm Tofu.', item: { kind: 'food', name: 'Tofu', grams: 150, kcal: 173, protein: 23.3, bls: 'H861000' } },
+        { vo: 'Und alle fünf bleiben unter zweihundert Kalorien.', callout: 'Alle {y:unter 200 kcal}' },
+      ] },
+      { heading: 'Der Haken', tag: 'Abwiegen', steps: [
+        { vo: 'Das gilt aber nur, wenn die Portion stimmt.', line: 'Nur wenn die {y:Portion} stimmt' },
+        { vo: 'Darum scannen statt schätzen.', item: { kind: 'screen', shot: 'trainee/scanned.png', focus: R.scannedCard } },
+        { vo: 'Die Werte stammen aus dem Bundeslebensmittelschlüssel.', note: 'Nährwerte: Bundeslebensmittelschlüssel (BLS)' },
+      ] },
+    ],
+    outro: { ask: 'Willst du die Einkaufsliste?', keyword: 'Liste', sub: 'Teil 2: {y:Protein pro Tag}', vo: 'Willst du die Einkaufsliste? Kommentier Liste.' },
+    post: '5 Snacks mit über 20 g Protein und unter 200 kcal: Skyr, Magerquark, körniger Frischkäse, Thunfisch, Tofu. Werte aus dem Bundeslebensmittelschlüssel (BLS). Kommentiere LISTE für die Einkaufsliste. App: ForgeForm, Link in Bio. #protein #proteinsnacks ' + SOLO,
+  },
+  {
+    id: 'protein-rechnung', lang: 'de', title: 'Wie viel Protein du brauchst', audience: 'independent', category: 'education', series: 'Protein',
+    intro: { title: 'Protein', tag: 'in 3 Schritten', vo: 'Wie viel Protein brauchst du? In drei Schritten.',
+      items: [{ kind: 'stat', value: '1,6', label: 'g pro kg' }] },
+    hooks: ['Wie viel du {y:wirklich} brauchst', 'Nein, keine {r:2 g pro Kilo}', 'Deine Zahl, {y:ausgerechnet}'],
+    chapters: [
+      { heading: 'Schritt 1', tag: 'Die Zahl', steps: [
+        { vo: 'Schritt eins: die Zahl. Etwa eins Komma sechs Gramm pro Kilo Körpergewicht.', item: { kind: 'stat', value: '1,6 g', label: 'pro kg am Tag' } },
+        { vo: 'Mehr brachte in einer großen Auswertung von neunundvierzig Studien keinen zusätzlichen Muskelaufbau.', line: '{y:Mehr} brachte keinen {g:extra Muskel}', note: 'Morton et al., Br J Sports Med 2018 · 49 Studien' },
+      ] },
+      { heading: 'Schritt 2', tag: 'Dein Gewicht', steps: [
+        { vo: 'Schritt zwei: mal dein Gewicht. Zum Beispiel siebzig Kilo.', item: { kind: 'stat', value: '70 kg', label: 'Körpergewicht' } },
+        { vo: 'Siebzig mal eins Komma sechs, das sind hundertzwölf Gramm am Tag.', item: { kind: 'stat', value: '112 g', label: 'Protein am Tag' } },
+        { vo: 'Das ist dein Tagesziel.', line: '70 × 1,6 = {y:112 g}' },
+      ] },
+      { heading: 'Schritt 3', tag: 'Aufteilen', steps: [
+        { vo: 'Schritt drei: verteil es auf vier Mahlzeiten. Je etwa achtundzwanzig Gramm.', callout: '4 × {y:28 g}' },
+        { vo: 'Getrackt sieht das dann so aus.', item: { kind: 'screen', shot: 'trainee/diary.png', focus: R.diaryCard } },
+        { vo: 'Das hier sind Demodaten aus der App.', note: 'Demodaten' },
+      ] },
+    ],
+    outro: { ask: 'Speicher dir das für den nächsten Einkauf.', sub: 'Teil 2: {y:Protein-Snacks}', vo: 'Speicher dir das für den nächsten Einkauf.' },
+    post: 'Etwa 1,6 g Protein pro kg Körpergewicht: darüber brachte mehr Protein in einer Meta-Analyse aus 49 Studien keinen zusätzlichen Muskelzuwachs (Morton et al., Br J Sports Med 2018). Bei 70 kg: 112 g am Tag, 4 × 28 g. App: ForgeForm, Link in Bio. #protein #muskelaufbau ' + SOLO,
+  },
+  {
+    id: 'kalorien-fehler', lang: 'de', title: '3 Fehler beim Kalorienzählen', audience: 'independent', category: 'education', series: 'Kalorien',
+    intro: { title: 'Kalorien zählen', tag: '3 Fehler', vo: 'Drei Fehler, wegen denen Kalorienzählen bei dir nicht klappt.',
+      items: [{ kind: 'stat', value: '#1', label: 'Schätzen' }, { kind: 'stat', value: '#2', label: 'Kleinigkeiten' }, { kind: 'stat', value: '#3', label: 'Nur heute' }] },
+    hooks: ['Warum es bei dir {r:nicht} funktioniert', 'Du zählst und {r:nichts} passiert?', 'Fehler Nr. 3 macht {y:fast jeder}'],
+    chapters: [
+      { heading: 'Fehler #1', tag: 'Schätzen', steps: [
+        { vo: 'Fehler eins: Schätzen. In einer kleinen Studie aßen die Leute im Schnitt siebenundvierzig Prozent mehr, als sie aufschrieben.', item: { kind: 'stat', value: '47 %', label: 'mehr als notiert' } },
+        { vo: 'Das ist eine kleine Gruppe, aber die Richtung ist klar.', note: 'Lichtman et al., NEJM 1992 · n = 10' },
+        { vo: 'Darum: Barcode scannen. Hundertfünfzig Gramm Skyr, sechsundneunzig Kalorien.', item: { kind: 'screen', shot: 'trainee/scanned.png', focus: R.scannedCard } },
+      ] },
+      { heading: 'Fehler #2', tag: 'Kleinigkeiten', steps: [
+        { vo: 'Fehler zwei: die Kleinigkeiten. Eine Handvoll Mandeln hat über hundertsechzig Kalorien.', item: { kind: 'food', name: 'Mandeln', grams: 30, kcal: 163, protein: 6.7, bls: 'H210100' } },
+        { vo: 'Die zählen genauso.', line: '{r:Nicht} geloggt heißt {y:trotzdem} gegessen' },
+      ] },
+      { heading: 'Fehler #3', tag: 'Nur heute', steps: [
+        { vo: 'Fehler drei: nur auf heute schauen.', line: 'Ein Tag sagt {r:wenig}' },
+        { vo: 'Was zählt, ist die Woche. Der Schnitt und die Tage im Ziel.', item: { kind: 'screen', shot: 'trainee/progress.png', focus: R.progressCard } },
+        { vo: 'Schau auf die Woche, nicht auf den Tag.', callout: 'Die {y:Woche} zählt' },
+      ] },
+    ],
+    outro: { ask: 'Welcher war es bei dir?', keyword: '1, 2 oder 3', sub: 'Teil 2: {y:Protein}', vo: 'Welcher Fehler war es bei dir? Eins, zwei oder drei?' },
+    post: 'Schätzen, Kleinigkeiten vergessen, nur auf heute schauen. In einer kleinen Studie (Lichtman et al., NEJM 1992) aßen Teilnehmer im Schnitt 47 % mehr als notiert. Welcher Fehler war es bei dir? App: ForgeForm, Link in Bio. #kalorienzählen #abnehmen ' + SOLO,
+  },
+  {
+    id: 'progression', lang: 'de', title: 'So wirst du jede Woche stärker', audience: 'independent', category: 'education', series: 'Krafttraining',
+    intro: { title: 'Stärker werden', tag: 'jede Woche', vo: 'So wirst du jede Woche ein bisschen stärker.',
+      items: [{ kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 1', dose: '80 × 8' }, { kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 3', dose: '82,5 × 8' }] },
+    hooks: ['Das Prinzip, das {y:alles} entscheidet', 'Seit Monaten {r:dasselbe} Gewicht?', 'Stärker werden in {y:3 Wochen}'],
+    chapters: [
+      { heading: 'Woche 1', tag: 'Start', steps: [
+        { vo: 'Woche eins: Bankdrücken, achtzig Kilo, acht Wiederholungen. Gerade so geschafft.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 1', dose: '80 × 8' } },
+        { vo: 'Das ist dein Startpunkt.', line: 'Dein {y:Startpunkt}' },
+      ] },
+      { heading: 'Woche 2', tag: '+1 Wiederholung', steps: [
+        { vo: 'Woche zwei: gleiches Gewicht, eine Wiederholung mehr.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 2', dose: '80 × 9' } },
+        { vo: 'Erst die Wiederholungen hoch.', line: 'Erst {g:Wiederholungen} hoch' },
+      ] },
+      { heading: 'Woche 3', tag: '+2,5 kg', steps: [
+        { vo: 'Woche drei: zweieinhalb Kilo mehr, zurück auf acht.', item: { kind: 'exercise', name: 'Bankdrücken', muscle: 'Woche 3', dose: '82,5 × 8' } },
+        { vo: 'Dann das Gewicht. Das nennt man doppelte Progression.', callout: 'Doppelte {y:Progression}' },
+      ] },
+      { heading: 'Der Haken', tag: 'Notieren', steps: [
+        { vo: 'Der Haken: das klappt nur, wenn du weißt, was letztes Mal war.', line: 'Nur wenn du {y:weißt}, was letztes Mal war' },
+        { vo: 'Darum steht der letzte Satz direkt über dem nächsten.', item: { kind: 'screen', shot: 'trainee/workout.png', focus: R.workoutCard } },
+      ] },
+    ],
+    outro: { ask: 'Schick das deinem {y:Trainingspartner}.', sub: 'Teil 2: {y:RPE} erklärt', vo: 'Schick das deinem Trainingspartner.' },
+    post: 'Doppelte Progression: erst eine Wiederholung mehr, dann 2,5 kg mehr. Funktioniert nur, wenn du weißt, was letztes Mal war. App: ForgeForm, Link in Bio. #progressiveoverload #bankdrücken ' + SOLO,
+  },
+];

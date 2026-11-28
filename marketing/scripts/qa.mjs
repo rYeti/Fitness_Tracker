@@ -11,16 +11,16 @@
  * Usage: npm run qa
  */
 import { build } from 'esbuild';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = await build({
-  stdin: { contents: "export { VIDEOS } from './videos'; export { timeline, sceneSeconds } from './timing';", resolveDir: resolve(root, 'src'), loader: 'ts' },
-  bundle: true, format: 'esm', write: false, platform: 'node',
+  stdin: { contents: "export { VIDEOS } from './videos'; export { timeline, sceneSeconds } from './timing'; export { REELS_DE } from './info/reels.de'; export { beatsOf, stripMarks, voiceKey } from './info/timeline';", resolveDir: resolve(root, 'src'), loader: 'ts' },
+  bundle: true, format: 'esm', write: false, platform: 'node', loader: { '.json': 'json' },
 });
-const { VIDEOS, timeline, sceneSeconds } = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`);
+const { VIDEOS, timeline, sceneSeconds, REELS_DE, beatsOf, stripMarks, voiceKey } = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`);
 const FPS = 30;
 const PRODUCT = new Set(['product', 'promo']);
 const words = (s = '') => s.split(/\s+/).filter(Boolean).length;
@@ -66,6 +66,41 @@ for (const v of VIDEOS) {
   if (v.lang === 'de' && !v.post) problems.push('the German video has no upload description (post)');
   if (/google play|play store|jetzt (laden|herunterladen)|download now/i.test(last.line ?? '')) problems.push('the closing line reads like an ad; put the store in the post');
   console.log(`${problems.length ? '✗' : '✓'} ${v.lang} ${v.id.padEnd(26)} ${seconds.toFixed(1).padStart(5)} s  ${v.category.padEnd(9)} ${v.tempo}`);
+  for (const p of problems) console.log(`    ${p}`);
+  failures += problems.length;
+}
+
+// ── Info reels (src/info/): the German set ──
+// The food cards' numbers are the app's BLS data, recomputed here from the same file.
+const bls = new Map(JSON.parse(readFileSync(resolve(root, '../fittnes_tracker/assets/data/verified_foods_de.json'), 'utf8')).foods.map((f) => [f.sourceCode, f]));
+const manifest = JSON.parse(readFileSync(resolve(root, 'src/info/voice-manifest.json'), 'utf8'));
+for (const r of REELS_DE) {
+  const problems = [];
+  counts[r.lang] ??= {};
+  counts[r.lang][r.category] = (counts[r.lang][r.category] ?? 0) + 1;
+  const seconds = beatsOf(r).total / FPS;
+  if (r.hooks.length < 3) problems.push('three hook variants for testing');
+  for (const [i, h] of r.hooks.entries()) if (words(stripMarks(h)) > 9) problems.push(`O2 hook ${i + 1} has ${words(stripMarks(h))} words (max 9)`);
+  if (seconds < 15 || seconds > 60) problems.push(`length ${seconds.toFixed(1)} s is outside 15–60 s`);
+  if (!r.post) problems.push('no upload description (post)');
+  if (/google play|play store|jetzt (laden|herunterladen)/i.test(r.outro.ask + r.outro.sub)) problems.push('P3 the ending reads like an ad; put the store in the post');
+  const lines = [r.intro.vo, ...r.hooks.map(stripMarks), ...r.chapters.flatMap((c) => c.steps.map((s) => s.vo)), r.outro.vo];
+  const unvoiced = lines.filter((l) => manifest[voiceKey(r.lang, l)] === undefined).length;
+  if (unvoiced) problems.push(`${unvoiced} narration line(s) have no audio: run node scripts/make-voice.mjs`);
+  for (const c of r.chapters) {
+    if (c.steps.filter((s) => s.item).length > 4) problems.push(`"${c.heading}" has more than four items (the log runs into the caption area)`);
+    if (c.steps.length > 5) problems.push(`"${c.heading}" has more than five steps`);
+  }
+  for (const card of [...(r.intro.items ?? []), ...r.chapters.flatMap((c) => c.steps.map((s) => s.item))].filter(Boolean)) {
+    if (card.kind === 'screen' && !existsSync(resolve(root, 'public/marketing/screenshots', r.lang, card.shot))) problems.push(`missing capture ${r.lang}/${card.shot}`);
+    if (card.kind === 'food') {
+      const f = bls.get(card.bls);
+      if (!f) { problems.push(`${card.name}: no BLS food ${card.bls}`); continue; }
+      const kcal = Math.round((f.calories * card.grams) / 100), protein = Math.round((f.protein * card.grams) / 10) / 10;
+      if (kcal !== card.kcal || protein !== card.protein) problems.push(`${card.name} ${card.grams} g: card says ${card.kcal} kcal/${card.protein} g, BLS gives ${kcal} kcal/${protein} g`);
+    }
+  }
+  console.log(`${problems.length ? '✗' : '✓'} ${r.lang} ${r.id.padEnd(26)} ${seconds.toFixed(1).padStart(5)} s  ${r.category.padEnd(9)} info reel`);
   for (const p of problems) console.log(`    ${p}`);
   failures += problems.length;
 }

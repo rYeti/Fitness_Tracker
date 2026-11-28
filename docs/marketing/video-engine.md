@@ -283,3 +283,133 @@ the audience will. `retention-framework.md` now has rules B6 and P3 for the
 parts of that judgement that can be named; the rest stays on the human
 checklist.
 
+
+## 9. From a post to an explainer: the info reels
+
+§8 fixed the look and not the substance. The owner's next verdict on the
+native-look set was that it "still seems more like a promo for a corporate, not
+something a user would like", and he sent a reel that worked on him: an
+information reel from a trading-card-game account, where a narrator walks
+through combos chapter by chapter and the content builds up on screen as he
+speaks. What made it work had nothing to do with card games:
+
+- **It gives something away.** The viewer leaves with a usable list (combos
+  there; a check-in template, three warning signs, an onboarding order here).
+  The app is a tool that appears inside the lesson, not the subject of it.
+- **It is narrated.** Every beat lands with a spoken line, so the video is
+  timed by speech, not by a designer's tempo table.
+- **It builds.** A chapter starts empty and fills row by row, so the screen at
+  any moment is the sum of what has been said.
+
+So the German set is now info reels (`marketing/src/info/`), and the first six
+are for coaches, because the owner asked for the trainer side first:
+`checkin-vorlage`, `warnsignale`, `onboarding`, `ruhetag-ziele`,
+`programm-bibliothek`, `trainingsrueckblick`. The five solo-user reels already
+written (`ober-unter-plan`, `protein-snacks`, `protein-rechnung`,
+`kalorien-fehler`, `progression`) are the next round.
+
+### How a reel is made
+
+A reel is data (`reels.de.ts`, type in `types.ts`): an intro (topic word, tag,
+spoken line), hook variants, chapters of steps, an outro (a question and an
+optional comment keyword) and the upload description. A **step** is one spoken
+line (`vo`) plus whatever lands with it: a row (an exercise with its dose, a
+food with its protein, a number), a line with marked words, a muted note
+("Demodaten"), a stamp, or a phone showing the app.
+
+Time comes from the voice. `scripts/make-voice.mjs` writes one MP3 per line to
+`public/voice/<key>.mp3`, where the key is an FNV hash of language and text, and
+records each file's length in `src/info/voice-manifest.json`; `timeline.ts`
+turns those lengths into beats. Two consequences are deliberate. A line that
+appears in two reels or two hook variants is one file. And a recording replaces
+the placeholder by being saved under the same name: the voice now is Piper with
+the CC0 Thorsten (low) German model, audibly synthetic, and
+`marketing/voice/SCRIPT.de.md` lists every file with its line so a person can
+record the set and the timing will follow the recording without touching code.
+Change a line's text and it gets a new key, so a stale recording can never be
+played under new words.
+
+`qa.mjs` checks the parts a script can check: hooks of nine words or fewer, a
+length of 15–60 s, every line voiced, no more than four items and five steps in
+a chapter, every capture present, no store wording in the ending, and every
+food's kcal and protein recomputed from the BLS entry the app itself ships
+(`fittnes_tracker/assets/data/verified_foods_de.json`, matched by `bls` code).
+
+### Three looks that were wrong first
+
+The first info version copied the reference too closely: framed cards, a
+glowing circle behind them, a card-game layout. The owner: "a bit too close to
+the reference. The reference is a trading card game; my app is for fitness",
+"as well as the background with the circle". The fix was to ask what a fitness
+explainer is made of: a **training log**. A chapter is a page of a log, its
+rows are exercises with sets × reps and foods with grams and protein, a line
+underneath is the coach's note, and the background is a plain dark gradient.
+
+The second fault was in the app moments. Desktop console crops, mobile console
+crops and trainee captures each appeared at their own size and shape, cropped to
+the region the line talked about, with a caption naming the screen. Seen in
+sequence they did not read as one product, and a crop of a white panel did not
+read as an app at all: "the screens don't really show that the promotion is for
+an app, not really consistent." Now every app moment is the same object, a
+`Phone`:
+
+- one bezel and one screen proportion (1 : 2.08) for every capture, which is
+  why the coach reels moved from the desktop console to the console's phone
+  layout (`console-mobile/`, regions in `M` in `regions.ts`);
+- the screen scrolls to the region the line is about, as a person scrolls,
+  and an orange outline lands on it, so the region still focuses the eye
+  without cropping the app away;
+- under it, always, the app icon and its name, "ForgeForm · Trainer-Konsole"
+  (or "ForgeForm" for the trainee app), worded as the German app words it.
+
+The phone takes whatever height its chapter leaves (`flex: 1`, with the
+screen's width from `aspect-ratio`), so every position is a fraction of the
+capture rather than a pixel count. That matters more than it looks: in pixel
+terms the scroll target and the outline depended on the phone's height, and the
+first version hard-coded two heights by guessing how many items a chapter had.
+
+### The same console at a desk
+
+A coach who sees the console only on a phone would not guess it runs in a
+browser, and the browser is where most coaches work (CLAUDE.md, "Web
+support"). So every coach reel ends with one chapter, "Auch am Rechner / Im
+Browser", that shows the screen the reel was about as a desktop capture in a
+browser window (`Browser` in `InfoReelView.tsx`, chosen for any
+`console-desktop/` capture; the chapter is `desk()` in `reels.de.ts`). It is
+one spoken line shared by all six reels, so it is one voice file.
+
+The window keeps the rule of the phone: one object, one treatment. It has a
+plain title bar with the real address, `app.forgeform.de`, and the label
+"ForgeForm · Trainer-Konsole im Browser" under it. It appears whole first,
+because a cropped desktop screen reads as a slide, not as a website, and then
+zooms toward the region as a person presses Ctrl +; only the page zooms, the
+address bar stays, so the viewer never loses where they are. A desktop
+capture is 1440 CSS pixels wide in an 890-pixel window, so text is unreadable
+until the zoom; the zoom is capped so the focus ends at about three quarters
+of the window's width. The lock in the address bar is a drawn SVG, not an
+emoji: headless Chromium has no emoji font and would draw a box.
+
+"Am Rechner" and not "als Desktop-App": the console's desktop app is the
+browser install (`docs/web-hosting-dokploy.md` §12), and the reel claims only
+what a coach can do today.
+
+### What the format must not do
+
+The narrator says "du" to the viewer and never "ich, als Coach": there is no
+coach behind this account and inventing one would be an invented persona making
+claims (§8). Every figure on a console screen is the seed's and the chapter says
+"Demodaten" aloud and on screen; the studied numbers (the protein per kilogram,
+the 7 × average of two targets) are arithmetic the post spells out. A comment
+keyword in the outro ("Kommentiere CHECK-IN") promises a reply, so it is used
+only once reply automation exists, or the owner answers by hand.
+
+### The lesson
+
+Twice now the owner's eye caught what no rule had named: first the ad
+signature, then the corporate tone and the mismatched screens. Both times the
+fix was to find the genre the video was pretending to belong to (a creator's
+post, then an explainer with a training log) and copy what that genre is made
+of, rather than to tune the old thing. And consistency is a property of the
+sequence, not of a frame: each crop looked fine alone, and only watched one
+after another did they stop reading as one app. Stills are now reviewed as a
+contact sheet across reels for exactly that reason.

@@ -25,7 +25,8 @@ Three commitments come from `PRODUCT.md` and are not up for testing:
 ## 1a. German first
 
 The owner's direction (28 November 2026): **German mainly.** The German set
-(`marketing/src/videos.de.ts`, 18 videos) is the primary one; the English set
+(`marketing/src/info/reels.de.ts`: info reels, coaches first, then solo users;
+`video-engine.md` §9) is the primary one; the English set
 is kept for later and for English-speaking coaches in Germany.
 
 - **The app on screen is German.** Captures come from a German browser over
@@ -104,7 +105,11 @@ type: Montserrat for every text box.
 
 ## 4. The engine in one paragraph
 
-A video is a config in `src/videos.de.ts` (or `src/videos.ts` for English): an
+The German set is info reels, described in `video-engine.md` §9: narrated
+chapters that build up like a training log, the app shown in one consistent
+phone frame. The rest of this section describes the English set's format.
+
+A video is a config in `src/videos.ts`: an
 id, a tempo, a music bed, three hooks, a list of scenes (`hook`, `statement`,
 `phone`, `desktop`, `zoom`, `counter`, `list`, `compare`, `chaos`, `split`,
 `montage`, `cta`) and `post`, the upload description. Scene lengths come from the tempo unless set. One `Video` composition

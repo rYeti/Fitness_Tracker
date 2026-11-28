@@ -6,8 +6,10 @@ folder is the machinery.
 
 | Path | What it is |
 |---|---|
-| `src/videos.de.ts` | **The primary set**: 18 German videos as data (hooks, scenes, captions, upload description) |
-| `src/videos.ts` | The English set (17), and the combined list the compositions are made from |
+| `src/info/reels.de.ts` | **The primary set**: German info reels as data (intro, hooks, chapters of narrated steps, outro, upload description); six for coaches, five for solo users |
+| `src/info/` | `InfoReelView.tsx` (the training-log look and the `Phone`), `timeline.ts` (beats from the voice lengths), `voice-manifest.json` (generated) |
+| `public/voice/`, `voice/SCRIPT.de.md` | One MP3 per spoken line (placeholder voice until someone records the script) and the script that names each file |
+| `src/videos.ts` | The English set (17) in the older screen-recording format |
 | `src/regions.ts` | Named regions of the screenshots that cameras and crops focus on |
 | `src/theme.ts` | App design tokens, safe zones, tempos, the native text colours |
 | `src/components/` | `ScreenRecording` (+ `Backdrop`), `NativeText`, `Captions` (+ `Label`), `AnimatedCounter`, `AudioManager` |
@@ -15,7 +17,7 @@ folder is the machinery.
 | `src/Video.tsx`, `src/Root.tsx` | One composition renders any config; one composition per video, language and hook variant |
 | `public/marketing/screenshots/<de\|en>/` | The captures (see `INVENTORY.md` there) |
 | `capture/` | `seed-trainer.mjs` (trainer + six clients on a local API), `capture.mjs` (Playwright), `reset-local.sh` |
-| `scripts/` | `render.mjs`, `qa.mjs` (retention rules), `make-audio.mjs` (our own music and SFX) |
+| `scripts/` | `render.mjs`, `qa.mjs` (retention rules), `make-voice.mjs` (narration), `make-audio.mjs` (our own music and SFX) |
 | `analytics/` | `performance.csv` (fill in), `swipe-file.csv` (research log), `analyze.mjs` |
 | `videos/de/` | The rendered German MP4s, each with its upload description (`<id>.txt`), committed so they survive this container |
 
@@ -26,9 +28,10 @@ cd marketing
 npm install
 
 npm run studio                  # Remotion Studio: preview and scrub every composition
+node scripts/make-voice.mjs     # narration for new or changed lines (Piper), then the manifest
 npm run qa                      # check every config against docs/marketing/retention-framework.md
 npm run render -- --lang de     # German MP4s → out/videos/de/  (no flag: both languages)
-npm run render -- de-protein-math        # one video
+npm run render -- de-warnsignale         # one video
 npm run render -- --lang de --variants   # also hook variants 2 and 3 (de-<id>--h2, --h3)
 npm run stills -- --lang de     # QA frames every 1.5 s → out/qa/<id>/
 npm run analyze                 # read analytics/performance.csv
@@ -40,14 +43,19 @@ video on four cores.
 
 ## Making a new video
 
-1. Pick a concept from `docs/marketing/video-concepts.md` (or add one there:
-   every video is written up before it's edited).
-2. Add a config to `src/videos.de.ts` with three hooks, scenes and captions in
-   German. Reuse a region from `src/regions.ts` or measure a new one on a 10%
-   grid of the capture.
-3. `npm run qa`, then `npm run stills -- de-<id>` and look at the contact sheet.
-4. `npm run render -- de-<id>` and watch it at phone size, muted and unmuted,
-   against the checklist in `docs/marketing/creative-playbook.md` §6.
+1. Write the reel in `src/info/reels.de.ts`: what the viewer learns comes first,
+   the app is one step in it, shown as a `screen` item with a region from
+   `src/regions.ts` (`M` for the console's phone layout).
+2. `node scripts/make-voice.mjs` (needs `pip install piper-tts` and
+   `PIPER_MODEL` pointing at `de-thorsten-low.onnx`; existing files are kept,
+   so a recorded line is never overwritten), then `npm run qa`.
+3. `npm run stills -- de-<id>` and look at the frames next to the other reels:
+   consistency is judged across reels, not per frame.
+4. `npm run render -- de-<id>` and watch it at phone size, with sound.
+
+To replace the placeholder voice, record the lines in `voice/SCRIPT.de.md`,
+save each as the MP3 named there, run `make-voice.mjs` and render again: the
+timing follows the recording.
 
 ## Recapturing the app
 
@@ -76,9 +84,11 @@ capture. Recorded in `docs/marketing/video-engine.md` §6.
 
 ## Rules that aren't optional
 
-- It looks like a post, not an ad: full-screen captures, platform-style text
-  boxes, hard cuts, no logo card or store chip. The link goes in the upload
-  description (`docs/marketing/video-engine.md` §8).
+- It teaches first and shows the app second, narrated, building up like a
+  training log; every app moment is the same `Phone` with the app's name under
+  it; no logo card or store chip, and the link goes in the upload description
+  (`docs/marketing/video-engine.md` §8–9).
+- The narrator says "du" and never speaks as a coach or a user with results.
 
 - No screen is drawn or edited. A video that needs a screen the app doesn't
   have waits for the app.

@@ -1,0 +1,48 @@
+import type { Audience, Category, Lang, Rect, Shot } from '../types';
+
+/**
+ * An info reel: a creator explaining something (docs/marketing/video-engine.md §9). Numbered
+ * chapters in which the content builds up as a training log does, row by row: exercises with
+ * sets × reps, foods with their protein, numbers, a line, a stamp. Each step lands with its
+ * narration line (`vo`). The app appears as one item among them, as the phone screen it is.
+ */
+export type Item =
+  | { kind: 'exercise'; name: string; muscle: string; dose: string }
+  /** `bls` is the BLS source code; qa.mjs recomputes kcal and protein from the app's food list. */
+  | { kind: 'food'; name: string; grams: number; kcal: number; protein: number; bls: string }
+  | { kind: 'stat'; value: string; label: string }
+  | { kind: 'screen'; shot: Shot; focus: Rect; label?: string };
+
+/** A line of text; `{y:…}` yellow, `{g:…}` green, `{r:…}` red, `{b:…}` blue for the words that matter. */
+export type Line = string;
+
+export type Step = {
+  /** What the narrator says while this step lands. Also the script for a human recording. */
+  vo: string;
+  item?: Item;
+  line?: Line;
+  /** Small, muted line: a source, "Demodaten". */
+  note?: string;
+  callout?: string;
+};
+
+export type Chapter = { heading: string; tag?: string; steps: Step[] };
+
+export type InfoReel = {
+  id: string;
+  lang: Lang;
+  title: string;
+  audience: Audience;
+  category: Category;
+  /** The series line in the header, after the handle ("Protein-Serie"). */
+  series: string;
+  /** Opening: a big topic word and its tag, said in `vo`; the promise (the hook) lands under it next. */
+  intro: { title: string; tag: string; vo: string; items?: Item[] };
+  /** Promise lines to test against each other; hooks[0] is the default. Each is also spoken. */
+  hooks: string[];
+  chapters: Chapter[];
+  /** The ending: a question and, when there is one, the word to comment. */
+  outro: { ask: string; keyword?: string; sub: string; vo: string };
+  /** The upload description: caption, link and hashtags. */
+  post: string;
+};

@@ -1,12 +1,13 @@
 # Video concepts
 
 32 concepts, each tied to a feature that exists and a screen that was captured.
-The first 18 are **rendered**, German first (`marketing/videos/de/<id>.mp4`,
-edited in `marketing/src/videos.de.ts`; the English set, 17 videos, is
-`marketing/src/videos.ts` and renders to `out/videos/en/`).
+The German set has since become info reels (`marketing/src/info/reels.de.ts`,
+`video-engine.md` §9): six for coaches rendered to `marketing/videos/de/`, five
+for solo users written and next. The concepts below fed them; their German
+hooks and copy live in the reels now. The English set, 17 videos, is
+`marketing/src/videos.ts` and renders to `out/videos/en/`.
 The tables below give the English wording for reference; the German hooks,
-captions and CTAs, written for German rather than translated, are in
-`videos.de.ts` under the same id. The other 14 are **queued**: their
+captions and CTAs of the first German set were retired with `videos.de.ts`. The other 14 are **queued**: their
 strategy is written and the screens they need are listed; most are a config
 entry away, a few need a capture first.
 
@@ -15,8 +16,9 @@ voice-over or a creator reads it; the rendered versions are text-led, so they
 work muted (`retention-framework.md` S1). "Retention" names the mechanism
 holding each beat, from `research.md` §3.
 
-Mix of the German set: education 8 (44%), product 5 (28%), problem 3 (17%),
-promotion 2 (11%), against the plan's 40/30/20/10 (`creative-playbook.md` §5).
+Every info reel is education with the app inside it, so the 40/30/20/10 mix of
+`creative-playbook.md` §5 now describes topics within reels rather than
+separate videos.
 
 ---
 

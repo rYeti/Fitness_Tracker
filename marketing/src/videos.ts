@@ -1,12 +1,12 @@
 import { R } from './regions';
 import type { VideoConfig } from './types';
-import { VIDEOS_DE } from './videos.de';
 
 // The rendered set. Every concept, rendered or not, is written up in
 // docs/marketing/video-concepts.md under the same id; the reasoning lives there,
 // the edit lives here. Numbers on screen come from the captured app (seeded demo
 // accounts, labelled as such) or from a study named on screen.
-// English: the secondary set. The German set (videos.de.ts) is the primary one.
+// English: the secondary set, in the earlier screen-recording format. The primary German set
+// is the info reels in src/info/reels.de.ts.
 const VIDEOS_EN: VideoConfig[] = [
   // ───────────── Education (40%) ─────────────
   {
@@ -237,4 +237,4 @@ const VIDEOS_EN: VideoConfig[] = [
   },
 ];
 
-export const VIDEOS: VideoConfig[] = [...VIDEOS_DE, ...VIDEOS_EN];
+export const VIDEOS: VideoConfig[] = VIDEOS_EN;

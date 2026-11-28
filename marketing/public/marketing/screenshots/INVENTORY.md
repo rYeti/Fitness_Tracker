@@ -27,6 +27,15 @@ English uses Marcus Hale and Daniel Ortiz.
 | `console-mobile/dashboard.png` | 1170 × 2532 | Console on a phone: KPIs, review banner, first roster tiles | Coach on the go |
 | `console-mobile/dashboard-roster.png` | 1170 × 2532 | Same, scrolled to the roster | — |
 | `console-mobile/client-sophie.png` | 1170 × 2532 | Client detail with the check-in on a phone | Mobile check-in review |
+| `console-mobile/client-sophie-2.png` | 1170 × 2532 | Same, scrolled to the check-in answers | Check-in template |
+| `console-mobile/client-tom.png` | 1170 × 2532 | Tom: check-in waiting, 34 % adherence over 28 days | Warning signs |
+| `console-mobile/invite.png` | 1170 × 2532 | Invite sheet: "6 von 30 Kunden", create invite code | Onboarding |
+| `console-mobile/nutrition.png` | 1170 × 2532 | Nutrition: calorie ring, targets with a separate rest-day line | Rest-day targets |
+| `console-mobile/nutrition-2.png` | 1170 × 2532 | Same, scrolled further | — |
+| `console-mobile/programmes.png` | 1170 × 2532 | Programme library with one programme | Programme library |
+| `console-mobile/session-review.png` | 1170 × 2532 | Session Review, session list | — |
+| `console-mobile/session-detail.png` | 1170 × 2532 | Session Review, one session's sets (weight, reps, RPE) | Session review |
+| `console-mobile/check-ins.png` | 1170 × 2532 | Check-ins inbox, six clients | Check-in template |
 | `client/profile.png` | 1080 × 2280 | A coached client's settings: Your coach, Leave trainer | "Join your coach" |
 | `trainee/plan.png` | 1080 × 2280 | Gym tab: cycle calendar, today's Upper A, Start workout | Planning |
 | `trainee/workout.png` | 1080 × 2280 | Active workout: Bench Press, "Last time 80 kg × 8", inputs 82.5 × 8 | Progressive overload |

@@ -84,6 +84,8 @@ async function press(page, locator) {
   else await locator.dispatchEvent('click');
 }
 const button = (page, name, exact = false) => page.getByRole('button', { name, exact }).first();
+// A bottom tab of the phone layout; its label can carry a badge count ("4 Mehr"), so match by containing.
+const mtab = async (page, name, ms = 3000) => { await press(page, page.getByRole('tab', { name: new RegExp(name) }).first()); await settle(page, ms); };
 const tap = async (page, name, exact = false, ms = 3000) => { await press(page, button(page, name, exact)); await settle(page, ms); };
 const tab = async (page, name, ms = 3000) => { await press(page, page.getByRole('tab', { name, exact: true }).first()); await settle(page, ms); };
 async function scroll(page, view, dy, scale) {
@@ -144,6 +146,17 @@ const GROUPS = {
       // Before the scroll shot: a scrolled roster moves the tile out from under the tap.
       ['client-sophie', async (page) => { await tapLabel(page, 'Sophie Keller', 5000); }],
       ['dashboard-roster', async (page, view, scale) => { await scroll(page, view, 330, scale); }],
+      // The coach screens in phone layout, for the info reels' phone frames (src/info/).
+      ['client-sophie-2', async (page, view, scale) => { await mtab(page, t('consoleNavDashboardShort')); await tapLabel(page, 'Sophie Keller', 5000); await scroll(page, view, 520, scale); }],
+      // Last of the roster shots: it scrolls the roster down to reach Tom.
+      ['client-tom', async (page, view, scale) => { await mtab(page, t('consoleNavDashboardShort')); await scroll(page, view, 700, scale); await tapLabel(page, 'Tom Becker', 5000); }],
+      ['invite', async (page) => { await mtab(page, t('consoleNavDashboardShort')); await tap(page, t('invite'), true, 3000); }],
+      ['session-review', async (page) => { await mtab(page, t('consoleNavSessionReviewShort'), 5000); }],
+      ['session-detail', async (page) => { await mtab(page, t('consoleNavSessionReviewShort'), 5000); await tap(page, 'Unterkörper B Sa. 28', false, 4000); }],
+      ['nutrition', async (page) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavNutrition'), false, 5000); }],
+      ['nutrition-2', async (page, view, scale) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavNutrition'), false, 5000); await scroll(page, view, 650, scale); }],
+      ['check-ins', async (page) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavCheckIns'), false, 4000); }],
+      ['programmes', async (page) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavProgrammes'), false, 4000); }],
     ],
   },
   client: {
