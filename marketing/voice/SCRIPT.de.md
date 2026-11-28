@@ -2,6 +2,25 @@
 
 Each line is one file in `marketing/public/voice/`. Record a line, save it as that name (MP3), run `node scripts/make-voice.mjs`, render again: the timing follows the recording.
 
+## konsole-funktionen: Die Trainer-Konsole in 6 Funktionen
+
+| File | Line |
+|---|---|
+| `1eef7a31.mp3` | intro: Die Trainer-Konsole von ForgeForm in sechs Funktionen. |
+| `e859daec.mp3` | hook 1: Alle Kunden auf einem Bildschirm |
+| `889fe5a5.mp3` | hook 2: 6 Funktionen für Online-Coaches |
+| `a6eeb43b.mp3` | hook 3: Was die Konsole dir abnimmt |
+| `307a03f4.mp3` | step: Eins: alle Kunden auf einen Blick, mit Trainingstreue und letztem Training. |
+| `6e1c32b5.mp3` | step: Wer nachlässt, fällt sofort auf. |
+| `0a0f6b02.mp3` | step: Zwei: Wochen-Check-ins, in denen die Zahlen schon ausgefüllt sind. |
+| `3b9cef14.mp3` | step: Einheiten, Kalorien, Tage im Ziel und Gewicht kommen direkt aus dem Log. |
+| `a97aec43.mp3` | step: Drei: Kalorien- und Makroziele setzen, auf Wunsch getrennt für Ruhetage. |
+| `1d8f5637.mp3` | step: Vier: jeder geloggte Satz, mit Gewicht, Wiederholungen und RPE. |
+| `13f3626d.mp3` | step: Fünf: ein Programm einmal bauen und jedem Kunden eine eigene Kopie zuweisen. |
+| `9f224d4a.mp3` | step: Sechs: Kunden per Link einladen. Sie treten in ihrer eigenen App bei. |
+| `cbf888a7.mp3` | step: Die Trainer-Konsole läuft auch im Browser am Rechner, mit denselben Daten wie am Handy. |
+| `fab63e4d.mp3` | outro: Welche Funktion fehlt dir noch? Schreib es in die Kommentare. |
+
 ## checkin-vorlage: Wochen-Check-in für Coaches
 
 | File | Line |
@@ -115,6 +134,23 @@ Each line is one file in `marketing/public/voice/`. Record a line, save it as th
 | `9af3ae61.mp3` | step: Liegt alles immer bei zehn, lieber das Gewicht halten. |
 | `cbf888a7.mp3` | step: Die Trainer-Konsole läuft auch im Browser am Rechner, mit denselben Daten wie am Handy. |
 | `86c3b79f.mp3` | outro: Was prüfst du als Erstes? Eins, zwei oder drei? |
+
+## app-funktionen: ForgeForm in 5 Funktionen
+
+| File | Line |
+|---|---|
+| `193349a9.mp3` | intro: Fünf Funktionen von ForgeForm, die du jeden Tag nutzt. |
+| `f3b27aee.mp3` | hook 1: Training und Essen in einer App |
+| `b31af9f2.mp3` | hook 2: Diese 5 Funktionen nutzt du jeden Tag |
+| `30836d4a.mp3` | hook 3: Plan, Sätze, Essen, Gewicht: eine App |
+| `1deaf261.mp3` | step: Eins: dein Plan im Kalender. Heute steht Oberkörper A an. |
+| `b77bda94.mp3` | step: Zwei: beim Training steht über jedem Satz, was du letztes Mal geschafft hast. |
+| `c1d4361c.mp3` | step: Letztes Mal achtzig Kilo mal acht. Heute zweiundachtzigeinhalb. |
+| `45d48b16.mp3` | step: Drei: Barcode scannen statt schätzen. Hundertfünfzig Gramm Skyr, sechsundneunzig Kalorien. |
+| `a764d8ae.mp3` | step: Vier: Kalorien und Makros für den ganzen Tag, mit deinem Ziel daneben. |
+| `d701667d.mp3` | step: Fünf: dein Gewicht als Trend über Wochen, nicht als einzelner Tag. |
+| `304d68d4.mp3` | step: Dazu achthundertdreiundsiebzig Übungen mit Anleitung. |
+| `9c5dc2f4.mp3` | outro: Welche Funktion würdest du am meisten nutzen? Schreib es in die Kommentare. |
 
 ## ober-unter-plan: 4-Tage-Split Ober/Unter
 

@@ -66,6 +66,7 @@ export const R = {
   scannedCard: r(0.04, 0.18, 0.92, 0.5),
   progressCard: r(0.04, 0.11, 0.92, 0.3),
   diaryCard: r(0.04, 0.08, 0.92, 0.28),
+  planCalendar: r(0, 0.14, 1, 0.5), // trainee/plan.png: the month, today marked
   // client/profile.png
   yourCoach: r(0.04, 0.26, 0.92, 0.09),
   // console-mobile/dashboard.png
@@ -77,6 +78,7 @@ export const R = {
 // console-mobile/*.png: the Trainer Console in its phone layout (1170 x 2532). The info reels show
 // these inside a phone, scrolled to the region and outlined, so every app moment reads as the app.
 export const M = {
+  kpis: r(0, 0.15, 1, 0.18), roster: r(0, 0.47, 1, 0.45), // console-mobile/dashboard.png
   inviteSheet: r(0, 0.66, 1, 0.32), // invite.png: "Kunden einladen", 6 von 30 Kunden, create code
   targets: r(0, 0.68, 1, 0.18), // nutrition.png: training-day and rest-day targets
   ring: r(0, 0.36, 1, 0.24), // nutrition.png: calories against target

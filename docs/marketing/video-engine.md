@@ -467,3 +467,20 @@ he hadn't: the ad signature went and the brand palette stayed; the TCG cards
 went and the poster headings stayed. "Corporate" was never one element; it was
 every element having been designed. Asking with two images cost one message
 and settled in one answer what three full renders had not.
+
+### The set as it stands
+
+Thirteen German reels, all in this look:
+
+| Reel | For | What it is |
+|---|---|---|
+| `konsole-funktionen` | coaches | The console's six main functions: roster, check-ins, nutrition targets, session review, programmes, invite link, then the browser |
+| `checkin-vorlage`, `warnsignale`, `onboarding`, `ruhetag-ziele`, `programm-bibliothek`, `trainingsrueckblick` | coaches | A lesson each, with the console inside it |
+| `app-funktionen` | users | The app's five main functions: plan, sets with last time, barcode scanner, food diary, weight trend |
+| `ober-unter-plan`, `protein-snacks`, `protein-rechnung`, `kalorien-fehler`, `progression` | users | A lesson each, with the app inside it |
+
+The two `-funktionen` reels are the feature showcases the owner asked for: the
+same Notes list, but each list item is a function and each one cuts straight to
+its screen, so the app is on screen for most of the reel. They are `product`
+reels; the rest are `education`. The chat is not in the console reel because
+the seeded trainer has no conversation worth showing.

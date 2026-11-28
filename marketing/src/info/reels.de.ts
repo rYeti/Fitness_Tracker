@@ -17,6 +17,36 @@ const desk = (shot: string, focus: (typeof R)[keyof typeof R]) => ({
 export const REELS_DE: InfoReel[] = [
   // ───────────── For coaches (first) ─────────────
   {
+    id: 'konsole-funktionen', lang: 'de', title: 'Die Trainer-Konsole in 6 Funktionen', audience: 'trainers', category: 'product', series: 'Für Coaches',
+    intro: { title: 'Trainer-Konsole', tag: '6 Funktionen', vo: 'Die Trainer-Konsole von ForgeForm in sechs Funktionen.' },
+    hooks: ['Alle Kunden auf {y:einem} Bildschirm', '6 Funktionen für {y:Online-Coaches}', 'Was die Konsole dir {y:abnimmt}'],
+    chapters: [
+      { heading: 'Funktion 1', tag: 'Kundenübersicht', steps: [
+        { vo: 'Eins: alle Kunden auf einen Blick, mit Trainingstreue und letztem Training.', item: { kind: 'screen', shot: 'console-mobile/dashboard.png', focus: M.roster } },
+        { vo: 'Wer nachlässt, fällt sofort auf.', line: 'Wer {r:nachlässt}, fällt auf' },
+      ] },
+      { heading: 'Funktion 2', tag: 'Check-ins', steps: [
+        { vo: 'Zwei: Wochen-Check-ins, in denen die Zahlen schon ausgefüllt sind.', item: { kind: 'screen', shot: 'console-mobile/check-ins.png', focus: M.inbox } },
+        { vo: 'Einheiten, Kalorien, Tage im Ziel und Gewicht kommen direkt aus dem Log.', item: { kind: 'screen', shot: 'console-mobile/client-sophie.png', focus: M.checkinStats } },
+      ] },
+      { heading: 'Funktion 3', tag: 'Ernährungsziele', steps: [
+        { vo: 'Drei: Kalorien- und Makroziele setzen, auf Wunsch getrennt für Ruhetage.', item: { kind: 'screen', shot: 'console-mobile/nutrition.png', focus: M.targets } },
+      ] },
+      { heading: 'Funktion 4', tag: 'Trainingsrückblick', steps: [
+        { vo: 'Vier: jeder geloggte Satz, mit Gewicht, Wiederholungen und RPE.', item: { kind: 'screen', shot: 'console-mobile/session-detail.png', focus: M.sets } },
+      ] },
+      { heading: 'Funktion 5', tag: 'Programme', steps: [
+        { vo: 'Fünf: ein Programm einmal bauen und jedem Kunden eine eigene Kopie zuweisen.', item: { kind: 'screen', shot: 'console-mobile/programmes.png', focus: M.programme } },
+      ] },
+      { heading: 'Funktion 6', tag: 'Einladen', steps: [
+        { vo: 'Sechs: Kunden per Link einladen. Sie treten in ihrer eigenen App bei.', item: { kind: 'screen', shot: 'console-mobile/invite.png', focus: M.inviteSheet } },
+      ] },
+      desk('dashboard', R.roster),
+    ],
+    outro: { ask: 'Welche Funktion fehlt dir noch?', sub: '', vo: 'Welche Funktion fehlt dir noch? Schreib es in die Kommentare.' },
+    post: 'Die ForgeForm Trainer-Konsole: Kundenübersicht mit Trainingstreue, Wochen-Check-ins mit ausgefüllten Zahlen, Kalorien- und Makroziele (auch getrennt für Ruhetage), jeder geloggte Satz mit RPE, Programmbibliothek und Einladung per Link. Am Handy und im Browser. Link in Bio. ' + COACH,
+  },
+  {
     id: 'checkin-vorlage', lang: 'de', title: 'Wochen-Check-in für Coaches', audience: 'trainers', category: 'education', series: 'Für Coaches',
     intro: { title: 'Wochen-Check-in', tag: 'für Coaches', vo: 'Coaches: so sieht ein Wochen-Check-in aus, der in einer Minute erledigt ist.',
       items: [{ kind: 'stat', value: '1–5', label: 'Energie' }, { kind: 'stat', value: '4/4', label: 'Einheiten' }, { kind: 'stat', value: '1–5', label: 'Schlaf' }] },
@@ -171,6 +201,32 @@ export const REELS_DE: InfoReel[] = [
     post: 'Trainingsrückblick in drei Punkten: 1. wurde trainiert, 2. steigen Gewicht oder Wiederholungen, 3. wie hoch ist das RPE. In der ForgeForm Trainer-Konsole siehst du jeden Satz, den dein Kunde loggt. Link in Bio. ' + COACH,
   },
   // ───────────── For people training on their own (next round) ─────────────
+  {
+    id: 'app-funktionen', lang: 'de', title: 'ForgeForm in 5 Funktionen', audience: 'independent', category: 'product', series: 'ForgeForm',
+    intro: { title: 'ForgeForm', tag: '5 Funktionen', vo: 'Fünf Funktionen von ForgeForm, die du jeden Tag nutzt.' },
+    hooks: ['Training und Essen in {y:einer} App', 'Diese 5 Funktionen nutzt du {y:jeden Tag}', 'Plan, Sätze, Essen, Gewicht: {y:eine} App'],
+    chapters: [
+      { heading: 'Funktion 1', tag: 'Trainingsplan', steps: [
+        { vo: 'Eins: dein Plan im Kalender. Heute steht Oberkörper A an.', item: { kind: 'screen', shot: 'trainee/plan.png', focus: R.planCalendar } },
+      ] },
+      { heading: 'Funktion 2', tag: 'Sätze tracken', steps: [
+        { vo: 'Zwei: beim Training steht über jedem Satz, was du letztes Mal geschafft hast.', item: { kind: 'screen', shot: 'trainee/workout.png', focus: R.workoutCard } },
+        { vo: 'Letztes Mal achtzig Kilo mal acht. Heute zweiundachtzigeinhalb.', line: 'Letztes Mal {y:80 kg × 8}, heute {g:82,5}' },
+      ] },
+      { heading: 'Funktion 3', tag: 'Barcode-Scanner', steps: [
+        { vo: 'Drei: Barcode scannen statt schätzen. Hundertfünfzig Gramm Skyr, sechsundneunzig Kalorien.', item: { kind: 'screen', shot: 'trainee/scanned.png', focus: R.scannedCard } },
+      ] },
+      { heading: 'Funktion 4', tag: 'Ernährungstagebuch', steps: [
+        { vo: 'Vier: Kalorien und Makros für den ganzen Tag, mit deinem Ziel daneben.', item: { kind: 'screen', shot: 'trainee/diary.png', focus: R.diaryCard } },
+      ] },
+      { heading: 'Funktion 5', tag: 'Gewichtstrend', steps: [
+        { vo: 'Fünf: dein Gewicht als Trend über Wochen, nicht als einzelner Tag.', item: { kind: 'screen', shot: 'trainee/weight.png', focus: R.weightChart } },
+        { vo: 'Dazu achthundertdreiundsiebzig Übungen mit Anleitung.', line: 'Dazu {y:873 Übungen} mit Anleitung' },
+      ] },
+    ],
+    outro: { ask: 'Welche Funktion nutzt du am meisten?', sub: '', vo: 'Welche Funktion würdest du am meisten nutzen? Schreib es in die Kommentare.' },
+    post: 'ForgeForm: Trainingsplan im Kalender, Sätze tracken mit dem letzten Mal direkt darüber, Barcode-Scanner, Ernährungstagebuch mit Makros und Gewichtstrend in einer App. Link in Bio. ' + SOLO,
+  },
   {
     id: 'ober-unter-plan', lang: 'de', title: '4-Tage-Split Ober/Unter', audience: 'independent', category: 'education', series: 'Trainingspläne',
     intro: { title: '4-Tage-Split', tag: 'Ober / Unter', vo: 'Kein Plan fürs Gym? Dann nimm diesen hier.',
