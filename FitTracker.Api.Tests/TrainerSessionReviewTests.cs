@@ -100,6 +100,40 @@ public class TrainerSessionReviewTests : IDisposable
         Assert.Single(await LoadHistory());
     }
 
+    // ── Sessions whose day isn't over ───────────────────────────────────────
+
+    [Fact]
+    public async Task TodaysUnloggedSessionIsPlannedNotMissed()
+    {
+        var workout = AddWorkout("Lower A");
+        AddWorkoutExercise(workout, sets: 3);
+        AddSession(workout, plan: null, DaysAgo(0));
+        AddSession(workout, plan: null, DaysAgo(3));
+
+        var sessions = await LoadHistory();
+
+        // The client can still train later today; only a day that is over counts as missed.
+        Assert.Equal(
+            [SessionStatusDto.Planned, SessionStatusDto.Missed],
+            sessions.OrderByDescending(x => x.Date).Select(x => x.Status));
+    }
+
+    [Fact]
+    public async Task AnExercisesGermanNameTravelsWithItsEnglishOne()
+    {
+        _squat.NameDe = "Kniebeuge";
+        var workout = AddWorkout("Lower A");
+        var exercise = AddWorkoutExercise(workout, sets: 3);
+        var session = AddSession(workout, plan: null, DaysAgo(2), isCompleted: true);
+        LogSets(session, exercise, reps: 8, weight: 100, count: 3);
+        await _fx.Db.SaveChangesAsync();
+
+        var logged = Assert.Single(Assert.Single(await LoadHistory()).Exercises);
+
+        Assert.Equal("Back Squat", logged.ExerciseName);
+        Assert.Equal("Kniebeuge", logged.ExerciseNameDe);
+    }
+
     // ── Exercises that left the workout ─────────────────────────────────────
 
     [Fact]

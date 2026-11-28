@@ -318,7 +318,7 @@ class _Body extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 /// Maps a session status onto the shared StatusBadge tones — a completed
-/// session is "ok", a partial one "warn", a missed one "bad".
+/// session is "ok", a partial one "warn", a missed one "bad", one still to come today "warn".
 ({StatusTone tone, String label}) _statusDisplay(
   SessionStatus status,
   AppLocalizations l10n,
@@ -326,6 +326,8 @@ class _Body extends StatelessWidget {
   SessionStatus.done => (tone: StatusTone.ok, label: l10n.sessionCompleted),
   SessionStatus.partial => (tone: StatusTone.warn, label: l10n.sessionPartial),
   SessionStatus.missed => (tone: StatusTone.bad, label: l10n.sessionMissed),
+  // Amber, not red: nothing has gone wrong yet, the client can still train today.
+  SessionStatus.planned => (tone: StatusTone.warn, label: l10n.sessionPlanned),
 };
 
 String _formatDate(BuildContext context, DateTime date) {
@@ -586,10 +588,13 @@ class _SessionDetail extends StatelessWidget {
         if (session.isEmpty)
           EmptyStateView(
             icon: Icons.event_busy_outlined,
-            title: AppLocalizations.of(context)!.noWorkoutLoggedTitle,
-            message: AppLocalizations.of(
-              context,
-            )!.noWorkoutLoggedBody(client.firstName),
+            // A Planned day can still be trained; "didn't record" would contradict its badge.
+            title: session.status == SessionStatus.planned
+                ? AppLocalizations.of(context)!.noWorkoutPlannedTitle
+                : AppLocalizations.of(context)!.noWorkoutLoggedTitle,
+            message: session.status == SessionStatus.planned
+                ? AppLocalizations.of(context)!.noWorkoutPlannedBody(client.firstName)
+                : AppLocalizations.of(context)!.noWorkoutLoggedBody(client.firstName),
             inCard: true,
           )
         else
@@ -774,7 +779,11 @@ class _ExerciseCard extends StatelessWidget {
                           child: Text(
                             exercise.exerciseName.isEmpty
                                 ? l10n.exercise
-                                : exercise.exerciseName,
+                                : consoleExerciseName(
+                                    Localizations.localeOf(context).languageCode,
+                                    name: exercise.exerciseName,
+                                    nameDe: exercise.exerciseNameDe,
+                                  ),
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontFamily: 'Exo 2',

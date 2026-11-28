@@ -1092,7 +1092,11 @@ class _StrengthCard extends StatelessWidget {
                     child: Text(
                       item.exerciseName.isEmpty
                           ? l10n.exercise
-                          : item.exerciseName,
+                          : consoleExerciseName(
+                              Localizations.localeOf(context).languageCode,
+                              name: item.exerciseName,
+                              nameDe: item.exerciseNameDe,
+                            ),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: 'Exo 2',

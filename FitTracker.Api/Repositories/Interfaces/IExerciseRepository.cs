@@ -25,13 +25,13 @@ public interface IExerciseRepository
     ///
     /// Missing ids are expected, not an error: exercises may be seeded on the device, so a
     /// <c>WorkoutExercise.ExerciseId</c> is an opaque reference with no foreign key behind it.</remarks>
-    Task<Dictionary<Guid, string>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds);
+    Task<Dictionary<Guid, ExerciseNames>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds);
 
     /// <summary>The exercise name behind each of the given <c>WorkoutExercise</c> ids.</summary>
     /// <remarks>Saves callers holding a scheduled session — which references the workout-exercise
     /// entry, not the exercise definition — from loading the user's whole workout library just to
     /// walk one id to the next.</remarks>
-    Task<Dictionary<Guid, string>> GetNamesByWorkoutExerciseIdsAsync(IReadOnlyCollection<Guid> workoutExerciseIds);
+    Task<Dictionary<Guid, ExerciseNames>> GetNamesByWorkoutExerciseIdsAsync(IReadOnlyCollection<Guid> workoutExerciseIds);
 
     /// <summary>Updates an existing exercise owned by the specified user.</summary>
     /// <param name="exercise">The updated exercise data.</param>

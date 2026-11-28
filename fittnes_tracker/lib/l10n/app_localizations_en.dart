@@ -3665,6 +3665,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionMissed => 'Missed';
 
   @override
+  String get sessionPlanned => 'Planned';
+
+  @override
   String get sessionSkipped => 'Skipped';
 
   @override
@@ -3689,6 +3692,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String noWorkoutLoggedBody(String name) {
     return '$name didn’t record this session.';
+  }
+
+  @override
+  String get noWorkoutPlannedTitle => 'Not started yet';
+
+  @override
+  String noWorkoutPlannedBody(String name) {
+    return '$name can still train this session today.';
   }
 
   @override

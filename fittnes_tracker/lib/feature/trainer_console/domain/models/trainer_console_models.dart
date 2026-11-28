@@ -11,6 +11,7 @@ import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/core/nutrition/meal_template_limits.dart';
 import 'package:ForgeForm/feature/food_tracking/data/models/meal_template.dart';
+import 'package:ForgeForm/core/models/exercise.dart' show localizedExerciseText;
 import 'package:ForgeForm/core/models/workout_set.dart';
 
 class TrainerDashboardKpis {
@@ -130,12 +131,14 @@ class AttendanceWeek {
 class StrengthProgression {
   final String exerciseId;
   final String exerciseName;
+  final String? exerciseNameDe;
   final double bestWeight;
   final double deltaFromPrevious;
 
   const StrengthProgression({
     required this.exerciseId,
     required this.exerciseName,
+    this.exerciseNameDe,
     required this.bestWeight,
     required this.deltaFromPrevious,
   });
@@ -146,6 +149,7 @@ class StrengthProgression {
     return StrengthProgression(
       exerciseId: json['exerciseId'] as String,
       exerciseName: json['exerciseName'] as String? ?? '',
+      exerciseNameDe: json['exerciseNameDe'] as String?,
       bestWeight: (json['currentWeight'] as num?)?.toDouble() ?? 0,
       deltaFromPrevious: (json['deltaFromPrevious'] as num?)?.toDouble() ?? 0,
     );
@@ -759,7 +763,7 @@ class ClientMeasurements {
 
 /// Mirrors `SessionStatusDto` — serialised by index, matching the
 /// MediaType/`ChatMessage.fromJson` convention already used in this feature.
-enum SessionStatus { done, partial, missed }
+enum SessionStatus { done, partial, missed, planned }
 
 class SessionSetLog {
   final int setNumber;
@@ -844,6 +848,7 @@ class PrescribedSets {
 class SessionExerciseLog {
   final String workoutExerciseId;
   final String exerciseName;
+  final String? exerciseNameDe;
 
   /// Null when the logged exercise has no matching template (e.g. a
   /// substituted exercise) — show the logged sets without a prescription.
@@ -859,6 +864,7 @@ class SessionExerciseLog {
   const SessionExerciseLog({
     required this.workoutExerciseId,
     required this.exerciseName,
+    this.exerciseNameDe,
     this.prescribed,
     required this.skipped,
     required this.isPr,
@@ -871,6 +877,7 @@ class SessionExerciseLog {
     return SessionExerciseLog(
       workoutExerciseId: json['workoutExerciseId'] as String,
       exerciseName: json['exerciseName'] as String? ?? '',
+      exerciseNameDe: json['exerciseNameDe'] as String?,
       prescribed: prescribed == null ? null : PrescribedSets.fromJson(prescribed),
       skipped: json['skipped'] as bool? ?? false,
       isPr: json['isPr'] as bool? ?? false,
@@ -1030,6 +1037,7 @@ class ClientWorkoutExercise {
   final String id;
   final String exerciseId;
   final String exerciseName;
+  final String? exerciseNameDe;
   final String? notes;
   final int? supersetGroupId;
 
@@ -1043,6 +1051,7 @@ class ClientWorkoutExercise {
     required this.id,
     required this.exerciseId,
     required this.exerciseName,
+    this.exerciseNameDe,
     this.notes,
     this.supersetGroupId,
     this.exerciseMissing = false,
@@ -1054,6 +1063,7 @@ class ClientWorkoutExercise {
       id: json['id'] as String? ?? '',
       exerciseId: json['exerciseId'] as String? ?? '',
       exerciseName: json['exerciseName'] as String? ?? '',
+      exerciseNameDe: json['exerciseNameDe'] as String?,
       notes: json['notes'] as String?,
       supersetGroupId: json['supersetGroupId'] as int?,
       exerciseMissing: json['exerciseMissing'] as bool? ?? false,
@@ -1107,6 +1117,7 @@ class ClientWorkout {
 class ClientExerciseOption {
   final String id;
   final String name;
+  final String? nameDe;
   final String? description;
 
   /// True for an exercise that's the trainer's own rather than the client's
@@ -1125,6 +1136,7 @@ class ClientExerciseOption {
   const ClientExerciseOption({
     required this.id,
     required this.name,
+    this.nameDe,
     this.description,
     required this.isTrainerOwned,
     this.mediaExerciseId,
@@ -1134,6 +1146,7 @@ class ClientExerciseOption {
     return ClientExerciseOption(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
+      nameDe: json['nameDe'] as String?,
       description: json['description'] as String?,
       isTrainerOwned: json['isTrainerOwned'] as bool? ?? false,
       mediaExerciseId: json['mediaExerciseId'] as String?,
@@ -1228,3 +1241,9 @@ class CheckInInboxRow {
     CheckInStatus.notScheduled => 5,
   };
 }
+
+/// The name to draw for an exercise in the reader's language. One function for every
+/// console surface, so a screen can't forget the German name again; a blank German name
+/// reads as missing, exactly as on the trainee side.
+String consoleExerciseName(String languageCode, {required String name, String? nameDe}) =>
+    localizedExerciseText(languageCode, en: name, de: nameDe) ?? name;

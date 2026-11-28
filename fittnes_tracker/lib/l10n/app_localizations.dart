@@ -6390,6 +6390,12 @@ abstract class AppLocalizations {
   /// **'Missed'**
   String get sessionMissed;
 
+  /// No description provided for @sessionPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get sessionPlanned;
+
   /// No description provided for @sessionSkipped.
   ///
   /// In en, this message translates to:
@@ -6431,6 +6437,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} didn’t record this session.'**
   String noWorkoutLoggedBody(String name);
+
+  /// No description provided for @noWorkoutPlannedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started yet'**
+  String get noWorkoutPlannedTitle;
+
+  /// No description provided for @noWorkoutPlannedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can still train this session today.'**
+  String noWorkoutPlannedBody(String name);
 
   /// No description provided for @newPr.
   ///

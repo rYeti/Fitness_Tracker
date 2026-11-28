@@ -100,6 +100,7 @@ class AppRouter {
           path: '/console/:section',
           builder: (context, state) => PostAuthHome(
             initialConsoleRoute: _sectionFrom(state.pathParameters['section']),
+            initialClientId: state.uri.queryParameters['client'],
           ),
         ),
 

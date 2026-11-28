@@ -603,6 +603,13 @@ class _RosterCard extends StatelessWidget {
 
     return AppCard(
       onTap: onTap,
+      // One announcement for the card: name, programme and adherence. Without it the
+      // progress bar inside was read as the card's role.
+      semanticLabel: [
+        entry.clientName,
+        entry.programLabel ?? l10n.noActivePlan,
+        adherenceBadge(adherence, l10n).label,
+      ].join(', '),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -790,7 +797,7 @@ class _RosterTable extends StatelessWidget {
               ),
               itemBuilder: (context, index) {
                 final entry = roster[index];
-                return InkWell(
+                return Semantics(button: onClientSelected != null, child: InkWell(
                   onTap: onClientSelected == null
                       ? null
                       : () => onClientSelected!(entry),
@@ -911,7 +918,7 @@ class _RosterTable extends StatelessWidget {
                       ],
                     ),
                   ),
-                );
+                ));
               },
             ),
           ),

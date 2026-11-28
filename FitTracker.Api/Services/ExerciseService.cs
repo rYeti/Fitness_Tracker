@@ -62,11 +62,11 @@ public class ExerciseService : IExerciseService
         _exerciseRepository.GetVisibleIdsAsync(userId, ids);
 
     /// <inheritdoc/>
-    public Task<Dictionary<Guid, string>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds) =>
+    public Task<Dictionary<Guid, ExerciseNames>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds) =>
         _exerciseRepository.GetNamesByIdsAsync(exerciseIds);
 
     /// <inheritdoc/>
-    public Task<Dictionary<Guid, string>> GetNamesByWorkoutExerciseIdsAsync(IReadOnlyCollection<Guid> workoutExerciseIds) =>
+    public Task<Dictionary<Guid, ExerciseNames>> GetNamesByWorkoutExerciseIdsAsync(IReadOnlyCollection<Guid> workoutExerciseIds) =>
         _exerciseRepository.GetNamesByWorkoutExerciseIdsAsync(workoutExerciseIds);
 
     /// <inheritdoc/>
