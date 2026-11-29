@@ -231,7 +231,7 @@ const Pain: React.FC<{ hook: string; items: string[]; f: number; turn: string | 
         const y = 600 + i * 134 - (shown > 6 ? (shown - 6) * 134 : 0);
         const x = SAFE.left - 10 + (rnd(i, 1) - 0.5) * 80;
         const rot = (rnd(i, 2) - 0.5) * 7;
-        const initial = text.match(/·\s*(\p{Lu})/u)?.[1] ?? text[0];
+        const initial = text.match(/·\s*(\p{Lu})/u)?.[1] ?? text.match(/\p{L}/u)?.[0]?.toUpperCase() ?? '·';
         return (
           <div key={i} style={{ position: 'absolute', left: x + jitter * (i % 2 ? 1 : -1), top: y + fall * (900 + i * 60), width: 900, display: 'flex', alignItems: 'center', gap: 22,
             background: '#f4f4f4', borderRadius: 26, padding: '20px 26px', boxShadow: '0 14px 34px rgba(0,0,0,0.55)',
