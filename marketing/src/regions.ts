@@ -69,6 +69,8 @@ export const R = {
   foodNutrients: r(0.03, 0.1, 0.94, 0.4), // trainee/food-*.png: portion and nutrition for that amount
   // trainee/food-*.png: the protein row; it sits lower the more lines the food's name takes
   protein1: r(0.03, 0.48, 0.94, 0.045), protein2: r(0.03, 0.521, 0.94, 0.045), protein3: r(0.03, 0.563, 0.94, 0.045),
+  exKniebeuge: r(0.03, 0.75, 0.94, 0.11), // ex-kniebeuge.png: the library lists "Tiefe Kniebeuge" first; ours is the fourth row
+  exWaden: r(0.03, 0.48, 0.94, 0.11), // ex-wadenheben.png: the second row, under the one-legged variant
   exFirst: r(0.03, 0.32, 0.94, 0.14), // trainee/ex-*.png: the exercise the library search found
   planCalendar: r(0, 0.14, 1, 0.5), // trainee/plan.png: the month, today marked
   // client/profile.png

@@ -125,7 +125,7 @@ const Browser: React.FC<{ shot: Shot; since: number }> = ({ shot, since }) => {
 const Pop: React.FC<{ pop: { value: string; label: string }; row: { x: number; y: number; w: number; h: number }; t: number }> = ({ pop, row, t }) => {
   const cardW = 470, cardH = 250;
   const above = row.y > 620;
-  const cx = Math.min(WIDTH - SAFE.right - cardW + 40, Math.max(SAFE.left, row.x + row.w - cardW - 30));
+  const cx = Math.min(WIDTH - 60 - cardW - (pop.value.length > 6 ? 140 : 0), Math.max(SAFE.left, row.x + row.w - cardW - 30));
   const cy = above ? Math.max(330, row.y - cardH - 110) : Math.min(1180 - cardH, row.y + row.h + 110);
   const ax = row.x + row.w - 50, ay = above ? row.y - 8 : row.y + row.h + 8; // the row end the line points at
   const bx = cx + cardW * 0.7, by = above ? cy + cardH : cy;
@@ -136,9 +136,9 @@ const Pop: React.FC<{ pop: { value: string; label: string }; row: { x: number; y
           strokeDasharray={`16 12`} style={{ clipPath: `inset(0 ${100 - Math.min(1, t * 1.4) * 100}% 0 0)` }} opacity={Math.min(1, t * 2)} />
         <circle cx={ax} cy={ay} r={10 * Math.min(1, t * 2)} fill={ORANGE} />
       </svg>
-      <div style={{ position: 'absolute', left: cx, top: cy, width: cardW, minHeight: cardH, boxSizing: 'border-box', background: '#fff', borderRadius: 28, padding: '18px 36px',
+      <div style={{ position: 'absolute', left: cx, top: cy, minWidth: cardW - 80, minHeight: cardH, boxSizing: 'border-box', whiteSpace: 'nowrap', background: '#fff', borderRadius: 28, padding: '18px 36px',
         boxShadow: `0 0 0 9px ${ORANGE}, 0 26px 60px rgba(0,0,0,0.6)`, transform: `rotate(-3deg) scale(${0.2 + 0.8 * t})`, transformOrigin: `${(ax - cx) / cardW * 100}% ${above ? 100 : 0}%`, opacity: Math.min(1, t * 3) }}>
-        <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: pop.value.length > 6 ? 110 : 150, lineHeight: 1.02, color: '#111', letterSpacing: -2 }}>{pop.value}</div>
+        <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: pop.value.length > 6 ? 120 : 150, lineHeight: 1.02, color: '#111', letterSpacing: -2 }}>{pop.value}</div>
         {pop.label && <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 42, color: ORANGE }}>{pop.label}</div>}
       </div>
     </>

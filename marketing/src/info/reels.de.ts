@@ -240,9 +240,9 @@ export const REELS_DE: InfoReel[] = [
         { vo: 'Die Regel: immer gleich viel drücken wie ziehen.', line: '{y:Drücken} + {g:Ziehen} = ausgeglichen' },
       ] },
       { heading: 'Tag 2', tag: 'Unterkörper A', steps: [
-        { vo: 'Tag zwei, Unterkörper. Kniebeuge, vier mal fünf bis acht.', item: { kind: 'exercise', name: 'Kniebeuge', muscle: 'Beine', dose: '4 × 5–8' }, screen: { shot: 'trainee/ex-kniebeuge.png', focus: R.exFirst } },
+        { vo: 'Tag zwei, Unterkörper. Kniebeuge, vier mal fünf bis acht.', item: { kind: 'exercise', name: 'Kniebeuge', muscle: 'Beine', dose: '4 × 5–8' }, screen: { shot: 'trainee/ex-kniebeuge.png', focus: R.exKniebeuge } },
         { vo: 'Rumänisches Kreuzheben für die Rückseite.', item: { kind: 'exercise', name: 'Rumänisches Kreuzheben', muscle: 'Beinbeuger', dose: '3 × 8–10' }, screen: { shot: 'trainee/ex-rdl.png', focus: R.exFirst } },
-        { vo: 'Und Wadenheben zum Schluss.', item: { kind: 'exercise', name: 'Wadenheben', muscle: 'Waden', dose: '3 × 12–15' }, screen: { shot: 'trainee/ex-wadenheben.png', focus: R.exFirst } },
+        { vo: 'Und Wadenheben zum Schluss.', item: { kind: 'exercise', name: 'Wadenheben', muscle: 'Waden', dose: '3 × 12–15' }, screen: { shot: 'trainee/ex-wadenheben.png', focus: R.exWaden } },
         { vo: 'Schwere Übungen zuerst, leichte am Ende.', line: '{y:Schwer} zuerst, {g:leicht} am Ende' },
       ] },
       { heading: 'Tag 3 + 4', tag: 'Variante B', steps: [
