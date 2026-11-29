@@ -672,3 +672,42 @@ app, and the upload description doesn't need to say so.
 
 `make-audio.mjs` still writes the beds, because the older English set
 (`src/Video.tsx`) uses them; the German info reels no longer read them.
+
+## 15. The whole German set, made for TikTok
+
+The four problem-first coach reels of §13 were the format; the owner asked for
+"the rest of the shorts mainly for TikTok too". So every German reel now works
+the same way: no narrator, the viewer's own problem in the first second (as the
+hook over a pile of plain cards), the turn, the app solving it, a payoff and a
+question, in 18–25 seconds. TikTok rewards a reel watched to the end and
+watched again; at this length both are realistic, where the 35–54 second
+narrated lessons asked a stranger for nearly a minute.
+
+| Reel | Audience | The problem it opens on |
+|---|---|---|
+| `sonntag-checkins` | coaches | Sunday evening, 17 check-ins open |
+| `chats-tabellen` | coaches | clients spread over chats, sheets and forms |
+| `stille-kuendigung` | coaches | a client who doesn't quit, just disappears |
+| `onboarding-schnell` | coaches | onboarding by PDF, form and email |
+| `ruhetag-ziele` | coaches | a client eating like a training day on a rest day |
+| `programm-bibliothek` | coaches | typing the same plan for the tenth time |
+| `trainingsrueckblick` | coaches | "lief gut" and nothing else |
+| `konsole-funktionen` | coaches | coaching in five different apps (the feature tour) |
+| `app-funktionen` | users | three fitness apps for one person (the feature tour) |
+| `ober-unter-plan` | users | standing in the gym without a plan |
+| `protein-snacks` | users | snacks that never get you to your protein |
+| `protein-rechnung` | users | the "2 g per kilo, minimum!" advice |
+| `kalorien-fehler` | users | counting calories and nothing happens |
+| `progression` | users | the same weight on the bar for months |
+
+Three narrated coach lessons were dropped rather than converted:
+`checkin-vorlage`, `warnsignale` and `onboarding` told the same stories as
+`sonntag-checkins`, `stille-kuendigung` and `onboarding-schnell`, and two reels
+about one problem on one account split its viewers. They remain in the git
+history.
+
+Each reel's facts survive the cut where the viewer can check them: the snack
+values are the app's own food screens, the protein maths uses the weight on the
+app's weight screen and names its study, and the exercises are the library's.
+The narration voice (`make-voice.mjs`, `voice/`) is still there for any reel
+that is not `silent`; none of the German set uses it now.

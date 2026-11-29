@@ -46,7 +46,7 @@ function popOf(step: Step): { value: string; label: string } | null {
   const it = step.item;
   if (!it || it.kind === 'screen') return null;
   if (it.kind === 'stat') return { value: it.value, label: it.label };
-  if (it.kind === 'exercise') return { value: it.dose, label: 'Sätze × Wdh.' };
+  if (it.kind === 'exercise') return { value: it.dose, label: /^Woche/.test(it.muscle) ? `${it.muscle} · kg × Wdh.` : 'Sätze × Wdh.' };
   if (it.says) { const m = it.says.match(/^([\d.,]+\s*\w+)\s+(.*)$/); return m ? { value: m[1], label: m[2] } : { value: it.says, label: '' }; }
   return null;
 }
