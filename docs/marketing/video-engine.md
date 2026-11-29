@@ -652,3 +652,23 @@ answered with design when it was a question of *what the viewer recognises in
 the first second*. For a business audience that is their own problem, in their
 own words, before any product. The look decides whether they stay; the first
 line decides whether they stop.
+
+## 14. No music in the file
+
+The beds from `make-audio.mjs` (a synthesised four-chord loop under every reel)
+were meant to be neutral and licence-free. The owner heard them as what they
+were: "generic corporate marketing music slop". A bed that belongs to no
+artist and no trend is exactly the sound of a stock advert, and it worked
+against the post-not-ad rule from the first second.
+
+There is a second reason not to replace it with a better track. TikTok and
+Instagram each have their own sound libraries, licensed for use in posts, and
+reach on both is tied to the sound a post uses; a track baked into the file
+can't be swapped there and plays underneath whatever the poster picks. So the
+German reels now carry no music at all: only their own effects (the pop as a
+line lands, the clank of a part, the ding of a punchline, the whoosh of a cut)
+and, in the narrated reels, the voice. The sound is chosen at upload, in the
+app, and the upload description doesn't need to say so.
+
+`make-audio.mjs` still writes the beds, because the older English set
+(`src/Video.tsx`) uses them; the German info reels no longer read them.

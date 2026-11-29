@@ -265,7 +265,7 @@ const voiceExists = (lang: string, text: string) => (manifest as Record<string, 
 
 export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ video: reel, hook = 0 }) => {
   const f = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
   const fmt = useNumber();
   const { beats } = beatsOf(reel, hook);
   const now = [...beats].reverse().find((b) => f >= b.at) ?? beats[0];
@@ -325,7 +325,7 @@ export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ vid
     <LangContext.Provider value={reel.lang}>
       <AbsoluteFill>
         {view}
-        <Audio src={staticFile('audio/pulse.wav')} volume={(fr) => interpolate(fr, [0, durationInFrames - fps, durationInFrames], [reel.silent ? 0.4 : 0.13, reel.silent ? 0.4 : 0.13, 0], { extrapolateRight: 'clamp' })} />
+        {/* no music: the sound is chosen at upload from the platform's own library (§14) */}
         {beats.map((b, i) => {
           const opens = b.part === 'chapter' && b.step === 0;
           const step = b.part === 'chapter' ? reel.chapters[b.chapter].steps[b.step] : undefined;

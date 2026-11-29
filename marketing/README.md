@@ -17,7 +17,7 @@ folder is the machinery.
 | `src/Video.tsx`, `src/Root.tsx` | One composition renders any config; one composition per video, language and hook variant |
 | `public/marketing/screenshots/<de\|en>/` | The captures (see `INVENTORY.md` there) |
 | `capture/` | `seed-trainer.mjs` (trainer + six clients on a local API), `capture.mjs` (Playwright), `reset-local.sh` |
-| `scripts/` | `render.mjs`, `qa.mjs` (retention rules), `make-voice.mjs` (narration), `make-audio.mjs` (our own music and SFX) |
+| `scripts/` | `render.mjs`, `qa.mjs` (retention rules), `make-voice.mjs` (narration), `make-audio.mjs` (our own sound effects; the beds only for the English set) |
 | `analytics/` | `performance.csv` (fill in), `swipe-file.csv` (research log), `analyze.mjs` |
 | `videos/de/` | The rendered German MP4s, each with its upload description (`<id>.txt`), committed so they survive this container |
 
@@ -85,6 +85,7 @@ capture. Recorded in `docs/marketing/video-engine.md` §6.
 ## Rules that aren't optional
 
 - Coach reels open on the coach's own problem, with no narrator (`silent: true`; §13).
+- No music in the file: pick the sound at upload, from TikTok's or Instagram's own library (§14).
 - It teaches first and the app is the picture: the real screen fills the
   frame, dimmed; the row that matters lights up and its number lifts out;
   a barbell gets a plate for every part. The reference reel's pace, none of
@@ -97,5 +98,6 @@ capture. Recorded in `docs/marketing/video-engine.md` §6.
 - A number on screen is the app's (seeded demo data, never presented as a
   real client's result) or a cited study's.
 - No testimonials, user counts or results we don't have (`founder/facts.md`).
-- The music and sound effects are synthesised by `make-audio.mjs`; no
-  third-party track is used, so nothing needs a licence (GEMA included).
+- The sound effects are synthesised by `make-audio.mjs` and no track is baked
+  in, so the files need no licence (GEMA included); the music comes from the
+  platform's library at upload, under the platform's licence.
