@@ -9,7 +9,8 @@ import type { Audience, Category, Lang, Rect, Shot } from '../types';
 export type Item =
   | { kind: 'exercise'; name: string; muscle: string; dose: string }
   /** `bls` is the BLS source code; qa.mjs recomputes kcal and protein from the app's food list. */
-  | { kind: 'food'; name: string; grams: number; kcal: number; protein: number; bls: string }
+  /** `says`: the protein as the app's screen shows it (it rounds its own way), when that screen is on show. */
+  | { kind: 'food'; name: string; grams: number; kcal: number; protein: number; bls: string; says?: string }
   | { kind: 'stat'; value: string; label: string }
   | { kind: 'screen'; shot: Shot; focus: Rect; label?: string };
 

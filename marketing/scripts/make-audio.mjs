@@ -97,8 +97,26 @@ function pop() {
   return out;
 }
 
+/** Filtered noise swept up then down: the swish under a wipe between parts. */
+function whoosh() {
+  const len = 0.45, n = SR * len, out = new Float32Array(n); let lp = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / len / SR, env = Math.sin(Math.PI * t) ** 2, cut = 0.04 + 0.5 * Math.sin(Math.PI * t);
+    lp += cut * (noise() - lp); out[i] = lp * env * 3;
+  }
+  return out;
+}
+/** Two bright partials ringing out: the ding under a part's punchline. */
+function ding() {
+  const n = SR * 0.7, out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const t = i / SR; out[i] = (Math.sin(2 * Math.PI * 1318.5 * t) + 0.5 * Math.sin(2 * Math.PI * 2637 * t)) * Math.exp(-t * 6) * Math.min(1, t * 400); }
+  return out;
+}
+
 mkdirSync(OUT, { recursive: true });
 wav('drive', bed({ bpm: 124, seconds: 40, drums: true, clapOn: true, bassWave: 'saw', padVol: 0.12, hatVol: 0.22 }), 2.5);
 wav('pulse', bed({ bpm: 104, seconds: 40, drums: true, clapOn: false, bassWave: 'square', padVol: 0.16, hatVol: 0.16 }), 2.5);
 wav('glow', bed({ bpm: 88, seconds: 45, drums: false, clapOn: false, bassWave: 'sine', padVol: 0.3, hatVol: 0 }), 2);
 wav('pop', pop());
+wav('whoosh', whoosh());
+wav('ding', ding());

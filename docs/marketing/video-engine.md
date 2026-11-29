@@ -523,3 +523,41 @@ Two capture lessons: the Food tab's add buttons sit below a 760 px phone's
 fold and a mouse wheel doesn't scroll a touch page, so the capture opens the
 search on a tall viewport and shrinks it back; and the library's search box
 re-renders while it filters, so it is typed into once and never read back.
+
+## 11. Back toward the reference, on purpose this time
+
+The Notes-and-recordings reels showed the app and were still "not engaging
+enough, especially compared with the TCG video … we went too far to the other
+side". Fair: each round had removed whatever the owner named (the ad
+signature, the corporate palette, the card look, the notes) and in doing so
+had also removed the things that made the reference work, because nobody had
+written down what those were. So this time the reference was taken apart
+frame by frame before anything was built, and the mechanics were separated
+from its subject.
+
+| What the reference does | Why it holds attention | What the reel does |
+|---|---|---|
+| Saturated blue background with drifting petals | The frame is never still, even while a line is being read | A saturated gradient in the subject's colour (green for food and the app, red for training, blue for coaches), slow light rays from above, rising particles |
+| The product (cards) shown big from frame 0, three fanned out | The first frame already shows what this is about | Three real app screens fanned out under the title |
+| "COMBO #1" with the key number in a yellow pill, always on top | You always know where you are and what matters | The chapter's heading with its tag in a yellow pill |
+| Cards added left to right with a line between them | Each beat adds something you can see | Each app screen the chapter shows flies in big and settles into a row, joined by a yellow line |
+| Lines below in caps with coloured keywords | The eye reads the number first | The same: `{y:}` yellow, `{g:}` green, `{r:}` red, `{b:}` blue |
+| A punchline badge per combo ("3 BODIES!") | Each part ends on a payoff | The callout as a yellow-bordered badge, with a ding and a small shake |
+| Petal swish between combos, dashes counting 1 of 3 | A clear cut and a reason to stay for the next one | A light swish and a whoosh at each part, dashes counting the parts |
+
+What it does *not* copy is the subject's dress: no card-game frames, no
+compass circle, no petals, and the "cards" are real screens of the app, never
+drawn. That line is where the earlier "too close to the reference" verdict
+was; this sits on the mechanics side of it.
+
+The data did not change again. The view is one file (`InfoReelView.tsx`); the
+step's `screen` from §10 is what fills the card row; a food item's `says` is
+the protein exactly as the app's screen shows it, because the app rounds
+differently from the BLS figures `qa.mjs` checks (23.3 g shows as 24 g; worth
+a look in the app). The sound effects (`whoosh`, `ding`) are synthesised by
+`make-audio.mjs` like the rest.
+
+**The lesson.** Feedback names a symptom; it rarely names the mechanism. Three
+rounds removed symptoms and threw out mechanisms with them. Writing the table
+above first, what each element of the reference *does* rather than what it
+*is*, is what made it possible to keep the engagement and drop the costume.
