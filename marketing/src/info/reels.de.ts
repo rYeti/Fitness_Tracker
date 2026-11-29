@@ -15,6 +15,71 @@ const desk = (shot: string, focus: (typeof R)[keyof typeof R]) => ({
 });
 
 export const REELS_DE: InfoReel[] = [
+  // ───────────── For coaches: problem first, no narrator (§13) ─────────────
+  {
+    id: 'sonntag-checkins', lang: 'de', title: 'Sonntag, 17 Check-ins', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    intro: { title: 'Check-ins', tag: 'am Sonntag', vo: 'Oder so:' },
+    hooks: ['POV: Sonntag, 20 Uhr. {r:17 Check-ins} offen.', 'Dein Sonntag als Coach?', 'Check-ins lesen bis {r:Mitternacht}?'],
+    pain: ['Check-in · Markus: „Gewicht? Hab ich vergessen“', 'Check-in · Lena: 4 Screenshots', 'Check-in · Tom: noch nichts', 'Check-in · Priya: „Kalorien so ca. 1.800?“', 'Tabelle · Gewichte_KW47.xlsx', 'Formular · 12 neue Antworten'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Check-ins', steps: [
+        { vo: 'Alle Check-ins in einem Eingang. Wer fertig ist, wer noch fehlt.', item: { kind: 'screen', shot: 'console-mobile/check-ins.png', focus: M.inbox } },
+        { vo: 'Die Zahlen stehen schon drin.', item: { kind: 'stat', value: '4 von 4', label: 'Einheiten' }, screen: { shot: 'console-mobile/client-sophie.png', focus: M.checkinStats } },
+        { vo: 'Aus dem, was dein Kunde die Woche geloggt hat.', line: 'Aus dem, was dein Kunde {y:geloggt} hat.' },
+        { vo: 'Du liest nur noch und antwortest.', callout: 'Du liest nur noch.' },
+      ] },
+    ],
+    outro: { ask: 'Wie lange sitzt du sonntags an Check-ins?', sub: '', vo: 'Wie lange sitzt du sonntags an Check-ins?' },
+    post: 'Sonntagabend, 17 Check-ins offen, die Hälfte ohne Zahlen. In der ForgeForm Trainer-Konsole kommen Check-ins mit Einheiten, Kalorienschnitt, Tagen im Ziel und Gewichtstrend schon ausgefüllt an, aus dem, was dein Kunde geloggt hat. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'chats-tabellen', lang: 'de', title: 'Coaching in fünf Apps', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    intro: { title: 'Ein Ort', tag: 'statt fünf', vo: 'Alles an einem Ort:' },
+    hooks: ['Deine Kunden in {r:5 Chats} und {r:3 Tabellen}?', 'Ab {r:15 Kunden} wird es chaotisch', 'Wo war nochmal Markus\u2019 Plan?'],
+    pain: ['Chat · Sophie: „Welcher Plan gilt jetzt?“', 'Tabelle · Pläne_2026_neu (2).xlsx', 'Chat · Daniel: Foto vom Mittagessen', 'Formular · Wochen-Check-in (Kopie)', 'Notiz · Markus Ziele anpassen!!', 'Chat · Lena: „Hast du meine Werte?“'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Ein Ort', steps: [
+        { vo: 'Alle Kunden auf einem Bildschirm, mit Trainingstreue und letztem Training.', item: { kind: 'screen', shot: 'console-mobile/dashboard.png', focus: M.roster } },
+        { vo: 'Ziele pro Kunde, auf Wunsch getrennt für Ruhetage.', item: { kind: 'screen', shot: 'console-mobile/nutrition.png', focus: M.targets } },
+        { vo: 'Jeder Satz, den dein Kunde loggt.', item: { kind: 'screen', shot: 'console-mobile/session-detail.png', focus: M.sets } },
+        { vo: 'Am Handy und im Browser.', item: { kind: 'screen', shot: 'console-desktop/dashboard.png', focus: R.roster } },
+      ] },
+    ],
+    outro: { ask: 'Wie viele Apps nutzt du gerade fürs Coaching?', sub: '', vo: 'Wie viele Apps nutzt du gerade fürs Coaching?' },
+    post: 'Chats, Tabellen, Formulare: irgendwann weißt du nicht mehr, wo was steht. In der ForgeForm Trainer-Konsole hast du Kunden, Ziele, Pläne und jeden geloggten Satz an einem Ort, am Handy und im Browser. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'stille-kuendigung', lang: 'de', title: 'Kunden, die leise gehen', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    intro: { title: 'Leise Kündigung', tag: 'erkennen', vo: 'So siehst du es vorher:' },
+    hooks: ['Er kündigt nicht. Er {r:verschwindet}.', 'Das merkst du immer {r:zu spät}', 'Er sagt nichts. {y:Die Zahlen schon.}'],
+    pain: ['Letztes Training · vor 12 Tagen', 'Check-in · keine Antwort', 'Essen geloggt · 3 von 14 Tagen', 'Chat · gelesen, keine Antwort', 'Tom: „Sorry, war viel los“'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Signale', steps: [
+        { vo: 'Die Trainingstreue fällt.', item: { kind: 'stat', value: '34 %', label: 'Trainingstreue, 28 Tage' }, screen: { shot: 'console-mobile/client-tom.png', focus: M.tomAdherence } },
+        { vo: 'Der Check-in bleibt aus.', item: { kind: 'screen', shot: 'console-mobile/client-tom.png', focus: M.tomWaiting } },
+        { vo: 'Im Roster siehst du es auf einen Blick.', item: { kind: 'screen', shot: 'console-mobile/dashboard.png', focus: M.roster } },
+        { vo: 'Heute anschreiben, nicht nächsten Monat.', callout: 'Heute anschreiben.' },
+      ] },
+    ],
+    outro: { ask: 'Woran merkst du, dass ein Kunde abspringt?', sub: '', vo: 'Woran merkst du, dass ein Kunde abspringt?' },
+    post: 'Kunden kündigen selten laut. Erst fällt die Trainingstreue, dann bleibt der Check-in aus. In der ForgeForm Trainer-Konsole siehst du beides, bevor es zu spät ist. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'onboarding-schnell', lang: 'de', title: 'Onboarding ohne PDF', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    intro: { title: 'Onboarding', tag: 'in 3 Schritten', vo: 'Oder in drei Schritten:' },
+    hooks: ['Onboarding ohne {r:PDF}, Formular und E-Mail', 'Neuer Kunde. Und jetzt {r:10 Mails}?', 'So startet ein Kunde {y:heute}'],
+    pain: ['E-Mail · Anamnesebogen.pdf', 'E-Mail · Trainingsplan_v3.pdf', 'Formular · Ernährung (17 Fragen)', 'Chat · „Wo finde ich den Plan?“', 'E-Mail · Re: Re: Re: Ziele'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Onboarding', steps: [
+        { vo: 'Einladen: ein Link, dein Kunde tritt in seiner App bei.', item: { kind: 'screen', shot: 'console-mobile/invite.png', focus: M.inviteSheet } },
+        { vo: 'Ziele setzen: Kalorien und Makros.', item: { kind: 'screen', shot: 'console-mobile/nutrition.png', focus: M.targets } },
+        { vo: 'Plan zuweisen: aus deiner Bibliothek.', item: { kind: 'screen', shot: 'console-mobile/programmes.png', focus: M.programme } },
+        { vo: 'Fertig in drei Schritten.', callout: 'Fertig in 3 Schritten.' },
+      ] },
+    ],
+    outro: { ask: 'Was nervt dich beim Onboarding am meisten?', sub: '', vo: 'Was nervt dich beim Onboarding am meisten?' },
+    post: 'Neuer Online-Kunde ohne PDF-Mails und Formulare: in der ForgeForm Trainer-Konsole einladen (Link oder Code), Kalorien- und Makroziele setzen, Plan aus deiner Bibliothek zuweisen. Link in Bio. ' + COACH,
+  },
   // ───────────── For coaches (first) ─────────────
   {
     id: 'konsole-funktionen', lang: 'de', title: 'Die Trainer-Konsole in 6 Funktionen', audience: 'trainers', category: 'product', series: 'Für Coaches',

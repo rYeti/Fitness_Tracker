@@ -84,6 +84,7 @@ capture. Recorded in `docs/marketing/video-engine.md` §6.
 
 ## Rules that aren't optional
 
+- Coach reels open on the coach's own problem, with no narrator (`silent: true`; §13).
 - It teaches first and the app is the picture: the real screen fills the
   frame, dimmed; the row that matters lights up and its number lifts out;
   a barbell gets a plate for every part. The reference reel's pace, none of

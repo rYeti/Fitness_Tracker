@@ -602,3 +602,53 @@ row down; a region measured on one food was a row off on the next.
 reference does it, and then build the "how" from your own material. A
 reference tells you the effect you want; the moment its shapes appear in your
 frame, you are copying.
+
+## 13. Coaches don't watch lessons: problem first, no narrator
+
+The owner's next verdict was not about the look at all: "still not engaging
+enough to gain users, especially PTs." He was right, and the reason sits in
+the scripts, not the frames. Every coach reel so far was a *lesson*: "three
+warning signs", "onboarding in four steps". A coach scrolling at night is not
+looking for a course; they stop for their own situation. And every reel spoke
+with a synthetic voice, which a viewer places as "advert" within a second, no
+matter what is on screen. The research had both answers already (§F13 POV,
+§F15 chaos versus one screen, and §6's coach pains: check-ins as the biggest
+admin drain, the WhatsApp-and-spreadsheet breaking point at 10–20 clients); the
+reels just hadn't used them.
+
+So the owner was asked two things, and chose: **no voice**, and **all four
+pains** he recognised from trainers (Sunday check-ins, chats and spreadsheets,
+clients going quiet, slow onboarding). That gave four new reels, 19–23 seconds
+each, built the same way:
+
+| Beat | Seconds | What happens |
+|---|---|---|
+| Problem | ~3 | The hook as the coach's own moment ("POV: Sonntag, 20 Uhr. 17 Check-ins offen."), over a pile of messages, files and forms that keeps growing, with a badge count climbing and the pile shaking |
+| Turn | ~1.5 | The pile falls away; "Oder so:" lands on an orange slab with a clank |
+| Proof | ~12 | The in-app look of §12: the real console, the row that matters lit, the number lifting out, one line per beat |
+| Payoff | ~2 | The punchline on the orange slab ("Du liest nur noch.") |
+| Close | ~2 | A question in the coach's words ("Wie lange sitzt du sonntags an Check-ins?") |
+
+A reel marked `silent` has no narration at all: each line stays up as long as
+it takes to read (`readSeconds` in `timeline.ts`: about 3.2 words a second,
+never under 1.5 s), a step with no `line` shows its `vo` as the caption, the
+bed is louder because it *is* the sound (it is meant to be replaced by a
+trending sound at upload), and every beat has a pop. `make-voice.mjs` skips
+silent reels and `qa.mjs` doesn't ask them for audio.
+
+The pile in the opening is deliberately nobody's interface: plain light cards
+with an initial, never a messenger's green or a spreadsheet's grid. Imitating
+another product's screen would be a claim about that product; the cards only
+describe the coach's week. The numbers in it ("17 Check-ins", "vor 12 Tagen")
+are the scenario of a POV, not a figure about ForgeForm or its users, and the
+proof that follows is the real console over the seeded demo roster.
+
+One readability fix came with it and applies to every reel: a caption now sits
+on a dark backing, because a white line could land on the lit (bright) row of
+a light console screen and vanish.
+
+**The lesson.** Six rounds of look changed little because the brief was
+answered with design when it was a question of *what the viewer recognises in
+the first second*. For a business audience that is their own problem, in their
+own words, before any product. The look decides whether they stay; the first
+line decides whether they stop.

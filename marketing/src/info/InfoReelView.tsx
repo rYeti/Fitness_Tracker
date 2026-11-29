@@ -172,7 +172,9 @@ const Caption: React.FC<{ text: string; punch: boolean; t: number }> = ({ text, 
       <span style={{ display: 'inline', fontFamily: SANS, fontWeight: 700, fontSize: 76, lineHeight: 1.35, color: '#fff', background: ORANGE, padding: '6px 22px', borderRadius: 16,
         boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone', boxShadow: '0 12px 30px rgba(0,0,0,0.5)' }}>{stripMarks(text)}</span>
     ) : (
-      <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 64, lineHeight: 1.18, color: '#fff', textShadow: SHADOW }}><Marked text={text} /></div>
+      // on a dark backing: the line can land on the lit (bright) part of the screen
+      <span style={{ display: 'inline', fontFamily: SANS, fontWeight: 700, fontSize: 62, lineHeight: 1.42, color: '#fff', background: 'rgba(18,18,18,0.86)', padding: '6px 20px',
+        borderRadius: 14, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}><Marked text={text} /></span>
     )}
   </div>
 );
@@ -204,6 +206,52 @@ const Title: React.FC<{ title: string; sub?: string; t: number; top: number }> =
   </div>
 );
 
+// ── the problem a silent reel opens on ────────────────────────────────────────────────────
+
+const rnd = (i: number, n: number) => ((Math.sin(i * 127.1 + n * 311.7) * 43758.5453) % 1 + 1) % 1;
+
+/**
+ * The coach's mess, piling up under the hook: messages, files and forms as plain notification
+ * cards (no messenger's or spreadsheet's look; it is nobody's screen), one every few frames,
+ * with a count that keeps climbing. On the turn they fall away.
+ */
+const Pain: React.FC<{ hook: string; items: string[]; f: number; turn: string | null; turnSince: number }> = ({ hook, items, f, turn, turnSince }) => {
+  const shown = Math.min(items.length, Math.floor(f / 9) + 1);
+  const fall = turn ? progress(turnSince, 0, 12) : 0;
+  const jitter = turn ? 0 : Math.sin(f * 1.7) * Math.min(6, shown * 0.9);
+  return (
+    <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 35%, #2b2b2b 0%, #141414 75%)', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', top: SAFE.top + 10, left: SAFE.left, right: SAFE.right - 20, fontFamily: SANS, fontWeight: 700, fontSize: 84, lineHeight: 1.1,
+        color: '#fff', textShadow: SHADOW, opacity: 1 - fall, transform: `scale(${1.12 - 0.12 * enter(f, 0, 14)})`, transformOrigin: 'left top' }}><Marked text={hook} /></div>
+      <div style={{ position: 'absolute', top: 470, right: SAFE.right - 10, width: 96, height: 96, borderRadius: 48, background: '#E53935', color: '#fff', fontFamily: SANS, fontWeight: 700,
+        fontSize: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 20px rgba(0,0,0,0.5)', transform: `scale(${1 + 0.15 * Math.max(0, 1 - (f % 9) / 6)})`,
+        opacity: 1 - fall }}>{shown * 3 + 2}</div>
+      {items.slice(0, shown).map((text, i) => {
+        const t = enter(f - i * 9, 0, 12);
+        const y = 600 + i * 134 - (shown > 6 ? (shown - 6) * 134 : 0);
+        const x = SAFE.left - 10 + (rnd(i, 1) - 0.5) * 80;
+        const rot = (rnd(i, 2) - 0.5) * 7;
+        const initial = text.match(/·\s*(\p{Lu})/u)?.[1] ?? text[0];
+        return (
+          <div key={i} style={{ position: 'absolute', left: x + jitter * (i % 2 ? 1 : -1), top: y + fall * (900 + i * 60), width: 900, display: 'flex', alignItems: 'center', gap: 22,
+            background: '#f4f4f4', borderRadius: 26, padding: '20px 26px', boxShadow: '0 14px 34px rgba(0,0,0,0.55)',
+            transform: `rotate(${rot + fall * (i % 2 ? 25 : -25)}deg) scale(${0.7 + 0.3 * t})`, opacity: Math.min(1, t * 2) }}>
+            <div style={{ width: 62, height: 62, borderRadius: 31, background: '#9e9e9e', color: '#fff', fontFamily: SANS, fontWeight: 700, fontSize: 30,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{initial}</div>
+            <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: 42, color: '#222', lineHeight: 1.2 }}>{text}</div>
+          </div>
+        );
+      })}
+      {turn && (
+        <div style={{ position: 'absolute', top: 820, left: 0, right: 0, textAlign: 'center' }}>
+          <span style={{ display: 'inline-block', fontFamily: SANS, fontWeight: 700, fontSize: 110, color: '#fff', background: ORANGE, padding: '10px 44px', borderRadius: 24,
+            transform: `scale(${1.5 - 0.5 * enter(turnSince, 0, 12)}) rotate(-2deg)`, boxShadow: '0 20px 50px rgba(0,0,0,0.6)' }}>{turn}</span>
+        </div>
+      )}
+    </AbsoluteFill>
+  );
+};
+
 const firstShot = (reel: InfoReel) => {
   for (const c of reel.chapters) { const s = screenAt(c, 0); if (s && !isDesk(s.shot)) return s.shot; }
   return undefined;
@@ -234,7 +282,7 @@ export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ vid
     const chapterSince = f - startOf((b) => b.part === 'chapter' && b.chapter === now.chapter && b.step === 0);
     const ownScreen = shown.from === now.step;
     const pop = ownScreen ? popOf(step) : null;
-    const line = lineOf(step, fmt);
+    const line = reel.silent ? step.callout ?? step.line ?? step.vo : lineOf(step, fmt);
     const desk = isDesk(shown.shot);
     // the row lights while its own step speaks, and goes out for a line spoken over a borrowed screen
     const lit = desk ? 0 : ownScreen ? progress(screenSince, 8, 18) : 1 - progress(since, 0, 10);
@@ -242,12 +290,15 @@ export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ vid
       <>
         {desk ? <Browser shot={shown.shot} since={screenSince} /> : <Stage shot={shown.shot} since={screenSince} lit={lit} />}
         {pop && !desk && <Pop pop={pop} row={litRect(shown.shot, reel.lang, screenSince)} t={enter(since, 14, 13)} />}
-        <Chip reel={reel} at={now.chapter} t={enter(chapterSince, 0, 14)} />
+        {!reel.silent && <Chip reel={reel} at={now.chapter} t={enter(chapterSince, 0, 14)} />}
         {line && <Caption text={line} punch={!!step.callout} t={enter(since, pop ? 22 : 4, 14)} />}
         {desk && !line && <Caption text="Geht auch am Rechner, im Browser" punch={false} t={enter(since, 4, 14)} />}
-        <Barbell n={n} loaded={now.chapter + 1} t={progress(chapterSince, 0, 12)} />
+        {!reel.silent && <Barbell n={n} loaded={now.chapter + 1} t={progress(chapterSince, 0, 12)} />}
       </>
     );
+  } else if (now.part === 'intro' && reel.silent && reel.pain) {
+    const turnAt = startOf((b) => b.part === 'intro' && b.step === 1);
+    view = <Pain hook={reel.hooks[hook] ?? reel.hooks[0]} items={reel.pain} f={Math.min(f, turnAt)} turn={now.step === 1 ? reel.intro.vo : null} turnSince={f - turnAt} />;
   } else {
     const intro = now.part === 'intro';
     const shot = intro ? firstShot(reel) : lastShot(reel);
@@ -264,7 +315,7 @@ export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ vid
         ) : (
           <>
             <Title title={reel.outro.ask} sub={reel.outro.keyword ? `Kommentier „${reel.outro.keyword}“` : undefined} t={enter(since, 0, 14)} top={420} />
-            <Barbell n={n} loaded={n} t={1} />
+            {!reel.silent && <Barbell n={n} loaded={n} t={1} />}
           </>
         )}
       </>
@@ -274,11 +325,11 @@ export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ vid
     <LangContext.Provider value={reel.lang}>
       <AbsoluteFill>
         {view}
-        <Audio src={staticFile('audio/pulse.wav')} volume={(fr) => interpolate(fr, [0, durationInFrames - fps, durationInFrames], [0.13, 0.13, 0], { extrapolateRight: 'clamp' })} />
+        <Audio src={staticFile('audio/pulse.wav')} volume={(fr) => interpolate(fr, [0, durationInFrames - fps, durationInFrames], [reel.silent ? 0.4 : 0.13, reel.silent ? 0.4 : 0.13, 0], { extrapolateRight: 'clamp' })} />
         {beats.map((b, i) => {
           const opens = b.part === 'chapter' && b.step === 0;
           const step = b.part === 'chapter' ? reel.chapters[b.chapter].steps[b.step] : undefined;
-          const sfx = opens ? 'clank' : b.part === 'outro' ? 'whoosh' : step?.callout ? 'ding' : step && (popOf(step) || step.line) ? 'pop' : undefined;
+          const sfx = opens ? (reel.silent ? 'whoosh' : 'clank') : b.part === 'outro' ? 'whoosh' : step?.callout ? 'ding' : step && (reel.silent || popOf(step) || step.line) ? 'pop' : reel.silent && b.part === 'intro' && b.step === 1 ? 'clank' : undefined;
           return (
             <Sequence key={i} from={b.at} durationInFrames={b.frames + fps} layout="none">
               {voiceExists(reel.lang, b.vo) && <Audio src={staticFile(`voice/${voiceKey(reel.lang, b.vo)}.mp3`)} />}

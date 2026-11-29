@@ -33,7 +33,7 @@ const { REELS_DE, voiceKey, stripMarks } = await import(`data:text/javascript;ba
 
 const manifest = {};
 let script = '# Voice-over script (German info reels)\n\nEach line is one file in `marketing/public/voice/`. Record a line, save it as that name (MP3), run `node scripts/make-voice.mjs`, render again: the timing follows the recording.\n';
-for (const reel of REELS_DE) {
+for (const reel of REELS_DE.filter((r) => !r.silent)) {
   const lines = [reel.intro.vo, ...reel.hooks.map(stripMarks), ...reel.chapters.flatMap((c) => c.steps.map((s) => s.vo)), reel.outro.vo];
   script += `\n## ${reel.id}: ${reel.title}\n\n| File | Line |\n|---|---|\n`;
   for (const [i, text] of lines.entries()) {

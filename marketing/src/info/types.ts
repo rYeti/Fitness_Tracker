@@ -48,4 +48,11 @@ export type InfoReel = {
   outro: { ask: string; keyword?: string; sub: string; vo: string };
   /** The upload description: caption, link and hashtags. */
   post: string;
+  /**
+   * No narrator: the text carries the reel, over a sound chosen at upload (§13). Each line stays up
+   * as long as it takes to read, and `vo` is the line shown when a step has no `line` of its own.
+   */
+  silent?: boolean;
+  /** The problem a silent reel opens on: snippets of the coach's mess, piling up under the hook. */
+  pain?: string[];
 };

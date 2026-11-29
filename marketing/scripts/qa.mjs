@@ -86,7 +86,7 @@ for (const r of REELS_DE) {
   if (/google play|play store|jetzt (laden|herunterladen)/i.test(r.outro.ask + r.outro.sub)) problems.push('P3 the ending reads like an ad; put the store in the post');
   const lines = [r.intro.vo, ...r.hooks.map(stripMarks), ...r.chapters.flatMap((c) => c.steps.map((s) => s.vo)), r.outro.vo];
   const unvoiced = lines.filter((l) => manifest[voiceKey(r.lang, l)] === undefined).length;
-  if (unvoiced) problems.push(`${unvoiced} narration line(s) have no audio: run node scripts/make-voice.mjs`);
+  if (unvoiced && !r.silent) problems.push(`${unvoiced} narration line(s) have no audio: run node scripts/make-voice.mjs`);
   for (const c of r.chapters) {
     if (c.steps.filter((s) => s.item).length > 4) problems.push(`"${c.heading}" has more than four items (the log runs into the caption area)`);
     if (c.steps.length > 5) problems.push(`"${c.heading}" has more than five steps`);
