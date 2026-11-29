@@ -561,3 +561,44 @@ a look in the app). The sound effects (`whoosh`, `ding`) are synthesised by
 rounds removed symptoms and threw out mechanisms with them. Writing the table
 above first, what each element of the reference *does* rather than what it
 *is*, is what made it possible to keep the engagement and drop the costume.
+
+## 12. Our own look: in the app, with a barbell
+
+§11 was rendered, and the owner's verdict was immediate: "too much of a copy
+instead of just referring". It was. The table in §11 listed the reference's
+mechanics, and then the build reproduced its *grammar* as well: the header
+with a yellow pill, three cards fanned out, cards in a row joined by a line, a
+yellow-bordered badge, dashes, and for the coach reels even the same deep
+blue. Mechanics are what an element does; grammar is how the reference
+happens to do it. Copy the grammar and you have the reference with different
+pictures.
+
+So two looks of our own were mocked up as stills, built only from the app and
+from fitness, and the owner chose one with a piece of the other:
+
+- **The stage is the app.** The real screen fills the frame, dimmed, and keeps
+  pushing in slowly. Every word sits on the dimmed screen, so it is always
+  readable, and the app is always the picture.
+- **The row that matters lights up.** The step's focus region is drawn again
+  at full brightness with a white outline and an orange glow, so the eye goes
+  where the narration is.
+- **Its number lifts out.** For a step with a number (a food's protein as the
+  app shows it, a stat, an exercise's sets × reps), a white card ringed in
+  Forge Orange springs out of the row, tilted, with a dashed line back to
+  where the number sits in the app.
+- **The part is a set.** The chip at the top is the app's own orange circle
+  ("Funktion 2", "Snack 2") with "von 6" and the part's name beside it.
+- **Progress is a barbell.** One plate per part on each side; each part slides
+  its plate on with a clank. The outro shows the bar fully loaded.
+- **The payoff** is the punchline on an orange slab with a ding.
+
+Every colour is the app's (charcoal, Forge Orange, white) and the font is its
+Montserrat. The desktop console keeps its browser window on a dark desk. The
+food rows the cards point at needed regions per food (`protein1`–`protein3` in
+`regions.ts`), because a food's name takes one to three lines and pushes the
+row down; a region measured on one food was a row off on the next.
+
+**The lesson**, added to §11's: separate what an element does from how the
+reference does it, and then build the "how" from your own material. A
+reference tells you the effect you want; the moment its shapes appear in your
+frame, you are copying.

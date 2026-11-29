@@ -113,6 +113,17 @@ function ding() {
   return out;
 }
 
+/** A plate sliding onto a bar: a short metallic knock (inharmonic partials over a noise tick). */
+function clank() {
+  const n = SR * 0.5, out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / SR;
+    out[i] = (Math.sin(2 * Math.PI * 523 * t) * 0.6 + Math.sin(2 * Math.PI * 1307 * t) * 0.35 + Math.sin(2 * Math.PI * 2210 * t) * 0.2) * Math.exp(-t * 14)
+      + noise() * Math.exp(-t * 90) * 0.5;
+  }
+  return out;
+}
+
 mkdirSync(OUT, { recursive: true });
 wav('drive', bed({ bpm: 124, seconds: 40, drums: true, clapOn: true, bassWave: 'saw', padVol: 0.12, hatVol: 0.22 }), 2.5);
 wav('pulse', bed({ bpm: 104, seconds: 40, drums: true, clapOn: false, bassWave: 'square', padVol: 0.16, hatVol: 0.16 }), 2.5);
@@ -120,3 +131,4 @@ wav('glow', bed({ bpm: 88, seconds: 45, drums: false, clapOn: false, bassWave: '
 wav('pop', pop());
 wav('whoosh', whoosh());
 wav('ding', ding());
+wav('clank', clank());

@@ -267,14 +267,14 @@ export const REELS_DE: InfoReel[] = [
     hooks: ['5 Snacks mit {y:20 g Protein} und mehr', 'Satt, {y:20 g Protein}, unter 200 kcal', 'Die Snacks, die {y:wirklich} Protein haben'],
     chapters: [
       { heading: 'Aus dem Kühlregal', tag: 'Milch', steps: [
-        { vo: 'Zweihundert Gramm Skyr: zwanzig Gramm Protein, hundertachtundzwanzig Kalorien.', item: { kind: 'food', name: 'Skyr', grams: 200, kcal: 128, protein: 20.7, bls: 'M710100', says: '20 g Protein' }, screen: { shot: 'trainee/food-skyr.png', focus: R.foodNutrients } },
-        { vo: 'Magerquark, gleiche Menge: vierundzwanzig Gramm.', item: { kind: 'food', name: 'Magerquark', grams: 200, kcal: 132, protein: 23.7, bls: 'M713100', says: '24 g Protein' }, screen: { shot: 'trainee/food-magerquark.png', focus: R.foodNutrients } },
-        { vo: 'Körniger Frischkäse: auch vierundzwanzig.', item: { kind: 'food', name: 'Körniger Frischkäse', grams: 200, kcal: 146, protein: 23.6, bls: 'M711100', says: '24 g Protein' }, screen: { shot: 'trainee/food-koerniger-frischkaese.png', focus: R.foodNutrients } },
+        { vo: 'Zweihundert Gramm Skyr: zwanzig Gramm Protein, hundertachtundzwanzig Kalorien.', item: { kind: 'food', name: 'Skyr', grams: 200, kcal: 128, protein: 20.7, bls: 'M710100', says: '20 g Protein' }, screen: { shot: 'trainee/food-skyr.png', focus: R.protein2 } },
+        { vo: 'Magerquark, gleiche Menge: vierundzwanzig Gramm.', item: { kind: 'food', name: 'Magerquark', grams: 200, kcal: 132, protein: 23.7, bls: 'M713100', says: '24 g Protein' }, screen: { shot: 'trainee/food-magerquark.png', focus: R.protein3 } },
+        { vo: 'Körniger Frischkäse: auch vierundzwanzig.', item: { kind: 'food', name: 'Körniger Frischkäse', grams: 200, kcal: 146, protein: 23.6, bls: 'M711100', says: '24 g Protein' }, screen: { shot: 'trainee/food-koerniger-frischkaese.png', focus: R.protein2 } },
         { vo: 'Alle drei billig und in jedem Supermarkt.', line: '{g:Billig} und in {y:jedem} Supermarkt' },
       ] },
       { heading: 'Ohne Kühlschrank', tag: 'Dose + Tofu', steps: [
-        { vo: 'Eine Dose Thunfisch im eigenen Saft: achtundzwanzig Gramm.', item: { kind: 'food', name: 'Thunfisch im Saft', grams: 120, kcal: 114, protein: 27.4, bls: 'T121902', says: '28 g Protein' }, screen: { shot: 'trainee/food-thunfisch.png', focus: R.foodNutrients } },
-        { vo: 'Pflanzlich: hundertfünfzig Gramm Tofu, vierundzwanzig Gramm.', item: { kind: 'food', name: 'Tofu', grams: 150, kcal: 173, protein: 23.3, bls: 'H861000', says: '24 g Protein' }, screen: { shot: 'trainee/food-tofu.png', focus: R.foodNutrients } },
+        { vo: 'Eine Dose Thunfisch im eigenen Saft: achtundzwanzig Gramm.', item: { kind: 'food', name: 'Thunfisch im Saft', grams: 120, kcal: 114, protein: 27.4, bls: 'T121902', says: '28 g Protein' }, screen: { shot: 'trainee/food-thunfisch.png', focus: R.protein2 } },
+        { vo: 'Pflanzlich: hundertfünfzig Gramm Tofu, vierundzwanzig Gramm.', item: { kind: 'food', name: 'Tofu', grams: 150, kcal: 173, protein: 23.3, bls: 'H861000', says: '24 g Protein' }, screen: { shot: 'trainee/food-tofu.png', focus: R.protein1 } },
         { vo: 'Und alle fünf bleiben unter zweihundert Kalorien.', callout: 'Alle {y:unter 200 kcal}' },
       ] },
       { heading: 'Der Haken', tag: 'Abwiegen', steps: [
@@ -321,7 +321,7 @@ export const REELS_DE: InfoReel[] = [
         { vo: 'Darum: Barcode scannen. Hundertfünfzig Gramm Skyr, sechsundneunzig Kalorien.', item: { kind: 'screen', shot: 'trainee/scanned.png', focus: R.scannedCard } },
       ] },
       { heading: 'Fehler #2', tag: 'Kleinigkeiten', steps: [
-        { vo: 'Fehler zwei: die Kleinigkeiten. Eine Handvoll Mandeln hat über hundertsechzig Kalorien.', item: { kind: 'food', name: 'Mandeln', grams: 30, kcal: 163, protein: 6.7, bls: 'H210100', says: '6,6 g Protein' }, screen: { shot: 'trainee/food-mandeln.png', focus: R.foodNutrients } },
+        { vo: 'Fehler zwei: die Kleinigkeiten. Eine Handvoll Mandeln hat über hundertsechzig Kalorien.', item: { kind: 'food', name: 'Mandeln', grams: 30, kcal: 163, protein: 6.7, bls: 'H210100', says: '6,6 g Protein' }, screen: { shot: 'trainee/food-mandeln.png', focus: R.protein1 } },
         { vo: 'Die zählen genauso.', line: '{r:Nicht} geloggt heißt {y:trotzdem} gegessen' },
       ] },
       { heading: 'Fehler #3', tag: 'Nur heute', steps: [

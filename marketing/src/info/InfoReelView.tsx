@@ -2,290 +2,215 @@ import React, { useContext } from 'react';
 import { AbsoluteFill, Audio, Img, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import '../fonts';
 import { ratioOf, shotSrc } from '../components/ScreenRecording';
-import { enter } from '../components/motion';
+import { enter, progress } from '../components/motion';
 import { LangContext, useNumber } from '../lang';
 import { SAFE, WIDTH } from '../theme';
-import { beatsOf, type Beat, voiceKey } from './timeline';
+import { beatsOf, type Beat, stripMarks, voiceKey } from './timeline';
 import manifest from './voice-manifest.json';
 import type { Chapter, InfoReel, Item, Step } from './types';
 
-// What makes an info reel hold attention (docs/marketing/video-engine.md §11), taken from the
-// owner's reference and carried over to fitness and to the app: a saturated background that never
-// stops moving, the thing itself shown big from the first frame (here: real app screens as cards),
-// a header that names the part and its key fact in a yellow pill, cards added one by one with a
-// line between them, coloured keywords, a punchline badge that pops, a swish between parts and
-// dashes that count them. No card-game art and no circle: rays, rising particles, the app.
-export const HANDLE = '@forgeform'; // placeholder: the account's real handle once it exists
-const ANTON = 'Anton, sans-serif';
-const INTER = 'Inter, sans-serif';
-const Y = '#FFD60A';
-const MARK = { y: Y, g: '#4ADE80', r: '#FF5A5F', b: '#5BC0FF' } as const;
-const SHADOW = '0 4px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.45)';
-const W = WIDTH - SAFE.left - SAFE.right;
+// "In the app", the owner's pick (docs/marketing/video-engine.md §12): the real screen fills the
+// frame and dims, the row the line is about lights up, and its number lifts out of the app on a
+// card with a line back to where it sits. Progress is a barbell that gets a plate for every part.
+// The pace is the reference's (something new every beat, a payoff per part, visible progress,
+// sound); the look is the app's own: its screens, its orange, its font.
+const SANS = 'Montserrat, sans-serif';
+const ORANGE = '#FF6B3E';
+const SHADOW = '0 4px 18px rgba(0,0,0,0.85), 0 2px 4px rgba(0,0,0,0.9)';
+const DIM = 0.36; // how far the screen dims around the row that matters
 
-/** Background per series: saturated, as the reference is, and in the subject's colour. */
-const palette = (reel: InfoReel) =>
-  reel.audience === 'trainers' ? ['#07122e', '#16357a'] // coaches: deep blue
-  : /Krafttraining|Trainingspläne/.test(reel.series) ? ['#24060a', '#7a1420'] // training: deep red
-  : ['#03231b', '#0b6248']; // food and the app: deep green
-
+/** "{y:24 g} Protein": a marked word in orange; Montserrat's weight carries the rest. */
 const Marked: React.FC<{ text: string }> = ({ text }) => (
   <>{text.split(/(\{[ygrb]:[^}]*\})/g).filter(Boolean).map((p, i) => {
     const m = p.match(/^\{([ygrb]):(.*)\}$/);
-    return m ? <span key={i} style={{ color: MARK[m[1] as keyof typeof MARK] }}>{m[2]}</span> : <span key={i}>{p}</span>;
+    return m ? <span key={i} style={{ color: { y: '#FFB199', g: '#7CF0A6', r: '#FF8A8A', b: '#8FD3FF' }[m[1] as 'y'] }}>{m[2]}</span> : <span key={i}>{p}</span>;
   })}</>
 );
 
-// ── the moving background ──────────────────────────────────────────────────────────────────
-
-const PARTICLES = Array.from({ length: 34 }, (_, i) => {
-  const r = (n: number) => ((Math.sin(i * 127.1 + n * 311.7) * 43758.5453) % 1 + 1) % 1;
-  return { x: r(1) * WIDTH, y: r(2) * 1920, size: 4 + r(3) * 10, speed: 0.6 + r(4) * 1.8, alpha: 0.12 + r(5) * 0.3 };
-});
-
-const Background: React.FC<{ reel: InfoReel; f: number }> = ({ reel, f }) => {
-  const [deep, bright] = palette(reel);
-  return (
-    <AbsoluteFill style={{ background: `linear-gradient(180deg, ${deep} 0%, ${bright} 48%, ${deep} 100%)`, overflow: 'hidden' }}>
-      {/* light rays fanning down from above the frame, turning slowly */}
-      <div style={{ position: 'absolute', left: -600, right: -600, top: -900, height: 2600, opacity: 0.22,
-        background: `repeating-conic-gradient(from ${f * 0.08}deg at 50% 0%, rgba(255,255,255,0.55) 0deg 3deg, transparent 3deg 14deg)`,
-        maskImage: 'linear-gradient(180deg, black 30%, transparent 85%)', WebkitMaskImage: 'linear-gradient(180deg, black 30%, transparent 85%)' }} />
-      {PARTICLES.map((p, i) => (
-        <div key={i} style={{ position: 'absolute', left: p.x + Math.sin((f + i * 20) / 40) * 18, top: ((p.y - f * p.speed) % 1920 + 1920) % 1920,
-          width: p.size, height: p.size, borderRadius: p.size, background: i % 4 ? '#fff' : Y, opacity: p.alpha, filter: 'blur(1px)' }} />
-      ))}
-    </AbsoluteFill>
-  );
-};
-
-// ── cards: real app screens ────────────────────────────────────────────────────────────────
-
 type Shot = Extract<Item, { kind: 'screen' }>;
 const isDesk = (s: Shot) => s.shot.startsWith('console-desktop');
-const CARD_K = 1.25; // a phone card is a portrait window of the screen, centred on what matters
 
-/** A window of a real app screen, as a card: the phone screen around the focus, or the console in a browser. */
-const Card: React.FC<{ shot: Shot; w: number; glow?: number }> = ({ shot, w, glow = 0 }) => {
-  const lang = useContext(LangContext);
-  const src = `${lang}/${shot.shot}`;
-  const r = ratioOf(src);
-  const imgH = w * r;
-  const desk = isDesk(shot);
-  const h = desk ? imgH : w * CARD_K;
-  const mid = (shot.focus.y + shot.focus.h / 2) * imgH;
-  const top = desk ? 0 : Math.max(0, Math.min(imgH - h, mid - h / 2));
-  return (
-    <div style={{ width: w, borderRadius: 18, overflow: 'hidden', background: '#2a2a2c', border: '5px solid #fff',
-      boxShadow: `0 18px 40px rgba(0,0,0,0.5), 0 0 ${60 * glow}px ${16 * glow}px rgba(255,214,10,${0.75 * glow})` }}>
-      {desk && (
-        <div style={{ height: 34, display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px', background: '#2a2a2c' }}>
-          {['#ff5f57', '#febc2e', '#28c840'].map((c) => <div key={c} style={{ width: 11, height: 11, borderRadius: 6, background: c }} />)}
-          <div style={{ marginLeft: 10, fontFamily: INTER, fontWeight: 600, fontSize: 17, color: '#cfcfcf' }}>app.forgeform.de</div>
-        </div>
-      )}
-      <div style={{ width: w, height: h, position: 'relative', overflow: 'hidden', background: '#fff' }}>
-        <Img src={shotSrc(src)} style={{ position: 'absolute', left: 0, top: -top, width: w, height: imgH }} />
-      </div>
-    </div>
-  );
-};
-
-/** The screens a chapter has shown so far, each once, in order: its row of cards. */
-function cardsUpTo(chapter: Chapter, step: number) {
-  const out: { shot: Shot; step: number }[] = [];
-  chapter.steps.slice(0, step + 1).forEach((s, i) => {
-    const shot: Shot | undefined = s.item?.kind === 'screen' ? s.item : s.screen ? { kind: 'screen', ...s.screen } : undefined;
-    if (shot && !out.some((c) => c.shot.shot === shot.shot && c.shot.focus === shot.focus)) out.push({ shot, step: i });
-  });
-  return out;
+/** The screen behind a step: its own, else the nearest in its chapter (earlier first). `from` is whose. */
+function screenAt(chapter: Chapter, step: number) {
+  const own = (i: number): Shot | undefined => {
+    const s = chapter.steps[i];
+    return s.item?.kind === 'screen' ? s.item : s.screen ? { kind: 'screen', ...s.screen } : undefined;
+  };
+  for (let i = step; i >= 0; i--) { const sc = own(i); if (sc) return { shot: sc, from: i }; }
+  for (let i = step + 1; i < chapter.steps.length; i++) { const sc = own(i); if (sc) return { shot: sc, from: i }; }
+  return undefined;
 }
 
-const cardWidth = (cards: { shot: Shot }[]) => {
-  if (cards.some((c) => isDesk(c.shot))) return cards.length === 1 ? 900 : 430;
-  return [0, 640, 460, 300, 228][Math.min(4, cards.length)];
-};
+/** The number that lifts out of the app for a step on its own screen, or null. */
+function popOf(step: Step): { value: string; label: string } | null {
+  const it = step.item;
+  if (!it || it.kind === 'screen') return null;
+  if (it.kind === 'stat') return { value: it.value, label: it.label };
+  if (it.kind === 'exercise') return { value: it.dose, label: 'Sätze × Wdh.' };
+  if (it.says) { const m = it.says.match(/^([\d.,]+\s*\w+)\s+(.*)$/); return m ? { value: m[1], label: m[2] } : { value: it.says, label: '' }; }
+  return null;
+}
 
-/** The row: cards side by side with a yellow line between them; the newest flies in from big. */
-const CardRow: React.FC<{ cards: { shot: Shot; step: number }[]; since: (step: number) => number; top: number }> = ({ cards, since, top }) => {
-  const w = cardWidth(cards);
-  return (
-    <div style={{ position: 'absolute', top, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-      {cards.map((c, i) => {
-        const t = enter(since(c.step), 0, 14);
-        return (
-          <React.Fragment key={i}>
-            {i > 0 && <div style={{ width: 40 * Math.min(1, t * 1.5), height: 8, background: Y, borderRadius: 4, boxShadow: '0 0 12px rgba(255,214,10,0.8)' }} />}
-            <div style={{ transform: `translateY(${(1 - t) * 260}px) scale(${1.45 - 0.45 * t}) rotate(${(1 - t) * -6}deg)`, opacity: Math.min(1, t * 3), zIndex: i === cards.length - 1 ? 2 : 1 }}>
-              <Card shot={c.shot} w={w} glow={Math.max(0, 1 - since(c.step) / 30)} />
-            </div>
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
-};
-
-const rowHeight = (cards: { shot: Shot }[], lang: string) => {
-  if (!cards.length) return 0;
-  const w = cardWidth(cards);
-  return Math.max(...cards.map((c) => (isDesk(c.shot) ? w * ratioOf(`${lang}/${c.shot.shot}`) + 34 : w * CARD_K))) + 10;
-};
-
-// ── text ───────────────────────────────────────────────────────────────────────────────────
-
-/** What a step writes under the cards, or null (a screen alone says it with the voice). */
+/** The line a step puts under the screen (a punchline is drawn bigger, as the part's payoff). */
 function lineOf(step: Step, fmt: (n: number, d?: number) => string): string | null {
+  if (step.callout) return step.callout;
   if (step.line) return step.line;
   const it = step.item;
   if (!it || it.kind === 'screen') return null;
-  if (it.kind === 'stat') return `${it.label}: {y:${it.value}}`;
-  if (it.kind === 'exercise') return `${it.name}: {y:${it.dose}}`;
-  return `${it.name}, ${fmt(it.grams)} g: {y:${fmt(it.kcal)} kcal}${it.says ? ` · {g:${it.says}}` : ''}`;
+  if (it.kind === 'stat') return it.label;
+  if (it.kind === 'exercise') return it.name;
+  return `${it.name}, ${fmt(it.grams)} g · ${fmt(it.kcal)} kcal`;
 }
 
-const Header: React.FC<{ reel: InfoReel; chapter: Chapter; t: number }> = ({ reel, chapter, t }) => (
-  <div style={{ position: 'absolute', top: SAFE.top - 20, left: SAFE.left, right: SAFE.right }}>
-    <div style={{ fontFamily: INTER, fontWeight: 700, fontSize: 26, color: 'rgba(255,255,255,0.75)', letterSpacing: 1 }}>{HANDLE} · <span style={{ color: Y }}>{reel.series}</span></div>
-    <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
-      <span style={{ fontFamily: ANTON, fontSize: 84, lineHeight: 1.05, color: '#fff', textTransform: 'uppercase', textShadow: SHADOW }}>{chapter.heading}</span>
-      {chapter.tag && (
-        <span style={{ fontFamily: ANTON, fontSize: 68, lineHeight: 1.1, color: '#111', background: Y, padding: '2px 22px', borderRadius: 14, textTransform: 'uppercase',
-          transform: `scale(${0.6 + 0.4 * t})`, transformOrigin: 'left center', boxShadow: '0 6px 0 rgba(0,0,0,0.35)' }}>{chapter.tag}</span>
-      )}
-    </div>
-  </div>
-);
+// ── the stage: the app, dimmed, with one row lit ───────────────────────────────────────────
 
-/** A punchline: dark pill with a yellow border, popping in over everything. */
-const Badge: React.FC<{ text: string; t: number; top: number }> = ({ text, t, top }) => (
-  <div style={{ position: 'absolute', top, left: SAFE.left - 20, right: SAFE.right - 40, textAlign: 'center' }}>
-    <span style={{ display: 'inline-block', fontFamily: ANTON, fontSize: 84, lineHeight: 1.15, color: '#fff', textTransform: 'uppercase', background: 'rgba(8,12,30,0.92)',
-      border: `6px solid ${Y}`, borderRadius: 22, padding: '10px 34px', transform: `scale(${1.6 - 0.6 * t}) rotate(${(1 - t) * 4 - 1.5}deg)`, opacity: Math.min(1, t * 3),
-      boxShadow: '0 12px 30px rgba(0,0,0,0.5)' }}><Marked text={text} /></span>
-  </div>
-);
-
-const Dashes: React.FC<{ n: number; at: number; top: number }> = ({ n, at, top }) => (
-  <div style={{ position: 'absolute', top, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 14 }}>
-    {Array.from({ length: n }, (_, i) => (
-      <div key={i} style={{ width: 70, height: 10, borderRadius: 5, background: i <= at ? Y : 'rgba(255,255,255,0.3)', boxShadow: i <= at ? '0 0 10px rgba(255,214,10,0.7)' : 'none' }} />
-    ))}
-  </div>
-);
-
-/** A swish across the frame as a part begins. */
-const Wipe: React.FC<{ since: number }> = ({ since }) => {
-  if (since > 12) return null;
-  const x = interpolate(since, [0, 12], [-1400, 1400]);
+const Stage: React.FC<{ shot: Shot; since: number; lit: number }> = ({ shot, since, lit }) => {
+  // the screen is always dimmed (words sit on it); `lit` is how far the row that matters is lit
+  const lang = useContext(LangContext);
+  const src = `${lang}/${shot.shot}`;
+  const z = 1.06 + 0.05 * progress(since, 0, 240); // a slow push-in, so the frame is never still
+  const w = WIDTH * z, h = w * ratioOf(src), left = -(w - WIDTH) / 2;
+  const f = shot.focus;
+  const mid = (f.y + f.h / 2) * h;
+  const target = Math.max(0, Math.min(Math.max(0, h - 1920), mid - 1920 * 0.4));
+  const y = target * progress(since, 0, 16);
+  const pad = 10, top = f.y * h - pad, bottom = h - (f.y + f.h) * h - pad, l = f.x * w - pad, r = w - (f.x + f.w) * w - pad;
   return (
-    <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', top: -200, bottom: -200, left: x, width: 700, transform: 'skewX(-18deg)',
-        background: `linear-gradient(90deg, transparent, rgba(255,255,255,0.0) 10%, rgba(255,255,255,0.85) 45%, ${Y} 55%, transparent)`, filter: 'blur(8px)', opacity: 0.85 }} />
+    <AbsoluteFill style={{ background: '#111', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', left, top: -y, width: w, height: h }}>
+        <Img src={shotSrc(src)} style={{ position: 'absolute', inset: 0, width: w, height: h, filter: `brightness(${DIM})` }} />
+        <Img src={shotSrc(src)} style={{ position: 'absolute', inset: 0, width: w, height: h, clipPath: `inset(${top}px ${r}px ${bottom}px ${l}px round 18px)`, opacity: lit }} />
+        <div style={{ position: 'absolute', left: l, top, width: w - l - r, height: h - top - bottom, borderRadius: 18, opacity: lit,
+          boxShadow: `0 0 0 5px #fff, 0 0 40px 10px rgba(255,107,62,0.65)` }} />
+      </div>
     </AbsoluteFill>
   );
 };
 
-// ── the parts of a reel ────────────────────────────────────────────────────────────────────
+/** Where the lit row is on screen, for the card and its connector. */
+function litRect(shot: Shot, lang: string, since: number) {
+  const z = 1.06 + 0.05 * progress(since, 0, 240);
+  const w = WIDTH * z, h = w * ratioOf(`${lang}/${shot.shot}`), left = -(w - WIDTH) / 2;
+  const f = shot.focus, mid = (f.y + f.h / 2) * h;
+  const y = Math.max(0, Math.min(Math.max(0, h - 1920), mid - 1920 * 0.4)) * progress(since, 0, 16);
+  return { x: left + f.x * w, y: f.y * h - y, w: f.w * w, h: f.h * h };
+}
 
-/** Every phone screen the reel shows, each once: the intro's fan and the outro's. */
-const allScreens = (reel: InfoReel) => {
-  const out: Shot[] = [];
-  for (const c of reel.chapters) for (const { shot } of cardsUpTo(c, c.steps.length - 1)) if (!out.some((o) => o.shot === shot.shot) && !isDesk(shot)) out.push(shot);
-  return out;
+/** The desktop console in a browser window on a dark desk, zooming in on what matters. */
+const Browser: React.FC<{ shot: Shot; since: number }> = ({ shot, since }) => {
+  const lang = useContext(LangContext);
+  const src = `${lang}/${shot.shot}`;
+  const pct = (v: number) => `${v * 100}%`;
+  const zoom = 1 + (Math.min(1.9, 0.75 / shot.focus.w) - 1) * interpolate(since, [20, 56], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  return (
+    <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 40%, #2a2a2a, #121212 75%)', justifyContent: 'center', padding: '0 40px' }}>
+      <div style={{ marginTop: -260, borderRadius: 18, overflow: 'hidden', background: '#2a2a2c', boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}>
+        <div style={{ height: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
+          {['#ff5f57', '#febc2e', '#28c840'].map((c) => <div key={c} style={{ width: 15, height: 15, borderRadius: 8, background: c }} />)}
+          <div style={{ flex: 1, marginLeft: 14, height: 38, borderRadius: 19, background: '#1a1a1c', display: 'flex', alignItems: 'center', padding: '0 20px', fontFamily: SANS, fontWeight: 600, fontSize: 23, color: '#d8d8d8' }}>app.forgeform.de</div>
+        </div>
+        <div style={{ width: '100%', aspectRatio: `1 / ${ratioOf(src)}`, overflow: 'hidden', position: 'relative', background: '#fff' }}>
+          <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})`, transformOrigin: `${pct(shot.focus.x + shot.focus.w / 2)} ${pct(shot.focus.y + shot.focus.h / 2)}` }}>
+            <Img src={shotSrc(src)} style={{ width: '100%', height: '100%', display: 'block' }} />
+          </div>
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
 };
 
-/** Three cards fanned out, the middle one in front: the reference's opening, with the app. */
-const Fan: React.FC<{ reel: InfoReel; since: number; top: number; w: number }> = ({ reel, since, top, w }) => {
-  const cards = allScreens(reel).slice(0, 3);
-  const order = cards.length === 3 ? [0, 2, 1] : cards.map((_, i) => i); // the middle one drawn last, in front
+// ── what sits over the app ─────────────────────────────────────────────────────────────────
+
+/** The number lifting out of the app: a white card ringed in orange, with a dashed line back to its row. */
+const Pop: React.FC<{ pop: { value: string; label: string }; row: { x: number; y: number; w: number; h: number }; t: number }> = ({ pop, row, t }) => {
+  const cardW = 470, cardH = 250;
+  const above = row.y > 620;
+  const cx = Math.min(WIDTH - SAFE.right - cardW + 40, Math.max(SAFE.left, row.x + row.w - cardW - 30));
+  const cy = above ? Math.max(330, row.y - cardH - 110) : Math.min(1180 - cardH, row.y + row.h + 110);
+  const ax = row.x + row.w - 50, ay = above ? row.y - 8 : row.y + row.h + 8; // the row end the line points at
+  const bx = cx + cardW * 0.7, by = above ? cy + cardH : cy;
   return (
-    <div style={{ position: 'absolute', top, left: 0, right: 0, height: w * CARD_K + 40 }}>
-      {order.map((i) => {
-        const side = cards.length === 3 ? i - 1 : i - (cards.length - 1) / 2;
-        const t = enter(since, Math.abs(side) * 4, 14);
-        return (
-          <div key={i} style={{ position: 'absolute', left: WIDTH / 2 - w / 2 + side * w * 0.62 * t, top: Math.abs(side) * 40,
-            transform: `rotate(${side * 9 * t}deg) scale(${side === 0 ? 1.05 : 0.9})`, opacity: Math.min(1, t * 2) }}>
-            <Card shot={cards[i]} w={w} glow={side === 0 ? 0.6 + 0.4 * Math.sin(since / 10) : 0} />
-          </div>
-        );
-      })}
+    <>
+      <svg style={{ position: 'absolute', inset: 0 }} width={WIDTH} height={1920}>
+        <path d={`M ${bx} ${by} C ${bx + 60} ${(by + ay) / 2}, ${ax + 60} ${(by + ay) / 2}, ${ax} ${ay}`} stroke={ORANGE} strokeWidth={7} fill="none"
+          strokeDasharray={`16 12`} style={{ clipPath: `inset(0 ${100 - Math.min(1, t * 1.4) * 100}% 0 0)` }} opacity={Math.min(1, t * 2)} />
+        <circle cx={ax} cy={ay} r={10 * Math.min(1, t * 2)} fill={ORANGE} />
+      </svg>
+      <div style={{ position: 'absolute', left: cx, top: cy, width: cardW, minHeight: cardH, boxSizing: 'border-box', background: '#fff', borderRadius: 28, padding: '18px 36px',
+        boxShadow: `0 0 0 9px ${ORANGE}, 0 26px 60px rgba(0,0,0,0.6)`, transform: `rotate(-3deg) scale(${0.2 + 0.8 * t})`, transformOrigin: `${(ax - cx) / cardW * 100}% ${above ? 100 : 0}%`, opacity: Math.min(1, t * 3) }}>
+        <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: pop.value.length > 6 ? 110 : 150, lineHeight: 1.02, color: '#111', letterSpacing: -2 }}>{pop.value}</div>
+        {pop.label && <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 42, color: ORANGE }}>{pop.label}</div>}
+      </div>
+    </>
+  );
+};
+
+/** The part, as the app would show a set: an orange circle with its number, and what it is. */
+const Chip: React.FC<{ reel: InfoReel; at: number; t: number }> = ({ reel, at, t }) => {
+  const chapter = reel.chapters[at];
+  const n = chapter.heading.match(/\d+/)?.[0];
+  const word = n ? chapter.heading.replace(/[#\s]*\d+.*$/, '').trim() : 'Teil';
+  return (
+    <div style={{ position: 'absolute', top: SAFE.top, left: SAFE.left, right: SAFE.right, display: 'flex', alignItems: 'center', gap: 20,
+      transform: `translateX(${(1 - t) * -120}px)`, opacity: Math.min(1, t * 2) }}>
+      <div style={{ width: 112, height: 112, borderRadius: 56, background: ORANGE, color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        fontFamily: SANS, fontWeight: 700, lineHeight: 1, boxShadow: '0 8px 24px rgba(0,0,0,0.5)', flexShrink: 0 }}>
+        <span style={{ fontSize: word.length > 8 ? 17 : 22 }}>{word}</span><span style={{ fontSize: 50 }}>{n ?? at + 1}</span>
+      </div>
+      <div style={{ fontFamily: SANS, fontWeight: 700, color: '#fff', textShadow: SHADOW }}>
+        <div style={{ fontSize: 30, opacity: 0.85 }}>von {reel.chapters.length}</div>
+        <div style={{ fontSize: 58, lineHeight: 1.05 }}>{chapter.tag ?? chapter.heading}</div>
+      </div>
     </div>
   );
 };
 
-const Intro: React.FC<{ reel: InfoReel; promise: string; step: number; since: number; f: number }> = ({ reel, promise, step, since, f }) => {
-  const size = Math.min(130, (W + 80) / (reel.intro.title.length * 0.42));
+/** The lesson's line under the app; a punchline sits on an orange slab. */
+const Caption: React.FC<{ text: string; punch: boolean; t: number }> = ({ text, punch, t }) => (
+  <div style={{ position: 'absolute', top: 1190, left: SAFE.left, right: SAFE.right - 30, transform: `translateY(${(1 - t) * 40}px)`, opacity: Math.min(1, t * 2.5) }}>
+    {punch ? (
+      <span style={{ display: 'inline', fontFamily: SANS, fontWeight: 700, fontSize: 76, lineHeight: 1.35, color: '#fff', background: ORANGE, padding: '6px 22px', borderRadius: 16,
+        boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone', boxShadow: '0 12px 30px rgba(0,0,0,0.5)' }}>{stripMarks(text)}</span>
+    ) : (
+      <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 64, lineHeight: 1.18, color: '#fff', textShadow: SHADOW }}><Marked text={text} /></div>
+    )}
+  </div>
+);
+
+/** Progress as a barbell: a plate for every part, the newest sliding on from the outside. */
+const Barbell: React.FC<{ n: number; loaded: number; t: number }> = ({ n, loaded, t }) => {
+  const plate = 30, gap = 6, inner = 330;
+  const plates = (side: -1 | 1) => Array.from({ length: n }, (_, k) => {
+    const on = k < loaded;
+    const fresh = k === loaded - 1;
+    const slide = fresh ? (1 - t) * 260 : 0;
+    const x = side < 0 ? inner - (k + 1) * (plate + gap) - slide : 900 - inner + k * (plate + gap) + slide;
+    return <rect key={`${side}${k}`} x={x} y={10} width={plate} height={130} rx={8} fill={on ? ORANGE : 'rgba(255,255,255,0.18)'} />;
+  });
   return (
-    <>
-      <div style={{ position: 'absolute', top: SAFE.top - 10, left: 0, right: 0, textAlign: 'center' }}>
-        <div style={{ fontFamily: ANTON, fontSize: size, lineHeight: 1, color: '#fff', textTransform: 'uppercase', textShadow: SHADOW }}>{reel.intro.title}</div>
-        <span style={{ display: 'inline-block', marginTop: 14, fontFamily: ANTON, fontSize: 52, color: '#fff', background: '#E53935', padding: '2px 22px', borderRadius: 10, textTransform: 'uppercase' }}>{reel.intro.tag}</span>
-      </div>
-      <Fan reel={reel} since={f} top={470} w={420} />
-      {step >= 1 && (
-        <div style={{ position: 'absolute', top: 1130, left: SAFE.left - 20, right: SAFE.right - 40, textAlign: 'center' }}>
-          <span style={{ display: 'inline-block', fontFamily: ANTON, fontSize: 74, lineHeight: 1.15, color: '#fff', textTransform: 'uppercase', background: 'rgba(8,12,30,0.9)',
-            border: `6px solid ${Y}`, borderRadius: 20, padding: '8px 30px', transform: `scale(${1.5 - 0.5 * enter(since, 0, 13)})` }}><Marked text={promise} /></span>
-        </div>
-      )}
-    </>
+    <svg style={{ position: 'absolute', top: 1400, left: (WIDTH - 900) / 2, filter: 'drop-shadow(0 8px 16px rgba(0,0,0,0.6))' }} width={900} height={150} viewBox="0 0 900 150">
+      <rect x={0} y={67} width={900} height={16} rx={8} fill="#cfcfcf" />
+      <rect x={inner} y={50} width={14} height={50} rx={4} fill="#9e9e9e" /><rect x={900 - inner - 14} y={50} width={14} height={50} rx={4} fill="#9e9e9e" />
+      {plates(-1)}{plates(1)}
+    </svg>
   );
 };
 
-const Outro: React.FC<{ reel: InfoReel; since: number; f: number }> = ({ reel, since, f }) => {
-  const t = enter(since, 6, 14);
-  return (
-    <>
-      <Fan reel={reel} since={f} top={250} w={260} />
-      <div style={{ position: 'absolute', top: 700, left: SAFE.left, right: SAFE.right - 40, textAlign: 'center', fontFamily: ANTON, fontSize: 92, lineHeight: 1.1, color: '#fff',
-        textTransform: 'uppercase', textShadow: SHADOW, transform: `scale(${1.3 - 0.3 * enter(since, 0, 14)})` }}><Marked text={reel.outro.ask} /></div>
-      {reel.outro.keyword && (
-        <div style={{ position: 'absolute', top: 1110, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 22,
-          opacity: Math.min(1, t * 2), transform: `translateY(${(1 - t) * 50}px)` }}>
-          <div style={{ width: 84, height: 84, borderRadius: 42, background: '#3a3a3d', border: '4px solid #fff' }} />
-          <div style={{ background: '#fff', borderRadius: 30, borderTopLeftRadius: 6, padding: '14px 34px' }}>
-            <div style={{ fontFamily: INTER, fontWeight: 600, fontSize: 26, color: '#777' }}>du · jetzt</div>
-            <div style={{ fontFamily: ANTON, fontSize: 80, color: '#111', lineHeight: 1.05, textTransform: 'uppercase' }}>{reel.outro.keyword}</div>
-          </div>
-        </div>
-      )}
-    </>
-  );
-};
+/** A big line on a dimmed screen: the opening and the closing. */
+const Title: React.FC<{ title: string; sub?: string; t: number; top: number }> = ({ title, sub, t, top }) => (
+  <div style={{ position: 'absolute', top, left: SAFE.left, right: SAFE.right - 30, transform: `scale(${1.15 - 0.15 * t})`, transformOrigin: 'left top', opacity: Math.min(1, t * 2) }}>
+    <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 104, lineHeight: 1.05, color: '#fff', textShadow: SHADOW, letterSpacing: -1 }}><Marked text={title} /></div>
+    {sub && <div style={{ marginTop: 22, fontFamily: SANS, fontWeight: 700, fontSize: 52, color: ORANGE, textShadow: SHADOW }}>{sub}</div>}
+  </div>
+);
 
-/** A chapter so far: header, the row of screens, the lines under it, the punchline, the dashes. */
-const Body: React.FC<{ reel: InfoReel; at: number; step: number; since: (step: number) => number }> = ({ reel, at, step, since }) => {
-  const lang = useContext(LangContext);
-  const fmt = useNumber();
-  const chapter = reel.chapters[at];
-  const cards = cardsUpTo(chapter, step);
-  const rowTop = 420;
-  const linesTop = rowTop + rowHeight(cards, lang) + 40;
-  const steps = chapter.steps.map((s, i) => ({ s, i })).slice(0, step + 1);
-  const callout = steps.find(({ s }) => s.callout);
-  return (
-    <>
-      <Header reel={reel} chapter={chapter} t={enter(since(0), 2, 12)} />
-      <CardRow cards={cards} since={since} top={rowTop} />
-      <div style={{ position: 'absolute', top: linesTop, left: SAFE.left - 10, right: SAFE.right - 50, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-        {steps.map(({ s, i }) => {
-          const text = lineOf(s, fmt);
-          const t = enter(since(i), 0, 12);
-          return (
-            <React.Fragment key={i}>
-              {text && <div style={{ fontFamily: ANTON, fontSize: cards.length ? 62 : 80, lineHeight: 1.12, color: '#fff', textAlign: 'center', textTransform: 'uppercase',
-                textShadow: SHADOW, transform: `scale(${1.25 - 0.25 * t})`, opacity: Math.min(1, t * 3) }}><Marked text={text} /></div>}
-              {s.note && <div style={{ fontFamily: INTER, fontWeight: 600, fontSize: 28, color: 'rgba(255,255,255,0.75)', textAlign: 'center', opacity: t }}>{s.note}</div>}
-            </React.Fragment>
-          );
-        })}
-      </div>
-      {callout && <Badge text={callout.s.callout!} t={enter(since(callout.i), 0, 11)} top={1340} />}
-      <Dashes n={reel.chapters.length} at={at} top={1510} />
-    </>
-  );
+const firstShot = (reel: InfoReel) => {
+  for (const c of reel.chapters) { const s = screenAt(c, 0); if (s && !isDesk(s.shot)) return s.shot; }
+  return undefined;
+};
+const lastShot = (reel: InfoReel) => {
+  for (let i = reel.chapters.length - 1; i >= 0; i--) { const c = reel.chapters[i]; const s = screenAt(c, c.steps.length - 1); if (s && !isDesk(s.shot)) return s.shot; }
+  return undefined;
 };
 
 const voiceExists = (lang: string, text: string) => (manifest as Record<string, number>)[voiceKey(lang, text)] !== undefined;
@@ -293,40 +218,71 @@ const voiceExists = (lang: string, text: string) => (manifest as Record<string, 
 export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ video: reel, hook = 0 }) => {
   const f = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
+  const fmt = useNumber();
   const { beats } = beatsOf(reel, hook);
   const now = [...beats].reverse().find((b) => f >= b.at) ?? beats[0];
+  const since = f - now.at;
   const startOf = (pred: (b: Beat) => boolean) => beats.find(pred)?.at ?? 0;
-  // a punchline lands with a small shake of the whole frame
-  const calloutBeat = now.part === 'chapter' && reel.chapters[now.chapter].steps[now.step].callout ? f - now.at : 99;
-  const shake = calloutBeat < 10 ? Math.sin(calloutBeat * 2.4) * (10 - calloutBeat) * 1.6 : 0;
+  const n = reel.chapters.length;
 
-  let body: React.ReactNode;
-  let partStart = 0;
-  if (now.part === 'intro') {
-    body = <Intro reel={reel} promise={reel.hooks[hook] ?? reel.hooks[0]} step={now.step} since={f - startOf((b) => b.part === 'intro' && b.step === 1)} f={f} />;
-  } else if (now.part === 'chapter') {
-    const since = (step: number) => f - startOf((b) => b.part === 'chapter' && b.chapter === now.chapter && b.step === step);
-    partStart = startOf((b) => b.part === 'chapter' && b.chapter === now.chapter && b.step === 0);
-    body = <Body reel={reel} at={now.chapter} step={now.step} since={since} />;
+  let view: React.ReactNode;
+  if (now.part === 'chapter') {
+    const chapter = reel.chapters[now.chapter];
+    const step = chapter.steps[now.step];
+    const shown = screenAt(chapter, now.step)!;
+    const screenSince = f - startOf((b) => b.part === 'chapter' && b.chapter === now.chapter && b.step === shown.from);
+    const chapterSince = f - startOf((b) => b.part === 'chapter' && b.chapter === now.chapter && b.step === 0);
+    const ownScreen = shown.from === now.step;
+    const pop = ownScreen ? popOf(step) : null;
+    const line = lineOf(step, fmt);
+    const desk = isDesk(shown.shot);
+    // the row lights while its own step speaks, and goes out for a line spoken over a borrowed screen
+    const lit = desk ? 0 : ownScreen ? progress(screenSince, 8, 18) : 1 - progress(since, 0, 10);
+    view = (
+      <>
+        {desk ? <Browser shot={shown.shot} since={screenSince} /> : <Stage shot={shown.shot} since={screenSince} lit={lit} />}
+        {pop && !desk && <Pop pop={pop} row={litRect(shown.shot, reel.lang, screenSince)} t={enter(since, 14, 13)} />}
+        <Chip reel={reel} at={now.chapter} t={enter(chapterSince, 0, 14)} />
+        {line && <Caption text={line} punch={!!step.callout} t={enter(since, pop ? 22 : 4, 14)} />}
+        {desk && !line && <Caption text="Geht auch am Rechner, im Browser" punch={false} t={enter(since, 4, 14)} />}
+        <Barbell n={n} loaded={now.chapter + 1} t={progress(chapterSince, 0, 12)} />
+      </>
+    );
   } else {
-    partStart = now.at;
-    body = <Outro reel={reel} since={f - now.at} f={f} />;
+    const intro = now.part === 'intro';
+    const shot = intro ? firstShot(reel) : lastShot(reel);
+    view = (
+      <>
+        {shot && <Stage shot={shot} since={f} lit={0} />}
+        <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.25) 50%, rgba(0,0,0,0.55))' }} />
+        {intro ? (
+          <>
+            <Title title={reel.intro.title} sub={reel.intro.tag} t={enter(f, 0, 14)} top={360} />
+            {now.step === 1 && <Caption text={reel.hooks[hook] ?? reel.hooks[0]} punch t={enter(since, 0, 13)} />}
+            <Barbell n={n} loaded={0} t={1} />
+          </>
+        ) : (
+          <>
+            <Title title={reel.outro.ask} sub={reel.outro.keyword ? `Kommentier „${reel.outro.keyword}“` : undefined} t={enter(since, 0, 14)} top={420} />
+            <Barbell n={n} loaded={n} t={1} />
+          </>
+        )}
+      </>
+    );
   }
-  const inPart = f - partStart;
   return (
     <LangContext.Provider value={reel.lang}>
       <AbsoluteFill>
-        <Background reel={reel} f={f} />
-        <AbsoluteFill style={{ transform: `translate(${shake}px, ${shake * 0.4}px)${now.part !== 'intro' ? ` translateX(${Math.max(0, 1 - inPart / 8) * 80}px)` : ''}` }}>{body}</AbsoluteFill>
-        {now.part !== 'intro' && <Wipe since={inPart} />}
-        <Audio src={staticFile('audio/pulse.wav')} volume={(fr) => interpolate(fr, [0, durationInFrames - fps, durationInFrames], [0.14, 0.14, 0], { extrapolateRight: 'clamp' })} />
+        {view}
+        <Audio src={staticFile('audio/pulse.wav')} volume={(fr) => interpolate(fr, [0, durationInFrames - fps, durationInFrames], [0.13, 0.13, 0], { extrapolateRight: 'clamp' })} />
         {beats.map((b, i) => {
-          const opens = b.part === 'outro' || (b.part === 'chapter' && b.step === 0);
-          const punch = b.part === 'chapter' && !!reel.chapters[b.chapter].steps[b.step].callout;
+          const opens = b.part === 'chapter' && b.step === 0;
+          const step = b.part === 'chapter' ? reel.chapters[b.chapter].steps[b.step] : undefined;
+          const sfx = opens ? 'clank' : b.part === 'outro' ? 'whoosh' : step?.callout ? 'ding' : step && (popOf(step) || step.line) ? 'pop' : undefined;
           return (
             <Sequence key={i} from={b.at} durationInFrames={b.frames + fps} layout="none">
               {voiceExists(reel.lang, b.vo) && <Audio src={staticFile(`voice/${voiceKey(reel.lang, b.vo)}.mp3`)} />}
-              {i > 0 && <Audio src={staticFile(`audio/${opens ? 'whoosh' : punch ? 'ding' : 'pop'}.wav`)} volume={opens ? 0.5 : punch ? 0.35 : 0.3} />}
+              {i > 0 && sfx && <Audio src={staticFile(`audio/${sfx}.wav`)} volume={sfx === 'clank' ? 0.45 : sfx === 'whoosh' ? 0.4 : 0.3} />}
             </Sequence>
           );
         })}
