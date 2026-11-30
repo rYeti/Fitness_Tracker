@@ -1,62 +1,148 @@
 #!/usr/bin/env node
 /**
- * Narration for the info reels (src/info/reels.de.ts): one MP3 per spoken line in
- * public/voice/<key>.mp3, its length in src/info/voice-manifest.json (the timeline reads it),
- * and a recording script per reel in voice/SCRIPT.de.md.
+ * Voice-over for the info reels, from the scripts in src/info/narration.<lang>.ts, through
+ * ElevenLabs' text-to-speech with timestamps (docs/marketing/video-engine.md §16).
  *
- * A file that already exists is kept, so a line someone has recorded (a real voice, which is
- * what a creator post has) replaces the placeholder simply by being saved under the same name.
- * Missing lines are synthesised with Piper and the CC0 "Thorsten (low)" German voice, a
- * placeholder: 16 kHz and audibly synthetic. Change a line's text and it gets a new key.
+ * Each line becomes public/audio/voice/<key>.mp3 (two-pass loudnorm to -16 LUFS) and
+ * <key>.alignment.json (the API's character alignment, as returned), and its length and word
+ * timings go into src/audio/voice-manifest.json, which the compositions read. The key is a hash
+ * of what decides the audio (spoken text, voice id, model, voice settings, format), so a line
+ * that already exists is never requested again, and a changed line is a new file.
  *
- * Needs: python3 -m pip install piper-tts, and PIPER_MODEL pointing at de-thorsten-low.onnx
- * (from github.com/rhasspy/piper/releases/download/v0.0.2/voice-de-thorsten-low.tar.gz).
- * Usage: node scripts/make-voice.mjs   (--force re-synthesises every line that has no recording)
+ * Without ELEVENLABS_API_KEY it generates nothing: it lists what it would send (text, key,
+ * characters, a cost estimate) and exits 0. The voice itself is never estimated in a render.
+ *
+ *   node scripts/make-voice.mjs                  reels whose config has the voice-over on
+ *   node scripts/make-voice.mjs sonntag-checkins  chosen reels (comma-separated), even if off
+ *   node scripts/make-voice.mjs --all             every reel with a script
+ *     --lang de|en   the script language (default: each reel's config)
+ *     --profile p    premium-male | energetic-female | conversational (default: each reel's config)
+ *   node scripts/make-voice.mjs --preview <reel> [--hook 2] [--profile p]
+ *                  the narration alone, laid out on the reel's timeline: out/preview/<reel>.voice.wav
  */
-import { build } from 'esbuild';
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { API_KEY, elevenlabs, ffmpeg, loadSrc, logUsage, loudness, loudnorm, root, seconds } from './lib/audio.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const model = process.env.PIPER_MODEL ?? '/opt/tools/tts/de-thorsten-low.onnx';
-const out = resolve(root, 'public/voice');
-const manifestPath = resolve(root, 'src/info/voice-manifest.json');
-mkdirSync(out, { recursive: true });
+const args = process.argv.slice(2);
+const flag = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
+const positional = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.match(/^--(lang|profile|preview|hook)$/));
 
-const bundled = await build({
-  stdin: { contents: "export { REELS_DE } from './reels.de'; export { voiceKey, stripMarks } from './timeline';", resolveDir: resolve(root, 'src/info'), loader: 'ts' },
-  bundle: true, format: 'esm', write: false, platform: 'node', loader: { '.json': 'json' },
-});
-const { REELS_DE, voiceKey, stripMarks } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
+const S = await loadSrc(`
+  export { REELS_DE } from './info/reels.de';
+  export { beatsOf, SCRIPTS, VOICE_LEAD } from './info/timeline';
+  export { resolveAudio, langOf, VOICES, TTS_MODEL, TTS_FORMAT } from './audio/config';
+  export { tokensOf, spokenOf, requestOf, cacheKey, wordsFromAlignment, alignmentProblem } from './audio/speech';
+`);
+const VOICE_DIR = resolve(root, 'public/audio/voice');
+const MANIFEST = resolve(root, 'src/audio/voice-manifest.json');
+// unverified against docs: USD per 1,000 characters for multilingual v2, from search-result snippets of elevenlabs.io/pricing/api (Nov 2026: $0.10; one cached copy said $0.08)
+const PRICE_PER_1K = 0.1;
+mkdirSync(VOICE_DIR, { recursive: true });
 
-const manifest = {};
-let script = '# Voice-over script (German info reels)\n\nEach line is one file in `marketing/public/voice/`. Record a line, save it as that name (MP3), run `node scripts/make-voice.mjs`, render again: the timing follows the recording.\n';
-for (const reel of REELS_DE.filter((r) => !r.silent)) {
-  const lines = [reel.intro.vo, ...reel.hooks.map(stripMarks), ...reel.chapters.flatMap((c) => c.steps.map((s) => s.vo)), reel.outro.vo];
-  script += `\n## ${reel.id}: ${reel.title}\n\n| File | Line |\n|---|---|\n`;
-  for (const [i, text] of lines.entries()) {
-    const key = voiceKey(reel.lang, text);
-    const mp3 = resolve(out, `${key}.mp3`);
-    if (!existsSync(mp3)) {
-      if (!existsSync(model)) { console.error(`No recording for "${text}" and no Piper model at ${model}.`); process.exit(1); }
-      const wav = mp3.replace(/\.mp3$/, '.wav');
-      // A little faster than the model's default: explainer pace, not audiobook pace.
-      execFileSync('python3', ['-m', 'piper', '-m', model, '--length-scale', '0.92', '-f', wav], { input: text, stdio: ['pipe', 'ignore', 'ignore'] });
-      // Mono, light compression and a loudness that sits above the bed (-16 LUFS).
-      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', wav, '-af', 'highpass=f=80,acompressor=threshold=-18dB:ratio=3,loudnorm=I=-16:TP=-2', '-ar', '44100', '-ac', '1', '-b:a', '96k', mp3]);
-      execFileSync('rm', [wav]);
-      console.log(`made ${key}.mp3  ${text}`);
-    }
-    manifest[key] = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3]).toString().trim());
-    const role = i === 0 ? 'intro' : i <= reel.hooks.length ? `hook ${i}` : i === lines.length - 1 ? 'outro' : 'step';
-    script += `| \`${key}.mp3\` | ${role}: ${text} |\n`;
+// The manifest is derived from the alignment files, so a lost or stale manifest is rebuilt here, free.
+const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
+for (const f of readdirSync(VOICE_DIR).filter((n) => n.endsWith('.alignment.json'))) {
+  const key = f.replace('.alignment.json', '');
+  if (!manifest[key] && existsSync(resolve(VOICE_DIR, `${key}.mp3`))) {
+    manifest[key] = { seconds: seconds(resolve(VOICE_DIR, `${key}.mp3`)), words: S.wordsFromAlignment(JSON.parse(readFileSync(resolve(VOICE_DIR, f), 'utf8')).alignment) };
   }
 }
-const before = existsSync(manifestPath) ? readFileSync(manifestPath, 'utf8') : '';
-const after = `${JSON.stringify(manifest, null, 1)}\n`;
-if (before !== after) writeFileSync(manifestPath, after);
-mkdirSync(resolve(root, 'voice'), { recursive: true });
-writeFileSync(resolve(root, 'voice/SCRIPT.de.md'), script);
-console.log(`${Object.keys(manifest).length} lines in the manifest; script in voice/SCRIPT.de.md`);
+const saveManifest = () => writeFileSync(MANIFEST, `${JSON.stringify(Object.fromEntries(Object.entries(manifest).sort()), null, 1)}\n`);
+saveManifest();
+
+const configFor = (reel) => {
+  const c = { ...S.resolveAudio(reel.audio), voiceoverEnabled: true };
+  if (flag('lang')) c.language = flag('lang') === 'en' ? 'en-GB' : 'de-DE';
+  if (flag('profile')) c.voiceProfile = flag('profile');
+  if (!S.VOICES[c.voiceProfile]) { console.error(`Unknown profile "${c.voiceProfile}".`); process.exit(1); }
+  return c;
+};
+
+// ── preview: the narration alone, where the reel would play it ──
+if (flag('preview')) {
+  const reel = S.REELS_DE.find((r) => r.id === flag('preview'));
+  if (!reel) { console.error(`No reel "${flag('preview')}".`); process.exit(1); }
+  const { beats, total, problems } = S.beatsOf(reel, Number(flag('hook') ?? 1) - 1, configFor(reel));
+  for (const b of beats) console.log(`${(b.at / 30).toFixed(2).padStart(6)} s  ${b.voice ? (b.voice.estimated ? 'estimated' : b.voice.key) : '(no line)'}  ${b.voice?.tokens.map((t) => t.text).join(' ') ?? ''}`);
+  const cues = beats.filter((b) => b.voice && !b.voice.estimated);
+  if (!cues.length) { console.error(`\nNothing to play: ${[...new Set(problems)][0] ?? 'no audio'}.`); process.exit(1); }
+  const out = resolve(root, 'out/preview', `${reel.id}.voice.wav`);
+  mkdirSync(resolve(root, 'out/preview'), { recursive: true });
+  const filter = cues.map((b, i) => `[${i}]adelay=${Math.round(((b.at + S.VOICE_LEAD) / 30) * 1000)}:all=1[a${i}]`).join(';')
+    + `;${cues.map((_, i) => `[a${i}]`).join('')}amix=inputs=${cues.length}:normalize=0,apad,atrim=0:${(total / 30).toFixed(3)}`;
+  ffmpeg(['-y', ...cues.flatMap((b) => ['-i', resolve(VOICE_DIR, `${b.voice.key}.mp3`)]), '-filter_complex', filter, out]);
+  const l = loudness(out);
+  console.log(`\n${out}\n${(total / 30).toFixed(1)} s, ${l.lufs} LUFS, true peak ${l.truePeak} dBTP${problems.length ? `\nstill missing: ${[...new Set(problems)].join('; ')}` : ''}`);
+  process.exit(0);
+}
+
+// ── which lines ──
+const all = args.includes('--all');
+const ids = positional.flatMap((a) => a.split(','));
+const reels = S.REELS_DE.filter((r) => (ids.length ? ids.includes(r.id) : all || S.resolveAudio(r.audio).voiceoverEnabled));
+const unknown = ids.filter((id) => !S.REELS_DE.some((r) => r.id === id));
+if (unknown.length) { console.error(`No reel: ${unknown.join(', ')}`); process.exit(1); }
+
+const jobs = new Map(); // key -> job; a line shared by reels or hook variants is one request
+const notes = [];
+for (const reel of reels) {
+  const config = configFor(reel);
+  const lang = S.langOf(config);
+  const script = S.SCRIPTS[lang][reel.id];
+  if (!script) { notes.push(`${reel.id}: no ${lang === 'en' ? 'English' : 'German'} script yet (src/info/narration.${lang}.ts)`); continue; }
+  const voice = S.VOICES[config.voiceProfile];
+  if (!voice.voiceId[lang]) notes.push(`${config.voiceProfile}: no ${lang} voice chosen (src/audio/config.ts, VOICES)`);
+  for (const [i, line] of [...script.hooks.map((h, n) => [`hook ${n + 1}`, h]), ...script.lines.map((l, n) => [`line ${n + 1}`, l])].filter(([, l]) => l)) {
+    const tokens = S.tokensOf(line, lang);
+    const spoken = S.spokenOf(tokens);
+    const request = S.requestOf(spoken, voice.voiceId[lang], voice.settings);
+    const key = S.cacheKey(request);
+    const cached = manifest[key] && existsSync(resolve(VOICE_DIR, `${key}.mp3`));
+    if (!jobs.has(key)) jobs.set(key, { key, reel: reel.id, at: i, line, tokens, spoken, request, profile: config.voiceProfile, cached });
+  }
+}
+
+const todo = [...jobs.values()].filter((j) => !j.cached);
+for (const j of jobs.values()) console.log(`${j.cached ? 'cached ' : 'needed '} ${j.key}  ${String(j.spoken.length).padStart(3)} ch  ${j.reel} ${j.at} [${j.profile}]  ${j.spoken}`);
+const chars = todo.reduce((n, j) => n + j.spoken.length, 0);
+console.log(`\n${jobs.size} lines, ${jobs.size - todo.length} cached, ${todo.length} to generate: ${chars} characters ≈ $${((chars / 1000) * PRICE_PER_1K).toFixed(2)} at $${PRICE_PER_1K}/1k (unverified, see video-engine.md §16)`);
+for (const n of new Set(notes)) console.log(`note: ${n}`);
+if (!jobs.size && !ids.length && !all) console.log('No reel has its voice-over on. Name reels, or pass --all to price every script.');
+if (!todo.length) process.exit(0);
+if (!API_KEY) { console.log('\nELEVENLABS_API_KEY is not set: nothing generated (dry run).'); process.exit(0); }
+const voiceless = todo.find((j) => !j.request.voiceId);
+if (voiceless) { console.error(`\nNo voice id for "${voiceless.profile}": choose one in the ElevenLabs voice library and set it in src/audio/config.ts.`); process.exit(1); }
+
+// ── generate ──
+let failed = 0;
+for (const j of todo) {
+  const mp3 = resolve(VOICE_DIR, `${j.key}.mp3`);
+  const raw = `${mp3}.raw.mp3`;
+  try {
+    const [stability, similarity_boost, style, use_speaker_boost, speed] = j.request.settings;
+    const { res, requestId } = await elevenlabs(`/v1/text-to-speech/${j.request.voiceId}/with-timestamps`, {
+      query: { output_format: j.request.format },
+      body: { text: j.spoken, model_id: j.request.modelId, voice_settings: { stability, similarity_boost, style, use_speaker_boost, speed } },
+    });
+    // unverified against docs: { audio_base64, alignment: { characters, character_start_times_seconds, character_end_times_seconds }, normalized_alignment }
+    // is the official SDK's (2.80.0) wire shape for POST /v1/text-to-speech/{voice_id}/with-timestamps; the docs page was unreachable
+    const data = await res.json();
+    logUsage({ kind: 'tts', key: j.key, characters: j.spoken.length, requestId, model: j.request.modelId, voiceId: j.request.voiceId, profile: j.profile, reel: j.reel });
+    writeFileSync(raw, Buffer.from(data.audio_base64, 'base64'));
+    loudnorm(raw, mp3);
+    writeFileSync(resolve(VOICE_DIR, `${j.key}.alignment.json`), `${JSON.stringify({ text: j.spoken, request: j.request, requestId, alignment: data.alignment, normalized_alignment: data.normalized_alignment }, null, 1)}\n`);
+    const entry = { seconds: seconds(mp3), words: S.wordsFromAlignment(data.alignment) };
+    const problem = S.alignmentProblem(entry.words, j.tokens, entry.seconds);
+    manifest[j.key] = entry;
+    saveManifest();
+    console.log(`made ${j.key}  ${entry.seconds.toFixed(2)} s${problem ? `  ALIGNMENT: ${problem}` : ''}`);
+    if (problem) failed++;
+  } catch (e) {
+    console.error(`failed ${j.key} (${j.reel} ${j.at}): ${e.message}`);
+    failed++;
+  } finally {
+    rmSync(raw, { force: true });
+  }
+}
+process.exit(failed ? 1 : 0);

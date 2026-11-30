@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Synthesises the videos' music beds and sound effects into public/audio/.
+ * Synthesises the sound effects (and the English set's three music beds) into public/audio/.
  * Made here, from oscillators and noise, so every sound is ours to publish:
  * no licence, no attribution, no third-party track that a platform could mute.
- * On TikTok and Reels, a trending sound can still replace the bed at upload
- * (retention-framework.md S3).
+ * Effects: pop (a line lands), clank (a plate, a turn), ding (a punchline), whoosh (a cut),
+ * click (a UI tap), impact (a weight set down), notify (a message arriving). They mark the beats
+ * that matter, never every animation (docs/marketing/video-engine.md §16). The beds are entries
+ * in src/audio/music-library.json, picked only by id (§14).
  *
  * Deterministic: a seeded noise generator, so a rerun writes identical files.
  * Usage: node scripts/make-audio.mjs
@@ -124,6 +126,28 @@ function clank() {
   return out;
 }
 
+/** A short dry tick: a UI tap. */
+function click() {
+  const n = SR * 0.05, out = new Float32Array(n); let prev = 0;
+  for (let i = 0; i < n; i++) { const t = i / SR, x = noise(); out[i] = ((x - prev) * 0.6 + Math.sin(2 * Math.PI * 3200 * t)) * Math.exp(-t * 160); prev = x; }
+  return out;
+}
+/** A low thump with a little grit: a weight set down, an impact under a big number. */
+function impact() {
+  const n = SR * 0.6, out = new Float32Array(n); let ph = 0, lp = 0;
+  for (let i = 0; i < n; i++) { const t = i / SR; ph += 2 * Math.PI * (38 + 70 * Math.exp(-t * 20)) / SR; lp += 0.08 * (noise() - lp); out[i] = Math.sin(ph) * Math.exp(-t * 6) + lp * Math.exp(-t * 30) * 1.5; }
+  return out;
+}
+/** Two soft rising notes: a message arriving. Nobody's ringtone; a plain fifth on sines. */
+function notify() {
+  const n = SR * 0.5, out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / SR, note = (f, at) => (t >= at ? Math.sin(2 * Math.PI * f * (t - at)) * Math.exp(-(t - at) * 9) * Math.min(1, (t - at) * 300) : 0);
+    out[i] = note(880, 0) + note(1318.5, 0.11);
+  }
+  return out;
+}
+
 mkdirSync(OUT, { recursive: true });
 wav('drive', bed({ bpm: 124, seconds: 40, drums: true, clapOn: true, bassWave: 'saw', padVol: 0.12, hatVol: 0.22 }), 2.5);
 wav('pulse', bed({ bpm: 104, seconds: 40, drums: true, clapOn: false, bassWave: 'square', padVol: 0.16, hatVol: 0.16 }), 2.5);
@@ -132,3 +156,6 @@ wav('pop', pop());
 wav('whoosh', whoosh());
 wav('ding', ding());
 wav('clank', clank());
+wav('click', click());
+wav('impact', impact());
+wav('notify', notify());

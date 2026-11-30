@@ -1,3 +1,4 @@
+import type { AudioConfig } from './audio/config';
 import type { Tempo } from './theme';
 
 /** A region of a screenshot as fractions of its width and height (0–1). */
@@ -46,8 +47,8 @@ export type VideoConfig = {
   /** Storytelling structure, one of video-concepts.md's formats. */
   format: string;
   tempo: Tempo;
-  /** Which generated bed in public/audio/ plays under the video. */
-  music: 'drive' | 'pulse' | 'glow';
+  /** Departures from AUDIO_DEFAULTS (src/audio/config.ts): this set has no voice-over and plays one of its synthesised beds. */
+  audio?: Partial<AudioConfig>;
   /** Hook variants for A/B; scenes[0] uses the first. Tracked in analytics by index. */
   hooks: string[];
   scenes: Scene[];

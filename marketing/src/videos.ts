@@ -1,5 +1,9 @@
+import type { AudioConfig } from './audio/config';
 import { R } from './regions';
 import type { VideoConfig } from './types';
+
+// No narration was ever written for this set; it plays its synthesised bed at the level it always had.
+const SCREEN_SET: Partial<AudioConfig> = { voiceoverEnabled: false, musicVolume: 0.5 };
 
 // The rendered set. Every concept, rendered or not, is written up in
 // docs/marketing/video-concepts.md under the same id; the reasoning lives there,
@@ -11,7 +15,7 @@ const VIDEOS_EN: VideoConfig[] = [
   // ───────────── Education (40%) ─────────────
   {
     id: 'protein-math', lang: 'en', title: 'How much protein do you actually need?', audience: 'independent', category: 'education',
-    format: 'question → number → worked example → app', tempo: 'calm', music: 'glow',
+    format: 'question → number → worked example → app', tempo: 'calm', audio: { ...SCREEN_SET, musicTrack: 'bed-glow' },
     hooks: ['How much protein do you actually need?', 'You probably don’t need 2 g per pound.', 'The protein number most lifters get wrong'],
     scenes: [
       { type: 'hook', text: 'How much protein do you actually need?', sub: 'One number from 49 studies.' },
@@ -24,7 +28,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'calorie-guess', lang: 'en', title: 'You’re probably eating more than you think', audience: 'independent', category: 'education',
-    format: 'surprising fact → why → fix', tempo: 'steady', music: 'pulse',
+    format: 'surprising fact → why → fix', tempo: 'steady', audio: { ...SCREEN_SET, musicTrack: 'bed-pulse' },
     hooks: ['Guessing your calories? You’re probably off.', 'This 150 g yoghurt is how many calories?', 'Even careful dieters miss by this much'],
     scenes: [
       { type: 'hook', text: 'Guessing your calories? You’re probably off.', sub: 'Even people who try hard.' },
@@ -37,7 +41,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'three-tracking-mistakes', lang: 'en', title: '3 mistakes that make calorie tracking useless', audience: 'independent', category: 'education',
-    format: 'numbered list with demo per item', tempo: 'steady', music: 'pulse',
+    format: 'numbered list with demo per item', tempo: 'steady', audio: { ...SCREEN_SET, musicTrack: 'bed-pulse' },
     hooks: ['3 mistakes that make calorie tracking useless', 'Tracking calories but nothing changes?', 'Mistake #3 is the one everyone makes'],
     scenes: [
       { type: 'hook', text: '3 mistakes that make calorie tracking useless', shot: 'trainee/diary.png' },
@@ -50,7 +54,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'scale-panic', lang: 'en', title: 'One heavy morning isn’t fat gain', audience: 'independent', category: 'education',
-    format: 'myth → reality → demo', tempo: 'calm', music: 'glow',
+    format: 'myth → reality → demo', tempo: 'calm', audio: { ...SCREEN_SET, musicTrack: 'bed-glow' },
     hooks: ['Up 0.5 kg overnight? Read this first.', 'The scale lied to you this morning.', 'Why your weight jumps for no reason'],
     scenes: [
       { type: 'hook', text: 'Up half a kilo overnight? Read this first.' },
@@ -62,7 +66,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'progressive-overload', lang: 'en', title: 'Why you’re not getting stronger', audience: 'independent', category: 'education',
-    format: 'problem → principle → demo', tempo: 'steady', music: 'drive',
+    format: 'problem → principle → demo', tempo: 'steady', audio: { ...SCREEN_SET, musicTrack: 'bed-drive' },
     hooks: ['Why you’re not getting stronger', 'Same weights as last month?', 'What did you bench last Tuesday?'],
     scenes: [
       { type: 'hook', text: 'What did you bench last Tuesday?', sub: 'If you don’t know, that’s the problem.' },
@@ -75,7 +79,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'rest-day-calories', lang: 'en', title: 'Rest days: same calories or fewer?', audience: 'trainers', category: 'education',
-    format: 'coach question → option → how it looks', tempo: 'calm', music: 'glow',
+    format: 'coach question → option → how it looks', tempo: 'calm', audio: { ...SCREEN_SET, musicTrack: 'bed-glow' },
     hooks: ['Coaches: same calories on rest days?', 'Should clients eat less on rest days?', 'One target or two?'],
     scenes: [
       { type: 'hook', text: 'Coaches: same calories on rest days?', sub: 'Some of you set two targets.' },
@@ -87,7 +91,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'rpe-explained', lang: 'en', title: 'What RPE 8 actually means', audience: 'both', category: 'education',
-    format: 'definition → scale → where it shows up', tempo: 'calm', music: 'glow',
+    format: 'definition → scale → where it shows up', tempo: 'calm', audio: { ...SCREEN_SET, musicTrack: 'bed-glow' },
     hooks: ['What does RPE 8 actually mean?', 'Your coach says “RPE 8”. Here’s what that is.', 'The number that makes sets honest'],
     scenes: [
       { type: 'hook', text: 'What does RPE 8 actually mean?' },
@@ -100,7 +104,7 @@ const VIDEOS_EN: VideoConfig[] = [
   // ───────────── Product demos (30%) ─────────────
   {
     id: 'checkin-autofill', lang: 'en', title: 'The check-in that fills itself in', audience: 'trainers', category: 'product',
-    format: 'premium SaaS reveal', tempo: 'steady', music: 'pulse',
+    format: 'premium SaaS reveal', tempo: 'steady', audio: { ...SCREEN_SET, musicTrack: 'bed-pulse' },
     hooks: ['Your client’s check-in, already filled in.', 'Stop asking clients “how was your week?”', 'Check-ins without the copy-paste'],
     scenes: [
       { type: 'hook', text: 'Your client’s check-in, already filled in.', shot: 'console-desktop/client-sophie.png' },
@@ -115,7 +119,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'roster-at-a-glance', lang: 'en', title: 'Who’s slipping this week?', audience: 'trainers', category: 'product',
-    format: 'question → scan → find → act', tempo: 'steady', music: 'pulse',
+    format: 'question → scan → find → act', tempo: 'steady', audio: { ...SCREEN_SET, musicTrack: 'bed-pulse' },
     hooks: ['Which client is slipping? You’d know in 3 seconds.', 'One of these clients is about to quit.', 'Spot the client who needs you'],
     scenes: [
       { type: 'hook', text: 'Which client is slipping? Find out in 3 seconds.' },
@@ -128,7 +132,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'scan-to-log', lang: 'en', title: 'Barcode to macros in two taps', audience: 'independent', category: 'product',
-    format: 'fast feature showcase', tempo: 'punchy', music: 'drive',
+    format: 'fast feature showcase', tempo: 'punchy', audio: { ...SCREEN_SET, musicTrack: 'bed-drive' },
     hooks: ['Logging food in 2 taps.', 'Still typing in your food?', 'Point. Scan. Done.'],
     scenes: [
       { type: 'hook', text: 'Logging food in 2 taps.' },
@@ -142,7 +146,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'session-review', lang: 'en', title: 'Every set your client lifted', audience: 'trainers', category: 'product',
-    format: 'claim → proof walkthrough', tempo: 'steady', music: 'drive',
+    format: 'claim → proof walkthrough', tempo: 'steady', audio: { ...SCREEN_SET, musicTrack: 'bed-drive' },
     hooks: ['“Yeah I did the workout.” Did they?', 'See every set your client actually lifted.', 'Trust, but check the sets'],
     scenes: [
       { type: 'hook', text: '“Yeah, I did the workout.” Did they?' },
@@ -155,7 +159,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'gym-walkthrough', lang: 'en', title: 'A full gym session in ForgeForm', audience: 'independent', category: 'product',
-    format: 'actual app walkthrough', tempo: 'steady', music: 'drive',
+    format: 'actual app walkthrough', tempo: 'steady', audio: { ...SCREEN_SET, musicTrack: 'bed-drive' },
     hooks: ['Here’s my whole gym session in one app.', 'Plan, lift, track. 20 seconds.', 'No more notes app at the gym'],
     scenes: [
       { type: 'hook', text: 'Your whole gym session in one app.', shot: 'trainee/plan.png' },
@@ -169,7 +173,7 @@ const VIDEOS_EN: VideoConfig[] = [
   // ───────────── Relatable problems (20%) ─────────────
   {
     id: 'whatsapp-chaos', lang: 'en', title: 'Still coaching through WhatsApp?', audience: 'trainers', category: 'problem',
-    format: 'before → after', tempo: 'punchy', music: 'drive',
+    format: 'before → after', tempo: 'punchy', audio: { ...SCREEN_SET, musicTrack: 'bed-drive' },
     hooks: ['Still coaching 20 clients through WhatsApp?', 'Your coaching business lives in a group chat.', 'Scroll up to find last week’s weigh-in…'],
     scenes: [
       { type: 'hook', text: 'Still coaching 20 clients through WhatsApp?' },
@@ -181,7 +185,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'sunday-checkins-pov', lang: 'en', title: 'POV: Sunday night check-ins', audience: 'trainers', category: 'problem',
-    format: 'POV → relatable → solution', tempo: 'steady', music: 'pulse',
+    format: 'POV → relatable → solution', tempo: 'steady', audio: { ...SCREEN_SET, musicTrack: 'bed-pulse' },
     hooks: ['POV: it’s Sunday night and check-ins are due.', 'Coaches, how long do your check-ins take?', 'Your weekend shouldn’t be check-in admin'],
     scenes: [
       { type: 'hook', text: 'POV: it’s Sunday night and check-ins are due.' },
@@ -194,7 +198,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'spreadsheet-coach', lang: 'en', title: 'Your programme spreadsheet has 14 tabs', audience: 'trainers', category: 'problem',
-    format: 'pain → build once → assign many', tempo: 'steady', music: 'pulse',
+    format: 'pain → build once → assign many', tempo: 'steady', audio: { ...SCREEN_SET, musicTrack: 'bed-pulse' },
     hooks: ['Copying the same programme into 12 spreadsheets?', 'Your programmes live in 14 tabs.', 'Build it once. Assign it to everyone.'],
     scenes: [
       { type: 'hook', text: 'Copying one programme into 12 spreadsheets?' },
@@ -208,7 +212,7 @@ const VIDEOS_EN: VideoConfig[] = [
   // ───────────── Direct promotion (10%) ─────────────
   {
     id: 'two-ways-to-train', lang: 'en', title: 'Coach or train solo: same app', audience: 'both', category: 'promo',
-    format: 'brand awareness, split screen', tempo: 'steady', music: 'drive',
+    format: 'brand awareness, split screen', tempo: 'steady', audio: { ...SCREEN_SET, musicTrack: 'bed-drive' },
     hooks: ['Two ways to train. One app.', 'Got a coach? Or going solo?', 'Coach or no coach, same app'],
     scenes: [
       { type: 'hook', text: 'Two ways to train. One app.' },
@@ -221,7 +225,7 @@ const VIDEOS_EN: VideoConfig[] = [
   },
   {
     id: 'one-app-everything', lang: 'en', title: 'Everything fitness, one app', audience: 'both', category: 'promo',
-    format: 'fast montage', tempo: 'punchy', music: 'drive',
+    format: 'fast montage', tempo: 'punchy', audio: { ...SCREEN_SET, musicTrack: 'bed-drive' },
     hooks: ['Workouts. Food. Weight. Coach. One app.', 'Delete 4 apps. Keep one.', 'Everything you track, in one place'],
     scenes: [
       { type: 'hook', text: 'Workouts. Food. Weight. Coach. One app.' },

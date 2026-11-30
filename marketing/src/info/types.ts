@@ -1,3 +1,4 @@
+import type { AudioConfig } from '../audio/config';
 import type { Audience, Category, Lang, Rect, Shot } from '../types';
 
 /**
@@ -55,4 +56,21 @@ export type InfoReel = {
   silent?: boolean;
   /** The problem a silent reel opens on: snippets of the coach's mess, piling up under the hook. */
   pain?: string[];
+  /** This reel's departures from AUDIO_DEFAULTS (src/audio/config.ts); Studio starts from the result. */
+  audio?: Partial<AudioConfig>;
+};
+
+/** How a script is written to be spoken (docs/marketing/video-engine.md §16 has one note per style). */
+export type NarrationStyle = 'premium-ad' | 'education' | 'trainer-ad' | 'trainee-ad' | 'ugc' | 'cinematic';
+
+/**
+ * A reel's voice-over in one language, written for the ear, edited by hand (src/info/narration.de.ts).
+ * `*word*` marks a stressed word (it is highlighted in the subtitles); punctuation makes the pauses.
+ */
+export type Narration = {
+  style: NarrationStyle;
+  /** Spoken opening per hook variant, same index as the reel's `hooks`. */
+  hooks: string[];
+  /** One line per following beat, in order: the turn, every chapter step, the outro. '' = no voice on that beat. */
+  lines: string[];
 };
