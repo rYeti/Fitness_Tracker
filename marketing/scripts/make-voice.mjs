@@ -36,7 +36,8 @@ const S = await loadSrc(`
 `);
 const VOICE_DIR = resolve(root, 'public/audio/voice');
 const MANIFEST = resolve(root, 'src/audio/voice-manifest.json');
-const PRICE_PER_1K = 0.1; // USD, multilingual v2. unverified: search-result snippets of elevenlabs.io/pricing/api (Nov 2026) said $0.10, one cache said $0.08
+// unverified against docs: USD per 1,000 characters for multilingual v2, from search-result snippets of elevenlabs.io/pricing/api (Nov 2026: $0.10; one cached copy said $0.08)
+const PRICE_PER_1K = 0.1;
 mkdirSync(VOICE_DIR, { recursive: true });
 
 // The manifest is derived from the alignment files, so a lost or stale manifest is rebuilt here, free.
@@ -124,7 +125,9 @@ for (const j of todo) {
       query: { output_format: j.request.format },
       body: { text: j.spoken, model_id: j.request.modelId, voice_settings: { stability, similarity_boost, style, use_speaker_boost, speed } },
     });
-    const data = await res.json(); // { audio_base64, alignment, normalized_alignment }: shape from the official SDK's serializers (docs page unreachable)
+    // unverified against docs: { audio_base64, alignment: { characters, character_start_times_seconds, character_end_times_seconds }, normalized_alignment }
+    // is the official SDK's (2.80.0) wire shape for POST /v1/text-to-speech/{voice_id}/with-timestamps; the docs page was unreachable
+    const data = await res.json();
     logUsage({ kind: 'tts', key: j.key, characters: j.spoken.length, requestId, model: j.request.modelId, voiceId: j.request.voiceId, profile: j.profile, reel: j.reel });
     writeFileSync(raw, Buffer.from(data.audio_base64, 'base64'));
     loudnorm(raw, mp3);

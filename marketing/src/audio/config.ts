@@ -99,6 +99,8 @@ export const VOICES: Record<VoiceProfile, {
     settings: { stability: 0.45, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true, speed: 1.0 } },
 };
 
-/** ElevenLabs' recommended model for German content (it doesn't take language_code; the text decides). */
+// unverified against docs: the developer guide (in search results) recommends eleven_multilingual_v2 for
+// multilingual content creation; newer eleven_v3/v4 also speak German, but their alignment wasn't checked.
+// The SDK says language_code "is not supported for multilingual_v2 models", so none is sent: the text decides.
 export const TTS_MODEL = 'eleven_multilingual_v2';
 export const TTS_FORMAT = 'mp3_44100_128';

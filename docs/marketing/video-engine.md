@@ -726,3 +726,351 @@ files went with it. The lesson is the one §10 already named in another form: a
 lookup keyed by content (here, the text of a line) answers for any reel that
 happens to share the content, so the decision whether to use the answer
 belongs to the reel, not to the lookup.
+
+
+## 16. A voice, music and sound engine that cannot ship a guess
+
+The owner asked for the sound half of the engine: German voice-over from
+ElevenLabs in three named voices, a music library in seven categories, a mixer
+that keeps narration on top, subtitles timed word by word, synthesised effects,
+and all of it switchable per video in Remotion Studio without touching the
+animation. Two facts shaped every decision more than the feature list did.
+
+The first is that the fourteen published German reels are silent on purpose.
+§13–15 record how the owner arrived there, round by round, and his verdicts
+stand: no narrator, no music bed. So the engine had to arrive without changing
+a frame or a sample of them, and its defaults (voice on, music on) had to apply
+only to videos that don't say otherwise.
+
+The second is that this was built where the engine could never be heard. There
+is no ElevenLabs key in the container that wrote it, and `api.elevenlabs.io`
+(and the docs site) are blocked by its network policy. The owner keeps the key
+on his own machine, which is the right place for it. So everything here had to
+work, and be checked, with no audio at all, and nothing could be allowed to
+fill the gap with something that looked like audio: an estimated timing in a
+published video is a subtitle that drifts off the voice, and a placeholder
+voice in a published video is the "generic generated voice" the owner already
+rejected once (§15).
+
+### The shape of it
+
+```
+ narration.de.ts           a line written for the ear:  "Skyr, 200 g: *20 g* Protein."
+       │
+ speech.ts tokensOf        shown:  Skyr,  200  g:      20  g      Protein.
+                           spoken: Skühr, 200  Gramm:  20  Gramm  Protein.   (one token each)
+       │
+ requestOf → cacheKey      FNV-1a 64 of (spoken text, voice id, model, settings, format)
+       │                                 │
+ make-voice.mjs ───────────────► public/audio/voice/<key>.mp3            (-16 LUFS, two-pass)
+ (ElevenLabs, with timestamps)   public/audio/voice/<key>.alignment.json (as the API returned it)
+       │                         src/audio/voice-manifest.json  {key: seconds, words}  (derived)
+       ▼
+ timeline.ts beatsOf       each beat lasts max(reading time, voice + lead + breath)
+       │                   and carries its VoiceLine (file, word times, or "estimated" + a problem)
+       ▼
+ InfoReelView / Video      cues: voice at beat + 4 frames, effects at the beats that matter
+       │
+ AudioManager              music × volume × fades × duck(voice spans) · voice at 1 · effects
+ Subtitles                 the page of words under way, the spoken word orange
+ AudioProblems             Studio: a red list.  Render: throw.
+```
+
+Every video carries one `AudioConfig` (`src/audio/config.ts`):
+
+| Field | Default | What it decides |
+|---|---|---|
+| `language` | `de-DE` | Which script and voice (`en-GB` is the other) |
+| `voiceoverEnabled` | `true` | Whether narration plays (and timing follows it) |
+| `voiceProfile` | `premium-male` | One of the three voices, below |
+| `subtitlesEnabled`, `subtitleMode` | `true`, `word` | Narration as subtitles, word by word or a sentence at a time |
+| `musicEnabled`, `musicCategory`, `musicTrack` | `true`, `cinematic`, `auto` | A track by id, or the first cleared track of the category |
+| `musicVolume` | `0.35` | The bed's level away from speech |
+| `audioDucking` | `true` | Whether the bed dips under the voice |
+| `soundEffectsEnabled` | `true` | The synthesised effects |
+
+A video states only where it differs (`audio` on the reel or video), the
+defaults fill the rest (`resolveAudio`), and `Root.tsx` hands the result to
+Studio as the composition's props with a zod schema, which is what makes
+Remotion draw a switch, a dropdown or a slider for each field. Because a voiced
+reel is longer than a silent one, the composition's length is computed from its
+props (`calculateMetadata`), so flipping the voice on in Studio lengthens the
+timeline instead of cutting the narration off.
+
+The fourteen reels say `voiceoverEnabled: false, musicEnabled: false` and keep
+their effects. They are proven unchanged rather than assumed: before any code
+moved, every composition's duration and beat starts were written down (59 of
+them, identical afterwards); `sonntag-checkins` was rendered again and its
+decoded audio has the same checksum as the committed, owner-accepted MP4 and
+its picture a PSNR of infinity against it; `protein-snacks` hook 2 rendered
+byte-identical audio. The English set changed in one place only: its bed now
+fades in over a quarter of a second instead of starting at full level, which
+the same comparison shows confined to its first 0.3 s.
+
+### The voices and the scripts
+
+| Profile | For | Stability | Similarity | Style | Speed |
+|---|---|---|---|---|---|
+| `premium-male` | premium and trainer ads: calm, low | 0.60 | 0.80 | 0.15 | 0.95 |
+| `energetic-female` | trainee ads, fast feature tours | 0.35 | 0.75 | 0.45 | 1.08 |
+| `conversational` | lessons, UGC-style | 0.45 | 0.75 | 0.25 | 1.00 |
+
+The settings are ElevenLabs' `voice_settings`; lower stability gives a wider
+emotional range, style exaggerates the speaker, speed is a multiplier around
+1.0. The voice ids are empty. ElevenLabs' built-in voices are English speakers
+who manage German with an accent, and a native German voice from its library is
+the owner's choice by ear, so `make-voice.mjs` refuses to generate for a
+profile without an id rather than pick one. A guess here would cost credits and
+produce the one thing a listener notices in a second.
+
+The scripts (`src/info/narration.de.ts`) are written to be heard, not
+translated from the captions: one thought a sentence, a full stop wherever the
+voice should breathe (punctuation is the pause mechanism; nothing else is
+needed and nothing else is reliably honoured with alignment), the stressed word
+in `*…*`, numbers as digits so the subtitles read "17" while the voice says
+"siebzehn", units as the screen writes them. Each reel's script is one line per
+beat of the reel (the hook per variant, then the turn, every step, the
+question), so the voice lands on the cut it belongs to. QA checks the counts
+for every reel, voiced or not, so a flip in Studio never meets a script that
+has drifted from its reel. The style is written on each script:
+
+| Style | How it is written |
+|---|---|
+| `premium-ad` | Short, sure, a little slower; the brand named once, at the end |
+| `trainer-ad` | The coach's own week in their words, then the console, then a question |
+| `trainee-ad` | Quick, light, second person; one feature a sentence |
+| `education` | The number, then where it comes from; units spoken in full |
+| `ugc` | As if said to a friend: fragments, "Fehler eins:", a direct question |
+| `cinematic` | Few words, long pauses, an image per line (unused so far) |
+
+The narrator still says "du" and never speaks as a coach or a user with
+results (§9).
+
+### Pronunciation without losing the subtitles
+
+ElevenLabs says "Skyr" as an English word and reads "RPE" as one syllable, and
+"ForgeForm" in a German voice comes out as the German *Forge*. The fix is an
+alias map (`ALIASES` in `speech.ts`): "Skyr" is sent as "Skühr", "RPE" as
+"Er-Pe-E", "ForgeForm" as "Fordsch-Form", "g" as "Gramm", "kcal" as
+"Kilokalorien". It applies to the spoken text only; the subtitles keep the
+written word.
+
+The rule that makes that work is that an alias is one token. The line is split
+on whitespace into tokens, each token gets its spoken form, and the alignment
+the API returns is folded back into words the same way, so the n-th spoken word
+is the n-th written word and its timing transfers with no fuzzy matching. An
+alias of two words ("Fordsch Form") would shift every word after it by one, and
+the subtitles would highlight the wrong word for the rest of the line. The
+self-check refuses an alias with whitespace in it.
+
+ElevenLabs' own mechanism, pronunciation dictionaries, was rejected for now: a
+dictionary lives on the account (created by an API call, referenced by id and
+version, at most three per request), so the cache key would have to include
+server-side state the repository doesn't hold, and whether the alignment then
+describes the written or the replaced text isn't documented anywhere this could
+read. Phoneme rules are limited to some models. The alias map is visible,
+versioned with the scripts, and cheap to change: a changed alias is a new
+spoken text and therefore a new file.
+
+No alias is proven by this commit. Whether "Fordsch-Form" sounds like the brand
+is a question for an ear, on the first generated line.
+
+### The cache key, and why it is not SHA-256
+
+A generated line is paid for, so it must never be requested twice, and it must
+never be played under words it wasn't made for. Both follow from the key: a
+hash of exactly what decides the audio, in a fixed order (spoken text, voice
+id, model id, the five voice settings, the output format). Change any of them
+and the line is a new file next to the old one; nothing is overwritten.
+
+The composition has to find the file too, and it runs in a browser while it
+renders. SHA-256 there is `crypto.subtle.digest`, which is asynchronous, so
+every line would need a `delayRender` before the first frame could be drawn.
+FNV-1a over 64 bits is ten synchronous lines (with `BigInt`), the same code in
+the script and the composition, and its published test vectors are in the
+self-check. Collisions are not a security matter here; at a few hundred lines,
+64 bits makes one practically impossible.
+
+`previous_text`/`next_text` would help the voice carry intonation across lines,
+and were left out: they change the audio, so they would belong in the key, and
+then editing one line would invalidate its neighbours and charge for them again.
+
+### Subtitles from the alignment, never from a guess
+
+`POST /v1/text-to-speech/{voice_id}/with-timestamps` returns the audio as
+base64 with an `alignment`: three parallel arrays, one entry per character of
+the text sent, with start and end seconds. `wordsFromAlignment` folds runs of
+non-whitespace into words (first start, last end), `alignmentProblem` checks
+them against the line (same count, same spoken words, in order, inside the
+file), and the result goes into the manifest with the file's length. The
+response also has a `normalized_alignment`, for the text after ElevenLabs
+spelled out numbers; it is stored but not used, because "17" becomes
+"siebzehn" there and the tokens no longer line up with what the viewer reads.
+
+The alignment file is kept exactly as returned, and the manifest is derived
+from it: `make-voice.mjs` rebuilds any missing manifest entry from the files on
+every run, free. So the manifest can be lost or conflicted in a merge without
+anything having to be paid for again.
+
+When a line has no file, `voiceLine` still answers, with an estimate (2.6 words
+a second at the profile's speed, each word's share by its length) and a
+`problem`. That is what lets Studio preview a voiced cut before a single credit
+is spent, and the preview says so twice: "Timing geschätzt (keine
+Sprachdatei)" under the subtitles, and a red list of what is missing over the
+frame. A render never gets that far: `AudioProblems` throws when
+`getRemotionEnvironment().isRendering` is true, so `render.mjs` fails with the
+list, and `npm run qa` reports the same problems before anyone renders. The
+estimate exists only where a person is looking at it.
+
+### The mix
+
+Loudness is set once, offline, on every generated file: ffmpeg's `loudnorm`
+in two passes (measure, then one linear gain) to -16 LUFS integrated and -1.5
+dBTP. A single pass falls back to dynamic normalisation, which pumps speech.
+With every voice line and every track at the same loudness, the composition
+needs no metering: the voice plays at 1 and the music at a plain number.
+Remotion's `volume` is a linear gain per frame, which is all the composition
+should do; trying to measure loudness inside a render would be the wrong tool.
+
+The bed plays at `musicVolume` (0.35, about 9 dB under the voice) with an
+8-frame fade-in and a one-second fade-out, and `duckGain` lowers it to 0.3 of
+that (another 10.5 dB) wherever a line plays, ramping down over the 6 frames
+before a line and back over the 12 after it. Where two lines' ramps overlap the
+deeper one wins, so a short gap between lines stays down instead of pumping up
+for a few frames. The spans come from the voice cues the view already places,
+so a regenerated, longer line moves its dip with it; nobody draws a ducking
+curve by hand.
+
+That was checked by ear's substitute: the same voiced reel rendered twice,
+ducking on and off, and the difference of the two taken sample by sample.
+What is left is exactly the music the ducking removed: about -19.7 dB while
+lines play, falling towards silence in the gaps between them. (A first attempt
+with `amix` and a weight of -1 added the signals instead of subtracting them;
+`amerge` with `pan=c0-c2` is the exact difference.) The voice in that test was
+a tone written into the voice folder under the right keys by a scratch script,
+then deleted with its manifest entries; nothing generated or faked was
+committed.
+
+`npm run qa -- --mix <file>` measures a rendered file: integrated loudness and
+true peak (`ebur128`), sample peak (`volumedetect`), and the level of its first
+and last 20 ms. It fails on a true peak above -1 dBTP (a platform's re-encode
+will clip it) and on a start or end above -45 dBFS (no fade, an audible click).
+Loudness itself is reported, not failed: a voiced mix should sit near -16 LUFS,
+and a silent reel with only effects measures about -23, which is correct for
+what it is.
+
+### Music: a licence or nothing
+
+Every track in `src/audio/music-library.json` records its id, name, category,
+length, file, where it came from, its licence (the text, or its name and where
+the document is kept), the URL that states it, whether it is cleared for
+commercial use, and any credit the licence requires. A track is usable only
+when `commercialUse` is true, and the only way that becomes true is a person
+reading the licence and setting it: `make-music.mjs add` takes `--commercial`
+as a deliberate flag, and QA fails any video whose track is missing, unlicensed,
+uncleared, or whose licence asks for a credit its upload text doesn't carry.
+
+Generated music is held to the same rule. ElevenLabs' music terms (the page at
+`https://elevenlabs.io/eleven-music-model-specific-terms`, read here only
+through search results) grant commercial use per plan, with exceptions (film,
+TV, radio, games) and, on some plans, a required credit, and they have changed
+more than once in a year. So a generated track goes into the library with that
+URL and `commercialUse: false`, and its note says what to check. A script
+cannot know which plan the account holds on the day of generation; it can make
+sure nobody publishes before somebody has looked.
+
+The library starts with the English set's three synthesised beds, our own
+work, marked `autoSelect: false` so that automatic selection never hands the
+"generic corporate music slop" of §14 to a new video. That leaves every German
+category empty, and a video that turns music on in one fails QA with "no
+licensed track in the … category". That is the intended state: an empty
+category is a missing purchase, not something for code to paper over with a
+fallback.
+
+### Effects
+
+The effects stay synthesised in `make-audio.mjs` (no licence question exists),
+and three were added to the four the reels use: `click` (a UI tap), `impact` (a
+weight set down) and `notify` (a message arriving; two sine notes, nobody's
+ringtone). They are named in one union type, so a typo is a compile error. The
+reels' choice of when to play them did not change: a part opening, the turn, a
+punchline, a line landing. The new ones are there for a voiced cut that needs
+them, not for every animation.
+
+### English
+
+The language switch selects the script and the voice. There is no English
+script for any reel, and the engine says so instead of translating: QA prints
+"No English voice-over script yet for 14 of 14 reels", and a reel switched to
+`en-GB` in Studio shows "no English voice-over script … yet" and refuses to
+render. The screens and captions of these reels are German captures and German
+lines; an English cut needs English captures as well as a script, which is why
+the switch was not stretched to cover them.
+
+### Costs
+
+A request costs its characters. For the multilingual v2 model, search-result
+snippets of ElevenLabs' pricing page said $0.10 per 1,000 characters in
+November 2026 (one cached copy said $0.08); the page itself could not be read
+from here, so the figure is unverified and `make-voice.mjs` says so next to
+every estimate. Every script of every reel in one voice is 134 lines and 4,872
+characters, about half a dollar at that price, and each further voice profile
+costs the same again. A line identical in two places is one request.
+Each request appends its date, key, characters, voice, reel and request id to
+`marketing/audio-usage.jsonl`, which is committed with the audio.
+
+### What was checked against what
+
+The ElevenLabs documentation pages were blocked. The request and response
+shapes were taken from the official JavaScript SDK (`@elevenlabs/elevenlabs-js`
+2.80.0, downloaded from npm and read): the endpoint path, the `xi-api-key`
+header, the `output_format` query parameter, the body fields (`text`,
+`model_id`, `voice_settings` with `stability`, `similarity_boost`, `style`,
+`use_speaker_boost`, `speed`), the response (`audio_base64`, `alignment` with
+the three character arrays, `normalized_alignment`), and the music body
+(`prompt`, `music_length_ms`, `force_instrumental`). The places that rest on
+that rather than the docs are marked `// unverified against docs:` in the code:
+
+| Where | What is assumed |
+|---|---|
+| `scripts/make-voice.mjs` (response) | The with-timestamps response shape above |
+| `scripts/make-voice.mjs` (price) | $0.10 per 1,000 characters |
+| `scripts/lib/audio.mjs` | The request id is in `request-id` or `x-request-id` |
+| `scripts/make-music.mjs` (body) | The music request fields above |
+| `scripts/make-music.mjs` (response) | `POST /v1/music` answers with the audio bytes |
+| `src/audio/config.ts` | `eleven_multilingual_v2` is the model to use for German |
+
+One assumption isn't in the SDK at all and is checked at runtime instead: that
+`alignment.characters` spells out the text that was sent, spaces included. If
+it doesn't, the word count won't match and QA says which line.
+
+### What no compiler or test here can tell you
+
+- **Whether a licence is true.** QA checks that a licence is written down and
+  that someone cleared it. It cannot check that the text is the track's, or
+  that the plan held at generation allowed the use.
+- **Whether a word is said right.** The aliases are guesses until heard;
+  "Fordsch-Form" especially. Listen to the first generated line of every alias.
+- **Whether the voice is good.** The voice ids and the settings per profile are
+  starting points. The owner's ear decided every round of this engine so far.
+- **Sync drift below a frame.** Re-encoding a normalised MP3 can shift its start
+  by the encoder's priming (a few tens of milliseconds); the alignment is the
+  API's, measured on the file before normalisation. That is under a frame at
+  30 fps, so subtitles stay on the word, but a test that compares the two
+  exactly would fail for a reason nobody can hear.
+- **Whether music suits the cut.** Automatic selection picks the first cleared
+  track of a category, which is a default, not a choice.
+
+### The lesson
+
+The rule this engine is built around is that **a value that stands in for a
+measurement must never be able to leave the room it was made in**. An estimated
+timing is useful in Studio and harmful in a file; a track whose licence is
+"probably fine" is useful in a draft and a liability in a post; a placeholder
+voice was useful in §9 and the reason for §15. Each of them looks exactly like
+the real thing to every type and every test, so the engine marks them where
+they are made (`estimated`, `commercialUse: false`, an empty voice id) and
+refuses them at the only two doors out, the render and QA. The same shape
+recurs in the app's own history (a plausible default weight read as a real
+one showed a new user 21.6 kg lost, `docs/weight-goal-defaults.md`): a stand-in is safe only while
+something downstream can tell it apart from the real value.

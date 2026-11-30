@@ -116,10 +116,15 @@ reset** unless you reseed (`node capture/seed-trainer.mjs`).
 
 ## Open items
 
-- **Voice**: none. If the owner (or a PT) records lines, set `silent` off on a
-  reel and see `scripts/make-voice.mjs`: a recording saved under a line's file
-  name replaces the placeholder. The single biggest lift for coach reach would
-  be a real person saying one line on camera at the start.
+- **Voice and music** (§16): the engine is built and every reel has a German
+  voice-over script (`src/info/narration.de.ts`), but no audio exists: the
+  owner keeps the ElevenLabs key on his own machine. To voice a reel there:
+  choose a voice id per profile (`src/audio/config.ts`), `npm run voice --
+  <id>`, switch it on in Studio, listen. The library has no licensed music
+  except the English set's synth beds, so music on a German reel fails QA
+  until a track is added (`npm run music -- add|generate`). The single biggest
+  lift for coach reach would still be a real person saying one line on camera
+  at the start.
 - **Hook tests**: each reel has 3 hooks (`de-<id>--h2`, `--h3` compositions);
   post variants and log results in `analytics/performance.csv`
   (`npm run analyze`).
