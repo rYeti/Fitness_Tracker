@@ -47,6 +47,9 @@ public class ClientWorkoutExerciseDto
     /// <summary>Resolved server-side so the console doesn't have to hold the catalogue.</summary>
     public string ExerciseName { get; set; } = "";
 
+    /// <summary>The German name, or null when none is stored.</summary>
+    public string? ExerciseNameDe { get; set; }
+
     public int OrderPosition { get; set; }
 
     public string? Notes { get; set; }

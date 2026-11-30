@@ -71,6 +71,9 @@ public class StrengthProgressionDto
 {
     public Guid ExerciseId { get; set; }
     public string ExerciseName { get; set; } = string.Empty;
+
+    /// <summary>The German name, or null when none is stored.</summary>
+    public string? ExerciseNameDe { get; set; }
     public double CurrentWeight { get; set; }
     public double DeltaFromPrevious { get; set; }
 }
@@ -274,7 +277,11 @@ public enum SessionStatusDto
     Partial,
 
     /// <summary>Explicitly skipped, or past-dated with nothing logged at all.</summary>
-    Missed
+    Missed,
+
+    /// <summary>Nothing logged yet and the day isn't over, so it can still be trained.
+    /// Last in the enum: shipped consoles index by ordinal and read an unknown one as Partial.</summary>
+    Planned
 }
 
 /// <summary>What was programmed for one exercise, for the prescribed-vs-logged
@@ -326,6 +333,9 @@ public class SessionExerciseLogDto
 {
     public Guid WorkoutExerciseId { get; set; }
     public string ExerciseName { get; set; } = "";
+
+    /// <summary>The German name, or null when none is stored.</summary>
+    public string? ExerciseNameDe { get; set; }
     public PrescribedSetsDto? Prescribed { get; set; }
 
     /// <summary>Programmed but nothing logged against it.</summary>

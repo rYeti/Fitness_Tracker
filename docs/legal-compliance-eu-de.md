@@ -120,7 +120,7 @@ What the web build stores:
 |---|---|---|
 | Cookies | **none**: the API sets none, tokens travel as `Authorization: Bearer` | — |
 | localStorage via `flutter_secure_storage` | access/refresh token, chat private key (`secure_token_storage.dart`, `chat_key_vault.dart:30`) | yes: being signed in, reading your own chat |
-| localStorage via drift `WebDatabase` | the whole local database (`app_database_connection_web.dart:5`) | yes: the app is offline-first, this *is* the data |
+| IndexedDB via drift `WebDatabase` | the whole local database (`app_database_connection_web.dart`; `docs/web-database-storage.md`) | yes: the app is offline-first, this *is* the data |
 | localStorage via `shared_preferences` | user id, role flags, locale, settings | yes |
 
 All of that is the service itself. None of it tracks anyone. So the storage
@@ -163,7 +163,7 @@ reporter, an embedded video, a chat widget), a consent step becomes mandatory
 **before** it loads, and "reject" must be as easy as "accept".
 
 One related point for shared computers, the trainer's workstation in
-particular: health data sits unencrypted in the browser's localStorage. Signing
+particular: health data sits unencrypted in the browser's storage (IndexedDB). Signing
 out empties it (`sign_out.dart:117`), but closing the tab does not. Say so in the
 privacy policy, and consider a hint on the web login screen ("Sign out on shared
 computers").

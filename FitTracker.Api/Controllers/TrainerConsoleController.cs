@@ -90,11 +90,13 @@ public class TrainerConsoleController(
     }
 
     [HttpGet("{clientId}/workout-history")]
-    public async Task<IActionResult> GetClientWorkoutHistory(Guid clientId, [FromQuery] DateTime date)
+    public async Task<IActionResult> GetClientWorkoutHistory(Guid clientId, [FromQuery] DateTime? date)
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _progress.GetClientWorkoutHistoryAsync(trainerId.Value, clientId, date);
+        // An unbound DateTime is 0001-01-01, and the trend window then subtracts days from it.
+        if (date is null) return BadRequest(new { error = "date_required", message = "The date query parameter is required (yyyy-MM-dd)." });
+        var result = await _progress.GetClientWorkoutHistoryAsync(trainerId.Value, clientId, date.Value);
         if (result == null) return NotFound();
         return Ok(result);
     }
@@ -111,11 +113,13 @@ public class TrainerConsoleController(
     }
 
     [HttpGet("{clientId}/nutrition-summary")]
-    public async Task<IActionResult> GetClientNutritionSummary(Guid clientId, [FromQuery] DateTime date)
+    public async Task<IActionResult> GetClientNutritionSummary(Guid clientId, [FromQuery] DateTime? date)
     {
         var trainerId = GetUserId();
         if (trainerId == null) return Unauthorized();
-        var result = await _nutrition.GetClientNutritionSummaryAsync(trainerId.Value, clientId, date);
+        // An unbound DateTime is 0001-01-01, and the trend window then subtracts days from it.
+        if (date is null) return BadRequest(new { error = "date_required", message = "The date query parameter is required (yyyy-MM-dd)." });
+        var result = await _nutrition.GetClientNutritionSummaryAsync(trainerId.Value, clientId, date.Value);
         if (result == null) return NotFound();
         return Ok(result);
     }

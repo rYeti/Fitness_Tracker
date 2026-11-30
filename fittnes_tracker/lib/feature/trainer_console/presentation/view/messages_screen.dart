@@ -30,8 +30,6 @@ class MessagesScreen extends StatefulWidget {
 }
 
 class _MessagesScreenState extends State<MessagesScreen> {
-  bool _threadOpenOnMobile = false;
-
   @override
   void initState() {
     super.initState();
@@ -45,12 +43,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
     // Opening a thread also moves the console's shared selection, so Builder and
     // Nutrition follow along rather than sitting on a different client.
     context.read<ActiveClientProvider>().setActiveClient(clientId);
-    setState(() => _threadOpenOnMobile = true);
     await chat.openThread(clientId);
   }
 
   Future<void> _backToList() async {
-    setState(() => _threadOpenOnMobile = false);
     await context.read<ChatProvider>().closeThread();
   }
 
@@ -94,7 +90,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 ? _DesktopLayout(chat: chat, onSelect: _openThread)
                 : _MobileLayout(
                   chat: chat,
-                  threadOpen: _threadOpenOnMobile,
+                  // The provider knows which thread is open, however it was opened (a row, or
+                  // "Message client" in Client Detail). Still joining or failed counts as
+                  // open: the thread view carries the skeleton and the retry.
+                  threadOpen: chat.activeThreadId != null ||
+                      chat.isThreadLoading ||
+                      chat.threadError != null,
                   onSelect: _openThread,
                   onBack: _backToList,
                 );

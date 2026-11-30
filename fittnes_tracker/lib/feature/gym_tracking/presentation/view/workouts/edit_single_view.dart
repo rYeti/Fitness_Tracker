@@ -260,12 +260,13 @@ class _EditSingleWorkoutViewState extends State<EditSingleWorkoutView> {
         );
         Navigator.pop(context);
       }
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.e('Workout save failed', e, st);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              AppLocalizations.of(context)!.saveFailed(e.toString()),
+              AppLocalizations.of(context)!.somethingWentWrongRetry,
             ),
           ),
         );

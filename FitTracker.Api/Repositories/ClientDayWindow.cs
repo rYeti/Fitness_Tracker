@@ -49,6 +49,14 @@ public static class ClientDayWindow
         (StartOf(firstDay), StartOf(lastDay.AddDays(1)));
 
     /// <summary>
+    /// Whether <paramref name="day"/> is over for a client anywhere: the server doesn't know
+    /// their zone, so it waits for the last one (UTC-12) to reach the next midnight. Until
+    /// then a day with nothing logged may still be trained.
+    /// </summary>
+    public static bool HasEnded(DateTime day, DateTime now) =>
+        now >= MidnightUtc(day).AddDays(1).AddHours(OffsetToleranceHours);
+
+    /// <summary>
     /// The first stored instant that belongs to <paramref name="day"/>. Because the windows
     /// tile, <c>[StartOf(a), StartOf(b))</c> holds exactly the days <c>a … b−1</c> — which
     /// is how to turn a half-open range of calendar days into a query bound, instead of

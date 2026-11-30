@@ -17,6 +17,7 @@ class WorkoutExerciseDraft {
   final String? id;
   final String exerciseId;
   final String exerciseName;
+  final String? exerciseNameDe;
   String? notes;
 
   /// The superset this entry belongs to, if any. Nothing in the editor sets it,
@@ -36,6 +37,7 @@ class WorkoutExerciseDraft {
     this.id,
     required this.exerciseId,
     required this.exerciseName,
+    this.exerciseNameDe,
     this.notes,
     this.supersetGroupId,
     this.isMissing = false,
@@ -47,6 +49,7 @@ class WorkoutExerciseDraft {
       id: e.id,
       exerciseId: e.exerciseId,
       exerciseName: e.exerciseName,
+      exerciseNameDe: e.exerciseNameDe,
       notes: e.notes,
       supersetGroupId: e.supersetGroupId,
       isMissing: e.exerciseMissing,
@@ -58,6 +61,7 @@ class WorkoutExerciseDraft {
     return WorkoutExerciseDraft(
       exerciseId: option.id,
       exerciseName: option.name,
+      exerciseNameDe: option.nameDe,
       sets: [ExerciseSetDraft('10')],
     );
   }

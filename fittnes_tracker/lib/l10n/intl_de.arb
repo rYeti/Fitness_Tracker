@@ -232,14 +232,6 @@
   "editWorkout": "Training bearbeiten",
   "editWorkoutSubtitle": "Trainings, Übungen und Sätze",
   "workoutUpdatedSuccessfully": "Training erfolgreich aktualisiert",
-  "saveFailed": "Speichern fehlgeschlagen: {error}",
-  "@saveFailed": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "addExercise": "Übung hinzufügen",
   "editSet": "Satz {setNumber} bearbeiten",
   "@editSet": {
@@ -1763,6 +1755,7 @@
   "sessionCompleted": "Abgeschlossen",
   "sessionPartial": "Teilweise",
   "sessionMissed": "Verpasst",
+  "sessionPlanned": "Geplant",
   "sessionSkipped": "Übersprungen",
   "dateToday": "Heute · {date}",
   "dateYesterday": "Gestern · {date}",
@@ -1770,6 +1763,8 @@
   "workout": "Training",
   "noWorkoutLoggedTitle": "Kein Training erfasst",
   "noWorkoutLoggedBody": "{name} hat diese Einheit nicht erfasst.",
+  "noWorkoutPlannedTitle": "Noch nicht begonnen",
+  "noWorkoutPlannedBody": "{name} kann diese Einheit heute noch trainieren.",
   "newPr": "NEUER PR",
   "pr": "PR",
   "volume": "Volumen",
@@ -1992,7 +1987,7 @@
   "@builderDeletePlan": {},
   "builderDeletePlanConfirmTitle": "Diesen Plan löschen?",
   "@builderDeletePlanConfirmTitle": {},
-  "builderDeletePlanConfirmBody": "{name} wird entfernt. Die Tage bleiben beim Klienten erhalten – nur die Gruppierung wird entfernt, und dies kann nicht rückgängig gemacht werden.",
+  "builderDeletePlanConfirmBody": "{name} wird entfernt. Die Tage bleiben beim Kunden erhalten – nur die Gruppierung wird entfernt, und dies kann nicht rückgängig gemacht werden.",
   "@builderDeletePlanConfirmBody": {
     "placeholders": {
       "name": {
@@ -2114,7 +2109,7 @@
   "programmesTitle": "Programmbibliothek",
   "programmeNew": "Neues Programm",
   "programmesEmptyTitle": "Noch keine Programme",
-  "programmesEmptyBody": "Erstelle ein Programm einmal und weise es beliebig vielen Klienten zu.",
+  "programmesEmptyBody": "Erstelle ein Programm einmal und weise es beliebig vielen Kunden zu.",
   "programmeSelectTitle": "Programm auswählen",
   "programmeSelectBody": "Wähle links ein Programm zum Bearbeiten oder erstelle ein neues.",
   "programmeNameLabel": "Programmname",
@@ -2123,16 +2118,16 @@
   "programmeSaveDetails": "Details speichern",
   "programmeDelete": "Programm löschen",
   "programmeDeleteConfirmTitle": "Programm löschen?",
-  "programmeDeleteConfirmBody": "„{name}“ wird aus deiner Bibliothek entfernt. Klienten, die es schon haben, behalten ihre Kopie.",
+  "programmeDeleteConfirmBody": "„{name}“ wird aus deiner Bibliothek entfernt. Kunden, die es schon haben, behalten ihre Kopie.",
   "programmeDeletedConfirmation": "„{name}“ gelöscht",
   "programmeCreatedConfirmation": "„{name}“ erstellt",
   "programmeSavedConfirmation": "„{name}“ gespeichert",
-  "programmeAssign": "Klienten zuweisen",
+  "programmeAssign": "Kunden zuweisen",
   "programmeAssignTitle": "„{name}“ zuweisen",
-  "programmeAssignHint": "Jeder Klient bekommt eine eigene Kopie. Spätere Änderungen an diesem Programm erreichen Klienten, die es schon haben, nicht.",
+  "programmeAssignHint": "Jeder Kunde bekommt eine eigene Kopie. Spätere Änderungen an diesem Programm erreichen Kunden, die es schon haben, nicht.",
   "programmeMakeCurrent": "Als aktuellen Plan setzen",
   "programmeAssignButton": "Zuweisen",
-  "programmeAssignNoClients": "Du hast noch keine aktiven Klienten, denen du zuweisen kannst.",
+  "programmeAssignNoClients": "Du hast noch keine aktiven Kunden, denen du zuweisen kannst.",
   "programmeAssigned": "Zugewiesen",
   "programmeAssignedToClient": "„{name}“ an {client} zugewiesen",
   "programmeExerciseMissingName": "Gelöschte Übung",
@@ -2496,7 +2491,7 @@
   "scheduleTitle": "Zeitplan",
   "scheduleFreeChoice": "Freie Auswahl",
   "scheduleCycle": "Zyklus",
-  "scheduleFreeChoiceHint": "Der Klient wählt für jeden Trainingstag ein Workout.",
+  "scheduleFreeChoiceHint": "Der Kunde wählt für jeden Trainingstag ein Workout.",
   "scheduleCycleHint": "Du legst fest, wann welcher Tag kommt. Er wiederholt sich bis zum Planende.",
   "scheduleCycleSummary": "Zyklus · {days, plural, =1{1 Tag} other{{days} Tage}} · {weeks} Wo. ab {date}",
   "scheduleCycleNotLaidOut": "Zyklus · Tage anlegen, dann Zyklus festlegen",

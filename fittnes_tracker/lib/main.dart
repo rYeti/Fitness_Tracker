@@ -691,7 +691,11 @@ class PostAuthHome extends StatefulWidget {
   /// console starts by default" — a cold start at `/`.
   final TrainerConsoleRoute? initialConsoleRoute;
 
-  const PostAuthHome({super.key, this.initialConsoleRoute});
+  /// The client whose conversation Messages opens on, from `?client=` — see
+  /// [TrainerConsoleHome.initialClientId].
+  final String? initialClientId;
+
+  const PostAuthHome({super.key, this.initialConsoleRoute, this.initialClientId});
 
   @override
   State<PostAuthHome> createState() => _PostAuthHomeState();
@@ -715,6 +719,7 @@ class _PostAuthHomeState extends State<PostAuthHome> {
       // "trainer access only" wall — the gate is the router here, not a bouncer.
       fallback: const HomeScreen(),
       initialRoute: widget.initialConsoleRoute ?? TrainerConsoleRoute.dashboard,
+      initialClientId: widget.initialClientId,
       onExitConsole: () => setState(() => _showTraineeApp = true),
       // This instance is the one PostAuthHome mounted for the current
       // location ('/' or '/console/:section'), so it's the only console

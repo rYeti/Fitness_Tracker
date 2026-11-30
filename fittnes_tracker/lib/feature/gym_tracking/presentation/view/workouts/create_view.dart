@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:drift/drift.dart' as drift hide Column;
 import 'dart:convert';
 import 'package:ForgeForm/core/design_tokens.dart';
@@ -464,11 +465,12 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
       setState(() => _isSaving = true);
       try {
         await _saveWorkout();
-      } catch (e) {
+      } catch (e, st) {
+        AppLogger.e('Plan save failed', e, st);
         if (mounted) {
           setState(() => _isSaving = false);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context)!.saveFailed(e.toString()))),
+            SnackBar(content: Text(AppLocalizations.of(context)!.somethingWentWrongRetry)),
           );
         }
       }

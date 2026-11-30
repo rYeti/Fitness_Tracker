@@ -363,7 +363,8 @@ public class TrainerProgrammeService(
                 {
                     Id = e.Id,
                     ExerciseId = e.ExerciseId,
-                    ExerciseName = names.GetValueOrDefault(e.ExerciseId, ""),
+                    ExerciseName = names.TryGetValue(e.ExerciseId, out var n) ? n.Name : "",
+                    ExerciseNameDe = n?.NameDe,
                     OrderPosition = e.Position,
                     Notes = e.Notes,
                     SupersetGroupId = e.SupersetGroupId,

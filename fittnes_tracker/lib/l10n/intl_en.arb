@@ -267,14 +267,6 @@
   "editWorkout": "Edit Workout",
   "editWorkoutSubtitle": "Workouts, exercises and sets",
   "workoutUpdatedSuccessfully": "Workout updated successfully",
-  "saveFailed": "Save failed: {error}",
-  "@saveFailed": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "addExercise": "Add Exercise",
   "editSet": "Edit Set {setNumber}",
   "@editSet": {
@@ -2408,6 +2400,8 @@
   "@sessionPartial": {},
   "sessionMissed": "Missed",
   "@sessionMissed": {},
+  "sessionPlanned": "Planned",
+  "@sessionPlanned": {},
   "sessionSkipped": "Skipped",
   "@sessionSkipped": {},
   "dateToday": "Today · {date}",
@@ -2434,6 +2428,16 @@
   "@noWorkoutLoggedTitle": {},
   "noWorkoutLoggedBody": "{name} didn’t record this session.",
   "@noWorkoutLoggedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noWorkoutPlannedTitle": "Not started yet",
+  "@noWorkoutPlannedTitle": {},
+  "noWorkoutPlannedBody": "{name} can still train this session today.",
+  "@noWorkoutPlannedBody": {
     "placeholders": {
       "name": {
         "type": "String"

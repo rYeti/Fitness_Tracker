@@ -173,7 +173,8 @@ public class TrainerClientProgressService(
                 ExerciseId = exercise.Key,
                 CurrentWeight = lastWeight,
                 DeltaFromPrevious = deltaFromPrevious,
-                ExerciseName = exerciseNamesById.GetValueOrDefault(exercise.Key, ""),
+                ExerciseName = exerciseNamesById.TryGetValue(exercise.Key, out var n) ? n.Name : "",
+                ExerciseNameDe = n?.NameDe,
             });
         }
 
@@ -221,7 +222,8 @@ public class TrainerClientProgressService(
         // History means what's already happened — a workout scheduled for next week
         // has nothing logged against it yet and would otherwise sort to the top of a
         // newest-first list and read as an unlogged session.
-        var today = DateTime.UtcNow.Date;
+        var now = DateTime.UtcNow;
+        var today = now.Date;
 
         // Read a bounded page, not the client's whole history: this used to load every
         // session they had ever had, build the full prescribed-vs-logged graph for each,
@@ -381,12 +383,12 @@ public class TrainerClientProgressService(
 
                 if (exerciseHasPr) sessionHasPr = true;
 
+                var names = exerciseId is Guid nameId ? exerciseNamesById.GetValueOrDefault(nameId) : null;
                 exerciseLogs.Add(new SessionExerciseLogDto
                 {
                     WorkoutExerciseId = scheduledExercise.WorkoutExerciseId,
-                    ExerciseName = exerciseId is Guid nameId
-                        ? exerciseNamesById.GetValueOrDefault(nameId, "")
-                        : "",
+                    ExerciseName = names?.Name ?? "",
+                    ExerciseNameDe = names?.NameDe,
                     Prescribed = prescribed,
                     Skipped = loggedSets.Count == 0,
                     IsPr = exerciseHasPr,
@@ -403,7 +405,7 @@ public class TrainerClientProgressService(
                 // session on 1 Oct. The console reads this value's fields as they are.
                 Date = ClientDayWindow.DayOf(workout.ScheduledDate),
                 WorkoutName = workoutNamesById.GetValueOrDefault(workout.WorkoutId, ""),
-                Status = DeriveStatus(workout),
+                Status = DeriveStatus(workout, now),
                 IsPr = sessionHasPr,
                 TotalVolume = totalVolume,
                 AvgRpe = rpes.Count > 0 ? (double?)rpes.Average() : null,
@@ -551,15 +553,22 @@ public class TrainerClientProgressService(
     /// <summary>Classifies a session for Session Review: an explicit skip, or a session
     /// with nothing logged at all, is <c>Missed</c>; one the client marked complete is
     /// <c>Done</c>; sets logged without a completion flag is <c>Partial</c>.</summary>
-    /// <remarks>Callers must have already excluded future-dated workouts — this treats
-    /// "nothing logged" as Missed, which is only true for a session whose day has passed.</remarks>
-    private static SessionStatusDto DeriveStatus(ScheduledWorkoutResponseDto workout)
+    /// <remarks>Callers must have already excluded future-dated workouts. "Nothing logged" is
+    /// Missed only once the session's day is over; until then it is <c>Planned</c>, because the
+    /// client can still train later that day.</remarks>
+    private static SessionStatusDto DeriveStatus(ScheduledWorkoutResponseDto workout, DateTime now)
     {
         if (workout.IsSkipped) return SessionStatusDto.Missed;
         if (workout.IsCompleted) return SessionStatusDto.Done;
 
         var loggedAnything = workout.Exercises.Any(e => e.Sets.Count > 0);
-        return loggedAnything ? SessionStatusDto.Partial : SessionStatusDto.Missed;
+        if (loggedAnything) return SessionStatusDto.Partial;
+        // shortcut: the client's zone is unknown, so a day counts as over only once it is over
+        // in UTC-12. A UTC or European client's yesterday reads Planned until 12:00 UTC, never a
+        // wrong Missed. Revisit if the client's zone is ever stored (docs/console-pre-launch-fixes.md §2).
+        return ClientDayWindow.HasEnded(ClientDayWindow.DayOf(workout.ScheduledDate), now)
+            ? SessionStatusDto.Missed
+            : SessionStatusDto.Planned;
     }
 
     /// <summary>Reads the low end of a target-reps string — "10" gives 10, "8-12" gives 8 —

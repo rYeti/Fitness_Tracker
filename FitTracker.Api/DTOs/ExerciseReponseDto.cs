@@ -36,3 +36,6 @@ public class ExerciseResponseDto
     /// null, so nothing already reading it is exposed to anyone else's.</summary>
     public Guid? UserId { get; set; }
 }
+/// <summary>An exercise's names as the console needs them. <see cref="NameDe"/> is null when
+/// none is stored (the column holds "" for that), so a reader falls back to the English one.</summary>
+public record ExerciseNames(string Name, string? NameDe);

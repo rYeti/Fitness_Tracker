@@ -20,10 +20,10 @@ public interface IExerciseService
     Task<HashSet<Guid>> GetVisibleIdsAsync(Guid userId, IReadOnlyCollection<Guid> ids);
 
     /// <summary>The names of the given exercises, keyed by exercise id.</summary>
-    Task<Dictionary<Guid, string>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds);
+    Task<Dictionary<Guid, ExerciseNames>> GetNamesByIdsAsync(IReadOnlyCollection<Guid> exerciseIds);
 
     /// <summary>The exercise name behind each of the given <c>WorkoutExercise</c> ids.</summary>
-    Task<Dictionary<Guid, string>> GetNamesByWorkoutExerciseIdsAsync(IReadOnlyCollection<Guid> workoutExerciseIds);
+    Task<Dictionary<Guid, ExerciseNames>> GetNamesByWorkoutExerciseIdsAsync(IReadOnlyCollection<Guid> workoutExerciseIds);
 
     /// <summary>Updates an existing exercise owned by the specified user.</summary>
     /// <param name="id">The ID of the exercise to update.</param>
