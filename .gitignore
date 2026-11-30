@@ -22,3 +22,5 @@ Thumbs.db
 
 # Claude Code agent scratch state (per-session worktrees), not project content
 .claude/worktrees/
+# Local secrets written by `elevenlabs onboard`
+/.env
