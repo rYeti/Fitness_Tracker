@@ -1031,14 +1031,25 @@ the three character arrays, `normalized_alignment`), and the music body
 (`prompt`, `music_length_ms`, `force_instrumental`). The places that rest on
 that rather than the docs are marked `// unverified against docs:` in the code:
 
-| Where | What is assumed |
-|---|---|
-| `scripts/make-voice.mjs` (response) | The with-timestamps response shape above |
-| `scripts/make-voice.mjs` (price) | $0.10 per 1,000 characters |
-| `scripts/lib/audio.mjs` | The request id is in `request-id` or `x-request-id` |
-| `scripts/make-music.mjs` (body) | The music request fields above |
-| `scripts/make-music.mjs` (response) | `POST /v1/music` answers with the audio bytes |
-| `src/audio/config.ts` | `eleven_multilingual_v2` is the model to use for German |
+| Where | What was assumed | Checked on 30 Nov 2026 |
+|---|---|---|
+| `scripts/make-voice.mjs` (response) | The with-timestamps response shape above | Confirmed by the API's OpenAPI spec |
+| `scripts/make-voice.mjs` (price) | $0.10 per 1,000 characters | **Still unverified**: the pricing page is on `elevenlabs.io`, which the network doesn't allow, and the key can't read the subscription |
+| `scripts/lib/audio.mjs` | The request id is in `request-id` or `x-request-id` | **Wrong**: it is `x-trace-id`; fixed |
+| `scripts/make-music.mjs` (body) | The music request fields above | Confirmed by the spec |
+| `scripts/make-music.mjs` (response) | `POST /v1/music` answers with the audio bytes | Confirmed: `audio/*`, plus a `song-id` header |
+| `src/audio/config.ts` | `eleven_multilingual_v2` is the model to use for German | It is the endpoint's default `model_id`, and `language_code` doesn't apply to it |
+
+The check, once the key arrived, read `api.elevenlabs.io/openapi.json` (the
+spec the API publishes for itself, on the one ElevenLabs host the network
+allows) and made free calls. The one wrong guess was the header: the SDK's
+error type reads `x-request-id`, but the API never sends one, so every usage
+line would have logged a null request id without failing anything. A
+request id nobody looked at until a billing question came up is exactly the
+kind of value no test notices. The key is restricted: it can read the voice
+library and (presumably) speak, but `GET /v1/models` answers 401
+`missing_permissions` (`models_read`), so the model list was read from the
+spec rather than the account.
 
 One assumption isn't in the SDK at all and is checked at runtime instead: that
 `alignment.characters` spells out the text that was sent, spaces included. If

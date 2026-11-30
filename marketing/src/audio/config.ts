@@ -99,8 +99,8 @@ export const VOICES: Record<VoiceProfile, {
     settings: { stability: 0.45, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true, speed: 1.0 } },
 };
 
-// unverified against docs: the developer guide (in search results) recommends eleven_multilingual_v2 for
-// multilingual content creation; newer eleven_v3/v4 also speak German, but their alignment wasn't checked.
-// The SDK says language_code "is not supported for multilingual_v2 models", so none is sent: the text decides.
+// eleven_multilingual_v2 is the default model_id of with-timestamps in the API's OpenAPI spec (30 Nov 2026), and the
+// spec says language_code "is not supported for multilingual_v2 models", so none is sent: the text decides.
+// (The API key is restricted and can't read GET /v1/models, so the model list itself wasn't read.)
 export const TTS_MODEL = 'eleven_multilingual_v2';
 export const TTS_FORMAT = 'mp3_44100_128';

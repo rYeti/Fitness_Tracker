@@ -125,8 +125,8 @@ for (const j of todo) {
       query: { output_format: j.request.format },
       body: { text: j.spoken, model_id: j.request.modelId, voice_settings: { stability, similarity_boost, style, use_speaker_boost, speed } },
     });
-    // unverified against docs: { audio_base64, alignment: { characters, character_start_times_seconds, character_end_times_seconds }, normalized_alignment }
-    // is the official SDK's (2.80.0) wire shape for POST /v1/text-to-speech/{voice_id}/with-timestamps; the docs page was unreachable
+    // { audio_base64, alignment: { characters, character_start_times_seconds, character_end_times_seconds }, normalized_alignment }:
+    // the response of POST /v1/text-to-speech/{voice_id}/with-timestamps in the API's own OpenAPI spec (api.elevenlabs.io/openapi.json, 30 Nov 2026)
     const data = await res.json();
     logUsage({ kind: 'tts', key: j.key, characters: j.spoken.length, requestId, model: j.request.modelId, voiceId: j.request.voiceId, profile: j.profile, reel: j.reel });
     writeFileSync(raw, Buffer.from(data.audio_base64, 'base64'));

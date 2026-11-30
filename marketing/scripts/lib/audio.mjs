@@ -28,8 +28,9 @@ export async function elevenlabs(path, { query = {}, body }) {
     method: 'POST', headers: { 'xi-api-key': API_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`ElevenLabs ${res.status} on ${path}: ${(await res.text()).slice(0, 500)}`);
-  // unverified against docs: the docs pages were unreachable when this was written; the official SDK's error type reads x-request-id
-  return { res, requestId: res.headers.get('request-id') ?? res.headers.get('x-request-id') ?? null };
+  // Checked live (30 Nov 2026): the API answers with the request id in `x-trace-id` (on 200s and errors
+  // alike; an error body repeats it as `detail.request_id`). It sends neither `request-id` nor `x-request-id`.
+  return { res, requestId: res.headers.get('x-trace-id') ?? null };
 }
 
 /** One line per paid request: what was sent, how many characters, the request id, when. */

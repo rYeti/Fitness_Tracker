@@ -56,13 +56,13 @@ if (cmd === 'list') {
   const prompt = flag('prompt'), secs = Number(flag('seconds') ?? 30);
   if (!prompt) fail('--prompt: what the music should be (no artist names, song titles or lyrics: the Music terms forbid them)');
   const e = newEntry();
-  // unverified against docs: body fields from the official SDK (2.80.0) serializers; the docs pages were unreachable when this was written
+  // prompt, music_length_ms, force_instrumental: fields of POST /v1/music in the API's OpenAPI spec (30 Nov 2026)
   const body = { prompt, music_length_ms: Math.round(secs * 1000), force_instrumental: true };
   console.log(`POST /v1/music ${JSON.stringify(body)}\n→ ${e.file} (${e.category})\ncost: billed per the plan's music credits, see https://elevenlabs.io/pricing/api`);
   if (!API_KEY) { console.log('\nELEVENLABS_API_KEY is not set: nothing generated (dry run).'); process.exit(0); }
   const { res, requestId } = await elevenlabs('/v1/music', { query: { output_format: 'mp3_44100_128' }, body });
   const raw = `${e.path}.raw.mp3`;
-  writeFileSync(raw, Buffer.from(await res.arrayBuffer())); // unverified against docs: the SDK returns the audio as a binary stream
+  writeFileSync(raw, Buffer.from(await res.arrayBuffer())); // the OpenAPI spec answers 200 with audio/* bytes (and a song-id header)
   logUsage({ kind: 'music', id: e.id, promptCharacters: prompt.length, seconds: secs, requestId });
   loudnorm(raw, e.path, { channels: 2, bitrate: '192k' });
   rmSync(raw, { force: true });

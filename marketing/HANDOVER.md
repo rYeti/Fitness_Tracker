@@ -6,20 +6,26 @@ then `docs/marketing/video-engine.md` §13–15 (the current format) and
 carries `ccr-9c292c39-mn64tf` plus later work). Everything below is committed
 and pushed there; no PR exists (none was asked for).
 
-**Start here (next session):** the cloud environment now has
-`ELEVENLABS_API_KEY` (an environment variable) and `api.elevenlabs.io` in its
-allowed hosts, both added on 30 Nov after the session that wrote this had
-started, so only a new session sees them. Never print the key or open `.env`.
-1. `npx -y @elevenlabs/cli@latest onboard check` to confirm the key works
-   (it reads `ELEVENLABS_API_KEY`; there is a `/.env` from the onboarding,
-   git-ignored — don't open it).
-2. The owner picks three native German voices (premium male, energetic
-   female, conversational) from the ElevenLabs voice library; their ids go in
-   `VOICES` in `src/audio/config.ts`.
-3. Verify the six `// unverified against docs:` spots (§16) against the live
-   API, then `npm run voice -- <id>` for one reel, switch it on in Studio, and
-   let the owner listen (pronunciation of "Fordsch-Form" especially) before
-   voicing the rest.
+**Start here (next session):** state on 30 Nov 2026, evening:
+- The key works (`npx -y @elevenlabs/cli@latest onboard check`; it reads
+  `ELEVENLABS_API_KEY` from the shell). Never print it or open `.env`. It is a
+  restricted key: voice library yes, `GET /v1/models` no (401 `models_read`).
+- Five of the six `// unverified against docs:` spots are checked against the
+  API's own spec (`api.elevenlabs.io/openapi.json`); the request-id header was
+  wrong (`x-trace-id`) and is fixed. Only the price per 1,000 characters is
+  still unverified (`elevenlabs.io` isn't an allowed host).
+- The owner was sent 13 preview clips of native German library voices
+  (5 premium male, 4 energetic female, 4 conversational) and is choosing.
+  Their ids are listed in the reply that sent them and below. Once he picks:
+  put the ids in `VOICES` (`src/audio/config.ts`), `npm run voice -- <id>` for
+  one reel, switch it on, render, send the MP4, and wait for his verdict on
+  the voice and on "Fordsch-Form" before voicing the rest.
+
+| Profile | Candidates (name, voice id) |
+|---|---|
+| premium-male | Daniel – Corporate Narration `jdKpAe6rxAe99tFGbsAc`; Leonard – Epic & Corporate `0oTMoyM0wBOiv66gewih`; Adrian – Deep and Convincing `aduJlSmEKqbhRQAAMzV2`; Ralf Benz – Premium Audiobook & Documentary `jJxw1Rvgr2c60UdJHPBn`; Lennard – Warm & Trustworthy `HNYELfQMgCeL9N0RGyxo` |
+| energetic-female | Laura – Upbeat & Energetic `LB5G0Z4EP98YaEgL654m`; Ina Incredible `Gt7OshJCH7MuzX96wFHi`; Irene UGC – Conversational & Optimistic `MOOG1hZESAxDt4UaletY`; Lola – School, but Exciting! `JudZUClAOU1jP3wA2eDG` |
+| conversational | Felix – Direct and Clear `MbbPUteESkJWr4IAaW35`; David – Charming and Soft `kaGxVtjLwllv1bi2GFag`; Chris – Supportive and Cool `uUnmYv9aJqaqzs1wcFRH`; Lea – Genuine and Soothing `M39iqBUcu1jyiwM5PfSy` |
 
 ## What exists now
 
