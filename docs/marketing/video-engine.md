@@ -711,3 +711,18 @@ values are the app's own food screens, the protein maths uses the weight on the
 app's weight screen and names its study, and the exercises are the library's.
 The narration voice (`make-voice.mjs`, `voice/`) is still there for any reel
 that is not `silent`; none of the German set uses it now.
+
+One thing went wrong on the way, and the owner heard it: "we still have
+shorts with the generic generated voice". The view played a line's recording
+whenever the manifest held a file for that line's text, and it never asked
+whether the reel was silent. The manifest still held every line of the old
+narrated reels, and several captions of the new shorts were word for word the
+lines they replaced ("Welche Funktion fehlt dir noch?"), so their old
+recordings came back on their own, a line here and there. Nothing failed: QA
+doesn't ask a silent reel for audio, and a stray file is exactly what it would
+never look for. Now `silent` is checked where the audio is chosen, the manifest
+was rebuilt from the (no longer existing) narrated reels, and the 190 voice
+files went with it. The lesson is the one §10 already named in another form: a
+lookup keyed by content (here, the text of a line) answers for any reel that
+happens to share the content, so the decision whether to use the answer
+belongs to the reel, not to the lookup.

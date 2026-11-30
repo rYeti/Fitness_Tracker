@@ -332,7 +332,7 @@ export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ vid
           const sfx = opens ? (reel.silent ? 'whoosh' : 'clank') : b.part === 'outro' ? 'whoosh' : step?.callout ? 'ding' : step && (reel.silent || popOf(step) || step.line) ? 'pop' : reel.silent && b.part === 'intro' && b.step === 1 ? 'clank' : undefined;
           return (
             <Sequence key={i} from={b.at} durationInFrames={b.frames + fps} layout="none">
-              {voiceExists(reel.lang, b.vo) && <Audio src={staticFile(`voice/${voiceKey(reel.lang, b.vo)}.mp3`)} />}
+              {!reel.silent && voiceExists(reel.lang, b.vo) && <Audio src={staticFile(`voice/${voiceKey(reel.lang, b.vo)}.mp3`)} />}
               {i > 0 && sfx && <Audio src={staticFile(`audio/${sfx}.wav`)} volume={sfx === 'clank' ? 0.45 : sfx === 'whoosh' ? 0.4 : 0.3} />}
             </Sequence>
           );

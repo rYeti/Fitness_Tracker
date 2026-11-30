@@ -13,6 +13,7 @@ it is what those users have, and nothing new belongs in it. See
 
 ## Unreleased
 
+- Marketing, internal: the silent German shorts no longer play stray lines of the old synthetic narration (a caption that matched an old narrated line picked up its recording); the 190 placeholder voice files are removed. See `docs/marketing/video-engine.md` §15.
 - Marketing, internal: the rest of the German set is rebuilt in the TikTok-first format of the coach shorts: no narrator, the viewer's own problem first, the app solving it, 18–25 s (ten reels, coaches and users). Three narrated coach lessons that duplicated the new coach shorts are dropped. See `docs/marketing/video-engine.md` §15.
 - Marketing, internal: the German reels no longer carry the synthesised music bed, which sounded like stock advert music; only their own effects (and the voice where there is one) remain, and the sound is picked at upload from the platform's library. See `docs/marketing/video-engine.md` §14.
 - Marketing, internal: four new coach reels that open on the trainer's own problem instead of a lesson (Sunday check-ins, chats and spreadsheets, clients going quiet, onboarding by PDF), 19–23 s each, with no narrator: the text carries them, timed by reading pace, over a sound chosen at upload. The opening is a growing pile of plain notification cards, then the console solving it. Captions in every reel now sit on a dark backing so they stay readable over a lit row. See `docs/marketing/video-engine.md` §13.
