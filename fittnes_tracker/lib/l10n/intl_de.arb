@@ -232,14 +232,6 @@
   "editWorkout": "Training bearbeiten",
   "editWorkoutSubtitle": "Trainings, Übungen und Sätze",
   "workoutUpdatedSuccessfully": "Training erfolgreich aktualisiert",
-  "saveFailed": "Speichern fehlgeschlagen: {error}",
-  "@saveFailed": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "addExercise": "Übung hinzufügen",
   "editSet": "Satz {setNumber} bearbeiten",
   "@editSet": {

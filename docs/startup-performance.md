@@ -156,7 +156,7 @@ bundle was simply the other server.
 | Running `GET api/TrainerClient/status`'s five queries in parallel | They are key lookups on our own tables (`IsEntitledAsync` reads a table, it doesn't call RevenueCat). EF's `DbContext` can't run two queries at once, so parallel means extra contexts or one hand-merged query, for perhaps 5–10 ms on a warm instance. `Server-Timing` will show if it matters. |
 | Roster and KPIs each building the same aggregate | Deliberate in `docs/trainer-console-loading.md` §11. Revisit only with numbers. |
 | The SQLCipher key check (and the one-off encrypting copy) running synchronously on the main isolate | Moving it is delicate (`docs/device-encryption-and-pinning.md`). The `database open` mark below says whether it is worth it. |
-| The browser database kept in localStorage by the legacy drift web backend | A real migration (drift's WASM/OPFS backend). Measure on a large account first. |
+| The browser database written whole after every change by the legacy drift web backend (in IndexedDB since `docs/web-database-storage.md`) | A real migration (drift's WASM/OPFS backend). Measure on a large account first. |
 | Deferred loading of the console's code on the web, and `sql-wasm.js` loaded synchronously in `index.html` | Bundle-shape changes; the gzip fix comes first, then the network tab decides. |
 
 ## 5. How a start is measured now

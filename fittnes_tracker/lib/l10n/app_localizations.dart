@@ -890,12 +890,6 @@ abstract class AppLocalizations {
   /// **'Workout updated successfully'**
   String get workoutUpdatedSuccessfully;
 
-  /// No description provided for @saveFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Save failed: {error}'**
-  String saveFailed(Object error);
-
   /// No description provided for @addExercise.
   ///
   /// In en, this message translates to:
