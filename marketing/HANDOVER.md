@@ -1,19 +1,20 @@
 # Handover: the marketing shorts (state of 30 Nov 2026)
 
 For the next session picking up the short-form video work. Read this first,
-then `docs/marketing/video-engine.md` §13–15 (the current format) and
-`marketing/README.md` (commands). Branch: `ccr-9c292c39-mn64tf`. Everything
+then `docs/marketing/video-engine.md` §13–16 (the current format) and
+`marketing/README.md` (commands). Branch: `claude/sharp-noether-e30cj9` (the earlier work came from `ccr-9c292c39-mn64tf`). Everything
 below is committed and pushed there; no PR exists (none was asked for).
 
 ## What exists now
 
-**14 German shorts**, rendered and committed in `marketing/videos/de/`, each
+**30 German shorts**, rendered and committed in `marketing/videos/de/`, each
 with its upload text (`<id>.txt`: caption, link line, hashtags):
 
 | For | Reels |
 |---|---|
-| Coaches (8) | `sonntag-checkins`, `chats-tabellen`, `stille-kuendigung`, `onboarding-schnell`, `ruhetag-ziele`, `programm-bibliothek`, `trainingsrueckblick`, `konsole-funktionen` (feature tour) |
-| Users (6) | `app-funktionen` (feature tour), `ober-unter-plan`, `protein-snacks`, `protein-rechnung`, `kalorien-fehler`, `progression` |
+| Coaches (15) | `sonntag-checkins`, `chats-tabellen`, `stille-kuendigung`, `onboarding-schnell`, `ruhetag-ziele`, `programm-bibliothek`, `trainingsrueckblick`, `konsole-funktionen` (feature tour), `montag-routine`, `trainingstreue-ampel`, `ernaehrung-einblick`, `rpe-lesen`, `kundenakte`, `kunden-limit`, `pro-fuer-kunden` |
+| Users (14) | `app-funktionen` (feature tour), `ober-unter-plan`, `protein-snacks`, `protein-rechnung`, `kalorien-fehler`, `progression`, `waage-panik`, `abnehmen-tempo`, `makros-kcal`, `naehrwerte-quelle`, `barcode-scan`, `uebungsbibliothek`, `training-loggen`, `ein-tag` |
+| Both (1) | `coach-oder-solo` |
 
 All are the same format (`silent: true` in `src/info/reels.de.ts`), 18–25 s,
 made for TikTok first:

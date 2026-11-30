@@ -1,15 +1,55 @@
 # Video concepts
 
-32 concepts, each tied to a feature that exists and a screen that was captured.
-The German set has since become info reels (`marketing/src/info/reels.de.ts`,
-`video-engine.md` §9): six for coaches rendered to `marketing/videos/de/`, five
-for solo users written and next. The concepts below fed them; their German
-hooks and copy live in the reels now. The English set, 17 videos, is
-`marketing/src/videos.ts` and renders to `out/videos/en/`.
-The tables below give the English wording for reference; the German hooks,
-captions and CTAs of the first German set were retired with `videos.de.ts`. The other 14 are **queued**: their
-strategy is written and the screens they need are listed; most are a config
-entry away, a few need a capture first.
+38 concepts, each tied to a feature that exists and a screen that was captured.
+**The German set is the one in use**: 30 shorts in `marketing/src/info/reels.de.ts`,
+rendered to `marketing/videos/de/`, all in the problem-first, no-narrator format
+of `video-engine.md` §13–16. The first table below maps them to the concepts and
+the formats the original brief asked for; each reel's full script (three hooks,
+the problem pile, every step and its screen, the question and the upload text)
+is its entry in `reels.de.ts`, which is the source of truth.
+
+The English set, 17 videos in the older screen-recording format, is
+`marketing/src/videos.ts` and renders to `out/videos/en/`; the "Rendered"
+section further down is its concepts, in English. "Queued" lists the concepts
+still waiting, most of them for a capture the app can't yet give.
+
+## The German set (30)
+
+| Reel | For | Category | Structure | Hook (hooks[0]) | What it shows (real screens) | Brief format it covers | From concept |
+|---|---|---|---|---|---|---|---|
+| `sonntag-checkins` | Coaches | Problem | POV → turn → one screen | POV: Sonntag, 20 Uhr. 17 Check-ins offen. | Check-ins inbox, pre-filled check-in | POV storytelling | R2, P1 |
+| `chats-tabellen` | Coaches | Problem | Chaos → one place | Deine Kunden in 5 Chats und 3 Tabellen? | Roster, targets, sets, desktop | Problem vs. solution | R1, R3 |
+| `stille-kuendigung` | Coaches | Problem | Warning signs | Er kündigt nicht. Er verschwindet. | Adherence, missing check-in, roster | Trainer-focused ad | P2 |
+| `onboarding-schnell` | Coaches | Problem | Three steps | Onboarding ohne PDF, Formular und E-Mail | Invite, targets, programme | Before/after workflow | invite-in-60s |
+| `ruhetag-ziele` | Coaches | Problem | Problem → two targets | Ruhetag, aber dein Kunde isst wie am Trainingstag? | Training/rest-day targets, ring | Nutrition education | E6 |
+| `programm-bibliothek` | Coaches | Problem | Build once → assign many | Denselben Plan zum 10. Mal abtippen? | Programme library, assign | Feature micro ad | spreadsheet-coach |
+| `trainingsrueckblick` | Coaches | Problem | Vague → every set | Kunde schreibt „lief gut". Und jetzt? | Session history, sets with RPE | Workout review | P4 |
+| `konsole-funktionen` | Coaches | Product | Fast feature tour | Coaching in fünf verschiedenen Apps? | Six console screens, desktop | Fast-paced showcase | B2 |
+| `montag-routine` | Coaches | Product | Time-stamped morning | Montag, 8 Uhr: wer hat letzte Woche trainiert? | KPIs, check-ins, red client, message | Before/after workflow; walkthrough | coach-day-in-life |
+| `trainingstreue-ampel` | Coaches | Education | Rule → three tiers | Welchen Kunden schreibst du zuerst an? | Roster badges 100/88, 59, 34 % | Client management | adherence-myth |
+| `ernaehrung-einblick` | Coaches | Product | Claim → what was logged | „Ich ess eh gesund." Wirklich? | Logged meals, ring, protein | Macro tracking (coach side) | — |
+| `rpe-lesen` | Coaches | Education | Set by set | RPE 9 im Log. Und jetzt? | Three logged sets, RPE 7/8/9 | Workout education | E7 |
+| `kundenakte` | Coaches | Product | One page | Wie läuft es bei Sophie wirklich? | Check-in, adherence, weight trend, plan | Client management demo | — |
+| `kunden-limit` | Coaches | Promo | Fear → rules → reassurance | Mehr Kunden als dein Tarif? Niemand fliegt raus. | Seat count on the invite sheet | Direct promotion | seat-limit-honesty |
+| `pro-fuer-kunden` | Coaches | Promo | Value stack | Dein Tarif gibt jedem Kunden Pro | Client's "Dein Coach", seat count | Direct promotion | pro-for-clients |
+| `app-funktionen` | Users | Product | Fast feature tour | Training und Essen in einer App | Plan, workout, scan, diary, weight | Independent-user ad | B2 |
+| `ober-unter-plan` | Users | Education | Plan, exercise by exercise | Kein Plan im Gym? Nimm den hier. | Exercise library | Workout education | cycle-plans |
+| `protein-snacks` | Users | Education | Numbered list | 5 Snacks mit 20 g Protein und mehr | Five BLS food screens | Nutrition education | — |
+| `protein-rechnung` | Users | Education | Myth → maths | Wie viel Protein brauchst du wirklich? | Weight, progress | Unexpected fact | E1 |
+| `kalorien-fehler` | Users | Education | Three mistakes | Du zählst Kalorien und nichts passiert? | Scan, almonds, weekly view | Educational + product | E3 |
+| `progression` | Users | Education | Week by week | Seit Monaten dasselbe Gewicht? | Library, "Letztes Mal" | Workout education | E5 |
+| `waage-panik` | Users | Education | Panic → fact → trend | Waage höher als vorgestern? Kein Fett. | Weigh-in log, trend | Myth → reality | E4 |
+| `abnehmen-tempo` | Users | Education | Rule of thumb, cited | Wie schnell solltest du abnehmen? | Weight trend | Unexpected fact | — |
+| `makros-kcal` | Users | Education | 4, 4, 9 | Kalorien passen. Und die Makros? | Diary calories and macros | Macro tracking demo | — |
+| `naehrwerte-quelle` | Users | Education | Question → source | Woher kommen die Kalorien in deiner App? | Verified search results, BLS food | Educational + product | E8 |
+| `barcode-scan` | Users | Product | Pain → scan → logged | Kalorien schätzen? Scan den Barcode. | Scanner, result, log button | Feature micro ad | P3 |
+| `uebungsbibliothek` | Users | Product | Question → library | Wie ging die Übung nochmal? | Library, search, how-to, own exercise | Feature micro ad | — |
+| `training-loggen` | Users | Product | Walkthrough | Training loggen ohne Notizen-App | Plan, workout, last time, inputs | Actual app walkthrough | P5 |
+| `ein-tag` | Users | Promo | Day in time stamps | Ein ganzer Fitness-Tag in einer App | Weight, scan, workout, diary | Premium/brand promotion | new-year-6-weeks (timeless) |
+| `coach-oder-solo` | Both | Product | Two ways | Mit Coach oder allein: dieselbe App | Plan, diary, "Dein Coach", coach view | Brand awareness | B1 |
+
+Mix: education 37 %, product 30 %, problem 23 %, promo 10 % (plan 40/30/20/10,
+`creative-playbook.md` §5), printed by `npm run qa`.
 
 Every concept answers the same fourteen questions. "Spoken hook" is for when a
 voice-over or a creator reads it; the rendered versions are text-led, so they
@@ -316,15 +356,13 @@ separate videos.
 
 ## Queued
 
-Each needs only a config entry unless "Needs" says otherwise.
+Each needs only a config entry unless "Needs" says otherwise. Made since, and so no longer listed: `seat-limit-honesty` (`kunden-limit`), `pro-for-clients` (`pro-fuer-kunden`, without the paywall capture), `adherence-myth` (`trainingstreue-ampel`), `coach-day-in-life` (`montag-routine`).
 
 | id | Audience | Category | Hook (on screen) | Structure | Feature / screens | Payoff | Needs | Alt hooks |
 |---|---|---|---|---|---|---|---|---|
 | `fitnotes-import` | Independent | Product | Switching from FitNotes? Bring your history. | Pain → one step → proof | CSV import (Settings) | Years of sets come with you | Capture of the import screen | "Don't start your log from zero." · "Your old workouts, in a new app" · "Moving apps without losing PRs" |
 | `meal-templates` | Both | Product | Eat the same breakfast? Log it in one tap. | Habit → template → done | Meal templates (diary) | One tap logs four foods | Capture of the template sheet | "Stop re-logging your oats." · "Your usual, saved" · "The 1-tap breakfast" |
 | `invite-in-60s` | Trainers | Product | Invite a client in 60 seconds. | Countdown demo | Invite sheet → code → client joins (`console-desktop/invite.png`, `client/profile.png`) | Client is on the roster | — | "From DM to roster in a minute" · "One code. One client. Done." · "Onboarding without the PDF" |
-| `seat-limit-honesty` | Trainers | Promo | Over your plan's limit? Nobody gets kicked out. | Fear → rule → reassurance | Seat badge (`R.seats`), licensing rules | Limits block new invites, never remove clients | — | "What happens at client 11?" · "Your plan can't fire your clients." · "Downgrade without drama" |
-| `pro-for-clients` | Trainers | Promo | Your paid plan gives every client Pro. | Value stack | `docs/trainer-licensing.md` | The client gets Pro free while coached | Paywall capture (mobile only) | "Your clients get Pro on you." · "One plan, Pro for the whole roster" · "Why your clients will thank you" |
 | `e2e-chat` | Trainers | Education | Your client's health data in WhatsApp? Think again. | Risk → principle → product | E2E-encrypted chat (`docs/chat-encryption.md`) | Encrypted chat next to their data | Capture of a conversation (needs seeded chat; chat is encrypted client-side, so the seed must go through the app) | "Where do your clients' weigh-ins live?" · "GDPR and the group chat" · "Chat that the server can't read" |
 | `body-measurements` | Independent | Education | The scale isn't moving. Your waist might be. | Myth → second metric → demo | Body measurements (Pro) | Waist trend beside weight | Capture of measurements chart | "When the scale lies, measure." · "Recomp in one chart" · "Waist down, weight flat?" |
 | `progress-photos` | Both | Product | Progress photos your coach can actually see. | Problem → private album → coach view | Progress photos (free) | Shared only with an active coach | Seeded photos + capture | "Stop sending progress pics in chat." · "Your photos, your coach, nobody else" · "Side by side, month by month" |
@@ -332,5 +370,3 @@ Each needs only a config entry unless "Needs" says otherwise.
 | `cycle-plans` | Independent | Education | Don't pick workouts. Run a cycle. | Decision fatigue → cycle → calendar | Cycle plan (`trainee/plan.png`) | The plan decides; you lift | — | "Mon/Tue/Thu/Fri, forever" · "Why a split beats 'what today?'" · "Upper/Lower, explained in 15 s" |
 | `rest-timer` | Independent | Product | Scrolling between sets? There's a timer for that. | Relatable → feature | Auto-start rest timer (Settings) | Timer opens after each set | Capture of the timer | "Your rest is 3 minutes, not 9." · "Stop the between-set scroll" · "Rest like you mean it" |
 | `new-year-6-weeks` | Both | Promo | Starting January 5: 6 weeks, logged. | Calendar anchor (Ladder-style, `competitor-analysis.md`) | Plan + diary + weight | A plan with an end date | Publish late December | "6 weeks from Monday" · "Your January, tracked" · "Day 1 is a Monday" |
-| `adherence-myth` | Trainers | Education | 100% adherence isn't the goal. | Contrarian → nuance → roster colours | Adherence badges | Green/amber/red thresholds in practice | — | "80% is a great week." · "Stop chasing perfect clients" · "What adherence actually tells you" |
-| `coach-day-in-life` | Trainers | Problem | A coach's Monday, minus the admin. | Day-in-the-life time stamps | Dashboard → check-ins → builder → nutrition | The day's admin in 4 screens | — | "8:00 roster, 8:05 done." · "My Monday morning, 20 clients" · "Coaching admin, speedrun" |

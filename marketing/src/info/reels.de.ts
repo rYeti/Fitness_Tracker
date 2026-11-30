@@ -144,6 +144,123 @@ export const REELS_DE: InfoReel[] = [
     outro: { ask: 'Welche Funktion fehlt dir noch?', sub: '', vo: 'Welche Funktion fehlt dir noch?' },
     post: 'Die ForgeForm Trainer-Konsole: Kundenübersicht, Check-ins mit ausgefüllten Zahlen, Ernährungsziele auch für Ruhetage, jeder geloggte Satz mit RPE, Programmbibliothek und Einladung per Link. Am Handy und im Browser. Link in Bio. ' + COACH,
   },
+  // ───────────── For coaches, second set (§16): the formats the first set didn't cover ─────────────
+  {
+    id: 'montag-routine', lang: 'de', title: 'Montag, 8 Uhr', audience: 'trainers', category: 'product', series: 'Für Coaches', silent: true,
+    intro: { title: 'Montag', tag: '8 Uhr', vo: 'Oder so:' },
+    hooks: ['Montag, 8 Uhr: {r:wer} hat letzte Woche trainiert?', 'Wochenstart mit {r:23 ungelesenen} Chats?', 'Dein Montag als Coach, {y:in vier Schritten}'],
+    pain: ['Chat · 23 ungelesene Nachrichten', 'Tabelle · Trainingslog_KW48.xlsx', 'Chat · Lena: Screenshot vom Training', 'Notiz · Wer fehlt noch?', 'Kalender · 9:00 erster Kunde'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Montag', steps: [
+        { vo: '8:00 Die Woche in drei Zahlen.', item: { kind: 'screen', shot: 'console-mobile/dashboard.png', focus: M.kpis } },
+        { vo: '8:02 Vier Check-ins zu prüfen.', item: { kind: 'screen', shot: 'console-mobile/check-ins.png', focus: M.inbox } },
+        { vo: '8:05 Tom liegt bei 34 %.', item: { kind: 'stat', value: '34 %', label: 'Trainingstreue, 28 Tage' }, screen: { shot: 'console-mobile/client-tom.png', focus: M.tomAdherence } },
+        { vo: '8:06 Nachricht an Tom.', item: { kind: 'screen', shot: 'console-mobile/client-tom.png', focus: M.tomWaiting } },
+        { vo: 'Erledigt, bevor der erste Kunde kommt.', callout: 'Erledigt vor 9.' },
+      ] },
+    ],
+    outro: { ask: 'Wie startest du deine Coaching-Woche?', sub: '', vo: 'Wie startest du deine Coaching-Woche?' },
+    post: 'Montagmorgen in der ForgeForm Trainer-Konsole: Kunden, Trainingstreue und Einheiten der Woche oben auf dem Dashboard, die Check-ins in einem Eingang, wer abrutscht in Rot, und von dort direkt die Nachricht. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'trainingstreue-ampel', lang: 'de', title: 'Wen du zuerst anschreibst', audience: 'trainers', category: 'education', series: 'Für Coaches', silent: true,
+    intro: { title: 'Trainingstreue', tag: 'die Ampel', vo: 'Lies die Ampel:' },
+    hooks: ['Welchen Kunden schreibst du {y:zuerst} an?', 'Nicht jeder Kunde braucht dich {y:heute}', 'Grün, gelb, rot: {y:so liest du es}'],
+    pain: ['Sophie · 100 %', 'Markus · 88 %', 'Daniel · 59 %', 'Tom · 34 %', 'Notiz · Wem schreib ich zuerst?'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Ampel', steps: [
+        { vo: 'Ab 80 %: grün. Läuft.', item: { kind: 'screen', shot: 'console-mobile/dashboard.png', focus: M.roster } },
+        { vo: '50 bis 79 %: gelb. Nachfragen.', item: { kind: 'stat', value: '59 %', label: 'Trainingstreue, 28 Tage' }, screen: { shot: 'console-mobile/dashboard-roster.png', focus: M.danielTile } },
+        { vo: 'Unter 50 %: rot. Heute anschreiben.', item: { kind: 'stat', value: '34 %', label: 'Trainingstreue, 28 Tage' }, screen: { shot: 'console-mobile/client-tom.png', focus: M.tomAdherence } },
+        { vo: 'Deine Zeit zuerst für Rot, nicht für Grün.', callout: 'Rot zuerst.' },
+      ] },
+    ],
+    outro: { ask: 'Ab wie viel Prozent wirst du nervös?', sub: '', vo: 'Ab wie viel Prozent wirst du nervös?' },
+    post: 'Die Trainingstreue der letzten 28 Tage als Ampel: ab 80 % grün, 50 bis 79 % gelb, unter 50 % rot. In der ForgeForm Trainer-Konsole steht sie an jedem Kunden, damit du weißt, wen du heute anschreibst. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'ernaehrung-einblick', lang: 'de', title: '„Ich ess eh gesund“', audience: 'trainers', category: 'product', series: 'Für Coaches', silent: true,
+    intro: { title: 'Ernährung', tag: 'was drin ist', vo: 'Oder du siehst es:' },
+    hooks: ['„Ich ess eh gesund.“ {r:Wirklich?}', 'Was isst dein Kunde {y:wirklich}?', 'Ernährung coachen ohne {r:Essensfotos} im Chat'],
+    pain: ['Kunde · „Ich ess eh gesund“', 'Chat · Foto vom Mittagessen', 'Chat · Foto vom Abendessen', 'Kunde · „So 1.800 kcal, glaub ich“', 'Notiz · Protein nachfragen'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Ernährung', steps: [
+        { vo: 'Jede Mahlzeit, die dein Kunde einträgt.', item: { kind: 'screen', shot: 'console-mobile/nutrition-2.png', focus: M.meals } },
+        { vo: 'Kalorien gegen das Ziel des Tages.', item: { kind: 'stat', value: '1.586', label: 'von 1.850 kcal' }, screen: { shot: 'console-mobile/nutrition.png', focus: M.ring } },
+        { vo: 'Protein: 133 von 130 g.', item: { kind: 'stat', value: '133 g', label: 'Protein, Ziel 130 g' }, screen: { shot: 'console-mobile/nutrition.png', focus: M.macros } },
+        { vo: 'Du fragst nach, mit Zahlen.', callout: 'Nachfragen mit Zahlen.' },
+      ] },
+    ],
+    outro: { ask: 'Wie checkst du die Ernährung deiner Kunden?', sub: '', vo: 'Wie checkst du die Ernährung deiner Kunden?' },
+    post: 'Statt Essensfotos im Chat: in der ForgeForm Trainer-Konsole siehst du jede Mahlzeit, die dein Kunde einträgt, die Kalorien gegen das Ziel des Tages und Protein, Kohlenhydrate und Fett. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'rpe-lesen', lang: 'de', title: 'RPE im Log lesen', audience: 'trainers', category: 'education', series: 'Für Coaches', silent: true,
+    intro: { title: 'RPE', tag: 'richtig lesen', vo: 'Lies die RPE:' },
+    hooks: ['RPE 9 im Log. {r:Und jetzt?}', 'Was dir die {y:RPE} deines Kunden sagt', '8, 8, 7 Wiederholungen: {r:zu schwer?}'],
+    pain: ['Kunde · „War schwer“', 'Kunde · „Ging so“', 'Kunde · „Letzter Satz war hart“', 'Notiz · Gewicht erhöhen?', 'Kunde · „Weiß nicht mehr“'],
+    chapters: [
+      { heading: 'Teil 1', tag: '3 Sätze', steps: [
+        { vo: 'RPE 7: noch drei Wiederholungen im Tank.', item: { kind: 'stat', value: 'RPE 7', label: 'Satz 1 · 8 × 70 kg' }, screen: { shot: 'console-mobile/session-detail.png', focus: M.set1 } },
+        { vo: 'RPE 8: noch zwei.', item: { kind: 'stat', value: 'RPE 8', label: 'Satz 2 · 8 × 70 kg' }, screen: { shot: 'console-mobile/session-detail.png', focus: M.set2 } },
+        { vo: 'RPE 9 und nur 7 Wiederholungen: unter der Vorgabe.', item: { kind: 'stat', value: 'RPE 9', label: 'Satz 3 · 7 × 70 kg' }, screen: { shot: 'console-mobile/session-detail.png', focus: M.set3 } },
+        { vo: 'Nächste Woche: Gewicht halten.', callout: 'Gewicht halten.' },
+      ] },
+    ],
+    outro: { ask: 'Lässt du deine Kunden RPE loggen?', sub: '', vo: 'Lässt du deine Kunden RPE loggen?' },
+    post: 'RPE nach Wiederholungen im Tank: 10 = keine mehr, 9 = eine, 8 = zwei, 7 = drei. 8, 8 und 7 Wiederholungen bei RPE 7, 8 und 9 heißt: das Gewicht passt, steigern erst, wenn alle Sätze in der Vorgabe liegen. In der ForgeForm Trainer-Konsole siehst du jeden Satz deines Kunden mit RPE. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'kundenakte', lang: 'de', title: 'Ein Kunde, eine Seite', audience: 'trainers', category: 'product', series: 'Für Coaches', silent: true,
+    intro: { title: 'Kundenakte', tag: 'eine Seite', vo: 'Alles auf einer Seite:' },
+    hooks: ['Wie läuft es bei Sophie {y:wirklich}?', 'Ein Kunde, {r:fünf Orte} für seine Daten?', 'Alles über einen Kunden, {y:eine} Seite'],
+    pain: ['Chat · Sophie: Gewicht 66,2', 'Tabelle · Sophie_Gewicht.xlsx', 'Notiz · Sophie Plan seit 6.10.', 'Formular · Check-in Sophie', 'Chat · Sophie: „Schlaf eher mies“'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Sophie', steps: [
+        { vo: 'Der Check-in der Woche.', item: { kind: 'screen', shot: 'console-mobile/client-sophie.png', focus: M.checkinStats } },
+        { vo: 'Trainingstreue und Gewicht.', item: { kind: 'stat', value: '100 %', label: 'Trainingstreue, 28 Tage' }, screen: { shot: 'console-mobile/client-sophie-2.png', focus: M.sophieTiles } },
+        { vo: 'Der Gewichtsverlauf seit Oktober.', item: { kind: 'screen', shot: 'console-mobile/client-sophie-2.png', focus: M.sophieWeight } },
+        { vo: 'Ihr Plan, seit wann er läuft.', item: { kind: 'screen', shot: 'console-mobile/client-sophie-2.png', focus: M.sophiePlan } },
+        { vo: 'Eine Seite pro Kunde.', callout: 'Eine Seite pro Kunde.' },
+      ] },
+    ],
+    outro: { ask: 'Wo liegen die Daten deiner Kunden gerade?', sub: '', vo: 'Wo liegen die Daten deiner Kunden gerade?' },
+    post: 'Ein Kunde, eine Seite: in der ForgeForm Trainer-Konsole stehen der Check-in der Woche, Trainingstreue, Gewicht und Gewichtsverlauf und der laufende Plan untereinander. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'kunden-limit', lang: 'de', title: 'Was am Kundenlimit passiert', audience: 'trainers', category: 'promo', series: 'Für Coaches', silent: true,
+    intro: { title: 'Kundenlimit', tag: 'ehrlich', vo: 'So läuft es:' },
+    hooks: ['Mehr Kunden als dein Tarif? {y:Niemand fliegt raus.}', 'Was passiert bei {r:Kunde Nr. 31}?', 'Abo ausgelaufen. {r:Kunden weg?}'],
+    pain: ['„Was passiert bei Kunde 31?“', '„Werden Kunden gelöscht?“', '„Downgrade = Daten weg?“', 'AGB · Seite 7, Absatz 4'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Limit', steps: [
+        { vo: 'Du siehst, wie viele Plätze belegt sind.', item: { kind: 'screen', shot: 'console-mobile/invite.png', focus: M.inviteSheet } },
+        { vo: 'Über dem Limit: keine neuen Einladungen.', line: 'Über dem Limit: {r:keine neuen} Einladungen.' },
+        { vo: 'Deine bestehenden Kunden bleiben.', line: 'Bestehende Kunden {g:bleiben}.' },
+        { vo: 'Abo ausgelaufen: 14 Tage Übergang, dann nur lesen.', item: { kind: 'stat', value: '14 Tage', label: 'Übergang, dann nur lesen' }, screen: { shot: 'console-mobile/invite.png', focus: M.inviteSheet } },
+        { vo: 'Gelöscht wird nichts.', callout: 'Gelöscht wird nichts.' },
+      ] },
+    ],
+    outro: { ask: 'Was war dir beim Tarif am wichtigsten?', sub: '', vo: 'Was war dir beim Tarif am wichtigsten?' },
+    post: 'So funktioniert das Kundenlimit der ForgeForm Trainer-Konsole: über dem Limit kannst du niemanden neu einladen, bestehende Kunden bleiben. Läuft dein Abo aus, hast du 14 Tage Übergang, danach ist die Konsole nur noch lesbar. Gelöscht wird nichts. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'pro-fuer-kunden', lang: 'de', title: 'Pro für deine Kunden', audience: 'trainers', category: 'promo', series: 'Für Coaches', silent: true,
+    intro: { title: 'Pro', tag: 'für deine Kunden', vo: 'Mit bezahltem Tarif:' },
+    hooks: ['Dein Tarif gibt {y:jedem Kunden} Pro', '„Muss ich die App {r:kaufen}?“ Nein.', 'Ein Tarif, {y:Pro} für alle Kunden'],
+    pain: ['Kunde · „Muss ich die App kaufen?“', 'Kunde · „Was kostet Premium?“', 'Kunde · „Noch eine App bezahlen?“', 'Notiz · App-Kosten erklären'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Pro', steps: [
+        { vo: 'Dein Kunde tritt in seiner App bei.', item: { kind: 'screen', shot: 'client/profile.png', focus: R.yourCoach } },
+        { vo: 'Solo, Pro oder Studio: jeder Kunde hat Pro.', item: { kind: 'stat', value: 'Pro', label: 'für jeden Kunden' }, screen: { shot: 'console-mobile/invite.png', focus: M.inviteSheet } },
+        { vo: 'Du auch.', line: '{y:Du} auch.' },
+        { vo: 'Im Free-Tarif: Konsole ja, Pro nein.', line: 'Free: Konsole {g:ja}, Pro {r:nein}.' },
+        { vo: 'Ein Tarif für dich und deine Kunden.', callout: 'Pro inklusive.' },
+      ] },
+    ],
+    outro: { ask: 'Was sagen deine Kunden zu App-Kosten?', sub: '', vo: 'Was sagen deine Kunden zu App-Kosten?' },
+    post: 'Mit einem bezahlten Tarif der ForgeForm Trainer-Konsole (Solo, Pro oder Studio) haben du und jeder Kunde, den du betreust, ForgeForm Pro, solange dein Tarif läuft. Im Free-Tarif gibt es die Konsole ohne Pro. Link in Bio. ' + COACH,
+  },
   // ───────────── For people training on their own ─────────────
   {
     id: 'app-funktionen', lang: 'de', title: 'Eine App statt drei', audience: 'independent', category: 'product', series: 'ForgeForm', silent: true,
@@ -252,5 +369,160 @@ export const REELS_DE: InfoReel[] = [
     ],
     outro: { ask: 'Schick das deinem Trainingspartner.', sub: '', vo: 'Schick das deinem Trainingspartner.' },
     post: 'Doppelte Progression: gleiches Gewicht, bis du eine Wiederholung mehr schaffst, dann 2,5 kg drauf und zurück auf die untere Wiederholungszahl. ForgeForm zeigt dir über jedem Satz, was du letztes Mal geschafft hast. Link in Bio. #krafttraining #progressiveoverload ' + SOLO,
+  },
+  // ───────────── For people training on their own, second set (§16) ─────────────
+  {
+    id: 'waage-panik', lang: 'de', title: 'Die Waage schwankt', audience: 'independent', category: 'education', series: 'Abnehmen', silent: true,
+    intro: { title: 'Waage', tag: 'Tag oder Trend', vo: 'Schau auf den Trend:' },
+    hooks: ['Waage {r:höher} als vorgestern? {y:Kein Fett.}', 'Plus 100 Gramm über Nacht. {r:Panik?}', 'Die Waage schwankt. {y:Das ist normal.}'],
+    pain: ['Waage · Freitag 84,5 kg', 'Waage · Sonntag 84,6 kg', '„Ich hab doch kaum gegessen!“', '„Diät abbrechen?“'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Waage', steps: [
+        { vo: 'Freitag 84,5, Sonntag 84,6 kg.', item: { kind: 'stat', value: '+0,1 kg', label: 'in zwei Tagen' }, screen: { shot: 'trainee/weight.png', focus: R.weightLog } },
+        { vo: 'Ein Kilo Fett speichert rund 7.700 Kalorien.', line: '1 kg Fett ≈ {y:7.700 kcal}' },
+        { vo: 'Was über Nacht schwankt, ist vor allem Wasser.', line: 'Über Nacht schwankt vor allem {b:Wasser}.' },
+        { vo: 'Der Trend seit September: abwärts.', item: { kind: 'screen', shot: 'trainee/weight.png', focus: R.weightChart } },
+        { vo: 'Wiege dich oft, lies den Trend.', callout: 'Trend statt Tageswert.' },
+      ] },
+    ],
+    outro: { ask: 'Wie oft stellst du dich auf die Waage?', sub: '', vo: 'Wie oft stellst du dich auf die Waage?' },
+    post: '100 Gramm mehr über Nacht sind kein Fett: ein Kilo Körperfett speichert rund 7.700 kcal, was von Tag zu Tag schwankt, ist vor allem Wasser und Darminhalt. Wiege dich regelmäßig und schau auf den Verlauf, nicht auf den Tag. ForgeForm zeigt dir dein Gewicht als Trend. Link in Bio. #abnehmen #waage ' + SOLO,
+  },
+  {
+    id: 'abnehmen-tempo', lang: 'de', title: 'Wie schnell abnehmen?', audience: 'independent', category: 'education', series: 'Abnehmen', silent: true,
+    intro: { title: 'Abnehmen', tag: 'welches Tempo', vo: 'Die Faustregel:' },
+    hooks: ['Wie schnell {y:solltest} du abnehmen?', '{r:3 kg} pro Woche? Lieber nicht.', 'Dein Abnehm-Tempo in {y:15 Sekunden}'],
+    pain: ['„10 kg in 4 Wochen!“', '„Nur noch 800 kcal am Tag“', 'Waage · −3 kg, dann +2 kg', '„Warum bin ich so schlapp?“'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Tempo', steps: [
+        { vo: '0,5 bis 1 % deines Gewichts pro Woche.', item: { kind: 'stat', value: '0,5–1 %', label: 'Körpergewicht pro Woche' }, screen: { shot: 'trainee/weight.png', focus: R.weightChart } },
+        { vo: 'Bei 84,6 kg: 0,4 bis 0,85 kg pro Woche.', line: '84,6 kg → {y:0,4–0,85 kg} pro Woche' },
+        { vo: 'Schneller kostet eher Muskeln und Kraft.', line: 'Schneller kostet {r:Muskeln}.' },
+        { vo: 'Ein Verlauf wie dieser: stetig abwärts.', item: { kind: 'screen', shot: 'trainee/weight.png', focus: R.weightChart } },
+        { vo: 'Stetig schlägt schnell.', callout: 'Stetig schlägt schnell.' },
+      ] },
+    ],
+    outro: { ask: 'Wie schnell nimmst du gerade ab?', sub: '', vo: 'Wie schnell nimmst du gerade ab?' },
+    post: 'Etwa 0,5 bis 1 % des Körpergewichts pro Woche: bei schnellerem Abnehmen geht eher Muskelmasse und Kraft verloren (Helms, Aragon, Fitschen, J Int Soc Sports Nutr 2014). Bei 84,6 kg sind das 0,4 bis 0,85 kg pro Woche. ForgeForm zeigt dir dein Gewicht als Verlauf. Link in Bio. #abnehmen #diät ' + SOLO,
+  },
+  {
+    id: 'makros-kcal', lang: 'de', title: '4, 4, 9', audience: 'independent', category: 'education', series: 'Kalorien', silent: true,
+    intro: { title: 'Makros', tag: 'kcal pro Gramm', vo: '4, 4, 9:' },
+    hooks: ['Kalorien passen. {r:Und die Makros?}', 'Warum Fett so {r:schnell} Kalorien macht', '4, 4, 9: die {y:wichtigsten} Zahlen beim Essen'],
+    pain: ['„Kalorien passen doch!“', '„Was sind nochmal Makros?“', '„Nüsse sind doch gesund“', '„Ein Schuss Öl zählt nicht“'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Makros', steps: [
+        { vo: 'Der Tag: 2.086 von 2.200 Kalorien.', item: { kind: 'stat', value: '2.086', label: 'von 2.200 kcal' }, screen: { shot: 'trainee/diary.png', focus: R.diaryKcal } },
+        { vo: 'Protein: 4 Kalorien pro Gramm.', item: { kind: 'stat', value: '176 g', label: 'Protein × 4 = 704 kcal' }, screen: { shot: 'trainee/diary.png', focus: R.diaryProtein } },
+        { vo: 'Kohlenhydrate: auch 4.', item: { kind: 'stat', value: '232 g', label: 'Kohlenhydrate × 4 = 928 kcal' }, screen: { shot: 'trainee/diary.png', focus: R.diaryCarbs } },
+        { vo: 'Fett: 9 pro Gramm. Mehr als doppelt so viel.', item: { kind: 'stat', value: '40 g', label: 'Fett × 9 = 360 kcal' }, screen: { shot: 'trainee/diary.png', focus: R.diaryFat } },
+        { vo: 'Darum zählen bei Öl und Nüssen die Gramm.', callout: 'Fett: 9 kcal pro Gramm.' },
+      ] },
+    ],
+    outro: { ask: 'Kanntest du 4, 4, 9?', sub: '', vo: 'Kanntest du 4, 4, 9?' },
+    post: 'Protein und Kohlenhydrate haben rund 4 kcal pro Gramm, Fett 9. Darum machen Öl und Nüsse so schnell Kalorien. ForgeForm zeigt dir Kalorien und Makros für den ganzen Tag. Link in Bio. #makros #kalorienzählen ' + SOLO,
+  },
+  {
+    id: 'naehrwerte-quelle', lang: 'de', title: 'Woher die Nährwerte kommen', audience: 'independent', category: 'education', series: 'Kalorien', silent: true,
+    intro: { title: 'Nährwerte', tag: 'woher?', vo: 'Hier kommen sie her:' },
+    hooks: ['Woher kommen die Kalorien {y:in deiner App}?', 'Wer hat diese Nährwerte {r:eingetippt}?', '{y:7.140} geprüfte Lebensmittel, eine Quelle'],
+    pain: ['Eintrag · „Hähnchen 50 kcal“', 'Eintrag · „Hähnchen 300 kcal“', 'Eintrag · „Hähnchen (von Mama)“', '„Welcher stimmt denn jetzt?“'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Quelle', steps: [
+        { vo: 'Verifiziert heißt: aus dem Bundeslebensmittelschlüssel.', item: { kind: 'screen', shot: 'trainee/search.png', focus: R.verifiedList } },
+        { vo: '7.140 Lebensmittel vom Max Rubner-Institut.', item: { kind: 'stat', value: '7.140', label: 'Lebensmittel, BLS 4.0' }, screen: { shot: 'trainee/search.png', focus: R.verifiedList } },
+        { vo: 'Magerquark, 200 g: 24 g Protein.', item: { kind: 'food', name: 'Magerquark', grams: 200, kcal: 132, protein: 23.7, bls: 'M713100', says: '24 g Protein' }, screen: { shot: 'trainee/food-magerquark.png', focus: R.protein3 } },
+        { vo: 'Geprüfte Werte, nicht geraten.', callout: 'Geprüft statt geraten.' },
+      ] },
+    ],
+    outro: { ask: 'Vertraust du den Werten in deiner App?', sub: '', vo: 'Vertraust du den Werten in deiner App?' },
+    post: 'Lebensmittel mit dem Häkchen „Verifiziert“ kommen in ForgeForm aus dem Bundeslebensmittelschlüssel (BLS 4.0, Max Rubner-Institut): 7.140 Lebensmittel mit geprüften Nährwerten. Link in Bio. #ernährung #kalorienzählen ' + SOLO,
+  },
+  {
+    id: 'barcode-scan', lang: 'de', title: 'Scannen statt schätzen', audience: 'independent', category: 'product', series: 'ForgeForm', silent: true,
+    intro: { title: 'Barcode', tag: 'scannen', vo: 'Scannen statt schätzen:' },
+    hooks: ['Kalorien {r:schätzen}? Scan den Barcode.', 'Essen loggen {y:ohne Abtippen}', 'Nie wieder Nährwerte {r:umrechnen}'],
+    pain: ['„Skyr hat so ca. 100 kcal?“', 'Packung · Nährwerte pro 100 g', 'Taschenrechner · 150 × 0,64', '„Ach, trag ich später ein“'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Scan', steps: [
+        { vo: 'Kamera auf den Barcode.', item: { kind: 'screen', shot: 'trainee/scanner.png', focus: R.scannerCode } },
+        { vo: 'Die Nährwerte für deine Portion.', item: { kind: 'stat', value: '96 kcal', label: 'Skyr natur, 150 g' }, screen: { shot: 'trainee/scanned.png', focus: R.scannedKcal } },
+        { vo: 'Eintragen, direkt ins Frühstück.', item: { kind: 'screen', shot: 'trainee/scanned.png', focus: R.scannedButton } },
+        { vo: 'Scannen, eintragen, fertig.', callout: 'Scannen. Eintragen.' },
+      ] },
+    ],
+    outro: { ask: 'Was scannst du als Erstes?', sub: '', vo: 'Was scannst du als Erstes?' },
+    post: 'Barcode scannen statt Nährwerte abtippen: ForgeForm rechnet Kalorien und Makros auf deine Portion um und trägt sie in die Mahlzeit ein. Link in Bio. #kalorienzählen ' + SOLO,
+  },
+  {
+    id: 'uebungsbibliothek', lang: 'de', title: '873 Übungen', audience: 'independent', category: 'product', series: 'Krafttraining', silent: true,
+    intro: { title: 'Übungen', tag: 'mit Anleitung', vo: 'Schau nach:' },
+    hooks: ['Wie ging die Übung {r:nochmal}?', '{y:873} Übungen, jede mit Anleitung', 'Übung vergessen? {y:Steht drin.}'],
+    pain: ['Gym · „Wie ging breiter Latzug?“', 'Video · 12 Minuten für eine Übung', 'Notiz · Name der Übung vergessen', 'Gym · Gerät besetzt, Alternative?'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Bibliothek', steps: [
+        { vo: '873 Übungen, nach Muskel sortiert.', item: { kind: 'stat', value: '873', label: 'Übungen in der App' }, screen: { shot: 'trainee/library.png', focus: R.libraryList } },
+        { vo: 'Suchen: breiter Latzug.', item: { kind: 'screen', shot: 'trainee/ex-latzug.png', focus: R.exFirst } },
+        { vo: 'Jede mit kurzer Anleitung.', item: { kind: 'screen', shot: 'trainee/ex-wadenheben.png', focus: R.exWaden } },
+        { vo: 'Fehlt eine? Eigene Übung erstellen.', item: { kind: 'screen', shot: 'trainee/library.png', focus: R.libraryCreate } },
+        { vo: 'Nachschauen statt raten.', callout: 'Nachschauen statt raten.' },
+      ] },
+    ],
+    outro: { ask: 'Welche Übung musst du immer nachschauen?', sub: '', vo: 'Welche Übung musst du immer nachschauen?' },
+    post: '873 Übungen in ForgeForm, nach Muskelgruppe sortiert, jede mit kurzer Anleitung, und eigene Übungen, wenn eine fehlt. Link in Bio. #krafttraining ' + SOLO,
+  },
+  {
+    id: 'training-loggen', lang: 'de', title: 'Ein Training, Satz für Satz', audience: 'independent', category: 'product', series: 'Krafttraining', silent: true,
+    intro: { title: 'Training', tag: 'Satz für Satz', vo: 'So läuft es:' },
+    hooks: ['Training loggen {y:ohne} Notizen-App', 'Was hattest du letzte Woche {r:drauf}?', 'Ein ganzes Training in {y:20 Sekunden}'],
+    pain: ['Notizen · Brust 80 × 8 ??', 'Notizen · Mi: Beine (?)', '„Was hatte ich letzte Woche?“', 'Screenshot · alter Plan'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Training', steps: [
+        { vo: 'Heute: Oberkörper A. Training starten.', item: { kind: 'screen', shot: 'trainee/plan.png', focus: R.todayWorkout } },
+        { vo: 'Übung 1 von 4: Bankdrücken.', item: { kind: 'screen', shot: 'trainee/workout.png', focus: R.workoutHeader } },
+        { vo: 'Darüber: was du letztes Mal geschafft hast.', item: { kind: 'screen', shot: 'trainee/workout.png', focus: R.lastTime } },
+        { vo: 'Heute 82,5 kg, 8 Wiederholungen. Nächster Satz.', item: { kind: 'stat', value: '82,5 × 8', label: 'heute, Satz 1' }, screen: { shot: 'trainee/workout.png', focus: R.weightReps } },
+        { vo: 'Gespeichert, Satz für Satz.', callout: 'Satz für Satz.' },
+      ] },
+    ],
+    outro: { ask: 'Wie loggst du dein Training gerade?', sub: '', vo: 'Wie loggst du dein Training gerade?' },
+    post: 'Ein Training in ForgeForm: Plan im Kalender, Training starten, Übung für Übung, und über jedem Satz steht, was du letztes Mal geschafft hast. Link in Bio. #krafttraining #gym ' + SOLO,
+  },
+  // ───────────── For both: what the app is (§16) ─────────────
+  {
+    id: 'coach-oder-solo', lang: 'de', title: 'Mit Coach oder allein', audience: 'both', category: 'product', series: 'ForgeForm', silent: true,
+    intro: { title: 'ForgeForm', tag: 'zwei Wege', vo: 'Beides geht:' },
+    hooks: ['Mit Coach oder allein: {y:dieselbe App}', 'Du brauchst keinen Coach. {y:Aber du kannst.}', 'Allein trainieren oder {y:mit Coach}?'],
+    pain: ['App 1 · Tracker für dich', 'App 2 · die App deines Coaches', 'Coach · „Schick mal dein Training“', 'Screenshot · Tagebuch für den Coach'],
+    chapters: [
+      { heading: 'Allein', tag: 'du', steps: [
+        { vo: 'Allein: dein Plan, deine Sätze.', item: { kind: 'screen', shot: 'trainee/plan.png', focus: R.planCalendar } },
+        { vo: 'Dein Essen, deine Makros.', item: { kind: 'screen', shot: 'trainee/diary.png', focus: R.diaryCard } },
+      ] },
+      { heading: 'Mit Coach', tag: 'ihr beide', steps: [
+        { vo: 'Mit Coach: ein Code, und ihr seid verbunden.', item: { kind: 'screen', shot: 'client/profile.png', focus: R.yourCoach } },
+        { vo: 'Dein Coach sieht jeden Satz.', item: { kind: 'screen', shot: 'console-mobile/session-detail.png', focus: M.sets } },
+        { vo: 'Eine App, zwei Wege.', callout: 'Eine App. Zwei Wege.' },
+      ] },
+    ],
+    outro: { ask: 'Trainierst du allein oder mit Coach?', sub: '', vo: 'Trainierst du allein oder mit Coach?' },
+    post: 'ForgeForm funktioniert allein (Plan, Sätze, Ernährung, Gewicht) und mit Coach: mit einem Code verbunden, sieht dein Coach dein Training und deine Ernährung in der Trainer-Konsole. Link in Bio. ' + SOLO,
+  },
+  {
+    id: 'ein-tag', lang: 'de', title: 'Ein Tag, eine App', audience: 'independent', category: 'promo', series: 'ForgeForm', silent: true,
+    intro: { title: 'Ein Tag', tag: 'mit ForgeForm', vo: 'Ein Tag, eine App:' },
+    hooks: ['Ein ganzer Fitness-Tag in {y:einer} App', 'Waage, Essen, Training: {y:ein} Ort', 'So sieht ein Tag {y:geloggt} aus'],
+    pain: ['7:00 · Waagen-App', '12:30 · Kalorien-App', '18:00 · Notizen: Bankdrücken?', '21:00 · „Genug Protein heute?“'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Ein Tag', steps: [
+        { vo: '7:00 Wiegen: 84,6 kg.', item: { kind: 'stat', value: '84,6 kg', label: 'aktuelles Gewicht' }, screen: { shot: 'trainee/weight.png', focus: R.weightChart } },
+        { vo: '12:30 Skyr scannen: 15 g Protein.', item: { kind: 'stat', value: '15 g', label: 'Protein, Skyr 150 g' }, screen: { shot: 'trainee/scanned.png', focus: R.scannedProtein } },
+        { vo: '18:00 Bankdrücken, letztes Mal 80 × 8.', item: { kind: 'screen', shot: 'trainee/workout.png', focus: R.lastTime } },
+        { vo: '21:00 2.086 von 2.200 kcal.', item: { kind: 'stat', value: '2.086', label: 'von 2.200 kcal' }, screen: { shot: 'trainee/diary.png', focus: R.diaryCard } },
+        { vo: 'Ein Tag, alles drin.', callout: 'Alles in einer App.' },
+      ] },
+    ],
+    outro: { ask: 'Was loggst du jeden Tag?', sub: '', vo: 'Was loggst du jeden Tag?' },
+    post: 'Gewicht, Essen per Barcode, Training mit dem letzten Mal über jedem Satz und die Kalorien des Tages: alles in ForgeForm. Link in Bio. ' + SOLO,
   },
 ];

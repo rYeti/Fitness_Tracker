@@ -121,12 +121,22 @@ const Browser: React.FC<{ shot: Shot; since: number }> = ({ shot, since }) => {
 
 // ── what sits over the app ─────────────────────────────────────────────────────────────────
 
+const POP_H = 250;
+/** Where the pop-out card's top edge sits for a row: above it when the row is low, else below. */
+const popTop = (row: { y: number; h: number }) => row.y > 620 ? Math.max(330, row.y - POP_H - 110) : Math.min(1180 - POP_H, row.y + row.h + 110);
+
+/** About how wide the card's text makes it (Montserrat Bold, measured: 88 px a character at 150 px,
+ *  60 at 120, 23.5 for the 42 px label), plus its padding. */
+const popWidth = (pop: { value: string; label: string }) =>
+  Math.max(pop.value.length * (pop.value.length > 6 ? 60 : 88), pop.label.length * 23.5) + 72;
+
 /** The number lifting out of the app: a white card ringed in orange, with a dashed line back to its row. */
 const Pop: React.FC<{ pop: { value: string; label: string }; row: { x: number; y: number; w: number; h: number }; t: number }> = ({ pop, row, t }) => {
-  const cardW = 470, cardH = 250;
+  const cardW = 470, cardH = POP_H;
   const above = row.y > 620;
-  const cx = Math.min(WIDTH - 60 - cardW - (pop.value.length > 6 ? 140 : 0), Math.max(SAFE.left, row.x + row.w - cardW - 30));
-  const cy = above ? Math.max(330, row.y - cardH - 110) : Math.min(1180 - cardH, row.y + row.h + 110);
+  // the card grows with its text (nowrap), so a long label is pulled left far enough to stay in frame
+  const cx = Math.min(WIDTH - 60 - cardW - (pop.value.length > 6 ? 140 : 0), WIDTH - 40 - popWidth(pop), Math.max(SAFE.left, row.x + row.w - cardW - 30));
+  const cy = popTop(row);
   const ax = row.x + row.w - 50, ay = above ? row.y - 8 : row.y + row.h + 8; // the row end the line points at
   const bx = cx + cardW * 0.7, by = above ? cy + cardH : cy;
   return (
@@ -166,8 +176,9 @@ const Chip: React.FC<{ reel: InfoReel; at: number; t: number }> = ({ reel, at, t
 };
 
 /** The lesson's line under the app; a punchline sits on an orange slab. */
-const Caption: React.FC<{ text: string; punch: boolean; t: number }> = ({ text, punch, t }) => (
-  <div style={{ position: 'absolute', top: 1190, left: SAFE.left, right: SAFE.right - 30, transform: `translateY(${(1 - t) * 40}px)`, opacity: Math.min(1, t * 2.5) }}>
+const CAPTION_TOP = 1190;
+const Caption: React.FC<{ text: string; punch: boolean; t: number; top?: number; bottom?: number }> = ({ text, punch, t, top = CAPTION_TOP, bottom }) => (
+  <div style={{ position: 'absolute', ...(bottom === undefined ? { top } : { bottom: 1920 - bottom }), left: SAFE.left, right: SAFE.right - 30, transform: `translateY(${(1 - t) * 40}px)`, opacity: Math.min(1, t * 2.5) }}>
     {punch ? (
       <span style={{ display: 'inline', fontFamily: SANS, fontWeight: 700, fontSize: 76, lineHeight: 1.35, color: '#fff', background: ORANGE, padding: '6px 22px', borderRadius: 16,
         boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone', boxShadow: '0 12px 30px rgba(0,0,0,0.5)' }}>{stripMarks(text)}</span>
@@ -286,12 +297,19 @@ export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ vid
     const desk = isDesk(shown.shot);
     // the row lights while its own step speaks, and goes out for a line spoken over a borrowed screen
     const lit = desk ? 0 : ownScreen ? progress(screenSince, 8, 18) : 1 - progress(since, 0, 10);
+    // a single row near the end of a capture can't scroll up past the image's end, so it can land
+    // where the caption sits: its caption then goes under the row, or, with no room there before the
+    // platform's bottom bar, above the row's card (a tall region keeps the usual place)
+    const row = desk ? null : litRect(shown.shot, reel.lang, screenSince);
+    const clash = !!row && ownScreen && row.h < 250 && row.y + row.h > CAPTION_TOP - 20 && row.y < CAPTION_TOP + 200;
+    const below = clash && row!.y + row!.h + 36 + 200 < 1920 - SAFE.bottom;
+    const captionAt = !clash ? {} : below ? { top: row!.y + row!.h + 36 } : { bottom: (pop ? popTop(row!) : row!.y) - 36 };
     view = (
       <>
         {desk ? <Browser shot={shown.shot} since={screenSince} /> : <Stage shot={shown.shot} since={screenSince} lit={lit} />}
         {pop && !desk && <Pop pop={pop} row={litRect(shown.shot, reel.lang, screenSince)} t={enter(since, 14, 13)} />}
         {!reel.silent && <Chip reel={reel} at={now.chapter} t={enter(chapterSince, 0, 14)} />}
-        {line && <Caption text={line} punch={!!step.callout} t={enter(since, pop ? 22 : 4, 14)} />}
+        {line && <Caption text={line} punch={!!step.callout} t={enter(since, pop ? 22 : 4, 14)} {...captionAt} />}
         {desk && !line && <Caption text="Geht auch am Rechner, im Browser" punch={false} t={enter(since, 4, 14)} />}
         {!reel.silent && <Barbell n={n} loaded={now.chapter + 1} t={progress(chapterSince, 0, 12)} />}
       </>

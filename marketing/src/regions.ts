@@ -73,6 +73,20 @@ export const R = {
   exWaden: r(0.03, 0.48, 0.94, 0.11), // ex-wadenheben.png: the second row, under the one-legged variant
   exFirst: r(0.03, 0.32, 0.94, 0.14), // trainee/ex-*.png: the exercise the library search found
   planCalendar: r(0, 0.14, 1, 0.5), // trainee/plan.png: the month, today marked
+  // trainee/diary.png: the day's calories and the three macro columns
+  diaryKcal: r(0.04, 0.15, 0.92, 0.065),
+  diaryProtein: r(0.04, 0.245, 0.33, 0.13), diaryCarbs: r(0.34, 0.245, 0.32, 0.13), diaryFat: r(0.65, 0.245, 0.31, 0.13),
+  // trainee/weight.png: the last two weigh-ins (84,6 and 84,5 kg)
+  weightLog: r(0.04, 0.535, 0.92, 0.15),
+  // trainee/scanner.png and scanned.png
+  scannerCode: r(0.05, 0.46, 0.9, 0.16),
+  scannedKcal: r(0.03, 0.465, 0.94, 0.045), scannedProtein: r(0.03, 0.515, 0.94, 0.045), // scanned.png: 96 kcal, 15 g protein
+  scannedButton: r(0.03, 0.905, 0.94, 0.075), // "Eintragen · Frühstück"
+  // trainee/library.png
+  libraryList: r(0.03, 0.33, 0.94, 0.5),
+  libraryCreate: r(0.03, 0.255, 0.94, 0.07), // "Eigene Übung erstellen"
+  // trainee/workout.png
+  workoutHeader: r(0.03, 0.1, 0.94, 0.25), // "Übung 1 von 4", Bankdrücken
   // client/profile.png
   yourCoach: r(0.04, 0.26, 0.92, 0.09),
   // console-mobile/dashboard.png
@@ -96,4 +110,11 @@ export const M = {
   answers: r(0, 0.57, 1, 0.2), // client-sophie.png: energy, sleep, note
   tomWaiting: r(0, 0.53, 1, 0.16), // client-tom.png: waiting for answers, Message Tom
   tomAdherence: r(0, 0.74, 1, 0.14), // client-tom.png: 34 % adherence, last 28 days
+  danielTile: r(0, 0.6, 1, 0.15), // dashboard-roster.png: Daniel Krüger, 59 % (amber)
+  set1: r(0, 0.665, 1, 0.045), set2: r(0, 0.715, 1, 0.045), set3: r(0, 0.765, 1, 0.045), // session-detail.png: 8/8/7 × 70 kg, RPE 7/8/9
+  meals: r(0, 0.3, 1, 0.19), // nutrition-2.png: the meals the client logged
+  macros: r(0, 0.56, 1, 0.06), // nutrition.png: protein 133 / 130 g, carbs, fat
+  sophieTiles: r(0, 0.32, 1, 0.16), // client-sophie-2.png: 100 %, 65,9 kg, −2,7 kg
+  sophiePlan: r(0, 0.495, 1, 0.085), // client-sophie-2.png: her plan, started 6 Oct
+  sophieWeight: r(0, 0.6, 1, 0.235), // client-sophie-2.png: weight trend since October
 } as const;

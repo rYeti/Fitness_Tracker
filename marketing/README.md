@@ -6,9 +6,9 @@ folder is the machinery. **Picking this up? Start with `HANDOVER.md`.**
 
 | Path | What it is |
 |---|---|
-| `src/info/reels.de.ts` | **The primary set**: German info reels as data (intro, hooks, chapters of narrated steps, outro, upload description); six for coaches, five for solo users |
-| `src/info/` | `InfoReelView.tsx` (the dimmed app stage, the lit row and its number, the chip, the barbell), `timeline.ts` (beats from the voice lengths), `voice-manifest.json` (generated) |
-| `public/voice/`, `voice/SCRIPT.de.md` | One MP3 per spoken line (placeholder voice until someone records the script) and the script that names each file |
+| `src/info/reels.de.ts` | **The primary set**: 30 German shorts as data (hook, problem pile, turn, steps over app screens, payoff, question, upload description): 15 for coaches, 14 for people training alone, 1 for both |
+| `src/info/` | `InfoReelView.tsx` (the problem pile, the dimmed app stage, the lit row and its number, the captions), `timeline.ts` (beats from reading pace, or voice lengths for a narrated reel), `voice-manifest.json` (generated) |
+| `scripts/make-voice.mjs` | Narration for a reel that isn't `silent` (none is now; §15) |
 | `src/videos.ts` | The English set (17) in the older screen-recording format |
 | `src/regions.ts` | Named regions of the screenshots that cameras and crops focus on |
 | `src/theme.ts` | App design tokens, safe zones, tempos, the native text colours |
@@ -43,19 +43,18 @@ video on four cores.
 
 ## Making a new video
 
-1. Write the reel in `src/info/reels.de.ts`: what the viewer learns comes first,
-   the app is one step in it, shown as a `screen` item with a region from
-   `src/regions.ts` (`M` for the console's phone layout).
-2. `node scripts/make-voice.mjs` (needs `pip install piper-tts` and
-   `PIPER_MODEL` pointing at `de-thorsten-low.onnx`; existing files are kept,
-   so a recorded line is never overwritten), then `npm run qa`.
+1. Write the reel in `src/info/reels.de.ts` with `silent: true`: three hooks
+   (≤ 9 words, the viewer's own situation), a `pain` pile, the turn line
+   (`intro.vo`), steps over real screens, a punchline (`callout`), a question,
+   and the upload text (`post`). A step with a number (`stat`, `food`) gets
+   its own `screen`, or its card doesn't lift out. Regions are in
+   `src/regions.ts` (`M` for the console's phone layout, `R` for the rest).
+2. `npm run qa`.
 3. `npm run stills -- de-<id>` and look at the frames next to the other reels:
-   consistency is judged across reels, not per frame.
+   consistency is judged across reels, not per frame. Check that the lit row
+   is the one the line is about and that no card or caption leaves the frame.
 4. `npm run render -- de-<id>` and watch it at phone size, with sound.
-
-To replace the placeholder voice, record the lines in `voice/SCRIPT.de.md`,
-save each as the MP3 named there, run `make-voice.mjs` and render again: the
-timing follows the recording.
+5. Copy `out/videos/de/<id>.mp4` and `.txt` to `videos/de/` and commit.
 
 ## Recapturing the app
 

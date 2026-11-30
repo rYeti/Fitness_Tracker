@@ -726,3 +726,105 @@ files went with it. The lesson is the one §10 already named in another form: a
 lookup keyed by content (here, the text of a line) answers for any reel that
 happens to share the content, so the decision whether to use the answer
 belongs to the reel, not to the lookup.
+
+## 16. From 14 to 30, and two layout bugs only a still could show
+
+The original brief came back: at least fifteen finished videos, aiming for
+thirty, covering fifteen named formats, in a 40/30/20/10 mix of education,
+product, problem and promotion. That brief also asked for the "premium ad"
+look the owner had since rejected, round by round (§8, §14). Asked which
+should win, the owner chose his own verdicts: keep the format of §13–15, fill
+what the brief still lacked, German first. So nothing about the look changed;
+sixteen reels were added in it.
+
+### What was missing
+
+Fourteen reels is one short of the brief's floor, and they leant one way: half
+were problem reels (`counts` in `qa.mjs` printed problem 50 %, promotion 0 %).
+Several formats the brief named had no reel at all: a macro-tracking demo, a
+client-management demo, workout education beyond progression, a walkthrough of
+a whole session, direct promotion, a brand reel for both audiences. The
+sixteen new ones close those gaps, and the mix is now education 37 %, product
+30 %, problem 23 %, promotion 10 %. `video-concepts.md` maps every reel to its
+concept and to the format it covers.
+
+| New reel | For | Fills |
+|---|---|---|
+| `montag-routine` | coaches | before/after workflow, told as a time-stamped Monday |
+| `trainingstreue-ampel` | coaches | client management as education: who to message first |
+| `ernaehrung-einblick` | coaches | nutrition monitoring from the coach's side |
+| `rpe-lesen` | coaches | workout education: reading three logged sets |
+| `kundenakte` | coaches | the client-management demo |
+| `kunden-limit`, `pro-fuer-kunden` | coaches | direct promotion, honest about the plan's rules |
+| `waage-panik`, `abnehmen-tempo` | users | myth → reality, a cited rule of thumb |
+| `makros-kcal` | users | the macro-tracking demo |
+| `naehrwerte-quelle` | users | where the numbers come from (BLS) |
+| `barcode-scan`, `uebungsbibliothek` | users | feature micro-ads |
+| `training-loggen` | users | the actual app walkthrough |
+| `ein-tag` | users | promotion: a day in time stamps |
+| `coach-oder-solo` | both | brand awareness, two ways to use one app |
+
+No new screen was captured. This container had no database and no running
+API, and every screen these reels need was already in the 28–29 November
+captures, so each reel was written to what those screens show. That kept the
+rule of §9 (every screen is a real capture) without the hour a reseed costs,
+but it also kept the light/dark mix of the user reels (the open item in
+`marketing/HANDOVER.md`).
+
+### Facts, checked where they live
+
+A promotion reel about the plan's rules is a claim about the product, so each
+rule was read from the code or its doc rather than from memory: the roster
+badge is green from 80 %, amber from 50 % (`adherenceBadge` in
+`trainer_dashboard_screen.dart`); a paid tier (Solo, Pro, Studio) gives every
+client Pro, Free gives none; over the seat limit only new invites stop, and a
+lapsed licence has 14 days of grace and then reads only, never deletes
+(`docs/trainer-licensing.md`). "Verifiziert" foods are the 7,140 rows of
+`verified_foods_de.json` (BLS 4.0, Max Rubner-Institut); the library has 873
+built-in exercises (`seed_exercises_data.dart`). The two figures that come from
+outside the app are named in the upload text: 0.5–1 % of body weight a week
+(Helms, Aragon and Fitschen, J Int Soc Sports Nutr 2014) and RPE as
+repetitions in reserve. A stored kilo of fat is about 7,700 kcal, a textbook
+figure. Every number on a screen is the seeded demo data, shown as such and
+never as a client's result.
+
+### Two layout bugs, and why QA couldn't see them
+
+`npm run qa` passed all thirty on the first run. The stills did not.
+
+**A caption on top of the row it explains.** The stage scrolls a capture so the
+lit row sits at 40 % of the frame's height, but it can't scroll past the end
+of the image. A single row near the bottom of a capture, such as the third
+set in `rpe-lesen`, therefore stays low, exactly where the caption is drawn
+(y = 1190). The line "RPE 9 und nur 7 Wiederholungen" covered the 7 and the 9
+it was about. The earlier reels mostly lit tall regions, so a caption covered
+the lower half of a card but not the number, and nobody noticed. Now, when a
+small lit row (under 250 px) lands in the caption's band, the caption goes
+under the row if there is room before the platform's bottom bar, and
+otherwise above the row's pop-out card (`captionAt` in `InfoReelView.tsx`).
+A tall region keeps the usual place, so the published reels are unchanged
+by this rule.
+
+**A card that runs out of the frame.** The pop-out card is placed by the row's
+right edge and has a fixed nominal width, but it never wraps, so a long label
+makes it wider than that width. "Trainingstreue, 28 Tage" pushed the "34 %"
+card 60 px past the right edge, and that card had been in the published
+`stille-kuendigung` since §13. The placement now also keeps the card's
+estimated width inside the frame (`popWidth`: measured from Montserrat Bold,
+88 px a character for the number, 23.5 for the label). Because this one did
+change a published reel, all thirty were rendered again, so every committed
+MP4 matches the code that makes it.
+
+A third finding was an authoring rule, not a bug: a number only lifts out of
+the app when its step has its own screen. A `stat` on a step that borrows the
+previous step's screen shows as a plain caption, which is why "Pro", "7.140"
+and "14 Tage" first appeared without their cards. The README's "Making a new
+video" now says so.
+
+**The lesson.** Both bugs are positions computed from content: a row's place
+in an image, a label's length. A type checker sees a number, and QA checks
+words and seconds, not where things land. Code that places something from
+data needs a bound against the frame, and each new reel needs its stills
+looked at: all thirty passed QA, and five of them, one already published,
+had a card or a caption over the very thing it pointed at or past the frame's
+edge.
