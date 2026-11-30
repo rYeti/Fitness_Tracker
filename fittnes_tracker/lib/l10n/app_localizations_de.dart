@@ -453,11 +453,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get workoutUpdatedSuccessfully => 'Training erfolgreich aktualisiert';
 
   @override
-  String saveFailed(Object error) {
-    return 'Speichern fehlgeschlagen: $error';
-  }
-
-  @override
   String get addExercise => 'Übung hinzufügen';
 
   @override

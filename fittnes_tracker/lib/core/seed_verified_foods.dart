@@ -27,8 +27,12 @@ const kVerifiedFoodsSeedVersion = 3;
 Future<void> seedVerifiedFoodsIfNeeded(AppDatabase db) async {
   try {
     final prefs = await SharedPreferences.getInstance();
+    // The table is asked too: a browser whose database lost the foods (the
+    // localStorage quota, docs/web-database-storage.md) kept the gate saying
+    // "done", so it never seeded again.
     if ((prefs.getInt(verifiedFoodsSeedVersionPrefsKey) ?? 0) >=
-        kVerifiedFoodsSeedVersion) {
+            kVerifiedFoodsSeedVersion &&
+        await _hasAnyFood(db)) {
       return;
     }
 
@@ -66,6 +70,13 @@ Future<void> seedVerifiedFoodsIfNeeded(AppDatabase db) async {
     AppLogger.e('Verified food seed failed', e, st);
   }
 }
+
+Future<bool> _hasAnyFood(AppDatabase db) async =>
+    await (db.selectOnly(db.verifiedFoodTable)
+          ..addColumns([db.verifiedFoodTable.id])
+          ..limit(1))
+        .getSingleOrNull() !=
+    null;
 
 /// Runs on a worker isolate — returns plain JSON types so the result is cheap
 /// to send back.

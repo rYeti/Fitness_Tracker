@@ -262,7 +262,8 @@ SQLite in the graph.
 
 ### 1.8 The browser
 
-The web build keeps drift's `WebDatabase` in `localStorage`, unencrypted. That
+The web build keeps drift's `WebDatabase` in IndexedDB (`localStorage` until
+W1, `docs/web-database-storage.md`), unencrypted. That
 is a decision, not an omission. In a browser the key would have to live in the
 same origin as the script that reads the data — `localStorage`, IndexedDB, a
 non-extractable `CryptoKey` — and anything that can read the data (a script on

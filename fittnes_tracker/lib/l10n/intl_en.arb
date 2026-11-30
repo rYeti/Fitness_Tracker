@@ -267,14 +267,6 @@
   "editWorkout": "Edit Workout",
   "editWorkoutSubtitle": "Workouts, exercises and sets",
   "workoutUpdatedSuccessfully": "Workout updated successfully",
-  "saveFailed": "Save failed: {error}",
-  "@saveFailed": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "addExercise": "Add Exercise",
   "editSet": "Edit Set {setNumber}",
   "@editSet": {

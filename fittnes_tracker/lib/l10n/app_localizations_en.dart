@@ -451,11 +451,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workoutUpdatedSuccessfully => 'Workout updated successfully';
 
   @override
-  String saveFailed(Object error) {
-    return 'Save failed: $error';
-  }
-
-  @override
   String get addExercise => 'Add Exercise';
 
   @override
