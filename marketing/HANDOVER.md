@@ -2,8 +2,24 @@
 
 For the next session picking up the short-form video work. Read this first,
 then `docs/marketing/video-engine.md` §13–15 (the current format) and
-`marketing/README.md` (commands). Branch: `ccr-9c292c39-mn64tf`. Everything
-below is committed and pushed there; no PR exists (none was asked for).
+`marketing/README.md` (commands). Branch: `claude/kind-hopper-10aqey` (it
+carries `ccr-9c292c39-mn64tf` plus later work). Everything below is committed
+and pushed there; no PR exists (none was asked for).
+
+**Start here (next session):** the cloud environment now has
+`ELEVENLABS_API_KEY` (an environment variable) and `api.elevenlabs.io` in its
+allowed hosts, both added on 30 Nov after the session that wrote this had
+started, so only a new session sees them. Never print the key or open `.env`.
+1. `npx -y @elevenlabs/cli@latest onboard check` to confirm the key works
+   (it reads `ELEVENLABS_API_KEY`; there is a `/.env` from the onboarding,
+   git-ignored — don't open it).
+2. The owner picks three native German voices (premium male, energetic
+   female, conversational) from the ElevenLabs voice library; their ids go in
+   `VOICES` in `src/audio/config.ts`.
+3. Verify the six `// unverified against docs:` spots (§16) against the live
+   API, then `npm run voice -- <id>` for one reel, switch it on in Studio, and
+   let the owner listen (pronunciation of "Fordsch-Form" especially) before
+   voicing the rest.
 
 ## What exists now
 
@@ -117,8 +133,8 @@ reset** unless you reseed (`node capture/seed-trainer.mjs`).
 ## Open items
 
 - **Voice and music** (§16): the engine is built and every reel has a German
-  voice-over script (`src/info/narration.de.ts`), but no audio exists: the
-  owner keeps the ElevenLabs key on his own machine. To voice a reel there:
+  voice-over script (`src/info/narration.de.ts`), but no audio exists yet (see
+  "Start here" for the key). To voice a reel:
   choose a voice id per profile (`src/audio/config.ts`), `npm run voice --
   <id>`, switch it on in Studio, listen. The library has no licensed music
   except the English set's synth beds, so music on a German reel fails QA
@@ -131,8 +147,9 @@ reset** unless you reseed (`node capture/seed-trainer.mjs`).
 - **Light vs dark screens** mix within user reels until the browser sync is
   fixed and the dark trainee screens can be recaptured.
 - **App defects seen on the way** (not fixed, not marketing's to fix): browser
-  sync, English exercise names in the German Session Review, "Klienten" vs
-  "Kunden", food-details protein rounding, a few "Sie" strings.
+  sync (rechecked 30 Nov, still broken), food-details protein rounding, a few
+  "Sie" strings, and the new ones in `public/marketing/screenshots/INVENTORY.md`.
+  English exercise names and "Klienten" are fixed and recaptured (30 Nov).
 - The handle `@forgeform` in older docs is a placeholder.
 
 ## Where the reasoning lives
