@@ -6,6 +6,31 @@ listing). Nothing is drawn or edited. Data is the seeded demo roster
 (`capture/seed-trainer.mjs`: trainer Nina Brandt, six clients) and the store
 accounts (`store/screenshots/seed-store.mjs`: Jonas in German, Alex in English).
 
+The German console set (`de/console-*`) was recaptured on 30 November from a
+fresh seed with the clock set back to **Saturday 28 November**, after the
+console fixes of 28 November (German exercise names, "Kunden"). The seed lays
+its data relative to "now" and the console counts "this week" from Monday, so
+the day the seed and the capture run decides every number on screen: run on a
+Monday, the same seed shows 0 % adherence and 0 sessions this week, and Tom's
+28-day adherence moves from 34 % to 38 %. To reproduce these frames on any
+day, run the API, the seed and the capture under libfaketime with the same
+offset (`apt-get install faketime`; offset = days back to 28 Nov):
+
+```bash
+cd marketing/capture && ./reset-local.sh && pkill -f FitTracker.Api.dll
+# restart the API exactly as reset-local.sh does, prefixed with:
+#   FAKETIME=-2d LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1
+FAKETIME=-2d LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1 \
+  node --import 'data:text/javascript,delete process.env.LD_PRELOAD' seed-trainer.mjs
+FAKETIME=-2d LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1 LANG=de node capture.mjs console-desktop,console-mobile
+```
+
+Don't wrap `reset-local.sh` itself: its `su postgres` steps can't share
+libfaketime's semaphore across users and fail; the seed's preload strips
+`LD_PRELOAD` for the same `su` calls. An avatar's colour is a hash of the
+client's id, so every reseed recolours the clients (Sophie happens to keep
+teal): recapture a whole set from one seed, never single shots into an older set.
+
 `de/` is the primary set; `en/` has the same files. German console data uses
 German names (food, workouts, plan, two clients: Markus Hahn, Daniel Krüger);
 English uses Marcus Hale and Daniel Ortiz.
@@ -54,9 +79,20 @@ English uses Marcus Hale and Daniel Ortiz.
 - **The browser client never syncs** after sign-in: no `api/Sync/changes` request
   is sent; the run waits 30 s for the sync lease and gives up. A client's own
   screens in a browser stay empty (`docs/marketing/video-engine.md` §6).
-- **Session Review shows a client's exercise by its English name** in the German
-  console ("Back Squat", "Romanian Deadlift") although the exercise has a German one.
-- **"Klienten zuweisen"** on the programme screen; the rest of the German console says "Kunden".
+  Rechecked on 30 November after the IndexedDB fix (W1) was merged: still so.
+  In 60 s after sign-in the client sends `auth/login`, `TrainerClient/status`,
+  `Avatar`, `chat/keys/me` and `CheckIn/current` and logs `[boot] … initial
+  sync`, but no `Sync/changes`.
+- ~~Session Review shows a client's exercise by its English name~~ and
+  ~~"Klienten zuweisen"~~: fixed in the console on 28 November; the 30 November
+  recapture shows "Rumänisches Kreuzheben", "Kniebeuge" and "Kunden zuweisen".
+- Session Review now lists Unterkörper B's Romanian deadlift before the squat,
+  the reverse of the old capture and of the programme's order; not checked
+  whether that is the review's order or the seed's.
+- The programme card reads "2 Tage · 4 Tage · 8 Wochen" (two different counts
+  both called "Tage").
+- Session Review's Volumen and Ø RPE tiles show "—" for a session whose sets
+  all carry a weight and an RPE.
 - **Console mobile KPI tiles are uneven heights** at 390 px (the adherence tile
   wraps its label to three lines).
 - Nine German strings in `intl_de.arb` still say "Sie" (e.g. `pleaseEnterWorkoutName`)
