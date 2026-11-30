@@ -1051,6 +1051,16 @@ library and (presumably) speak, but `GET /v1/models` answers 401
 `missing_permissions` (`models_read`), so the model list was read from the
 spec rather than the account.
 
+The first real request then failed for a reason none of the six covered: the
+account is on the free plan, and **a free account cannot use library voices
+through the API** (402 `paid_plan_required`), whatever the library says. Every
+voice the owner chose shows `free_users_allowed: true` in
+`GET /v1/shared-voices`, which describes the website, not the API. The script
+had also sent all twelve lines into the same refusal one after another, so it
+now stops at the first 401, 402, 403 or 429: a refusal of the account is a
+verdict on every line, not a fault in one (the same shape as the app's dead
+session in `docs/auth-session-expiry.md`).
+
 One assumption isn't in the SDK at all and is checked at runtime instead: that
 `alignment.characters` spells out the text that was sent, spaces included. If
 it doesn't, the word count won't match and QA says which line.

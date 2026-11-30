@@ -141,6 +141,8 @@ for (const j of todo) {
   } catch (e) {
     console.error(`failed ${j.key} (${j.reel} ${j.at}): ${e.message}`);
     failed++;
+    // A refusal of the account (key, plan, credits) refuses every line the same way: stop at the first.
+    if (/^ElevenLabs (401|402|403|429) /.test(e.message)) { console.error(`stopped: the account refused the request; ${todo.length - todo.indexOf(j) - 1} lines not sent.`); break; }
   } finally {
     rmSync(raw, { force: true });
   }

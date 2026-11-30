@@ -14,12 +14,17 @@ and pushed there; no PR exists (none was asked for).
   API's own spec (`api.elevenlabs.io/openapi.json`); the request-id header was
   wrong (`x-trace-id`) and is fixed. Only the price per 1,000 characters is
   still unverified (`elevenlabs.io` isn't an allowed host).
-- The owner was sent 13 preview clips of native German library voices
-  (5 premium male, 4 energetic female, 4 conversational) and is choosing.
-  Their ids are listed in the reply that sent them and below. Once he picks:
-  put the ids in `VOICES` (`src/audio/config.ts`), `npm run voice -- <id>` for
-  one reel, switch it on, render, send the MP4, and wait for his verdict on
-  the voice and on "Fordsch-Form" before voicing the rest.
+- The owner picked Felix (10), David (11) and Lea (13). Mapped as David →
+  premium-male, Lea → energetic-female, Felix → conversational (his three were
+  all from the conversational list; the mapping is ours, tell him if it changes).
+  The ids are in `VOICES` (`src/audio/config.ts`).
+- **Blocked on the plan:** the first `npm run voice -- konsole-funktionen`
+  answered 402 `paid_plan_required`: "Free users cannot use library voices via
+  the API." The account is on the free plan. Nothing was charged and nothing
+  generated. Once the owner upgrades (any paid plan), run
+  `npm run voice -- konsole-funktionen` (premium-male = David; it is the one
+  script that says "ForgeForm"), switch it on, render, send the MP4, and wait
+  for his verdict on the voice and on "Fordsch-Form" before voicing the rest.
 
 | Profile | Candidates (name, voice id) |
 |---|---|

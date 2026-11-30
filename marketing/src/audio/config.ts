@@ -84,18 +84,19 @@ export function trackProblem(c: AudioConfig, track = pickTrack(c)): string | nul
 
 /**
  * The three voices, used the same way in every campaign. `voiceId` is the owner's pick from the
- * ElevenLabs voice library per language: empty means not chosen yet, and make-voice.mjs refuses to
+ * ElevenLabs voice library per language (German, picked 30 Nov 2026 from the library's previews: David – Charming and
+ * Soft, Lea – Genuine and Soothing, Felix – Direct and Clear): empty means not chosen yet, and make-voice.mjs refuses to
  * generate rather than guess. Settings are ElevenLabs' voice_settings (0–1, speed around 1.0).
  */
 export const VOICES: Record<VoiceProfile, {
   label: string; voiceId: { de: string; en: string };
   settings: { stability: number; similarity_boost: number; style: number; use_speaker_boost: boolean; speed: number };
 }> = {
-  'premium-male': { label: 'Premium-Sprecher, ruhig, tief', voiceId: { de: '', en: '' },
+  'premium-male': { label: 'Premium-Sprecher, ruhig, tief', voiceId: { de: 'kaGxVtjLwllv1bi2GFag', en: '' },
     settings: { stability: 0.6, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true, speed: 0.95 } },
-  'energetic-female': { label: 'Energische Sprecherin, schnell, hell', voiceId: { de: '', en: '' },
+  'energetic-female': { label: 'Energische Sprecherin, schnell, hell', voiceId: { de: 'M39iqBUcu1jyiwM5PfSy', en: '' },
     settings: { stability: 0.35, similarity_boost: 0.75, style: 0.45, use_speaker_boost: true, speed: 1.08 } },
-  conversational: { label: 'Natürlich, wie im Gespräch', voiceId: { de: '', en: '' },
+  conversational: { label: 'Natürlich, wie im Gespräch', voiceId: { de: 'MbbPUteESkJWr4IAaW35', en: '' },
     settings: { stability: 0.45, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true, speed: 1.0 } },
 };
 
