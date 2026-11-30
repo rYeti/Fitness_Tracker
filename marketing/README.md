@@ -2,7 +2,7 @@
 
 Vertical marketing videos (TikTok, Reels, Shorts) built from **real captures of
 the app**, German first. Strategy and rules live in `docs/marketing/`; this
-folder is the machinery.
+folder is the machinery. **Picking this up? Start with `HANDOVER.md`.**
 
 | Path | What it is |
 |---|---|
