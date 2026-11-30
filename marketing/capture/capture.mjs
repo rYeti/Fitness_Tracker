@@ -114,8 +114,8 @@ async function home(page) {
     await settle(page, 1500);
   }
 }
-// Roster tiles reach the semantics tree as a progressbar labelled with the client's name, not as a button.
-const tapLabel = async (page, text, ms = 4000) => { await press(page, page.locator(`flt-semantics[aria-label*="${text}"]`).last()); await settle(page, ms); };
+// A roster tile is one button named "<client>, <programme>, <days>, <adherence>" (AppCard.semanticLabel).
+const tapLabel = async (page, text, ms = 4000) => { await press(page, page.getByRole('button', { name: new RegExp(`^${text},`) }).first()); await settle(page, ms); };
 const openClient = (name) => async (page) => { await tap(page, t('consoleNavDashboard'), true); await tapLabel(page, name, 5000); };
 // A shell section shows the active client, which opening their detail sets.
 const section = (client, name) => async (page) => { await openClient(client)(page); await home(page); await tap(page, name, true, 5000); };
