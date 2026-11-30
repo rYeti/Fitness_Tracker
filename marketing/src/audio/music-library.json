@@ -1,0 +1,38 @@
+[
+ {
+  "id": "bed-drive",
+  "name": "Drive (synthesised bed, 124 bpm)",
+  "category": "energetic",
+  "file": "audio/drive.wav",
+  "seconds": 40,
+  "source": "own synthesis (scripts/make-audio.mjs)",
+  "licence": "Own work: generated from oscillators and noise in this repository; no third-party material.",
+  "commercialUse": true,
+  "autoSelect": false,
+  "note": "English screen-recording set only; the owner heard it as generic stock music (video-engine.md §14)"
+ },
+ {
+  "id": "bed-pulse",
+  "name": "Pulse (synthesised bed, 104 bpm)",
+  "category": "electronic",
+  "file": "audio/pulse.wav",
+  "seconds": 40,
+  "source": "own synthesis (scripts/make-audio.mjs)",
+  "licence": "Own work: generated from oscillators and noise in this repository; no third-party material.",
+  "commercialUse": true,
+  "autoSelect": false,
+  "note": "English screen-recording set only (video-engine.md §14)"
+ },
+ {
+  "id": "bed-glow",
+  "name": "Glow (synthesised pad, 88 bpm)",
+  "category": "ambient",
+  "file": "audio/glow.wav",
+  "seconds": 45,
+  "source": "own synthesis (scripts/make-audio.mjs)",
+  "licence": "Own work: generated from oscillators and noise in this repository; no third-party material.",
+  "commercialUse": true,
+  "autoSelect": false,
+  "note": "English screen-recording set only (video-engine.md §14)"
+ }
+]

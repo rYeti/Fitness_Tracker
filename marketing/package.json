@@ -8,7 +8,9 @@
     "studio": "remotion studio src/index.ts",
     "render": "node scripts/render.mjs",
     "stills": "node scripts/render.mjs --stills",
-    "qa": "node scripts/qa.mjs",
+    "qa": "node scripts/selfcheck.mjs && node scripts/qa.mjs",
+    "voice": "node scripts/make-voice.mjs",
+    "music": "node scripts/make-music.mjs",
     "analyze": "node analytics/analyze.mjs",
     "seed": "node capture/seed-trainer.mjs",
     "capture": "node capture/capture.mjs",
@@ -20,7 +22,8 @@
     "@remotion/renderer": "4.0.544",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "remotion": "4.0.544"
+    "remotion": "4.0.544",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/react": "19.2.2",

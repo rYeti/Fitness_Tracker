@@ -1,8 +1,9 @@
 import React from 'react';
 import { AbsoluteFill, Sequence } from 'remotion';
 import './fonts';
+import { type AudioConfig, resolveAudio, trackProblem } from './audio/config';
 import { AudioManager } from './components/AudioManager';
-import { Captions } from './components/Captions';
+import { AudioProblems, Captions } from './components/Captions';
 import { LangContext } from './lang';
 import { SceneView } from './scenes/SceneView';
 import { timeline } from './timing';
@@ -31,14 +32,19 @@ const firstShot = (scenes: Scene[]) => {
 };
 
 /** One video, entirely from its config: the composition is the same code for every concept. */
-export const Video: React.FC<{ video: VideoConfig; hook?: number }> = ({ video, hook = 0 }) => {
+export const Video: React.FC<{ video: VideoConfig; hook?: number; audio?: AudioConfig }> = ({ video, hook = 0, audio = resolveAudio(video.audio) }) => {
   // A hook variant swaps the first scene's text only, so variants differ in one thing (A/B hygiene).
   const scenes = video.scenes
     .map((s, i) => (i === 0 && s.type === 'hook' && video.hooks[hook] ? { ...s, text: video.hooks[hook] } : s))
     .map((s) => inLang(s, video.lang));
   const backdrop = firstShot(scenes);
   const { starts, total } = timeline({ ...video, scenes });
+  const problems = [
+    ...(audio.voiceoverEnabled ? ['the screen-recording set has no voice-over scripts'] : []),
+    ...[trackProblem(audio)].filter((p): p is string => !!p),
+  ];
   // Hard cuts between beats, the way people edit their own clips; no designed transitions.
+  // Each new beat gets the small pop a text sticker makes in an editing app.
   return (
     <LangContext.Provider value={video.lang}>
       <AbsoluteFill style={{ background: '#000' }}>
@@ -48,7 +54,8 @@ export const Video: React.FC<{ video: VideoConfig; hook?: number }> = ({ video, 
             {scene.caption && <Captions text={scene.caption} />}
           </Sequence>
         ))}
-        <AudioManager video={{ ...video, scenes }} starts={starts} />
+        <AudioManager config={audio} voice={[]} sfx={starts.slice(1).map((s) => ({ from: s + 2, name: 'pop', volume: 0.35 }))} />
+        <AudioProblems problems={problems} />
       </AbsoluteFill>
     </LangContext.Provider>
   );

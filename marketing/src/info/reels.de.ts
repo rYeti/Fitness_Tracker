@@ -1,3 +1,4 @@
+import type { AudioConfig } from '../audio/config';
 import { M, R } from '../regions';
 import type { InfoReel } from './types';
 
@@ -9,10 +10,18 @@ import type { InfoReel } from './types';
 const SOLO = '#fitness #krafttraining #gym #ernährung #fitnesstipps';
 const COACH = '#personaltrainer #onlinecoaching #fitnesscoach #coaching';
 
+// The owner accepted these reels silent (no narrator, no music; HANDOVER.md, §13–15), so each keeps
+// voice and music off; the effects stay. Their voice-over scripts are in narration.de.ts, ready to
+// switch on in Studio once the audio exists. The profile and category are what a voiced cut would use.
+const QUIET = { voiceoverEnabled: false, musicEnabled: false } as const;
+const FOR_COACHES: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'premium-male', musicCategory: 'corporate-technology' };
+const FOR_USERS: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'energetic-female', musicCategory: 'energetic' };
+const TEACHING: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'conversational', musicCategory: 'ambient' };
+
 export const REELS_DE: InfoReel[] = [
   // ───────────── For coaches: problem first, no narrator (§13) ─────────────
   {
-    id: 'sonntag-checkins', lang: 'de', title: 'Sonntag, 17 Check-ins', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    id: 'sonntag-checkins', lang: 'de', title: 'Sonntag, 17 Check-ins', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
     intro: { title: 'Check-ins', tag: 'am Sonntag', vo: 'Oder so:' },
     hooks: ['POV: Sonntag, 20 Uhr. {r:17 Check-ins} offen.', 'Dein Sonntag als Coach?', 'Check-ins lesen bis {r:Mitternacht}?'],
     pain: ['Check-in · Markus: „Gewicht? Hab ich vergessen“', 'Check-in · Lena: 4 Screenshots', 'Check-in · Tom: noch nichts', 'Check-in · Priya: „Kalorien so ca. 1.800?“', 'Tabelle · Gewichte_KW47.xlsx', 'Formular · 12 neue Antworten'],
@@ -28,7 +37,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'Sonntagabend, 17 Check-ins offen, die Hälfte ohne Zahlen. In der ForgeForm Trainer-Konsole kommen Check-ins mit Einheiten, Kalorienschnitt, Tagen im Ziel und Gewichtstrend schon ausgefüllt an, aus dem, was dein Kunde geloggt hat. Link in Bio. ' + COACH,
   },
   {
-    id: 'chats-tabellen', lang: 'de', title: 'Coaching in fünf Apps', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    id: 'chats-tabellen', lang: 'de', title: 'Coaching in fünf Apps', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
     intro: { title: 'Ein Ort', tag: 'statt fünf', vo: 'Alles an einem Ort:' },
     hooks: ['Deine Kunden in {r:5 Chats} und {r:3 Tabellen}?', 'Ab {r:15 Kunden} wird es chaotisch', 'Wo war nochmal Markus\u2019 Plan?'],
     pain: ['Chat · Sophie: „Welcher Plan gilt jetzt?“', 'Tabelle · Pläne_2026_neu (2).xlsx', 'Chat · Daniel: Foto vom Mittagessen', 'Formular · Wochen-Check-in (Kopie)', 'Notiz · Markus Ziele anpassen!!', 'Chat · Lena: „Hast du meine Werte?“'],
@@ -44,7 +53,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'Chats, Tabellen, Formulare: irgendwann weißt du nicht mehr, wo was steht. In der ForgeForm Trainer-Konsole hast du Kunden, Ziele, Pläne und jeden geloggten Satz an einem Ort, am Handy und im Browser. Link in Bio. ' + COACH,
   },
   {
-    id: 'stille-kuendigung', lang: 'de', title: 'Kunden, die leise gehen', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    id: 'stille-kuendigung', lang: 'de', title: 'Kunden, die leise gehen', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
     intro: { title: 'Leise Kündigung', tag: 'erkennen', vo: 'So siehst du es vorher:' },
     hooks: ['Er kündigt nicht. Er {r:verschwindet}.', 'Das merkst du immer {r:zu spät}', 'Er sagt nichts. {y:Die Zahlen schon.}'],
     pain: ['Letztes Training · vor 12 Tagen', 'Check-in · keine Antwort', 'Essen geloggt · 3 von 14 Tagen', 'Chat · gelesen, keine Antwort', 'Tom: „Sorry, war viel los“'],
@@ -60,7 +69,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'Kunden kündigen selten laut. Erst fällt die Trainingstreue, dann bleibt der Check-in aus. In der ForgeForm Trainer-Konsole siehst du beides, bevor es zu spät ist. Link in Bio. ' + COACH,
   },
   {
-    id: 'onboarding-schnell', lang: 'de', title: 'Onboarding ohne PDF', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    id: 'onboarding-schnell', lang: 'de', title: 'Onboarding ohne PDF', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
     intro: { title: 'Onboarding', tag: 'in 3 Schritten', vo: 'Oder in drei Schritten:' },
     hooks: ['Onboarding ohne {r:PDF}, Formular und E-Mail', 'Neuer Kunde. Und jetzt {r:10 Mails}?', 'So startet ein Kunde {y:heute}'],
     pain: ['E-Mail · Anamnesebogen.pdf', 'E-Mail · Trainingsplan_v3.pdf', 'Formular · Ernährung (17 Fragen)', 'Chat · „Wo finde ich den Plan?“', 'E-Mail · Re: Re: Re: Ziele'],
@@ -76,7 +85,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'Neuer Online-Kunde ohne PDF-Mails und Formulare: in der ForgeForm Trainer-Konsole einladen (Link oder Code), Kalorien- und Makroziele setzen, Plan aus deiner Bibliothek zuweisen. Link in Bio. ' + COACH,
   },
   {
-    id: 'ruhetag-ziele', lang: 'de', title: 'Kalorien am Ruhetag', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    id: 'ruhetag-ziele', lang: 'de', title: 'Kalorien am Ruhetag', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
     intro: { title: 'Ruhetag', tag: 'zwei Ziele', vo: 'Zwei Ziele, automatisch:' },
     hooks: ['Ruhetag, aber dein Kunde isst wie am {r:Trainingstag}?', 'Ein Kalorienziel für {r:jeden} Tag?', 'Gleiche Kalorien am {r:Ruhetag}?'],
     pain: ['Kunde · „Heute kein Training. Trotzdem 1.850?“', 'Kunde · „Wie viel darf ich am Ruhetag?“', 'Notiz · Ruhetag-Ziele an alle schicken', 'Tabelle · Makros_Training_Ruhetag.xlsx', 'Kunde · „Nur 1.200 gegessen, passt das?“'],
@@ -92,7 +101,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'Trainingstag und Ruhetag mit eigenen Kalorienzielen: in der ForgeForm Trainer-Konsole setzt du beide, die App deines Kunden nimmt automatisch das Ziel des Tages. Protein bleibt gleich, die Kohlenhydrate wandern. Link in Bio. ' + COACH,
   },
   {
-    id: 'programm-bibliothek', lang: 'de', title: 'Ein Plan, viele Kunden', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    id: 'programm-bibliothek', lang: 'de', title: 'Ein Plan, viele Kunden', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
     intro: { title: 'Programme', tag: 'einmal bauen', vo: 'Einmal bauen:' },
     hooks: ['Denselben Plan zum {r:10. Mal} abtippen?', 'Copy-paste für jeden {r:neuen Kunden}?', 'Ein Plan. {y:Zwanzig Kunden.}'],
     pain: ['Tabelle · Plan_Oberkoerper_Sophie.xlsx', 'Tabelle · Plan_Oberkoerper_Markus (Kopie).xlsx', 'Tabelle · Plan_Oberkoerper_Lena_v2.xlsx', 'E-Mail · Plan_final_FINAL.pdf', 'Notiz · Daniel: Sätze anpassen'],
@@ -108,7 +117,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'Ein Programm einmal bauen und jedem Kunden als eigene Kopie zuweisen, die du anpassen kannst, ohne das Original zu ändern: die Programmbibliothek der ForgeForm Trainer-Konsole. Link in Bio. ' + COACH,
   },
   {
-    id: 'trainingsrueckblick', lang: 'de', title: '„Lief gut“ reicht nicht', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true,
+    id: 'trainingsrueckblick', lang: 'de', title: '„Lief gut“ reicht nicht', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
     intro: { title: 'Trainingsrückblick', tag: 'jeder Satz', vo: 'Oder du siehst jeden Satz:' },
     hooks: ['Kunde schreibt „lief gut“. {r:Und jetzt?}', 'Trainiert er {r:wirklich}?', '„Training war ok.“ Was heißt das?'],
     pain: ['Kunde · „Training lief gut“', 'Kunde · „Bankdrücken war schwer“', 'Kunde · Foto vom Trainingsplan', 'Kunde · „Ich glaub, es waren 70 kg?“', 'Kunde · Sprachnachricht (2:14)'],
@@ -124,7 +133,7 @@ export const REELS_DE: InfoReel[] = [
     post: '„Lief gut“ sagt dir nichts. In der ForgeForm Trainer-Konsole siehst du jede Einheit und jeden Satz, den dein Kunde loggt: Gewicht, Wiederholungen, RPE. Link in Bio. ' + COACH,
   },
   {
-    id: 'konsole-funktionen', lang: 'de', title: 'Die Trainer-Konsole in 20 Sekunden', audience: 'trainers', category: 'product', series: 'Für Coaches', silent: true,
+    id: 'konsole-funktionen', lang: 'de', title: 'Die Trainer-Konsole in 20 Sekunden', audience: 'trainers', category: 'product', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
     intro: { title: 'Trainer-Konsole', tag: '6 Funktionen', vo: 'Alles in einer Konsole:' },
     hooks: ['Coaching in {r:fünf} verschiedenen Apps?', 'Die Konsole in {y:20 Sekunden}', '6 Funktionen, {y:eine} Konsole'],
     pain: ['Chat · Check-ins', 'Tabelle · Trainingspläne', 'Formular · Ernährung', 'Notiz · Ziele pro Kunde', 'E-Mail · Einladungen'],
@@ -146,7 +155,7 @@ export const REELS_DE: InfoReel[] = [
   },
   // ───────────── For people training on their own ─────────────
   {
-    id: 'app-funktionen', lang: 'de', title: 'Eine App statt drei', audience: 'independent', category: 'product', series: 'ForgeForm', silent: true,
+    id: 'app-funktionen', lang: 'de', title: 'Eine App statt drei', audience: 'independent', category: 'product', series: 'ForgeForm', silent: true, audio: FOR_USERS,
     intro: { title: 'ForgeForm', tag: 'eine App', vo: 'Alles in einer:' },
     hooks: ['Training und Essen in {y:einer} App', 'Schluss mit {r:drei} Fitness-Apps', 'Plan, Sätze, Essen, Gewicht: {y:eine} App'],
     pain: ['App 1 · Trainingsplan', 'App 2 · Kalorien zählen', 'Notizen · Bankdrücken 80 × 8?', 'Screenshot · Waage', 'App 3 · Gewichtsverlauf'],
@@ -166,7 +175,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'ForgeForm: Trainingsplan im Kalender, Sätze tracken mit dem letzten Mal direkt darüber, Barcode-Scanner, Ernährungstagebuch mit Makros und Gewichtstrend in einer App. Link in Bio. ' + SOLO,
   },
   {
-    id: 'ober-unter-plan', lang: 'de', title: '4-Tage-Split Ober/Unter', audience: 'independent', category: 'education', series: 'Trainingspläne', silent: true,
+    id: 'ober-unter-plan', lang: 'de', title: '4-Tage-Split Ober/Unter', audience: 'independent', category: 'education', series: 'Trainingspläne', silent: true, audio: TEACHING,
     intro: { title: '4-Tage-Split', tag: 'Ober / Unter', vo: '4 Tage, fertig:' },
     hooks: ['Kein Plan im Gym? {y:Nimm den hier.}', 'Jeder Muskel {y:2× pro Woche}', 'Der Plan für {y:jeden}, der keinen hat'],
     pain: ['Gym · „Was mach ich heute?“', 'Notiz · Brust? Rücken? Beine?', 'Video · „Bester Plan 2026“ (37 min)', 'Gym · 20 Minuten am Handy', 'Notiz · Letzte Woche: ??'],
@@ -186,7 +195,7 @@ export const REELS_DE: InfoReel[] = [
     post: '4-Tage-Split Ober/Unter: Mo + Do Oberkörper (Bankdrücken 4×6–8, Rudern 4×8–10, Schulterdrücken 3×8–10), Di + Fr Unterkörper (Kniebeuge 4×5–8, Rumänisches Kreuzheben 3×8–10). Kommentier PLAN für den ganzen Plan. App: ForgeForm, Link in Bio. ' + SOLO,
   },
   {
-    id: 'protein-snacks', lang: 'de', title: '5 Protein-Snacks unter 200 kcal', audience: 'independent', category: 'education', series: 'Protein', silent: true,
+    id: 'protein-snacks', lang: 'de', title: '5 Protein-Snacks unter 200 kcal', audience: 'independent', category: 'education', series: 'Protein', silent: true, audio: TEACHING,
     intro: { title: 'Protein-Snacks', tag: 'unter 200 kcal', vo: 'Stattdessen:' },
     hooks: ['5 Snacks mit {y:20 g Protein} und mehr', 'Du kommst nie auf {r:dein Protein}?', 'Satt, {y:20 g Protein}, unter 200 kcal'],
     pain: ['Snack · Schokoriegel', 'Snack · Chips', 'Snack · Croissant vom Bäcker', 'Snack · Müsliriegel', '„Ich komm nie auf mein Protein“'],
@@ -206,7 +215,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'Fünf Snacks mit 20 g Protein und mehr, alle unter 200 kcal: Skyr, Magerquark, körniger Frischkäse (je 200 g), Thunfisch im eigenen Saft (120 g), Tofu (150 g). Werte aus dem Bundeslebensmittelschlüssel. Kommentier LISTE. App: ForgeForm, Link in Bio. #protein #highprotein ' + SOLO,
   },
   {
-    id: 'protein-rechnung', lang: 'de', title: 'Wie viel Protein du brauchst', audience: 'independent', category: 'education', series: 'Protein', silent: true,
+    id: 'protein-rechnung', lang: 'de', title: 'Wie viel Protein du brauchst', audience: 'independent', category: 'education', series: 'Protein', silent: true, audio: TEACHING,
     intro: { title: 'Protein', tag: 'deine Zahl', vo: 'Die Rechnung:' },
     hooks: ['Wie viel Protein brauchst du {y:wirklich}?', 'Nein, keine {r:2 g pro Kilo}', 'Deine Protein-Zahl in {y:10 Sekunden}'],
     pain: ['„2 g pro Kilo, mindestens!“', '„300 g am Tag!“', '„Ohne Shake kein Muskel!“', '„So viel du schaffst!“'],
@@ -222,7 +231,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'Etwa 1,6 g Protein pro kg Körpergewicht: darüber brachte mehr Protein in einer Meta-Analyse aus 49 Studien keinen zusätzlichen Muskelzuwachs (Morton et al., Br J Sports Med 2018). Bei 84,6 kg: rund 135 g am Tag, 4 × 34 g. App: ForgeForm, Link in Bio. #protein #muskelaufbau ' + SOLO,
   },
   {
-    id: 'kalorien-fehler', lang: 'de', title: '3 Fehler beim Kalorienzählen', audience: 'independent', category: 'education', series: 'Kalorien', silent: true,
+    id: 'kalorien-fehler', lang: 'de', title: '3 Fehler beim Kalorienzählen', audience: 'independent', category: 'education', series: 'Kalorien', silent: true, audio: TEACHING,
     intro: { title: 'Kalorien zählen', tag: '3 Fehler', vo: 'Die 3 Fehler:' },
     hooks: ['Du zählst Kalorien und {r:nichts} passiert?', 'Darum klappt dein Kalorienzählen {r:nicht}', 'Fehler Nr. 3 macht {y:fast jeder}'],
     pain: ['„Ich ess doch kaum was“', 'Waage · seit 3 Wochen gleich', '„Das Öl zählt doch nicht“', '„Am Wochenende zähl ich nicht“'],
@@ -238,7 +247,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'Drei Fehler beim Kalorienzählen: schätzen statt scannen, Kleinigkeiten vergessen (30 g Mandeln = 163 kcal), nur auf den Tag statt auf die Woche schauen. App: ForgeForm, Link in Bio. #kalorienzählen #abnehmen ' + SOLO,
   },
   {
-    id: 'progression', lang: 'de', title: 'So wirst du jede Woche stärker', audience: 'independent', category: 'education', series: 'Krafttraining', silent: true,
+    id: 'progression', lang: 'de', title: 'So wirst du jede Woche stärker', audience: 'independent', category: 'education', series: 'Krafttraining', silent: true, audio: TEACHING,
     intro: { title: 'Stärker werden', tag: 'jede Woche', vo: 'Doppelte Progression:' },
     hooks: ['Seit Monaten {r:dasselbe} Gewicht?', 'So wirst du {y:jede Woche} stärker', 'Das Prinzip, das {y:alles} entscheidet'],
     pain: ['Bankdrücken · 80 kg × 8', 'Bankdrücken · 80 kg × 8', 'Bankdrücken · 80 kg × 8', 'Notiz · „Warum geht nichts vorwärts?“'],

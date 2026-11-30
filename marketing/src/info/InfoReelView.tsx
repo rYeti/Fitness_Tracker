@@ -1,12 +1,14 @@
 import React, { useContext } from 'react';
-import { AbsoluteFill, Audio, Img, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import '../fonts';
+import { type AudioConfig, resolveAudio, trackProblem } from '../audio/config';
+import { AudioManager, type SfxCue, type VoiceCue } from '../components/AudioManager';
+import { AudioProblems, Subtitles } from '../components/Captions';
 import { ratioOf, shotSrc } from '../components/ScreenRecording';
 import { enter, progress } from '../components/motion';
 import { LangContext, useNumber } from '../lang';
 import { SAFE, WIDTH } from '../theme';
-import { beatsOf, type Beat, stripMarks, voiceKey } from './timeline';
-import manifest from './voice-manifest.json';
+import { beatsOf, type Beat, stripMarks, VOICE_LEAD } from './timeline';
 import type { Chapter, InfoReel, Item, Step } from './types';
 
 // "In the app", the owner's pick (docs/marketing/video-engine.md §12): the real screen fills the
@@ -261,15 +263,15 @@ const lastShot = (reel: InfoReel) => {
   return undefined;
 };
 
-const voiceExists = (lang: string, text: string) => (manifest as Record<string, number>)[voiceKey(lang, text)] !== undefined;
-
-export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ video: reel, hook = 0 }) => {
+export const InfoReelView: React.FC<{ video: InfoReel; hook?: number; audio?: AudioConfig }> = ({ video: reel, hook = 0, audio = resolveAudio(reel.audio) }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const fmt = useNumber();
-  const { beats } = beatsOf(reel, hook);
+  const { beats, problems } = beatsOf(reel, hook, audio);
   const now = [...beats].reverse().find((b) => f >= b.at) ?? beats[0];
   const since = f - now.at;
+  // spoken words go under the picture as subtitles; then a step's own caption steps aside (one block of words at a time)
+  const subtitles = audio.voiceoverEnabled && audio.subtitlesEnabled ? now.voice : undefined;
   const startOf = (pred: (b: Beat) => boolean) => beats.find(pred)?.at ?? 0;
   const n = reel.chapters.length;
 
@@ -291,7 +293,7 @@ export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ vid
         {desk ? <Browser shot={shown.shot} since={screenSince} /> : <Stage shot={shown.shot} since={screenSince} lit={lit} />}
         {pop && !desk && <Pop pop={pop} row={litRect(shown.shot, reel.lang, screenSince)} t={enter(since, 14, 13)} />}
         {!reel.silent && <Chip reel={reel} at={now.chapter} t={enter(chapterSince, 0, 14)} />}
-        {line && <Caption text={line} punch={!!step.callout} t={enter(since, pop ? 22 : 4, 14)} />}
+        {line && (step.callout || !subtitles) && <Caption text={line} punch={!!step.callout} t={enter(since, pop ? 22 : 4, 14)} />}
         {desk && !line && <Caption text="Geht auch am Rechner, im Browser" punch={false} t={enter(since, 4, 14)} />}
         {!reel.silent && <Barbell n={n} loaded={now.chapter + 1} t={progress(chapterSince, 0, 12)} />}
       </>
@@ -321,22 +323,22 @@ export const InfoReelView: React.FC<{ video: InfoReel; hook?: number }> = ({ vid
       </>
     );
   }
+  // effects mark the beats that matter: a part opening, the turn, a punchline, a line landing
+  const sfx: SfxCue[] = beats.flatMap((b, i) => {
+    const opens = b.part === 'chapter' && b.step === 0;
+    const step = b.part === 'chapter' ? reel.chapters[b.chapter].steps[b.step] : undefined;
+    const name = opens ? (reel.silent ? 'whoosh' : 'clank') : b.part === 'outro' ? 'whoosh' : step?.callout ? 'ding' : step && (reel.silent || popOf(step) || step.line) ? 'pop' : reel.silent && b.part === 'intro' && b.step === 1 ? 'clank' : undefined;
+    return i > 0 && name ? [{ from: b.at, name, volume: name === 'clank' ? 0.45 : name === 'whoosh' ? 0.4 : 0.3 }] : [];
+  });
+  const voice: VoiceCue[] = beats.flatMap((b) => b.voice && !b.voice.estimated
+    ? [{ from: b.at + VOICE_LEAD, frames: Math.ceil(b.voice.seconds * fps), src: `audio/voice/${b.voice.key}.mp3` }] : []);
   return (
     <LangContext.Provider value={reel.lang}>
       <AbsoluteFill>
         {view}
-        {/* no music: the sound is chosen at upload from the platform's own library (§14) */}
-        {beats.map((b, i) => {
-          const opens = b.part === 'chapter' && b.step === 0;
-          const step = b.part === 'chapter' ? reel.chapters[b.chapter].steps[b.step] : undefined;
-          const sfx = opens ? (reel.silent ? 'whoosh' : 'clank') : b.part === 'outro' ? 'whoosh' : step?.callout ? 'ding' : step && (reel.silent || popOf(step) || step.line) ? 'pop' : reel.silent && b.part === 'intro' && b.step === 1 ? 'clank' : undefined;
-          return (
-            <Sequence key={i} from={b.at} durationInFrames={b.frames + fps} layout="none">
-              {!reel.silent && voiceExists(reel.lang, b.vo) && <Audio src={staticFile(`voice/${voiceKey(reel.lang, b.vo)}.mp3`)} />}
-              {i > 0 && sfx && <Audio src={staticFile(`audio/${sfx}.wav`)} volume={sfx === 'clank' ? 0.45 : sfx === 'whoosh' ? 0.4 : 0.3} />}
-            </Sequence>
-          );
-        })}
+        {subtitles && since >= VOICE_LEAD && !(now.part === 'chapter' && reel.chapters[now.chapter].steps[now.step].callout) && <Subtitles voice={subtitles} since={since - VOICE_LEAD} mode={audio.subtitleMode} />}
+        <AudioManager config={audio} voice={voice} sfx={sfx} />
+        <AudioProblems problems={[...problems, ...[trackProblem(audio)].filter((p): p is string => !!p)]} />
       </AbsoluteFill>
     </LangContext.Provider>
   );

@@ -26,7 +26,7 @@ const langAt = args.indexOf('--lang');
 const lang = langAt >= 0 ? args[langAt + 1] : null;
 const only = args.find((a, i) => !a.startsWith('--') && !(langAt >= 0 && i === langAt + 1))?.split(',');
 
-if (!existsSync(resolve(root, 'public/audio/drive.wav'))) execFileSync('node', [resolve(root, 'scripts/make-audio.mjs')], { stdio: 'inherit' });
+if (!existsSync(resolve(root, 'public/audio/notify.wav'))) execFileSync('node', [resolve(root, 'scripts/make-audio.mjs')], { stdio: 'inherit' });
 
 const browserExecutable = process.env.REMOTION_BROWSER || null;
 console.log('Bundling…');
