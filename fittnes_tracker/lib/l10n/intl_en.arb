@@ -1529,6 +1529,22 @@
   "@coachChatEmpty": {},
   "coachChatEmptyBody": "Ask your coach anything — they will see it right away.",
   "@coachChatEmptyBody": {},
+  "chatYesterday": "Yesterday",
+  "@chatYesterday": {
+    "description": "A chat thread's day divider for messages sent yesterday."
+  },
+  "chatDayAtTime": "{day} at {time}",
+  "@chatDayAtTime": {
+    "description": "When a chat message was sent, read out by a screen reader and shown as the time's tooltip: \"Today at 09:07\".",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "coachChatLoadError": "Could not load this conversation.",
   "@coachChatLoadError": {},
   "chatComposerHint": "Message",

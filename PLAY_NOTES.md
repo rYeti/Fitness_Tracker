@@ -25,6 +25,7 @@ See `docs/android-release.md`.
 ## Unreleased
 
 - Scrolling the food search is smooth again, however many foods you've saved.
+- Chat dates and days now appear in your language.
 
 ## 1.0.2+45
 

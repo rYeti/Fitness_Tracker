@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_timestamps.dart';
+import 'package:ForgeForm/l10n/app_localizations_de.dart';
+import 'package:ForgeForm/l10n/app_localizations_en.dart';
 import 'package:ForgeForm/feature/chat/domain/models/chat_message.dart';
 import 'package:ForgeForm/feature/chat/domain/models/conversation_summary.dart';
 
@@ -8,6 +12,14 @@ import 'package:ForgeForm/feature/chat/domain/models/conversation_summary.dart';
 /// convert to the reader's timezone, so a fixture written as UTC would pass or
 /// fail depending on where the test machine is.
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('de');
+    await initializeDateFormatting('en');
+  });
+
+  final en = DisplayFormat('en', AppLocalizationsEn());
+  final de = DisplayFormat('de', AppLocalizationsDe());
+
   group('parseInstant', () {
     test('reads a UTC string as the instant it names', () {
       final parsed = ChatTimestamps.parseInstant('2026-08-01T09:30:00.000Z');
@@ -47,17 +59,33 @@ void main() {
   group('dayLabel', () {
     final now = DateTime(2026, 8, 26, 14, 5);
 
-    test('names today and yesterday relatively', () {
-      expect(ChatTimestamps.dayLabel(DateTime(2026, 8, 26, 0, 1), now: now),
-          'Today');
-      expect(ChatTimestamps.dayLabel(DateTime(2026, 8, 25, 23, 59), now: now),
-          'Yesterday');
+    test('names today and yesterday relatively, in the reader\'s language', () {
+      expect(
+        ChatTimestamps.dayLabel(DateTime(2026, 8, 26, 0, 1), en, now: now),
+        'Today',
+      );
+      expect(
+        ChatTimestamps.dayLabel(DateTime(2026, 8, 25, 23, 59), en, now: now),
+        'Yesterday',
+      );
+      expect(
+        ChatTimestamps.dayLabel(DateTime(2026, 8, 26, 0, 1), de, now: now),
+        'Heute',
+      );
+      expect(
+        ChatTimestamps.dayLabel(DateTime(2026, 8, 25, 23, 59), de, now: now),
+        'Gestern',
+      );
     });
 
-    test('pads the day and month and always carries the year', () {
+    test('always carries the year on an older day', () {
       expect(
-        ChatTimestamps.dayLabel(DateTime(2026, 8, 4, 9), now: now),
-        '04/08/2026',
+        ChatTimestamps.dayLabel(DateTime(2026, 8, 4, 9), en, now: now),
+        '4 Aug 2026',
+      );
+      expect(
+        ChatTimestamps.dayLabel(DateTime(2026, 8, 4, 9), de, now: now),
+        '4. Aug. 2026',
       );
     });
   });
@@ -66,21 +94,33 @@ void main() {
     final now = DateTime(2026, 8, 26, 14, 5);
 
     test('shows the time for today', () {
-      expect(ChatTimestamps.listLabel(DateTime(2026, 8, 26, 9, 7), now: now),
-          '09:07');
+      expect(
+        ChatTimestamps.listLabel(DateTime(2026, 8, 26, 9, 7), en, now: now),
+        '09:07',
+      );
     });
 
     test('shows the weekday inside the last week', () {
       // 2026-08-24 is a Monday.
-      expect(ChatTimestamps.listLabel(DateTime(2026, 8, 24, 9), now: now),
-          'Mon');
+      expect(
+        ChatTimestamps.listLabel(DateTime(2026, 8, 24, 9), en, now: now),
+        'Mon',
+      );
+      expect(
+        ChatTimestamps.listLabel(DateTime(2026, 8, 24, 9), de, now: now),
+        'Mo',
+      );
     });
 
     test('shows a date beyond a week, with the year only when it differs', () {
-      expect(ChatTimestamps.listLabel(DateTime(2026, 8, 4, 9), now: now),
-          '04/08');
-      expect(ChatTimestamps.listLabel(DateTime(2025, 8, 4, 9), now: now),
-          '04/08/2025');
+      expect(
+        ChatTimestamps.listLabel(DateTime(2026, 8, 4, 9), en, now: now),
+        '4 Aug',
+      );
+      expect(
+        ChatTimestamps.listLabel(DateTime(2025, 8, 4, 9), en, now: now),
+        '4 Aug 2025',
+      );
     });
   });
 
@@ -93,7 +133,9 @@ void main() {
       expect(ChatTimestamps.crossesDay(null, DateTime(2026, 8, 26)), isTrue);
       expect(
         ChatTimestamps.crossesDay(
-            DateTime(2026, 8, 25, 23, 59), DateTime(2026, 8, 26, 0, 1)),
+          DateTime(2026, 8, 25, 23, 59),
+          DateTime(2026, 8, 26, 0, 1),
+        ),
         isTrue,
       );
     });
@@ -101,7 +143,9 @@ void main() {
     test('is false inside one local day', () {
       expect(
         ChatTimestamps.crossesDay(
-            DateTime(2026, 8, 26, 0, 1), DateTime(2026, 8, 26, 23, 59)),
+          DateTime(2026, 8, 26, 0, 1),
+          DateTime(2026, 8, 26, 23, 59),
+        ),
         isFalse,
       );
     });
@@ -109,20 +153,22 @@ void main() {
 
   group('model parsing', () {
     Map<String, dynamic> messagePayload(Object? sentAt) => {
-          'id': 'm1',
-          'body': 'hello',
-          'sentAt': sentAt,
-          'senderId': 's',
-          'trainerId': 't',
-          'clientId': 'c',
-          'mediaType': null,
-          'url': null,
-          'thumbnailUrl': null,
-        };
+      'id': 'm1',
+      'body': 'hello',
+      'sentAt': sentAt,
+      'senderId': 's',
+      'trainerId': 't',
+      'clientId': 'c',
+      'mediaType': null,
+      'url': null,
+      'thumbnailUrl': null,
+    };
 
     test('a message with an unusable sentAt is dated to now, never year 1', () {
       final before = DateTime.now().toUtc();
-      final message = ChatMessage.fromJson(messagePayload('0001-01-01T00:00:00'));
+      final message = ChatMessage.fromJson(
+        messagePayload('0001-01-01T00:00:00'),
+      );
 
       expect(message.sentAt.year, greaterThan(2000));
       expect(message.sentAt.isBefore(before), isFalse);

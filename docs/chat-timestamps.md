@@ -160,9 +160,9 @@ is also a guess.
 
 | Surface | Format | Rationale |
 | --- | --- | --- |
-| Day divider | `Today` / `Yesterday` / `04/08/2026` | Padded and always year-bearing; a thread scrolled far back should not need arithmetic. |
+| Day divider | `Today` / `Yesterday` / `4 Aug 2026` (`Heute` / `Gestern` / `4. Aug. 2026`) | Always year-bearing; a thread scrolled far back should not need arithmetic. Localised since §6. |
 | Message bubble | `09:07` | The resolution a message needs; the divider above it supplies the day. |
-| Conversation row | time / weekday / `04/08` / `04/08/2025` | Precision decreasing with distance. The year appears once it differs from today's — without it, last August and this August are the same two digits, in a list *sorted by exactly that value*. |
+| Conversation row | time / weekday (`Mon`, `Mo`) / `4 Aug` / `4 Aug 2025` | Precision decreasing with distance. The year appears once it differs from today's — without it, last August and this August are the same two digits, in a list *sorted by exactly that value*. |
 
 Every one of them converts with `toLocal()` at the point of formatting and
 nowhere else. Instants in, wall-clock out, one boundary.
@@ -212,3 +212,51 @@ Concretely, for anything that touches a chat time:
 4. When a fixture needs a timestamp, write at least one that your serializer
    would never produce. The bugs live in exactly the inputs a round-trip fixture
    cannot generate.
+
+---
+
+## 6. The divider that stayed English
+
+A German screen recording of the chat showed the thread's day divider reading
+"Today", in a thread where every other word was German. The cause is written at
+the top of the file this document introduced: *"Nothing here is localised, which
+matches the rest of the chat widgets. When chat is localised, this is the one
+file that has to change."* Chat was then localised — the composer, the empty
+state, the unread count all moved into the ARB files — and this file was not.
+The comment that said where to look was in the one place nobody localising the
+widgets had a reason to open.
+
+Nothing could have reported it. `'Today'` is a valid `String`; a German build
+renders it without complaint; the test that pinned it asserted `'Today'`, so it
+pinned the bug. A hard-coded English word is only visible to someone reading the
+screen in another language, which is why `docs/text-wrap-check.md` checks each
+screen in both. The same file held two more of the same: the conversation list's
+weekday (`const days = ['Mon', 'Tue', …]`) and the `"$day at $time"` that a
+screen reader hears for every message and the bubble shows as its tooltip.
+
+The fix gives the three reader-facing labels a `DisplayFormat`, the same object
+every other screen formats with, instead of a `BuildContext` or a locale string:
+
+| Label | Words from | Date from |
+| --- | --- | --- |
+| `dayLabel` | `today` (existing), `chatYesterday` | `DisplayFormat.dayMonthYear` |
+| `listLabel` | — | `shortWeekday` (new), `dayMonth`, `dayMonthYear` |
+| `accessibleLabel` | `chatDayAtTime` ("{day} at {time}" / "{day} um {time}") | through `dayLabel` |
+
+Two choices worth naming. The numeric `04/08/2026` became `4 Aug 2026` rather
+than a German `04.08.2026`, because `DisplayFormat` already has the named-month
+form for both languages and a numeric one with a year would have been a new
+pattern for one call site — and a named month cannot be misread as the 8th of
+April. And the time stays `09:07` in both languages: both use the 24-hour clock,
+so `timeOfDay` needed no locale. `parseInstant`, `crossesDay` and `sanitize`
+take none either; only what a person reads changed.
+
+The German empty-chat line had the other kind of language bug: "Frag deinen
+Coach alles — er sieht es sofort" names the coach "er", which is wrong for every
+trainer who isn't a man. It now says what is true of any coach: "deine Nachricht
+kommt sofort an". The English already said "they".
+
+**The rule:** a file that formats text for a person takes the reader's language
+from the start, even when nothing around it is localised yet — a comment saying
+"localise me later" is read only by the next person to open that file, and the
+person localising the screens never does.

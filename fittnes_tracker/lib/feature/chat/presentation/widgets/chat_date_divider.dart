@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_timestamps.dart';
 
 /// Day separator between runs of messages.
@@ -23,7 +24,7 @@ class ChatDateDivider extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
-              label,
+              ChatTimestamps.dayLabel(date, DisplayFormat.of(context)),
               style: TextStyle(
                 fontFamily: 'Exo 2',
                 fontSize: 11,
@@ -36,14 +37,6 @@ class ChatDateDivider extends StatelessWidget {
       ),
     );
   }
-
-  /// The day this divider announces, in the reader's timezone.
-  ///
-  /// Local, and that is the fix rather than a detail: this used to read the
-  /// calendar fields straight off a UTC instant while [needed] compared local
-  /// ones, so either side of midnight the pill could name a different day than
-  /// the one whose messages it sat above.
-  String get label => ChatTimestamps.dayLabel(date);
 
   /// Whether a divider belongs between [previous] and [next].
   static bool needed(DateTime? previous, DateTime next) =>

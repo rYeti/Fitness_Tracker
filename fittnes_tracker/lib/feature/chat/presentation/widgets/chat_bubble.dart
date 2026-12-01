@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/chat/data/attachment_opener.dart';
 import 'package:ForgeForm/feature/chat/domain/attachment_open_outcome.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_timestamps.dart';
@@ -129,7 +130,7 @@ class ChatBubble extends StatelessWidget {
     }
     if (settled) {
       semanticsValue =
-          '$semanticsValue, ${ChatTimestamps.accessibleLabel(message.timestamp)}';
+          '$semanticsValue, ${ChatTimestamps.accessibleLabel(message.timestamp, DisplayFormat.of(context))}';
     }
 
     VoidCallback? attachmentTap;
@@ -418,7 +419,7 @@ class _MessageTime extends StatelessWidget {
       child: Tooltip(
         // The time alone stops being enough as soon as a thread is scrolled back
         // past its day divider.
-        message: ChatTimestamps.accessibleLabel(at),
+        message: ChatTimestamps.accessibleLabel(at, DisplayFormat.of(context)),
         child: Text(
           ChatTimestamps.timeOfDay(at),
           style: TextStyle(
