@@ -10,3 +10,7 @@
 {"date":"2026-12-01T09:19:22.222Z","kind":"tts","key":"a79d3ac9bae8bb8e","characters":25,"requestId":"ca8f6632bc003e37809e66ff6424ad27","model":"eleven_multilingual_v2","voiceId":"kaGxVtjLwllv1bi2GFag","profile":"premium-male","reel":"konsole-funktionen"}
 {"date":"2026-12-01T09:19:22.829Z","kind":"tts","key":"d74f66da43b3bf43","characters":25,"requestId":"1d97a4be32531521e10b52e564eba03d","model":"eleven_multilingual_v2","voiceId":"kaGxVtjLwllv1bi2GFag","profile":"premium-male","reel":"konsole-funktionen"}
 {"date":"2026-12-01T09:19:23.440Z","kind":"tts","key":"a323aaaace491c2d","characters":45,"requestId":"4763ce8bad99d887809e66ff6424a76c","model":"eleven_multilingual_v2","voiceId":"kaGxVtjLwllv1bi2GFag","profile":"premium-male","reel":"konsole-funktionen"}
+{"date":"2026-12-01T09:47:56.480Z","kind":"tts-ab","characters":126,"requestId":"615895542246fd4575f87ebd045f3c6f","model":"eleven_multilingual_v2","voiceId":"kaGxVtjLwllv1bi2GFag","note":"A/B clip A"}
+{"date":"2026-12-01T09:47:59.483Z","kind":"tts-ab","characters":126,"requestId":"4989bdc4a197071775f87ebd045f3be8","model":"eleven_v3","voiceId":"kaGxVtjLwllv1bi2GFag","note":"A/B clip B"}
+{"date":"2026-12-01T09:48:04.211Z","kind":"tts-ab","characters":126,"requestId":"056d2d7bac6a9bb354ca7c251cddc7f2","model":"eleven_multilingual_v2","voiceId":"MbbPUteESkJWr4IAaW35","note":"A/B clip C"}
+{"date":"2026-12-01T09:48:07.044Z","kind":"tts-ab","characters":126,"requestId":"7736cc09b9b421e254ca7c251cddcf5d","model":"eleven_v3","voiceId":"MbbPUteESkJWr4IAaW35","note":"A/B clip D"}
