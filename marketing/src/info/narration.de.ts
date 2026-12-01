@@ -87,8 +87,6 @@ export const NARRATION_DE: Record<string, Narration> = {
       'Deine Kunden schreiben dir aus ihrer App. Konsole und App sind direkt *verbunden*.',
       'Du siehst jeden Satz, den deine Kunden loggen, mit RPE.',
       'Ein Programm baust du *einmal* und gibst es jedem, der es braucht.',
-      'Neue Kunden lädst du einfach per Link ein.',
-      'Und das alles am Handy und im *Browser*.',
       'Das ist ForgeForm. Welche Funktion fehlt dir noch?'] },
 
   // ───────────── For people training on their own ─────────────

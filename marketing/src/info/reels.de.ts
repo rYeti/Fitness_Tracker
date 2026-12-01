@@ -137,8 +137,8 @@ export const REELS_DE: InfoReel[] = [
   },
   {
     id: 'konsole-funktionen', lang: 'de', title: 'Die Trainer-Konsole in 20 Sekunden', audience: 'trainers', category: 'product', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
-    intro: { title: 'Trainer-Konsole', tag: '8 Funktionen', vo: 'Alles in einer Konsole:' },
-    hooks: ['Coaching in {r:fünf} verschiedenen Apps?', 'Die Konsole in {y:20 Sekunden}', '8 Funktionen, {y:eine} Konsole'],
+    intro: { title: 'Trainer-Konsole', tag: '6 Funktionen', vo: 'Alles in einer Konsole:' },
+    hooks: ['Coaching in {r:fünf} verschiedenen Apps?', 'Die Konsole in {y:20 Sekunden}', '6 Funktionen, {y:eine} Konsole'],
     pain: ['Chat · Check-ins', 'Tabelle · Trainingspläne', 'Formular · Ernährung', 'Notiz · Ziele pro Kunde', 'E-Mail · Einladungen'],
     chapters: [
       { heading: 'Teil 1', tag: 'Kunden', steps: [
@@ -155,12 +155,10 @@ export const REELS_DE: InfoReel[] = [
       { heading: 'Teil 3', tag: 'Training', steps: [
         { vo: 'Jeder geloggte Satz mit RPE.', item: { kind: 'screen', shot: 'console-mobile/session-detail.png', focus: M.sets } },
         { vo: 'Programme einmal bauen, oft zuweisen.', item: { kind: 'screen', shot: 'console-mobile/programmes.png', focus: M.programme } },
-        { vo: 'Kunden per Link einladen.', item: { kind: 'screen', shot: 'console-mobile/invite.png', focus: M.inviteSheet } },
-        { vo: 'Am Handy und im Browser.', item: { kind: 'screen', shot: 'console-desktop/dashboard.png', focus: R.roster } },
       ] },
     ],
     outro: { ask: 'Welche Funktion fehlt dir noch?', sub: '', vo: 'Welche Funktion fehlt dir noch?' },
-    post: 'Die ForgeForm Trainer-Konsole: Kundenübersicht, Check-ins mit ausgefüllten Zahlen, Ernährungsziele auch für Ruhetage, verschlüsselter Chat direkt mit der App deiner Kunden, jeder geloggte Satz mit RPE, Programmbibliothek und Einladung per Link. Am Handy und im Browser. Link in Bio. ' + COACH,
+    post: 'Die ForgeForm Trainer-Konsole: Kundenübersicht, Check-ins mit ausgefüllten Zahlen, Ernährungsziele auch für Ruhetage, verschlüsselter Chat direkt mit der App deiner Kunden, jeder geloggte Satz mit RPE und Programmbibliothek. Am Handy und im Browser. Link in Bio. ' + COACH,
   },
   // ───────────── For people training on their own ─────────────
   {
