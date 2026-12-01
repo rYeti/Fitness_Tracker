@@ -271,6 +271,43 @@ export const REELS_DE: InfoReel[] = [
   },
   // ───────────── Added 1 Dec 2026 from reports/Next shorts for TikTok.md ─────────────
   {
+    id: 'hybrid-blindflug', lang: 'de', title: 'Hybrid-Coaching: die anderen 6 Tage', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
+    intro: { title: 'Hybrid-Coaching', tag: 'die anderen 6 Tage', vo: 'Oder so:' },
+    hooks: ['Du siehst sie {y:dienstags}. Und Mittwoch bis Montag?', 'Hybrid-Coaching: {r:6 Tage} blind?', 'Was macht dein Kunde, wenn du {r:nicht} da bist?'],
+    pain: ['Dienstag · Termin im Studio', 'Mittwoch · ?', 'Freitag · ?', 'Samstag · „Training war okay“', 'Montag · „Hab’s nicht geschafft“'],
+    chapters: [
+      // Captures from the 30 Nov set (frozen to 28 Nov) that no reel had used; the Volumen/Ø RPE tiles read "—" and stay out of frame.
+      { heading: 'Teil 1', tag: 'Zwischen den Terminen', steps: [
+        { vo: 'Jede Einheit, die dein Kunde allein trainiert.', item: { kind: 'screen', shot: 'console-mobile/session-review.png', focus: M.rvSessions } },
+        { vo: 'Satz für Satz, mit RPE.', item: { kind: 'screen', shot: 'console-mobile/session-review.png', focus: M.rvSets } },
+        { vo: 'Wer abrutscht, siehst du sofort.', item: { kind: 'screen', shot: 'console-mobile/client-sophie-2.png', focus: M.rosterTom } },
+        { vo: 'Du siehst auch die anderen sechs Tage.', callout: 'Auch Mittwoch bis Montag.' },
+      ] },
+    ],
+    outro: { ask: 'Wie viele Tage siehst du deine Kunden?', sub: '', vo: 'Wie viele Tage siehst du deine Kunden?' },
+    post: 'Hybrid-Coaching: einmal die Woche im Studio, sechs Tage dazwischen. In der ForgeForm Trainer-Konsole siehst du jede Einheit, die dein Kunde allein trainiert, Satz für Satz mit RPE, und wer abrutscht, steht im Dashboard. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'checkin-fragen', lang: 'de', title: 'Eigene Check-in-Fragen', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
+    intro: { title: 'Check-in', tag: 'deine Fragen', vo: 'Frag, was du wissen willst:' },
+    hooks: ['Du willst wissen, wie’s dem {r:Knie} geht?', 'Dein Check-in fragt nur {r:„Energie 1–5“}?', 'Frag deine Kunden, was {y:du} wissen willst'],
+    pain: ['Check-in · „Energie 3/5“', 'WhatsApp · „Wie geht’s dem Knie?“', 'Formular · gleiche Fragen für alle', 'Notiz · „Knie nachfragen!“'],
+    chapters: [
+      // Questions seeded by seed-trainer.mjs; the client screens are Tom (not checked in yet) and Sophie (answered).
+      { heading: 'Teil 1', tag: 'Deine Fragen', steps: [
+        { vo: 'Deine eigenen Fragen, einmal angelegt.', item: { kind: 'screen', shot: 'console-mobile/checkin-questions.png', focus: M.ciKnee } },
+      ] },
+      { heading: 'Teil 2', tag: 'Beim Kunden', steps: [
+        { vo: 'Dein Kunde sieht seine Woche schon ausgefüllt.', item: { kind: 'screen', shot: 'client-tom/checkin-form.png', focus: R.formWeek } },
+        { vo: 'Darunter stehen deine Fragen.', item: { kind: 'screen', shot: 'client-tom/checkin-form.png', focus: R.formQuestions } },
+        { vo: 'Die Antworten landen bei dir.', item: { kind: 'screen', shot: 'console-mobile/client-sophie-answers.png', focus: M.ciAnswers } },
+        { vo: 'Du fragst, was du wissen willst.', callout: 'Deine Fragen. Jede Woche.' },
+      ] },
+    ],
+    outro: { ask: 'Welche Frage stellst du jeden Check-in?', sub: '', vo: 'Welche Frage stellst du jeden Check-in?' },
+    post: 'Eigene Fragen im Check-in: In der ForgeForm Trainer-Konsole legst du deine Fragen einmal an (Bewertung 1–5, Ja/Nein oder Text), für alle oder pro Kunde. Dein Kunde sieht seine Woche schon ausgefüllt und beantwortet darunter deine Fragen. Link in Bio. ' + COACH,
+  },
+  {
     id: 'weihnachtsmarkt', lang: 'de', title: 'Weihnachtsmarkt-Check', audience: 'independent', category: 'education', series: 'Kalorien', silent: true, audio: TEACHING,
     intro: { title: 'Weihnachtsmarkt', tag: 'Kalorien-Check', vo: 'Der Check:' },
     hooks: ['Glühwein, Bratwurst, Langos: {y:Was hat am meisten?}', 'Rate mal: {r:Glühwein} oder {r:Bratwurst}?', 'Der {y:Weihnachtsmarkt} in Kalorien'],

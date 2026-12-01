@@ -201,6 +201,14 @@ async function main() {
   const list = Array.isArray(clients) ? clients : clients.clients ?? [];
   assert.equal(list.length, CLIENTS.length, 'every client is on the roster');
   const today = weekday(0) + 1; // ISO
+  // The coach's own check-in questions beside two built-ins (the check-in question reel); set before anyone answers,
+  // since answers are frozen with the questions as asked. A yes/no question is answered "yes" below, so it is one where yes is good.
+  await tp('/api/TrainerConsole/check-in-questions', { questions: [
+    { kind: 'rating', builtIn: 'energy' },
+    { kind: 'rating', text: 'Wie fühlt sich dein Knie an?' },
+    { kind: 'yesNo', text: 'Hast du jeden Abend mindestens 7 Stunden geschlafen?' },
+    { kind: 'text', builtIn: 'note' },
+  ] }, 'PUT');
   for (const c of roster) {
     const row = list.find((r) => JSON.stringify(r).includes(c.first));
     const clientId = row.clientId ?? row.id ?? row.userId;

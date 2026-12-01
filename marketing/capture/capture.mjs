@@ -193,6 +193,9 @@ const GROUPS = {
       ['nutrition-2', async (page, view, scale) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavNutrition'), false, 5000); await scroll(page, view, 650, scale); }],
       ['check-ins', async (page) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavCheckIns'), false, 4000); }],
       ['programmes', async (page) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavProgrammes'), false, 4000); }],
+      // The check-in question reel: the coach's own questions (seeded), and Sophie's answers to them.
+      ['checkin-questions', async (page) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavCheckIns'), false, 4000); await tap(page, 'Fragen', true, 3000); }],
+      ['client-sophie-answers', async (page, view, scale) => { await mtab(page, t('consoleNavDashboardShort')); await tapLabel(page, 'Sophie Keller', 5000); await scroll(page, view, 330, scale); }],
     ],
   },
   // Sophie's phone app for the user reels: screens that read only the app's own bundled data (the
@@ -219,6 +222,13 @@ const GROUPS = {
         await press(page, page.getByRole('button', { name: result }).first()); await settle(page, 3000);
         await typeReliably(page.getByLabel('Menge').first(), grams); await page.keyboard.press('Tab'); await settle(page, 1500);
       }]),
+    ],
+  },
+  // Tom, who hasn't checked in this week: the form arrives with his week's numbers already in (check-ins are online-only).
+  'client-tom': {
+    view: { width: 360, height: 760 }, scale: 3, account: { username: 'tom.becker', password: TRAINER.password }, themes: ['light'], mobile: true,
+    shots: [
+      ['checkin-form', async (page) => { await press(page, page.getByRole('button', { name: /^Wöchentlicher Check-in fällig/ }).first()); await settle(page, 4000); }],
     ],
   },
   client: {

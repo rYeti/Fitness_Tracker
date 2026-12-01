@@ -79,6 +79,8 @@ export const R = {
   yourCoach: r(0.04, 0.26, 0.92, 0.09),
   // client/chat-coach.png: the same thread in Sophie's app (1080 x 2280)
   clientChat: r(0.03, 0.48, 0.94, 0.39),
+  // client-tom/checkin-form.png: Tom's week, already filled in, and the coach's questions under it
+  formWeek: r(0.03, 0.17, 0.94, 0.34), formQuestions: r(0.03, 0.53, 0.94, 0.44),
   // console-mobile/dashboard.png
   mobileKpis: r(0, 0.1, 1, 0.26),
   // console-mobile/client-sophie.png
@@ -101,4 +103,8 @@ export const M = {
   tomWaiting: r(0, 0.53, 1, 0.16), // client-tom.png: waiting for answers, Message Tom
   tomAdherence: r(0, 0.74, 1, 0.14), // client-tom.png: 34 % adherence, last 28 days
   chat: r(0, 0.44, 1, 0.36), // chat-sophie.png: the thread with Sophie, four messages
+  ciQuestions: r(0, 0.13, 1, 0.75), ciKnee: r(0, 0.32, 1, 0.18), // checkin-questions.png: the coach's four questions; the knee one
+  ciAnswers: r(0, 0.18, 1, 0.25), // client-sophie-answers.png: her answers to those questions
+  rvSessions: r(0, 0.26, 1, 0.07), rvSets: r(0, 0.565, 1, 0.27), // session-review.png: Wed/Fri/Sat sessions; one exercise's sets with RPE
+  rosterTom: r(0, 0.725, 1, 0.165), // client-sophie-2.png (despite its name, the roster scrolled down): Tom at 35 %
 } as const;
