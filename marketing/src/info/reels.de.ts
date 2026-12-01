@@ -15,9 +15,11 @@ const COACH = '#personaltrainer #onlinecoaching #fitnesscoach #coaching';
 // switch on in Studio once the audio exists. The profile and category are what a voiced cut would use.
 const QUIET = { voiceoverEnabled: false, musicEnabled: false } as const;
 const FOR_COACHES: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'conversational', // Felix: the owner's pick by ear (1 Dec)
-  musicCategory: 'corporate-technology' };
-const FOR_USERS: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'energetic-female', musicCategory: 'energetic' };
-const TEACHING: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'conversational', musicCategory: 'ambient' };
+  musicCategory: 'corporate-technology', musicTrack: 'coach-focus' };
+const FOR_USERS: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'energetic-female', musicCategory: 'energetic', musicTrack: 'gym-drive' };
+const TEACHING: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'conversational', musicCategory: 'ambient', musicTrack: 'kitchen-lofi' };
+// Training reels under the lessons' voice take the gym track (the owner asked for music that fits, 1 Dec 2026).
+const TRAINING: Partial<AudioConfig> = { ...TEACHING, musicTrack: 'gym-drive' };
 
 export const REELS_DE: InfoReel[] = [
   // ───────────── For coaches: problem first, no narrator (§13) ─────────────
@@ -176,7 +178,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'ForgeForm: Trainingsplan im Kalender, Sätze tracken mit dem letzten Mal direkt darüber, Barcode-Scanner, Ernährungstagebuch mit Makros und Gewichtstrend in einer App. Link in Bio. ' + SOLO,
   },
   {
-    id: 'ober-unter-plan', lang: 'de', title: '4-Tage-Split Ober/Unter', audience: 'independent', category: 'education', series: 'Trainingspläne', silent: true, audio: TEACHING,
+    id: 'ober-unter-plan', lang: 'de', title: '4-Tage-Split Ober/Unter', audience: 'independent', category: 'education', series: 'Trainingspläne', silent: true, audio: TRAINING,
     intro: { title: '4-Tage-Split', tag: 'Ober / Unter', vo: '4 Tage, fertig:' },
     hooks: ['Kein Plan im Gym? {y:Nimm den hier.}', 'Jeder Muskel {y:2× pro Woche}', 'Der Plan für {y:jeden}, der keinen hat'],
     pain: ['Gym · „Was mach ich heute?“', 'Notiz · Brust? Rücken? Beine?', 'Video · „Bester Plan 2026“ (37 min)', 'Gym · 20 Minuten am Handy', 'Notiz · Letzte Woche: ??'],
@@ -248,7 +250,7 @@ export const REELS_DE: InfoReel[] = [
     post: 'Drei Fehler beim Kalorienzählen: schätzen statt scannen, Kleinigkeiten vergessen (30 g Mandeln = 163 kcal), nur auf den Tag statt auf die Woche schauen. App: ForgeForm, Link in Bio. #kalorienzählen #abnehmen ' + SOLO,
   },
   {
-    id: 'progression', lang: 'de', title: 'So wirst du jede Woche stärker', audience: 'independent', category: 'education', series: 'Krafttraining', silent: true, audio: TEACHING,
+    id: 'progression', lang: 'de', title: 'So wirst du jede Woche stärker', audience: 'independent', category: 'education', series: 'Krafttraining', silent: true, audio: TRAINING,
     intro: { title: 'Stärker werden', tag: 'jede Woche', vo: 'Doppelte Progression:' },
     hooks: ['Seit Monaten {r:dasselbe} Gewicht?', 'So wirst du {y:jede Woche} stärker', 'Das Prinzip, das {y:alles} entscheidet'],
     pain: ['Bankdrücken · 80 kg × 8', 'Bankdrücken · 80 kg × 8', 'Bankdrücken · 80 kg × 8', 'Notiz · „Warum geht nichts vorwärts?“'],

@@ -34,5 +34,41 @@
   "commercialUse": true,
   "autoSelect": false,
   "note": "English screen-recording set only (video-engine.md §14)"
+ },
+ {
+  "id": "kitchen-lofi",
+  "name": "Light lo-fi hip-hop instrumental at 84 bpm. Mellow electric  (Eleven Music)",
+  "category": "ambient",
+  "file": "audio/music/kitchen-lofi.mp3",
+  "seconds": 45.1,
+  "source": "ElevenLabs Music API (POST /v1/music), request 1e5a703a075868cb021949d98244c96b, prompt: Light lo-fi hip-hop instrumental at 84 bpm. Mellow electric piano, soft brushed drums, gentle vinyl texture, warm bass, relaxed and friendly everyday mood. Quiet and sparse so a spoken voice-over stays on top. No vocals, steady from start to finish, clean ending.",
+  "licence": "Generated with Eleven Music on the account's Starter plan, which lists \"Kommerzielle Lizenz für Sprache und Musik\" (commercial licence for speech and music). Terms: licenceUrl.",
+  "licenceUrl": "https://elevenlabs.io/eleven-music-model-specific-terms",
+  "commercialUse": true,
+  "note": "Cleared by the owner on 1 Dec 2026 from his Starter plan description; no credit line required by it. The terms page itself was not readable from the build environment."
+ },
+ {
+  "id": "coach-focus",
+  "name": "Minimal modern hip-hop instrumental at 90 bpm. Warm muted Rh (Eleven Music)",
+  "category": "hip-hop",
+  "file": "audio/music/coach-focus.mp3",
+  "seconds": 45,
+  "source": "ElevenLabs Music API (POST /v1/music), request a5cd7ad326b1cdf6e349b1ff56f945a6, prompt: Minimal modern hip-hop instrumental at 90 bpm. Warm muted Rhodes chords, soft punchy drums, deep round sub bass, a calm confident and focused mood. Sparse arrangement that leaves the mid range free for a spoken voice-over. No vocals, no big drops or risers, steady from start to finish, clean ending.",
+  "licence": "Generated with Eleven Music on the account's Starter plan, which lists \"Kommerzielle Lizenz für Sprache und Musik\" (commercial licence for speech and music). Terms: licenceUrl.",
+  "licenceUrl": "https://elevenlabs.io/eleven-music-model-specific-terms",
+  "commercialUse": true,
+  "note": "Cleared by the owner on 1 Dec 2026 from his Starter plan description; no credit line required by it. The terms page itself was not readable from the build environment."
+ },
+ {
+  "id": "gym-drive",
+  "name": "Upbeat gym training instrumental at 118 bpm. Tight driving d (Eleven Music)",
+  "category": "energetic",
+  "file": "audio/music/gym-drive.mp3",
+  "seconds": 45.1,
+  "source": "ElevenLabs Music API (POST /v1/music), request 1e1b4bd6ced9d16932f4ca6a43ca1af0, prompt: Upbeat gym training instrumental at 118 bpm. Tight driving drums, gritty analog bass line, short muted guitar stabs, motivating but not aggressive. Simple loop-like arrangement that sits under a spoken voice-over. No vocals, no long build-ups, clean ending.",
+  "licence": "Generated with Eleven Music on the account's Starter plan, which lists \"Kommerzielle Lizenz für Sprache und Musik\" (commercial licence for speech and music). Terms: licenceUrl.",
+  "licenceUrl": "https://elevenlabs.io/eleven-music-model-specific-terms",
+  "commercialUse": true,
+  "note": "Cleared by the owner on 1 Dec 2026 from his Starter plan description; no credit line required by it. The terms page itself was not readable from the build environment."
  }
 ]
