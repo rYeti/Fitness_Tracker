@@ -14,7 +14,8 @@ const COACH = '#personaltrainer #onlinecoaching #fitnesscoach #coaching';
 // voice and music off; the effects stay. Their voice-over scripts are in narration.de.ts, ready to
 // switch on in Studio once the audio exists. The profile and category are what a voiced cut would use.
 const QUIET = { voiceoverEnabled: false, musicEnabled: false } as const;
-const FOR_COACHES: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'premium-male', musicCategory: 'corporate-technology' };
+const FOR_COACHES: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'conversational', // Felix: the owner's pick by ear (1 Dec)
+  musicCategory: 'corporate-technology' };
 const FOR_USERS: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'energetic-female', musicCategory: 'energetic' };
 const TEACHING: Partial<AudioConfig> = { ...QUIET, voiceProfile: 'conversational', musicCategory: 'ambient' };
 

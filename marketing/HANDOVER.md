@@ -18,12 +18,15 @@ and pushed there; no PR exists (none was asked for).
   premium-male, Lea → energetic-female, Felix → conversational (his three were
   all from the conversational list; the mapping is ours, tell him if it changes).
   The ids are in `VOICES` (`src/audio/config.ts`).
-- The owner upgraded on 1 Dec. `konsole-funktionen` is voiced (David, 12 lines,
-  398 characters, committed under `public/audio/voice/`); the voiced cut was
-  rendered by switching the voice on through props only (voice on, music off)
-  and sent to the owner. **Waiting for his verdict** on the voice and on
-  "Fordsch-Form" (last line) before voicing the rest. The published reel in
-  `videos/de/` stays silent until he switches one on.
+- The owner upgraded on 1 Dec. David on v2 was "too robotic and monotone"; from
+  an A/B he picked Felix on `eleven_v3` (stability 0.5 only) as "the closest".
+  The model is now `eleven_v3`, coach reels use Felix (`conversational`), and
+  `konsole-funktionen` is voiced again and sent
+  (`out/voiced/konsole-funktionen-felix-v3.mp4`, rendered with the voice
+  switched on through props only). **Waiting for his verdict** before voicing
+  the rest. If it's still not lively enough, next levers: v3 stability 0.0
+  ("creative"), more spoken scripts (the feature tour is fragments), or more
+  expressive library voices. Lea (energetic-female) hasn't been heard yet.
 
 | Profile | Candidates (name, voice id) |
 |---|---|

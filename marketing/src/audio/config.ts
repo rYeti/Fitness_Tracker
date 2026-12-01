@@ -97,11 +97,11 @@ export const VOICES: Record<VoiceProfile, {
   'energetic-female': { label: 'Energische Sprecherin, schnell, hell', voiceId: { de: 'M39iqBUcu1jyiwM5PfSy', en: '' },
     settings: { stability: 0.35, similarity_boost: 0.75, style: 0.45, use_speaker_boost: true, speed: 1.08 } },
   conversational: { label: 'Natürlich, wie im Gespräch', voiceId: { de: 'MbbPUteESkJWr4IAaW35', en: '' },
-    settings: { stability: 0.45, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true, speed: 1.0 } },
+    settings: { stability: 0.5, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true, speed: 1.0 } },
 };
 
-// eleven_multilingual_v2 is the default model_id of with-timestamps in the API's OpenAPI spec (30 Nov 2026), and the
-// spec says language_code "is not supported for multilingual_v2 models", so none is sent: the text decides.
-// (The API key is restricted and can't read GET /v1/models, so the model list itself wasn't read.)
-export const TTS_MODEL = 'eleven_multilingual_v2';
+// eleven_v3: the owner heard eleven_multilingual_v2 (the endpoint's default) as "robotic and monotone" and picked v3
+// from an A/B of the same lines (1 Dec 2026). v3 returns a character alignment for German too (checked on the A/B).
+// Only `stability` is sent with v3, as in the clip he picked (speech.ts settingsOf); the other settings apply to v2.
+export const TTS_MODEL = 'eleven_v3';
 export const TTS_FORMAT = 'mp3_44100_128';

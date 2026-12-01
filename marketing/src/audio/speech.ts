@@ -51,9 +51,13 @@ export function fnv1a64(s: string) {
 }
 
 /** What decides the audio, in a fixed order: change any of it and the line is a new file. */
+/** The voice_settings a model is sent, and so the ones in the cache key: v3 gets stability alone (what the owner heard). */
+export function settingsOf(model: string, s: (typeof VOICES)[keyof typeof VOICES]['settings']): Record<string, number | boolean> {
+  return model === 'eleven_v3' ? { stability: s.stability }
+    : { stability: s.stability, similarity_boost: s.similarity_boost, style: s.style, use_speaker_boost: s.use_speaker_boost, speed: s.speed };
+}
 export function requestOf(spoken: string, voiceId: string, settings: (typeof VOICES)[keyof typeof VOICES]['settings']) {
-  const s = settings;
-  return { text: spoken, voiceId, modelId: TTS_MODEL, settings: [s.stability, s.similarity_boost, s.style, s.use_speaker_boost, s.speed], format: TTS_FORMAT };
+  return { text: spoken, voiceId, modelId: TTS_MODEL, settings: settingsOf(TTS_MODEL, settings), format: TTS_FORMAT };
 }
 export const cacheKey = (r: ReturnType<typeof requestOf>) => fnv1a64(JSON.stringify([r.text, r.voiceId, r.modelId, r.settings, r.format]));
 
@@ -85,7 +89,7 @@ export function alignmentProblem(words: TimedWord[], tokens: Token[], seconds: n
 }
 
 type Entry = { seconds: number; words: TimedWord[] };
-const voiced = manifest as Record<string, Entry>;
+const voiced = manifest as unknown as Record<string, Entry>; // JSON infers (string | number)[][] for the word tuples
 
 export type VoiceLine = {
   tokens: Token[];

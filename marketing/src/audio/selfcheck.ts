@@ -13,7 +13,7 @@ ok(fnv1a64('a') === 'af63dc4c8601ec8c', 'fnv1a64("a")');
 const settings = { stability: 0.5, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: 1 };
 const key = cacheKey(requestOf('Hallo Welt', 'voice1', settings));
 ok(key === cacheKey(requestOf('Hallo Welt', 'voice1', { ...settings })), 'same request, same key');
-ok(key !== cacheKey(requestOf('Hallo Welt', 'voice1', { ...settings, speed: 1.05 })), 'speed changes the key');
+ok(key !== cacheKey(requestOf('Hallo Welt', 'voice1', { ...settings, stability: 0.4 })), 'a sent setting changes the key');
 ok(key !== cacheKey(requestOf('Hallo Welt', 'voice2', settings)), 'voice changes the key');
 ok(key !== cacheKey(requestOf('Hallo  Welt', 'voice1', settings)), 'text changes the key');
 

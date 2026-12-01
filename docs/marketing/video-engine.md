@@ -1061,6 +1061,21 @@ now stops at the first 401, 402, 403 or 429: a refusal of the account is a
 verdict on every line, not a fault in one (the same shape as the app's dead
 session in `docs/auth-session-expiry.md`).
 
+**The first listen (1 Dec 2026).** With a paid plan, `konsole-funktionen` was
+voiced in David on `eleven_multilingual_v2` with the premium-male settings
+above, and the owner heard it as "too robotic and monotone". The settings were
+the likelier cause than the voice: stability 0.60, style 0.15 and speed 0.95
+is the recipe for a flat read. An A/B of the same three lines (David and Felix,
+each with livelier v2 settings and on `eleven_v3` with stability 0.5 alone) was
+cheaper than another round of guessing, and he picked Felix on v3 as "the
+closest". So the model is now `eleven_v3`, which gets `stability` alone
+(`settingsOf` in `speech.ts`; what isn't sent isn't in the cache key, so an
+unused setting can't make a new file), and the coach reels use Felix. v3
+returns a character alignment for German like v2 does, so word subtitles work
+unchanged. David's twelve lines were deleted; the usage log keeps their record.
+The profile table above still describes the v2 settings; for v3 only the
+stability column is sent.
+
 One assumption isn't in the SDK at all and is checked at runtime instead: that
 `alignment.characters` spells out the text that was sent, spaces included. If
 it doesn't, the word count won't match and QA says which line.

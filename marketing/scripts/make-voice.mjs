@@ -120,10 +120,9 @@ for (const j of todo) {
   const mp3 = resolve(VOICE_DIR, `${j.key}.mp3`);
   const raw = `${mp3}.raw.mp3`;
   try {
-    const [stability, similarity_boost, style, use_speaker_boost, speed] = j.request.settings;
     const { res, requestId } = await elevenlabs(`/v1/text-to-speech/${j.request.voiceId}/with-timestamps`, {
       query: { output_format: j.request.format },
-      body: { text: j.spoken, model_id: j.request.modelId, voice_settings: { stability, similarity_boost, style, use_speaker_boost, speed } },
+      body: { text: j.spoken, model_id: j.request.modelId, voice_settings: j.request.settings },
     });
     // { audio_base64, alignment: { characters, character_start_times_seconds, character_end_times_seconds }, normalized_alignment }:
     // the response of POST /v1/text-to-speech/{voice_id}/with-timestamps in the API's own OpenAPI spec (api.elevenlabs.io/openapi.json, 30 Nov 2026)
