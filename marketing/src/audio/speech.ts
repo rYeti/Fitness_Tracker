@@ -11,7 +11,7 @@ import { type AudioConfig, langOf, TTS_FORMAT, TTS_MODEL, VOICES } from './confi
 export const ALIASES: Record<'de' | 'en', Record<string, string>> = {
   de: {
     ForgeForm: 'Fordsch-Form', // the English "forge", not the German "Forge"
-    RPE: 'Er-Pe-E',
+    RPE: 'R.P.E.', // "Er-Pe-E" was heard with the E twice (1 Dec 2026); the owner is choosing between R.P.E., RPE and R-P-E
     Skyr: 'Skühr',
     kcal: 'Kilokalorien',
     kg: 'Kilo',

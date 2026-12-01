@@ -20,13 +20,15 @@ and pushed there; no PR exists (none was asked for).
   The ids are in `VOICES` (`src/audio/config.ts`).
 - The owner upgraded on 1 Dec. David on v2 was "too robotic and monotone"; from
   an A/B he picked Felix on `eleven_v3` (stability 0.5 only) as "the closest".
-  The model is now `eleven_v3`, coach reels use Felix (`conversational`), and
-  `konsole-funktionen` is voiced again and sent
-  (`out/voiced/konsole-funktionen-felix-v3.mp4`, rendered with the voice
-  switched on through props only). **Waiting for his verdict** before voicing
-  the rest. If it's still not lively enough, next levers: v3 stability 0.0
-  ("creative"), more spoken scripts (the feature tour is fragments), or more
-  expressive library voices. Lea (energetic-female) hasn't been heard yet.
+  The model is now `eleven_v3` and coach reels use Felix (`conversational`).
+- His next verdict: the feature-tour script read "too AI-like, not coherent",
+  and "Er-Pe-E" said the E twice. `konsole-funktionen`'s script is rewritten
+  as one spoken thread (`narration.de.ts`), the RPE alias is `R.P.E.` for now,
+  and he was sent the new cut (`out/voiced/konsole-funktionen-v3-script2.mp4`)
+  plus three RPE clips (R.P.E., RPE, R-P-E). **Waiting for his verdict** on
+  both before voicing the rest; the other 13 scripts are still the old
+  fragment style and need the same rewrite before they're voiced. Lea
+  (energetic-female) hasn't been heard yet.
 
 | Profile | Candidates (name, voice id) |
 |---|---|
