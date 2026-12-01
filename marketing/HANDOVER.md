@@ -18,13 +18,12 @@ and pushed there; no PR exists (none was asked for).
   premium-male, Lea → energetic-female, Felix → conversational (his three were
   all from the conversational list; the mapping is ours, tell him if it changes).
   The ids are in `VOICES` (`src/audio/config.ts`).
-- **Blocked on the plan:** the first `npm run voice -- konsole-funktionen`
-  answered 402 `paid_plan_required`: "Free users cannot use library voices via
-  the API." The account is on the free plan. Nothing was charged and nothing
-  generated. Once the owner upgrades (any paid plan), run
-  `npm run voice -- konsole-funktionen` (premium-male = David; it is the one
-  script that says "ForgeForm"), switch it on, render, send the MP4, and wait
-  for his verdict on the voice and on "Fordsch-Form" before voicing the rest.
+- The owner upgraded on 1 Dec. `konsole-funktionen` is voiced (David, 12 lines,
+  398 characters, committed under `public/audio/voice/`); the voiced cut was
+  rendered by switching the voice on through props only (voice on, music off)
+  and sent to the owner. **Waiting for his verdict** on the voice and on
+  "Fordsch-Form" (last line) before voicing the rest. The published reel in
+  `videos/de/` stays silent until he switches one on.
 
 | Profile | Candidates (name, voice id) |
 |---|---|
