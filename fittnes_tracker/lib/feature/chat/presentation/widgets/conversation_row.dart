@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:ForgeForm/core/design_tokens.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/chat/domain/chat_timestamps.dart';
 import 'package:ForgeForm/feature/chat/domain/models/conversation_summary.dart';
 import 'package:ForgeForm/core/widgets/unread_badge.dart';
@@ -80,7 +81,7 @@ class ConversationRow extends StatelessWidget {
                           if (conversation.lastMessageAt != null) ...[
                             const SizedBox(width: 8),
                             Text(
-                              _timeLabel(conversation.lastMessageAt!),
+                              _timeLabel(context, conversation.lastMessageAt!),
                               style: TextStyle(
                                 fontFamily: 'Exo 2',
                                 fontSize: 11,
@@ -153,5 +154,6 @@ class ConversationRow extends StatelessWidget {
   /// resolution a reader actually needs at each distance. Shared with the
   /// thread's own timestamps so the two cannot disagree about what day a
   /// message landed on.
-  static String _timeLabel(DateTime at) => ChatTimestamps.listLabel(at);
+  static String _timeLabel(BuildContext context, DateTime at) =>
+      ChatTimestamps.listLabel(at, DisplayFormat.of(context));
 }

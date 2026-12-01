@@ -1,3 +1,5 @@
+import 'package:ForgeForm/core/utils/display_format.dart';
+
 /// Everything chat does with an instant, in one place.
 ///
 /// Three separate surfaces render a message time — the day divider in a thread,
@@ -8,8 +10,8 @@
 /// server could not supply was being rendered as the year 1 rather than as
 /// nothing.
 ///
-/// Nothing here is localised, which matches the rest of the chat widgets. When
-/// chat is localised, this is the one file that has to change.
+/// The labels a reader sees take a [DisplayFormat], so their words and dates
+/// are in the reader's language; the clock time is 24-hour in both.
 class ChatTimestamps {
   const ChatTimestamps._();
 
@@ -79,24 +81,25 @@ class ChatTimestamps {
         '${local.minute.toString().padLeft(2, '0')}';
   }
 
-  /// `Today` / `Yesterday` / `04/08/2026`, in the reader's timezone.
+  /// `Today` / `Yesterday` / `4 Aug 2026` (`Heute` / `Gestern` /
+  /// `4. Aug. 2026`), in the reader's timezone.
   ///
   /// [now] is injectable so the relative branches are testable without waiting
   /// for midnight.
-  static String dayLabel(DateTime at, {DateTime? now}) {
+  static String dayLabel(DateTime at, DisplayFormat format, {DateTime? now}) {
     final local = at.toLocal();
     final day = DateTime(local.year, local.month, local.day);
     final today = _startOfDay(now ?? DateTime.now());
     final difference = today.difference(day).inDays;
 
-    if (difference == 0) return 'Today';
-    if (difference == 1) return 'Yesterday';
-    return '${_two(day.day)}/${_two(day.month)}/${day.year}';
+    if (difference == 0) return format.loc.today;
+    if (difference == 1) return format.loc.chatYesterday;
+    return format.dayMonthYear(day);
   }
 
   /// The conversation-list column: time today, weekday inside the last week, a
   /// date beyond that — the resolution a reader actually needs at each distance.
-  static String listLabel(DateTime at, {DateTime? now}) {
+  static String listLabel(DateTime at, DisplayFormat format, {DateTime? now}) {
     final local = at.toLocal();
     final reference = now ?? DateTime.now();
     final day = DateTime(local.year, local.month, local.day);
@@ -104,22 +107,22 @@ class ChatTimestamps {
     final difference = today.difference(day).inDays;
 
     if (difference == 0) return timeOfDay(local);
-    if (difference > 0 && difference < 7) {
-      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      return days[local.weekday - 1];
-    }
+    if (difference > 0 && difference < 7) return format.shortWeekday(day);
     // The year is carried outside the current one. Without it a message from
-    // last August and one from this August are the same two digits, and the
+    // last August and one from this August are the same label, and the
     // conversation list is sorted by exactly that value.
     return day.year == today.year
-        ? '${_two(day.day)}/${_two(day.month)}'
-        : '${_two(day.day)}/${_two(day.month)}/${day.year}';
+        ? format.dayMonth(day)
+        : format.dayMonthYear(day);
   }
 
   /// The full stamp, for a screen reader and for the bubble's tooltip: the time
   /// alone is ambiguous the moment a thread spans more than one day.
-  static String accessibleLabel(DateTime at, {DateTime? now}) =>
-      '${dayLabel(at, now: now)} at ${timeOfDay(at)}';
+  static String accessibleLabel(
+    DateTime at,
+    DisplayFormat format, {
+    DateTime? now,
+  }) => format.loc.chatDayAtTime(dayLabel(at, format, now: now), timeOfDay(at));
 
   /// Whether a day divider belongs between [previous] and [next].
   static bool crossesDay(DateTime? previous, DateTime next) {
@@ -133,6 +136,4 @@ class ChatTimestamps {
     final local = at.toLocal();
     return DateTime(local.year, local.month, local.day);
   }
-
-  static String _two(int value) => value.toString().padLeft(2, '0');
 }

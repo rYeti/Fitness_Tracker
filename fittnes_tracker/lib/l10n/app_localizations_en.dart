@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2660,6 +2659,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coachChatEmptyBody =>
       'Ask your coach anything — they will see it right away.';
+
+  @override
+  String get chatYesterday => 'Yesterday';
+
+  @override
+  String chatDayAtTime(String day, String time) {
+    return '$day at $time';
+  }
 
   @override
   String get coachChatLoadError => 'Could not load this conversation.';

@@ -4693,6 +4693,18 @@ abstract class AppLocalizations {
   /// **'Ask your coach anything — they will see it right away.'**
   String get coachChatEmptyBody;
 
+  /// A chat thread's day divider for messages sent yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatYesterday;
+
+  /// When a chat message was sent, read out by a screen reader and shown as the time's tooltip: "Today at 09:07".
+  ///
+  /// In en, this message translates to:
+  /// **'{day} at {time}'**
+  String chatDayAtTime(String day, String time);
+
   /// No description provided for @coachChatLoadError.
   ///
   /// In en, this message translates to:

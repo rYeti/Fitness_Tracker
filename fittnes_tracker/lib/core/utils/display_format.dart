@@ -188,6 +188,9 @@ class DisplayFormat {
     ];
   }
 
+  /// "Mon" / "Mo" — a list column with room for a few letters.
+  String shortWeekday(DateTime d) => DateFormat.E(locale).format(d);
+
   /// The ISO weekday [isoDay] (1 = Monday … 7 = Sunday, as
   /// [DateTime.weekday] numbers it) by name: "Sunday" / "Sonntag".
   String weekdayName(int isoDay) =>

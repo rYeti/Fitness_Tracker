@@ -14,6 +14,7 @@ See `docs/android-release.md`.
 ## Unreleased
 
 - Die Lebensmittelsuche scrollt wieder flüssig, egal wie viele Lebensmittel du gespeichert hast.
+- Datum und Wochentage im Chat erscheinen jetzt auf Deutsch.
 
 ## 1.0.2+45
 
