@@ -83,6 +83,8 @@ export const NARRATION_DE: Record<string, Narration> = {
       'Hier siehst du *alle* deine Kunden auf einen Blick.',
       'Check-ins kommen schon mit den Zahlen der Woche.',
       'Die Ernährungsziele legst du fest, auf Wunsch auch für *Ruhetage*.',
+      'Mit deinen Kunden chattest du direkt hier, Ende-zu-Ende-verschlüsselt.',
+      'Deine Kunden schreiben dir aus ihrer App. Konsole und App sind direkt *verbunden*.',
       'Du siehst jeden Satz, den deine Kunden loggen, mit RPE.',
       'Ein Programm baust du *einmal* und gibst es jedem, der es braucht.',
       'Neue Kunden lädst du einfach per Link ein.',

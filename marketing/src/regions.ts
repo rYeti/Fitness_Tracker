@@ -75,6 +75,8 @@ export const R = {
   planCalendar: r(0, 0.14, 1, 0.5), // trainee/plan.png: the month, today marked
   // client/profile.png
   yourCoach: r(0.04, 0.26, 0.92, 0.09),
+  // client/chat-coach.png: the same thread in Sophie's app (1080 x 2280)
+  clientChat: r(0.03, 0.48, 0.94, 0.39),
   // console-mobile/dashboard.png
   mobileKpis: r(0, 0.1, 1, 0.26),
   // console-mobile/client-sophie.png
@@ -96,4 +98,5 @@ export const M = {
   answers: r(0, 0.57, 1, 0.2), // client-sophie.png: energy, sleep, note
   tomWaiting: r(0, 0.53, 1, 0.16), // client-tom.png: waiting for answers, Message Tom
   tomAdherence: r(0, 0.74, 1, 0.14), // client-tom.png: 34 % adherence, last 28 days
+  chat: r(0, 0.44, 1, 0.36), // chat-sophie.png: the thread with Sophie, four messages
 } as const;

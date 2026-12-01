@@ -137,8 +137,8 @@ export const REELS_DE: InfoReel[] = [
   },
   {
     id: 'konsole-funktionen', lang: 'de', title: 'Die Trainer-Konsole in 20 Sekunden', audience: 'trainers', category: 'product', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
-    intro: { title: 'Trainer-Konsole', tag: '6 Funktionen', vo: 'Alles in einer Konsole:' },
-    hooks: ['Coaching in {r:fünf} verschiedenen Apps?', 'Die Konsole in {y:20 Sekunden}', '6 Funktionen, {y:eine} Konsole'],
+    intro: { title: 'Trainer-Konsole', tag: '8 Funktionen', vo: 'Alles in einer Konsole:' },
+    hooks: ['Coaching in {r:fünf} verschiedenen Apps?', 'Die Konsole in {y:20 Sekunden}', '8 Funktionen, {y:eine} Konsole'],
     pain: ['Chat · Check-ins', 'Tabelle · Trainingspläne', 'Formular · Ernährung', 'Notiz · Ziele pro Kunde', 'E-Mail · Einladungen'],
     chapters: [
       { heading: 'Teil 1', tag: 'Kunden', steps: [
@@ -146,7 +146,13 @@ export const REELS_DE: InfoReel[] = [
         { vo: 'Check-ins mit Zahlen, schon ausgefüllt.', item: { kind: 'screen', shot: 'console-mobile/client-sophie.png', focus: M.checkinStats } },
         { vo: 'Ernährungsziele, auch für Ruhetage.', item: { kind: 'screen', shot: 'console-mobile/nutrition.png', focus: M.targets } },
       ] },
-      { heading: 'Teil 2', tag: 'Training', steps: [
+      { heading: 'Teil 2', tag: 'Kontakt', steps: [
+        // Chat and the client's side of it (added 1 Dec 2026 at the owner's request): the same thread in both apps is
+        // what shows the console and the client app are one system. Typed through both apps (chat is end-to-end encrypted).
+        { vo: 'Chat mit jedem Kunden, verschlüsselt.', item: { kind: 'screen', shot: 'console-mobile/chat-sophie.png', focus: M.chat } },
+        { vo: 'Direkt verbunden mit der App deiner Kunden.', item: { kind: 'screen', shot: 'client/chat-coach.png', focus: R.clientChat } },
+      ] },
+      { heading: 'Teil 3', tag: 'Training', steps: [
         { vo: 'Jeder geloggte Satz mit RPE.', item: { kind: 'screen', shot: 'console-mobile/session-detail.png', focus: M.sets } },
         { vo: 'Programme einmal bauen, oft zuweisen.', item: { kind: 'screen', shot: 'console-mobile/programmes.png', focus: M.programme } },
         { vo: 'Kunden per Link einladen.', item: { kind: 'screen', shot: 'console-mobile/invite.png', focus: M.inviteSheet } },
@@ -154,7 +160,7 @@ export const REELS_DE: InfoReel[] = [
       ] },
     ],
     outro: { ask: 'Welche Funktion fehlt dir noch?', sub: '', vo: 'Welche Funktion fehlt dir noch?' },
-    post: 'Die ForgeForm Trainer-Konsole: Kundenübersicht, Check-ins mit ausgefüllten Zahlen, Ernährungsziele auch für Ruhetage, jeder geloggte Satz mit RPE, Programmbibliothek und Einladung per Link. Am Handy und im Browser. Link in Bio. ' + COACH,
+    post: 'Die ForgeForm Trainer-Konsole: Kundenübersicht, Check-ins mit ausgefüllten Zahlen, Ernährungsziele auch für Ruhetage, verschlüsselter Chat direkt mit der App deiner Kunden, jeder geloggte Satz mit RPE, Programmbibliothek und Einladung per Link. Am Handy und im Browser. Link in Bio. ' + COACH,
   },
   // ───────────── For people training on their own ─────────────
   {

@@ -34,6 +34,21 @@ and pushed there; no PR exists (none was asked for).
   reels to publish voiced). To publish one: set `voiceoverEnabled: true,
   musicEnabled: true` on that reel and render it into `videos/de/`.
 
+- 1 Dec, owner asked to add chat, progress photos and "the console is connected
+  to the user app" to `konsole-funktionen`. Chat is in (new chapter "Kontakt":
+  `console-mobile/chat-sophie.png` and `client/chat-coach.png`, the same
+  thread in both apps). Chat is end-to-end encrypted, so those two shots were
+  typed through both apps and captured **in the same two browser sessions**
+  (a new session is a new device and can't read older messages); both sign in
+  before either opens the chat, and before each message the field is
+  unfocused and tapped again (after a send, Flutter's focused DOM input no
+  longer reaches the field). Progress photos: the owner chose photos without
+  people; none can be downloaded here (every image host is blocked), so he
+  was asked to send 2–3. `reset-local.sh` now turns on local attachment
+  storage, which the photo card needs. App defects seen: the chat day divider
+  is hard-coded English ("Today", `chat_timestamps.dart:92`), and the client's
+  empty chat says "er sieht es sofort" of a female coach.
+
 | Profile | Candidates (name, voice id) |
 |---|---|
 | premium-male | Daniel – Corporate Narration `jdKpAe6rxAe99tFGbsAc`; Leonard – Epic & Corporate `0oTMoyM0wBOiv66gewih`; Adrian – Deep and Convincing `aduJlSmEKqbhRQAAMzV2`; Ralf Benz – Premium Audiobook & Documentary `jJxw1Rvgr2c60UdJHPBn`; Lennard – Warm & Trustworthy `HNYELfQMgCeL9N0RGyxo` |

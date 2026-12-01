@@ -170,3 +170,5 @@
 {"date":"2026-12-01T10:14:47.057Z","kind":"music","id":"coach-focus","promptCharacters":1,"seconds":45,"requestId":"5ce798eb3ab3ec69998f05a53bc35a9b"}
 {"date":"2026-12-01T10:15:09.151Z","kind":"music","id":"coach-focus","promptCharacters":300,"seconds":45,"requestId":"a5cd7ad326b1cdf6e349b1ff56f945a6"}
 {"date":"2026-12-01T10:15:26.645Z","kind":"music","id":"gym-drive","promptCharacters":257,"seconds":45,"requestId":"1e1b4bd6ced9d16932f4ca6a43ca1af0"}
+{"date":"2026-12-01T11:14:37.251Z","kind":"tts","key":"c09359a14e0bf8f4","characters":70,"requestId":"97646b1704414672a0f3420998025cc2","model":"eleven_v3","voiceId":"MbbPUteESkJWr4IAaW35","profile":"conversational","reel":"konsole-funktionen"}
+{"date":"2026-12-01T11:14:39.826Z","kind":"tts","key":"fe3d7eb2a0d02d5c","characters":80,"requestId":"9907c282f71e719f23d47f930f04b219","model":"eleven_v3","voiceId":"MbbPUteESkJWr4IAaW35","profile":"conversational","reel":"konsole-funktionen"}
