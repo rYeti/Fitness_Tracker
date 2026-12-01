@@ -48,7 +48,10 @@ if (localApi) {
   const ws = api.protocol === 'https:' ? 'wss:' : 'ws:';
   csp = csp
     .replaceAll(`https://${PRODUCTION_API}`, api.origin)
-    .replaceAll(`wss://${PRODUCTION_API}`, `${ws}//${api.host}`);
+    .replaceAll(`wss://${PRODUCTION_API}`, `${ws}//${api.host}`)
+    // A local API with Attachments:Provider=local serves the files itself, from R2's place in the
+    // policy: without this a demo video (media-src) never loads from the local store.
+    .replaceAll('https://*.r2.cloudflarestorage.com', `https://*.r2.cloudflarestorage.com ${api.origin}`);
 }
 const policyHeaders = {
   'content-security-policy': csp,

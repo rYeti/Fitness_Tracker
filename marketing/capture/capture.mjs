@@ -195,6 +195,23 @@ const GROUPS = {
       ['programmes', async (page) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavProgrammes'), false, 4000); }],
       // The check-in question reel: the coach's own questions (seeded), and Sophie's answers to them.
       ['checkin-questions', async (page) => { await mtab(page, t('consoleNavMore')); await tap(page, t('consoleNavCheckIns'), false, 4000); await tap(page, 'Fragen', true, 3000); }],
+      // The photo strip on Sophie's page (seed-media.mjs), and Nina's demo video: added to Sophie's day as one of
+      // Nina's own exercises (a client-made exercise carries no demo), captured unsaved.
+      ['client-sophie-photos', async (page, view, scale) => { await mtab(page, t('consoleNavDashboardShort')); await tapLabel(page, 'Sophie Keller', 5000); for (let i = 0; i < 3; i++) await scroll(page, view, 900, scale); }],
+      ...[['demo-button', false], ['demo-editor', true]].map(([name, open]) => [name, async (page, view, scale) => {
+        await mtab(page, t('consoleNavDashboardShort')); await tapLabel(page, 'Sophie Keller', 5000); await home(page);
+        await mtab(page, 'Pläne', 5000);
+        await press(page, page.getByRole('button', { name: /^Unterkörper A bearbeiten/ }).first()); await settle(page, 4000);
+        // The picker's last rows sit below a phone-height dialog, where a tap misses: pick on a tall viewport.
+        await page.setViewportSize({ width: view.width, height: 1600 }); await settle(page, 2000);
+        await tap(page, 'Übung hinzufügen', true, 3000);
+        await press(page, page.getByRole('button', { name: /^Rumänisches Kreuzheben Deine eigene/ }).first()); await settle(page, 3000);
+        await page.setViewportSize(view); await settle(page, 1500);
+        await scroll(page, view, 3000, scale); // the new card is the day's last
+        const demo = page.getByRole('button', { name: /^Demo-Video für Rumänisches Kreuzheben/ }).first();
+        await demo.waitFor({ state: 'attached', timeout: 20_000 });
+        if (open) { await press(page, demo); await settle(page, 6000); }
+      }]),
       ['client-sophie-answers', async (page, view, scale) => { await mtab(page, t('consoleNavDashboardShort')); await tapLabel(page, 'Sophie Keller', 5000); await scroll(page, view, 330, scale); }],
     ],
   },
@@ -236,6 +253,9 @@ const GROUPS = {
     shots: [
       // Only screens that show no synced data: the browser client currently never pulls (see ../README.md).
       ['profile', async (page) => { await tab(page, t('profile')); }],
+      // Her progress photos (online-only, seed-media.mjs): Übersicht → Gewichtsfortschritt → Fortschrittsfotos.
+      ['photos', async (page) => { await tab(page, t('dashboard')); await press(page, page.getByRole('button', { name: /^Gewichtsfortschritt$/ }).first()); await settle(page, 4000);
+        await press(page, page.getByRole('button', { name: /^Fortschrittsfotos$/ }).first()); await settle(page, 5000); }],
     ],
   },
 };

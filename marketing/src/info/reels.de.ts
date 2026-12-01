@@ -137,13 +137,14 @@ export const REELS_DE: InfoReel[] = [
   },
   {
     id: 'konsole-funktionen', lang: 'de', title: 'Die Trainer-Konsole in 20 Sekunden', audience: 'trainers', category: 'product', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
-    intro: { title: 'Trainer-Konsole', tag: '6 Funktionen', vo: 'Alles in einer Konsole:' },
-    hooks: ['Coaching in {r:fünf} verschiedenen Apps?', 'Die Konsole in {y:20 Sekunden}', '6 Funktionen, {y:eine} Konsole'],
+    intro: { title: 'Trainer-Konsole', tag: '7 Funktionen', vo: 'Alles in einer Konsole:' },
+    hooks: ['Coaching in {r:fünf} verschiedenen Apps?', 'Die Konsole in {y:20 Sekunden}', '7 Funktionen, {y:eine} Konsole'],
     pain: ['Chat · Check-ins', 'Tabelle · Trainingspläne', 'Formular · Ernährung', 'Notiz · Ziele pro Kunde', 'E-Mail · Einladungen'],
     chapters: [
       { heading: 'Teil 1', tag: 'Kunden', steps: [
         { vo: 'Alle Kunden auf einen Blick.', item: { kind: 'screen', shot: 'console-mobile/dashboard.png', focus: M.roster } },
         { vo: 'Check-ins mit Zahlen, schon ausgefüllt.', item: { kind: 'screen', shot: 'console-mobile/client-sophie.png', focus: M.checkinStats } },
+        { vo: 'Fortschrittsfotos, mit Datum.', item: { kind: 'screen', shot: 'console-mobile/client-sophie-photos.png', focus: M.photos } },
         { vo: 'Ernährungsziele, auch für Ruhetage.', item: { kind: 'screen', shot: 'console-mobile/nutrition.png', focus: M.targets } },
       ] },
       { heading: 'Teil 2', tag: 'Kontakt', steps: [
@@ -158,7 +159,7 @@ export const REELS_DE: InfoReel[] = [
       ] },
     ],
     outro: { ask: 'Welche Funktion fehlt dir noch?', sub: '', vo: 'Welche Funktion fehlt dir noch?' },
-    post: 'Die ForgeForm Trainer-Konsole: Kundenübersicht, Check-ins mit ausgefüllten Zahlen, Ernährungsziele auch für Ruhetage, verschlüsselter Chat direkt mit der App deiner Kunden, jeder geloggte Satz mit RPE und Programmbibliothek. Am Handy und im Browser. Link in Bio. ' + COACH,
+    post: 'Die ForgeForm Trainer-Konsole: Kundenübersicht, Check-ins mit ausgefüllten Zahlen, Fortschrittsfotos, Ernährungsziele auch für Ruhetage, verschlüsselter Chat direkt mit der App deiner Kunden, jeder geloggte Satz mit RPE und Programmbibliothek. Am Handy und im Browser. Link in Bio. ' + COACH,
   },
   // ───────────── For people training on their own ─────────────
   {
@@ -270,6 +271,38 @@ export const REELS_DE: InfoReel[] = [
     post: 'Doppelte Progression: gleiches Gewicht, bis du eine Wiederholung mehr schaffst, dann 2,5 kg drauf und zurück auf die untere Wiederholungszahl. ForgeForm zeigt dir über jedem Satz, was du letztes Mal geschafft hast. Link in Bio. #krafttraining #progressiveoverload ' + SOLO,
   },
   // ───────────── Added 1 Dec 2026 from reports/Next shorts for TikTok.md ─────────────
+  {
+    id: 'fotos-galerie', lang: 'de', title: 'Fortschrittsfotos in der Galerie', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
+    intro: { title: 'Fortschrittsfotos', tag: 'an einem Ort', vo: 'Oder so:' },
+    hooks: ['Wo liegen die Fotos deiner Kunden? {r:In deiner Galerie?}', 'Fortschrittsfotos {r:im Chat}?', '„Schick mir nochmal das Foto {r:vom Oktober}“'],
+    pain: ['Chat · Foto von Sophie', 'Galerie · 2.418 Fotos', '„Schick mir nochmal das Foto vom Oktober“', 'Ordner · Kunden_Fotos_final_2'],
+    chapters: [
+      // Stock photos without people (capture/stock/SOURCES.md); never claim the photos are encrypted (only chat is).
+      { heading: 'Teil 1', tag: 'Fotos', steps: [
+        { vo: 'Dein Kunde macht das Foto in der App.', item: { kind: 'screen', shot: 'client/photos.png', focus: R.clientPhotos } },
+        { vo: 'Du siehst es bei ihm, mit Datum.', item: { kind: 'screen', shot: 'console-mobile/client-sophie-photos.png', focus: M.photos } },
+        { vo: 'Nicht in deiner Galerie.', callout: 'Nicht in deiner Galerie.' },
+      ] },
+    ],
+    outro: { ask: 'Wo landen die Fotos deiner Kunden?', sub: '', vo: 'Wo landen die Fotos deiner Kunden?' },
+    post: 'Fortschrittsfotos deiner Kunden im Chat und in deiner Handy-Galerie? In ForgeForm macht dein Kunde das Foto in der App, und du siehst es in der Trainer-Konsole bei ihm, mit Datum. Link in Bio. ' + COACH,
+  },
+  {
+    id: 'demo-videos', lang: 'de', title: 'Demo-Videos für Übungen', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
+    intro: { title: 'Demo-Videos', tag: 'deine eigenen', vo: 'Oder so:' },
+    hooks: ['„Wie ging nochmal Kreuzheben?“ {r:Zum 20. Mal}', 'Die gleiche Technikfrage, {r:jede Woche}?', 'Erklär die Übung {y:einmal}'],
+    pain: ['Chat · „Wie ging nochmal RDL?“', 'Chat · „Ist das so richtig?“ (Video)', 'Link · Video, 14:32 min', 'Sprachnachricht · 3 min'],
+    chapters: [
+      // Stock clip with the face out of frame (capture/stock/SOURCES.md). Demo videos need a paid trainer plan: said on screen and in the post.
+      { heading: 'Teil 1', tag: 'Demo-Video', steps: [
+        { vo: 'Dein eigenes Video, direkt an der Übung.', item: { kind: 'screen', shot: 'console-mobile/demo-button.png', focus: M.demoCard } },
+        { vo: 'Deine Kunden sehen es bei dieser Übung.', note: 'In den bezahlten Trainer-Tarifen', item: { kind: 'screen', shot: 'console-mobile/demo-editor.png', focus: M.demoVideo } },
+        { vo: 'Einmal erklären. Für alle.', callout: 'Einmal erklären. Für alle.' },
+      ] },
+    ],
+    outro: { ask: 'Welche Übung erklärst du am häufigsten?', sub: '', vo: 'Welche Übung erklärst du am häufigsten?' },
+    post: 'Die gleiche Technikfrage zum zwanzigsten Mal? In der ForgeForm Trainer-Konsole hängst du dein eigenes Demo-Video an eine Übung, und deine Kunden sehen es, wenn sie diese Übung trainieren. In den bezahlten Trainer-Tarifen. Link in Bio. ' + COACH,
+  },
   {
     id: 'hybrid-blindflug', lang: 'de', title: 'Hybrid-Coaching: die anderen 6 Tage', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,
     intro: { title: 'Hybrid-Coaching', tag: 'die anderen 6 Tage', vo: 'Oder so:' },
