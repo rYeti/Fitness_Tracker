@@ -295,13 +295,15 @@ export const REELS_DE: InfoReel[] = [
     chapters: [
       // Stock clip with the face out of frame (capture/stock/SOURCES.md). Demo videos need a paid trainer plan: said on screen and in the post.
       { heading: 'Teil 1', tag: 'Demo-Video', steps: [
-        { vo: 'Dein eigenes Video, direkt an der Übung.', item: { kind: 'screen', shot: 'console-mobile/demo-button.png', focus: M.demoCard } },
-        { vo: 'Deine Kunden sehen es bei dieser Übung.', note: 'In den bezahlten Trainer-Tarifen', item: { kind: 'screen', shot: 'console-mobile/demo-editor.png', focus: M.demoVideo } },
+        // The coach's own upload first (the owner: it looked like videos the app ships): empty editor, then the card, then the video.
+        { vo: 'Du lädst dein eigenes Video hoch.', item: { kind: 'screen', shot: 'console-mobile/demo-empty.png', focus: M.demoEmpty } },
+        { vo: 'Es hängt direkt an der Übung.', item: { kind: 'screen', shot: 'console-mobile/demo-button.png', focus: M.demoCard } },
+        { vo: 'Deine Kunden sehen dein Video bei dieser Übung.', note: 'In den bezahlten Trainer-Tarifen', item: { kind: 'screen', shot: 'console-mobile/demo-editor.png', focus: M.demoVideo } },
         { vo: 'Einmal erklären. Für alle.', callout: 'Einmal erklären. Für alle.' },
       ] },
     ],
     outro: { ask: 'Welche Übung erklärst du am häufigsten?', sub: '', vo: 'Welche Übung erklärst du am häufigsten?' },
-    post: 'Die gleiche Technikfrage zum zwanzigsten Mal? In der ForgeForm Trainer-Konsole hängst du dein eigenes Demo-Video an eine Übung, und deine Kunden sehen es, wenn sie diese Übung trainieren. In den bezahlten Trainer-Tarifen. Link in Bio. ' + COACH,
+    post: 'Die gleiche Technikfrage zum zwanzigsten Mal? In der ForgeForm Trainer-Konsole nimmst du die Übung einmal selbst auf und lädst dein Video an der Übung hoch; deine Kunden sehen es, wenn sie diese Übung trainieren. In den bezahlten Trainer-Tarifen. Link in Bio. ' + COACH,
   },
   {
     id: 'hybrid-blindflug', lang: 'de', title: 'Hybrid-Coaching: die anderen 6 Tage', audience: 'trainers', category: 'problem', series: 'Für Coaches', silent: true, audio: FOR_COACHES,

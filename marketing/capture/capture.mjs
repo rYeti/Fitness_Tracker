@@ -198,17 +198,19 @@ const GROUPS = {
       // The photo strip on Sophie's page (seed-media.mjs), and Nina's demo video: added to Sophie's day as one of
       // Nina's own exercises (a client-made exercise carries no demo), captured unsaved.
       ['client-sophie-photos', async (page, view, scale) => { await mtab(page, t('consoleNavDashboardShort')); await tapLabel(page, 'Sophie Keller', 5000); for (let i = 0; i < 3; i++) await scroll(page, view, 900, scale); }],
-      ...[['demo-button', false], ['demo-editor', true]].map(([name, open]) => [name, async (page, view, scale) => {
+      ...[['demo-button', false, 'Rumänisches Kreuzheben', 'Demo-Video für Rumänisches Kreuzheben'], ['demo-editor', true, 'Rumänisches Kreuzheben', 'Demo-Video für Rumänisches Kreuzheben'],
+        // Nina's Kniebeuge has no video yet: the editor's empty state is the coach recording their own.
+        ['demo-empty', true, 'Kniebeuge', 'Demo-Video für Kniebeuge hinzufügen']].map(([name, open, exercise, label]) => [name, async (page, view, scale) => {
         await mtab(page, t('consoleNavDashboardShort')); await tapLabel(page, 'Sophie Keller', 5000); await home(page);
         await mtab(page, 'Pläne', 5000);
         await press(page, page.getByRole('button', { name: /^Unterkörper A bearbeiten/ }).first()); await settle(page, 4000);
         // The picker's last rows sit below a phone-height dialog, where a tap misses: pick on a tall viewport.
         await page.setViewportSize({ width: view.width, height: 1600 }); await settle(page, 2000);
         await tap(page, 'Übung hinzufügen', true, 3000);
-        await press(page, page.getByRole('button', { name: /^Rumänisches Kreuzheben Deine eigene/ }).first()); await settle(page, 3000);
+        await press(page, page.getByRole('button', { name: new RegExp(`^${exercise} Deine eigene`) }).first()); await settle(page, 3000);
         await page.setViewportSize(view); await settle(page, 1500);
         await scroll(page, view, 3000, scale); // the new card is the day's last
-        const demo = page.getByRole('button', { name: /^Demo-Video für Rumänisches Kreuzheben/ }).first();
+        const demo = page.getByRole('button', { name: new RegExp(`^${label}`) }).last();
         await demo.waitFor({ state: 'attached', timeout: 20_000 });
         if (open) { await press(page, demo); await settle(page, 6000); }
       }]),

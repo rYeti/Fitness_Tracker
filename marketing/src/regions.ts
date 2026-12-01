@@ -108,6 +108,7 @@ export const M = {
   ciAnswers: r(0, 0.18, 1, 0.25), // client-sophie-answers.png: her answers to those questions
   rvSessions: r(0, 0.26, 1, 0.07), rvSets: r(0, 0.565, 1, 0.27), // session-review.png: Wed/Fri/Sat sessions; one exercise's sets with RPE
   photos: r(0, 0.17, 1, 0.21), // client-sophie-photos.png: Sophie's three progress photos with dates
+  demoEmpty: r(0, 0.61, 1, 0.36), // demo-empty.png: "Noch kein Demo-Video" and Video auswählen
   demoCard: r(0, 0.53, 1, 0.37), demoVideo: r(0, 0.19, 1, 0.76), // demo-button.png: the exercise card with Demo-Video; demo-editor.png: the playing video
   rosterTom: r(0, 0.725, 1, 0.165), // client-sophie-2.png (despite its name, the roster scrolled down): Tom at 35 %
 } as const;
