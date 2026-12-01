@@ -23,7 +23,7 @@ void setupLocator() {
     () => ApiClient(
       baseUrl: 'https://world.openfoodfacts.org/api/v2/',
       headers: const {
-        'User-Agent': 'ForgeForm - Android - 1.0 - yetitime69@gmail.com',
+        'User-Agent': 'ForgeForm - Android - 1.0 - forgeform.de',
       },
     ),
   );

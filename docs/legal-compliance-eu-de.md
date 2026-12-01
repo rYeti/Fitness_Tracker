@@ -870,7 +870,7 @@ fact in this document carries its source from now on.
 | Item | Where | After §19 |
 |---|---|---|
 | Impressum | §5 | links in every screen that needs one; **the page itself is still to write** (needs §3's answers) |
-| Privacy policy text | §6, §17.5 | two false statements removed, retention periods added; **the full Art. 13 text is still to write** |
+| Privacy policy text | §6, §17.5 | two false statements removed, retention periods added; full Art. 13 text drafted for website, app and console (§21), two host facts and the lawyer's review still open |
 | Age check | §11 | done: 16, calendar years, API-enforced |
 | Account deletion and Stripe/RevenueCat | §8d | done |
 | Paywall copy | §8a | done; links to terms and withdrawal pages that do not exist yet |
@@ -1144,3 +1144,92 @@ and the confirmation page that said "received" for a message nobody kept would
 each have looked fine from where it sat. Building it meant testing the chain end to end,
 and ordering the steps so that the one failure that can't be undone, telling a
 consumer their cancellation arrived when it didn't, can't happen.
+
+---
+
+## 21. The privacy policy the app links to, and the deletion page
+
+### 21a. What was wrong: the link worked and pointed at the wrong text
+
+Every screen that must link to the privacy policy did (§19, §20c). The links
+were green in `legal_links_test.dart`, the website answered 200 at
+`/privacy-policy` (`website/nginx.conf` rewrites it to `privacy.html`), and the
+browser suite checked the page loaded. All of that was true, and a user who
+tapped "Privacy" at registration still landed on a page titled *Privacy on this
+website* whose banner said *"The app has its own privacy policy."* The app's own
+policy was `privacy-policy.html` in the repository root, which nothing has served
+since the website moved from Netlify to Dokploy (`docs/web-hosting-dokploy.md` §5:
+Netlify keeps only a redirect). So the consent checkbox of §17.2 pointed at a
+document that disclaimed the processing it asked consent for.
+
+No test could see this, because every test asked whether a link *resolves*, never
+what the page it resolves to *covers*. A redirect, a rewrite and a page title are
+three hops, each correct on its own; the mistake lived in the sentence at the end
+of the chain. It is the same shape as §20d's lesson: a legal duty is a chain, and
+here the last link was text.
+
+### 21b. One policy, not two
+
+The fix merges both into the page the links already reach, `website/de/datenschutz.html`
+(the original) and `website/privacy.html` (its translation). Two policies, one for
+the site and one for the app, would have meant a second URL, a second set of app
+links and two texts that drift apart; the site's own processing is three
+paragraphs, which fit as section 2. Nothing in the app or in `nginx.conf` had to
+change, which is the point: the links were right, the text behind them was not.
+
+What the text states, and where each fact came from, so the next change can check
+it against the same source rather than against memory:
+
+| Fact in the policy | Source |
+|---|---|
+| Sessions 30 days, browser 24 h | `AuthService.cs` (`Jwt:RefreshTokenDays`, `BrowserRefreshLifetime`) |
+| Reset links 15 min, confirmation links 7 days | `AuthService.cs`, §17.4 |
+| Push tokens deleted after 90 days unseen | `RetentionSweeper.DeviceTokenUnseenFor` |
+| Chat attachments 45 days on the server | `docs/chat-attachments.md` |
+| Invoices 8 years | §18 (§147 AO, §257 HGB as amended 2025) |
+| Push carries the sender's name in plain text | `PushNotificationService.cs` (`senderName`) |
+| What a trainer sees, including older photos | §7b, §17.3, `docs/trainer-progress-photos.md` |
+| Health consent withdrawn = account deleted | §17.2 |
+| Phone database encrypted, browser's not | `docs/device-encryption-and-pinning.md`, §4 |
+| Processors and regions | §6's table |
+| Supervisory authority | the operator is in Augsburg, so the Bayerisches Landesamt für Datenschutzaufsicht (Ansbach) |
+
+Two facts are still in square brackets because only the operator has them: who
+hosts the Postgres database and where (§3, item 5), and who rents the Dokploy
+server (`docs/web-hosting-dokploy.md` §4). The draft banner stays until those are
+filled in and a lawyer has read the text; the policy is written to be checked,
+not to be final.
+
+The processors are a list, not the table this document uses. A three-column
+table of long German compounds overflows a 360 px phone, and the site's
+stylesheet has no table rules; a list needs none.
+
+### 21c. The deletion page
+
+Google Play asks for a web address where someone who no longer has the app can
+ask for their account to be deleted (§9). `website/delete-account.html` and
+`website/de/konto-loeschen.html` say how to do it in the app, how to do it by
+email without it, what is deleted, and what stays: invoices for 8 years, and a
+Google Play subscription, which does not end with the account. The email route
+asks for a request from the account's own address, because a deletion request
+from anyone else would let a stranger delete an account; it is the same reason
+§20b's cancellation page records rather than acts. nginx's `try_files` serves
+both without a new rule.
+
+### 21d. Two small ones on the way
+
+- **The wellness line** of §13 now sits under the adaptive calorie target
+  (`adaptiveTdeeNotMedicalAdvice`), the one screen where the app *recommends* an
+  intake. The terms already carried it; a user who never opens the terms meets it
+  where the number is.
+- **Open Food Facts' User-Agent** carried the developer's personal email address to
+  a third party on every food search (§2, P2). OFF asks for an app name and a way
+  to reach its author, and a website is one of the forms its documentation shows,
+  so it now says `forgeform.de`.
+
+### 21e. The lesson
+
+A link test proves a door opens, not what is behind it. Where a duty is the
+content of a page, the check is reading the page that the real link reaches, in
+both languages, end to end, and the fact table above is what makes the next
+reading quicker than this one.

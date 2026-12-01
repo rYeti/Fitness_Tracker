@@ -1030,6 +1030,13 @@ class _ProgressScreenState extends State<ProgressScreen>
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.adaptiveTdeeNotMedicalAdvice,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   // A trainer's targets replace the user's own goal, so applying
                   // the estimate to it would change nothing the user sees.
                   if (context
