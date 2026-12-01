@@ -5,7 +5,7 @@
   "id": "weihnachtsmarkt",
   "name": "01-weihnachtsmarkt",
   "audience": "independent",
-  "caption": "Weihnachtsmarkt in Kalorien, pro Portion: Glühwein 0,2 l 192 kcal, Eierpunsch 0,2 l 340 kcal, Rostbratwurst 100 g (ohne Brötchen) 178 kcal, gebratene Maronen 100 g 228 kcal, Langos 150 g 510 kcal. Werte aus dem Bundeslebensmittelschlüssel (BLS 4.0). App: ForgeForm, Link in Bio. #weihnachtsmarkt #kalorien #fitness #krafttraining #gym #ernährung #fitnesstipps\n\nStimme: KI"
+  "comment": "Was hättest du geschätzt? Schreib deine Reihenfolge 👇"
  },
  {
   "n": 2,
@@ -13,7 +13,7 @@
   "id": "konsole-funktionen",
   "name": "02-konsole-funktionen",
   "audience": "trainers",
-  "caption": "Die ForgeForm Trainer-Konsole: Kundenübersicht, Check-ins mit ausgefüllten Zahlen, Ernährungsziele auch für Ruhetage, verschlüsselter Chat direkt mit der App deiner Kunden, jeder geloggte Satz mit RPE und Programmbibliothek. Am Handy und im Browser. Link in Bio. #personaltrainer #onlinecoaching #fitnesscoach #coaching\n\nStimme: KI"
+  "comment": "Welche Funktion fehlt dir noch? 👇"
  },
  {
   "n": 3,
@@ -21,7 +21,7 @@
   "id": "checkin-fragen",
   "name": "03-checkin-fragen",
   "audience": "trainers",
-  "caption": "Eigene Fragen im Check-in: In der ForgeForm Trainer-Konsole legst du deine Fragen einmal an (Bewertung 1–5, Ja/Nein oder Text), für alle oder pro Kunde. Dein Kunde sieht seine Woche schon ausgefüllt und beantwortet darunter deine Fragen. Link in Bio. #personaltrainer #onlinecoaching #fitnesscoach #coaching\n\nStimme: KI"
+  "comment": "Welche Frage stellst du jeden Check-in? 👇"
  },
  {
   "n": 4,
@@ -29,7 +29,7 @@
   "id": "hybrid-blindflug",
   "name": "04-hybrid-blindflug",
   "audience": "trainers",
-  "caption": "Hybrid-Coaching: einmal die Woche im Studio, sechs Tage dazwischen. In der ForgeForm Trainer-Konsole siehst du jede Einheit, die dein Kunde allein trainiert, Satz für Satz mit RPE, und wer abrutscht, steht im Dashboard. Link in Bio. #personaltrainer #onlinecoaching #fitnesscoach #coaching\n\nStimme: KI"
+  "comment": "Wie viele Tage die Woche siehst du deine Kunden wirklich? 👇"
  },
  {
   "n": 5,
@@ -37,7 +37,7 @@
   "id": "wursttheke",
   "name": "05-wursttheke",
   "audience": "independent",
-  "caption": "Wursttheke, je 50 g: Putenbrust 54 kcal und 11,5 g Protein, Kochschinken 65 kcal und 11,3 g, Salami 187 kcal und 11,8 g, Leberwurst 179 kcal und 6,2 g. Werte aus dem Bundeslebensmittelschlüssel (BLS 4.0). App: ForgeForm, Link in Bio. #supermarktcheck #protein #fitness #krafttraining #gym #ernährung #fitnesstipps\n\nStimme: KI"
+  "comment": "Was liegt bei dir aufs Brot? 👇"
  },
  {
   "n": 6,
@@ -45,7 +45,7 @@
   "id": "sonntag-checkins",
   "name": "06-sonntag-checkins",
   "audience": "trainers",
-  "caption": "Sonntagabend, 17 Check-ins offen, die Hälfte ohne Zahlen. In der ForgeForm Trainer-Konsole kommen Check-ins mit Einheiten, Kalorienschnitt, Tagen im Ziel und Gewichtstrend schon ausgefüllt an, aus dem, was dein Kunde geloggt hat. Link in Bio. #personaltrainer #onlinecoaching #fitnesscoach #coaching\n\nStimme: KI"
+  "comment": "Wie lange sitzt du sonntags an Check-ins? 👇"
  },
  {
   "n": 7,
@@ -53,8 +53,7 @@
   "id": "kalorien-fehler",
   "name": "07-kalorien-fehler",
   "audience": "independent",
-  "keyword": "1, 2 oder 3",
-  "caption": "Drei Fehler beim Kalorienzählen: schätzen statt scannen, Kleinigkeiten vergessen (30 g Mandeln = 163 kcal), nur auf den Tag statt auf die Woche schauen. App: ForgeForm, Link in Bio. #kalorienzählen #abnehmen #fitness #krafttraining #gym #ernährung #fitnesstipps\n\nStimme: KI"
+  "comment": "Welcher war es bei dir: 1, 2 oder 3? 👇"
  },
  {
   "n": 8,
@@ -62,7 +61,7 @@
   "id": "stille-kuendigung",
   "name": "08-stille-kuendigung",
   "audience": "trainers",
-  "caption": "Kunden kündigen selten laut. Erst fällt die Trainingstreue, dann bleibt der Check-in aus. In der ForgeForm Trainer-Konsole siehst du beides, bevor es zu spät ist. Link in Bio. #personaltrainer #onlinecoaching #fitnesscoach #coaching\n\nStimme: KI"
+  "comment": "Woran merkst du, dass ein Kunde abspringt? 👇"
  },
  {
   "n": 9,
@@ -70,7 +69,7 @@
   "id": "chats-tabellen",
   "name": "09-chats-tabellen",
   "audience": "trainers",
-  "caption": "Chats, Tabellen, Formulare: irgendwann weißt du nicht mehr, wo was steht. In der ForgeForm Trainer-Konsole hast du Kunden, Ziele, Pläne und jeden geloggten Satz an einem Ort, am Handy und im Browser. Link in Bio. #personaltrainer #onlinecoaching #fitnesscoach #coaching\n\nStimme: KI"
+  "comment": "Wie viele Apps nutzt du gerade fürs Coaching? 👇"
  },
  {
   "n": 10,
@@ -78,8 +77,7 @@
   "id": "protein-snacks",
   "name": "10-protein-snacks",
   "audience": "independent",
-  "keyword": "Liste",
-  "caption": "Fünf Snacks mit 20 g Protein und mehr, alle unter 200 kcal: Skyr, Magerquark, körniger Frischkäse (je 200 g), Thunfisch im eigenen Saft (120 g), Tofu (150 g). Werte aus dem Bundeslebensmittelschlüssel. Kommentier LISTE. App: ForgeForm, Link in Bio. #protein #highprotein #fitness #krafttraining #gym #ernährung #fitnesstipps\n\nStimme: KI"
+  "comment": "Kommentier LISTE und du bekommst die Einkaufsliste 👇"
  },
  {
   "n": 11,
@@ -87,7 +85,7 @@
   "id": "onboarding-schnell",
   "name": "11-onboarding-schnell",
   "audience": "trainers",
-  "caption": "Neuer Online-Kunde ohne PDF-Mails und Formulare: in der ForgeForm Trainer-Konsole einladen (Link oder Code), Kalorien- und Makroziele setzen, Plan aus deiner Bibliothek zuweisen. Link in Bio. #personaltrainer #onlinecoaching #fitnesscoach #coaching\n\nStimme: KI"
+  "comment": "Was nervt dich beim Onboarding am meisten? 👇"
  },
  {
   "n": 12,
@@ -95,7 +93,7 @@
   "id": "ruhetag-ziele",
   "name": "12-ruhetag-ziele",
   "audience": "trainers",
-  "caption": "Trainingstag und Ruhetag mit eigenen Kalorienzielen: in der ForgeForm Trainer-Konsole setzt du beide, die App deines Kunden nimmt automatisch das Ziel des Tages. Protein bleibt gleich, die Kohlenhydrate wandern. Link in Bio. #personaltrainer #onlinecoaching #fitnesscoach #coaching\n\nStimme: KI"
+  "comment": "Ein Kalorienziel oder zwei: Wie machst du das? 👇"
  },
  {
   "n": 13,
@@ -103,7 +101,7 @@
   "id": "programm-bibliothek",
   "name": "13-programm-bibliothek",
   "audience": "trainers",
-  "caption": "Ein Programm einmal bauen und jedem Kunden als eigene Kopie zuweisen, die du anpassen kannst, ohne das Original zu ändern: die Programmbibliothek der ForgeForm Trainer-Konsole. Link in Bio. #personaltrainer #onlinecoaching #fitnesscoach #coaching\n\nStimme: KI"
+  "comment": "Wie viele Pläne baust du jede Woche neu? 👇"
  },
  {
   "n": 14,
@@ -111,39 +109,54 @@
   "id": "trainingsrueckblick",
   "name": "14-trainingsrueckblick",
   "audience": "trainers",
-  "caption": "„Lief gut“ sagt dir nichts. In der ForgeForm Trainer-Konsole siehst du jede Einheit und jeden Satz, den dein Kunde loggt: Gewicht, Wiederholungen, RPE. Link in Bio. #personaltrainer #onlinecoaching #fitnesscoach #coaching\n\nStimme: KI"
+  "comment": "Woran siehst du, ob ein Kunde Fortschritte macht? 👇"
  },
  {
   "n": 15,
-  "date": "2027-01-01",
-  "id": "app-funktionen",
-  "name": "15-app-funktionen",
-  "audience": "independent",
-  "caption": "ForgeForm: Trainingsplan im Kalender, Sätze tracken mit dem letzten Mal direkt darüber, Barcode-Scanner, Ernährungstagebuch mit Makros und Gewichtstrend in einer App. Link in Bio. #fitness #krafttraining #gym #ernährung #fitnesstipps\n\nStimme: KI"
+  "date": "2026-12-30",
+  "id": "fotos-galerie",
+  "name": "15-fotos-galerie",
+  "audience": "trainers",
+  "comment": "Wo landen die Fotos deiner Kunden gerade? 👇"
  },
  {
   "n": 16,
-  "date": "2027-01-03",
-  "id": "ober-unter-plan",
-  "name": "16-ober-unter-plan",
+  "date": "2027-01-01",
+  "id": "app-funktionen",
+  "name": "16-app-funktionen",
   "audience": "independent",
-  "keyword": "Plan",
-  "caption": "4-Tage-Split Ober/Unter, die Grundübungen: Mo + Do Oberkörper (Bankdrücken 4×6–8, Rudern 4×8–10, Schulterdrücken 3×8–10), Di + Fr Unterkörper (Kniebeuge 4×5–8, Rumänisches Kreuzheben 3×8–10). Kommentier PLAN für den ganzen Plan. App: ForgeForm, Link in Bio. #fitness #krafttraining #gym #ernährung #fitnesstipps\n\nStimme: KI"
+  "comment": "Welche Funktion nutzt du am meisten? 👇"
  },
  {
   "n": 17,
-  "date": "2027-01-05",
-  "id": "protein-rechnung",
-  "name": "17-protein-rechnung",
+  "date": "2027-01-03",
+  "id": "ober-unter-plan",
+  "name": "17-ober-unter-plan",
   "audience": "independent",
-  "caption": "Etwa 1,6 g Protein pro kg Körpergewicht: darüber brachte mehr Protein in einer Meta-Analyse aus 49 Studien keinen zusätzlichen Muskelzuwachs (Morton et al., Br J Sports Med 2018). Bei 84,6 kg: rund 135 g am Tag, 4 × 34 g. App: ForgeForm, Link in Bio. #protein #muskelaufbau #fitness #krafttraining #gym #ernährung #fitnesstipps\n\nStimme: KI"
+  "comment": "Kommentier PLAN und du bekommst den ganzen Plan 👇"
  },
  {
   "n": 18,
+  "date": "2027-01-05",
+  "id": "protein-rechnung",
+  "name": "18-protein-rechnung",
+  "audience": "independent",
+  "comment": "Quelle: Morton et al. 2018, Meta-Analyse aus 49 Studien. Speicher dir das 👇"
+ },
+ {
+  "n": 19,
   "date": "2027-01-07",
   "id": "progression",
-  "name": "18-progression",
+  "name": "19-progression",
   "audience": "independent",
-  "caption": "Doppelte Progression: gleiches Gewicht, bis du eine Wiederholung mehr schaffst, dann 2,5 kg drauf und zurück auf die untere Wiederholungszahl. ForgeForm zeigt dir über jedem Satz, was du letztes Mal geschafft hast. Link in Bio. #krafttraining #progressiveoverload #fitness #krafttraining #gym #ernährung #fitnesstipps\n\nStimme: KI"
+  "comment": "Schick das deinem Trainingspartner 💪"
+ },
+ {
+  "n": 20,
+  "date": "2027-01-09",
+  "id": "demo-videos",
+  "name": "20-demo-videos",
+  "audience": "trainers",
+  "comment": "Welche Übung erklärst du am häufigsten? 👇"
  }
 ]
