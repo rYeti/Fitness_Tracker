@@ -129,7 +129,8 @@ async function openFoodSearch(page) {
     await press(page, back.first()); await settle(page, 1500);
   }
   await page.setViewportSize({ width: 360, height: 1400 }); await settle(page, 1500);
-  await tab(page, t('food')); await tap(page, 'Lebensmittel zu Snacks hinzufügen', true, 3000);
+  // The first meal's add button: with a synced diary, Snacks sits below even this tall viewport (nothing is saved).
+  await tab(page, t('food')); await tap(page, /^Lebensmittel zu .* hinzufügen$/, false, 3000);
   await page.setViewportSize({ width: 360, height: 760 }); await settle(page, 1500);
 }
 // The search field carries no label in the semantics tree; it is the box under the app bar.
@@ -207,6 +208,12 @@ const GROUPS = {
       ].map(([name, q]) => [`ex-${name}`, async (page) => { await openLibrary(page); await searchExercise(page, q); }]),
       ...[['skyr', 'Skyr', /^Skyr, Frischkäse/, '200'], ['magerquark', 'Magerquark', /^Speisequark Magerstufe/, '200'], ['koerniger-frischkaese', 'Körniger', /^Körniger Frischkäse/, '200'],
         ['thunfisch', 'Thunfisch im eigenen', /^Thunfisch im eigenen Saft/, '120'], ['tofu', 'Tofu', /^Tofu 115/, '150'], ['mandeln', 'Mandel', /^Mandel süß \d/, '30'],
+        // Weihnachtsmarkt-Check (a portion each, as a stand serves it) and the deli counter (50 g, about three slices).
+        ['gluehwein', 'Glühwein', /^Glühwein \d/, '200'], ['rostbratwurst', 'Rostbratwurst', /^Rostbratwurst \d/, '100'],
+        ['maronen', 'Marone, gebraten', /^Edelkastanie\/Marone, gebraten/, '100'], ['eierpunsch', 'Eierpunsch', /^Eierpunsch \d/, '200'],
+        ['langos', 'Langos', /^Langos/, '150'],
+        ['putenbrust', 'Putenbrust', /^Putenbrust, Kochpökelware, geräuchert \d/, '50'], ['kochschinken', 'Kochschinken, Kochpökelware', /^Schwein Kochschinken, Kochpökelware \d/, '50'],
+        ['salami', 'Salami', /^Salami \d/, '50'], ['leberwurst', 'Delikatess Leberwurst', /^Delikatess Leberwurst/, '50'],
       ].map(([name, query, result, grams]) => [`food-${name}`, async (page) => {
         await openFoodSearch(page); await searchFood(page, query);
         await press(page, page.getByRole('button', { name: result }).first()); await settle(page, 3000);

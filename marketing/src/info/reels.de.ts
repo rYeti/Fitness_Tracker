@@ -269,4 +269,45 @@ export const REELS_DE: InfoReel[] = [
     outro: { ask: 'Schick das deinem Trainingspartner.', sub: '', vo: 'Schick das deinem Trainingspartner.' },
     post: 'Doppelte Progression: gleiches Gewicht, bis du eine Wiederholung mehr schaffst, dann 2,5 kg drauf und zurück auf die untere Wiederholungszahl. ForgeForm zeigt dir über jedem Satz, was du letztes Mal geschafft hast. Link in Bio. #krafttraining #progressiveoverload ' + SOLO,
   },
+  // ───────────── Added 1 Dec 2026 from reports/Next shorts for TikTok.md ─────────────
+  {
+    id: 'weihnachtsmarkt', lang: 'de', title: 'Weihnachtsmarkt-Check', audience: 'independent', category: 'education', series: 'Kalorien', silent: true, audio: TEACHING,
+    intro: { title: 'Weihnachtsmarkt', tag: 'Kalorien-Check', vo: 'Der Check:' },
+    hooks: ['Glühwein, Bratwurst, Langos: {y:Was hat am meisten?}', 'Rate mal: {r:Glühwein} oder {r:Bratwurst}?', 'Der {y:Weihnachtsmarkt} in Kalorien'],
+    pain: ['„Nur ein Glühwein“', '„Die Bratwurst zählt doch nicht“', 'Weihnachtsfeier · Freitag', 'Weihnachtsmarkt · Samstag', '„Ab Januar zähl ich wieder“'],
+    chapters: [
+      // Values are the app's BLS 4.0 entries for the portion shown on screen; press figures for Glühwein disagree, so none is used.
+      { heading: 'Teil 1', tag: 'Trinken', steps: [
+        { vo: 'Glühwein, 0,2 l: 192 kcal.', item: { kind: 'food', name: 'Glühwein', grams: 200, kcal: 192, protein: 0.5, bls: 'P281000', says: '192 kcal' }, screen: { shot: 'trainee/food-gluehwein.png', focus: R.kcal1 } },
+        { vo: 'Eierpunsch, 0,2 l: 340 kcal.', item: { kind: 'food', name: 'Eierpunsch', grams: 200, kcal: 340, protein: 6.4, bls: 'P8A3000', says: '340 kcal' }, screen: { shot: 'trainee/food-eierpunsch.png', focus: R.kcal1 } },
+      ] },
+      { heading: 'Teil 2', tag: 'Essen', steps: [
+        { vo: 'Rostbratwurst ohne Brötchen: 178 kcal.', item: { kind: 'food', name: 'Rostbratwurst', grams: 100, kcal: 178, protein: 15.9, bls: 'W222600', says: '178 kcal' }, screen: { shot: 'trainee/food-rostbratwurst.png', focus: R.kcal1 } },
+        { vo: 'Gebratene Maronen, 100 g: 228 kcal.', item: { kind: 'food', name: 'Maronen, gebraten', grams: 100, kcal: 228, protein: 3, bls: 'H230182', says: '228 kcal' }, screen: { shot: 'trainee/food-maronen.png', focus: R.kcal3 } },
+        { vo: 'Langos, 150 g: 510 kcal.', item: { kind: 'food', name: 'Langos', grams: 150, kcal: 510, protein: 12.9, bls: 'D7A6700', says: '510 kcal' }, screen: { shot: 'trainee/food-langos.png', focus: R.kcal2 } },
+        { vo: 'Der Eierpunsch hat fast doppelt so viel wie die Bratwurst.', callout: 'Eierpunsch: fast 2 × Bratwurst.' },
+      ] },
+    ],
+    outro: { ask: 'Was hättest du geschätzt?', sub: '', vo: 'Was hättest du geschätzt?' },
+    post: 'Weihnachtsmarkt in Kalorien, pro Portion: Glühwein 0,2 l 192 kcal, Eierpunsch 0,2 l 340 kcal, Rostbratwurst 100 g (ohne Brötchen) 178 kcal, gebratene Maronen 100 g 228 kcal, Langos 150 g 510 kcal. Werte aus dem Bundeslebensmittelschlüssel (BLS 4.0). App: ForgeForm, Link in Bio. #weihnachtsmarkt #kalorien ' + SOLO,
+  },
+  {
+    id: 'wursttheke', lang: 'de', title: 'Supermarkt-Check: Wursttheke', audience: 'independent', category: 'education', series: 'Supermarkt-Check', silent: true, audio: TEACHING,
+    intro: { title: 'Wursttheke', tag: '50 g aufs Brot', vo: 'Der Check:' },
+    hooks: ['Salami oder Putenbrust: {y:gleich viel Protein}?', 'Was du aufs Brot legst, {r:zählt mit}', 'Wursttheke: {y:4 Sorten} im Check'],
+    pain: ['Brotzeit · 2 Scheiben Salami', '„Wurst ist doch Protein“', 'Pausenbrot · jeden Tag', '„Der Belag zählt nicht“'],
+    chapters: [
+      { heading: 'Teil 1', tag: 'Gleich viel Protein', steps: [
+        { vo: 'Putenbrust, 50 g: 54 kcal.', item: { kind: 'food', name: 'Putenbrust', grams: 50, kcal: 54, protein: 11.5, bls: 'W561000', says: '54 kcal' }, screen: { shot: 'trainee/food-putenbrust.png', focus: R.kcal3 } },
+        { vo: 'Kochschinken, 50 g: 65 kcal.', item: { kind: 'food', name: 'Kochschinken', grams: 50, kcal: 65, protein: 11.3, bls: 'W424000', says: '65 kcal' }, screen: { shot: 'trainee/food-kochschinken.png', focus: R.kcal2 } },
+        { vo: 'Salami, 50 g: 187 kcal.', item: { kind: 'food', name: 'Salami', grams: 50, kcal: 187, protein: 11.8, bls: 'W140000', says: '187 kcal' }, screen: { shot: 'trainee/food-salami.png', focus: R.kcal1 } },
+      ] },
+      { heading: 'Teil 2', tag: 'Der Rest', steps: [
+        { vo: 'Leberwurst, 50 g: 179 kcal, halb so viel Protein.', item: { kind: 'food', name: 'Leberwurst', grams: 50, kcal: 179, protein: 6.2, bls: 'W310000', says: '179 kcal' }, screen: { shot: 'trainee/food-leberwurst.png', focus: R.kcal3 } },
+        { vo: 'Gleiches Protein, mehr als dreimal so viele Kalorien.', callout: 'Gleiches Protein. 3 × die Kalorien.' },
+      ] },
+    ],
+    outro: { ask: 'Was liegt bei dir aufs Brot?', sub: '', vo: 'Was liegt bei dir aufs Brot?' },
+    post: 'Wursttheke, je 50 g: Putenbrust 54 kcal und 11,5 g Protein, Kochschinken 65 kcal und 11,3 g, Salami 187 kcal und 11,8 g, Leberwurst 179 kcal und 6,2 g. Werte aus dem Bundeslebensmittelschlüssel (BLS 4.0). App: ForgeForm, Link in Bio. #supermarktcheck #protein ' + SOLO,
+  },
 ];
