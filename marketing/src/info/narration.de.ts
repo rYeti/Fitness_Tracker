@@ -102,7 +102,7 @@ export const NARRATION_DE: Record<string, Narration> = {
       'Welche Funktion nutzt du am meisten?'] },
   'ober-unter-plan': { style: 'education',
     hooks: ['Kein Plan im Gym? Dann *nimm den hier*.', 'Jeder Muskel, *zweimal* pro Woche.', 'Der Plan für alle, die *keinen* haben.'],
-    lines: ['Vier Tage, mehr brauchst du nicht.',
+    lines: ['Hier sind die Grundübungen. Den ganzen Plan gibt’s per Kommentar.',
       'Am Oberkörpertag fängst du mit *Bankdrücken* an, vier Sätze mit sechs bis acht Wiederholungen.',
       'Dazu kommt Rudern mit der Langhantel.',
       'Und Schulterdrücken.',

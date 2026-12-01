@@ -81,12 +81,18 @@ Two videos ask viewers to comment a word. Reply to each such comment yourself
 
 **16 ober-unter-plan, comment "Plan":**
 
+> Der ganze Plan 💪
 > Mo + Do Oberkörper: Bankdrücken 4 × 6–8, vorgebeugtes Rudern 4 × 8–10,
-> Schulterdrücken 3 × 8–10. Di + Fr Unterkörper: Kniebeuge 4 × 5–8,
-> Rumänisches Kreuzheben 3 × 8–10. Viel Erfolg!
+> Schulterdrücken 3 × 8–10, breiter Latzug 3 × 10–12, Schrägbankdrücken
+> 3 × 10–12.
+> Di + Fr Unterkörper: Kniebeuge 4 × 5–8, Rumänisches Kreuzheben 3 × 8–10,
+> Split-Kniebeuge mit Kurzhanteln 3 × 10 je Bein, Wadenheben im Sitzen
+> 3 × 12–15.
 
-That reply is exactly what the video shows. If you want "der ganze Plan" to
-mean more (accessories, warm-up), add them yourself before the 3 January post.
+The video shows the five main lifts and says the full plan comes by comment;
+this reply is that plan (nine exercises, named as the app's library names
+them). The sets and reps are a programming suggestion: check them before the
+3 January post.
 
 ## After posting
 

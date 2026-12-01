@@ -212,3 +212,4 @@
 {"date":"2026-12-01T11:57:05.231Z","kind":"tts","key":"f25e07fdb6b065cb","characters":40,"requestId":"43419d746b55c82b8fa233bacf2bf1dd","model":"eleven_v3","voiceId":"MbbPUteESkJWr4IAaW35","profile":"conversational","reel":"hybrid-blindflug"}
 {"date":"2026-12-01T11:57:06.503Z","kind":"tts","key":"21e3337cfae719c3","characters":41,"requestId":"ea0163e3ee018f7a9c667b49b1264c2c","model":"eleven_v3","voiceId":"MbbPUteESkJWr4IAaW35","profile":"conversational","reel":"hybrid-blindflug"}
 {"date":"2026-12-01T11:57:08.284Z","kind":"tts","key":"d4e340a369cfedc9","characters":47,"requestId":"536a8834da32fc0b8fa233bacf2bfeb7","model":"eleven_v3","voiceId":"MbbPUteESkJWr4IAaW35","profile":"conversational","reel":"hybrid-blindflug"}
+{"date":"2026-12-01T12:08:56.509Z","kind":"tts","key":"3c32c3c931b28945","characters":65,"requestId":"0e43be92759a519494947770b902661b","model":"eleven_v3","voiceId":"MbbPUteESkJWr4IAaW35","profile":"conversational","reel":"ober-unter-plan"}

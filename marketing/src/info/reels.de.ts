@@ -183,7 +183,7 @@ export const REELS_DE: InfoReel[] = [
   },
   {
     id: 'ober-unter-plan', lang: 'de', title: '4-Tage-Split Ober/Unter', audience: 'independent', category: 'education', series: 'Trainingspläne', silent: true, audio: TRAINING,
-    intro: { title: '4-Tage-Split', tag: 'Ober / Unter', vo: '4 Tage, fertig:' },
+    intro: { title: '4-Tage-Split', tag: 'Ober / Unter', vo: 'Die Grundübungen:' }, // the full plan (9 exercises) is the reply to PLAN (videos/de-tiktok/UPLOAD.md)
     hooks: ['Kein Plan im Gym? {y:Nimm den hier.}', 'Jeder Muskel {y:2× pro Woche}', 'Der Plan für {y:jeden}, der keinen hat'],
     pain: ['Gym · „Was mach ich heute?“', 'Notiz · Brust? Rücken? Beine?', 'Video · „Bester Plan 2026“ (37 min)', 'Gym · 20 Minuten am Handy', 'Notiz · Letzte Woche: ??'],
     chapters: [
@@ -199,7 +199,7 @@ export const REELS_DE: InfoReel[] = [
       ] },
     ],
     outro: { ask: 'Willst du den ganzen Plan?', keyword: 'Plan', sub: '', vo: 'Willst du den ganzen Plan?' },
-    post: '4-Tage-Split Ober/Unter: Mo + Do Oberkörper (Bankdrücken 4×6–8, Rudern 4×8–10, Schulterdrücken 3×8–10), Di + Fr Unterkörper (Kniebeuge 4×5–8, Rumänisches Kreuzheben 3×8–10). Kommentier PLAN für den ganzen Plan. App: ForgeForm, Link in Bio. ' + SOLO,
+    post: '4-Tage-Split Ober/Unter, die Grundübungen: Mo + Do Oberkörper (Bankdrücken 4×6–8, Rudern 4×8–10, Schulterdrücken 3×8–10), Di + Fr Unterkörper (Kniebeuge 4×5–8, Rumänisches Kreuzheben 3×8–10). Kommentier PLAN für den ganzen Plan. App: ForgeForm, Link in Bio. ' + SOLO,
   },
   {
     id: 'protein-snacks', lang: 'de', title: '5 Protein-Snacks unter 200 kcal', audience: 'independent', category: 'education', series: 'Protein', silent: true, audio: TEACHING,
