@@ -22,13 +22,16 @@ and pushed there; no PR exists (none was asked for).
   an A/B he picked Felix on `eleven_v3` (stability 0.5 only) as "the closest".
   The model is now `eleven_v3` and coach reels use Felix (`conversational`).
 - His next verdict: the feature-tour script read "too AI-like, not coherent",
-  and "Er-Pe-E" said the E twice. `konsole-funktionen`'s script is rewritten
-  as one spoken thread (`narration.de.ts`), the RPE alias is `R.P.E.` for now,
-  and he was sent the new cut (`out/voiced/konsole-funktionen-v3-script2.mp4`)
-  plus three RPE clips (R.P.E., RPE, R-P-E). **Waiting for his verdict** on
-  both before voicing the rest; the other 13 scripts are still the old
-  fragment style and need the same rewrite before they're voiced. Lea
-  (energetic-female) hasn't been heard yet.
+  and "Er-Pe-E" said the E twice. He approved the rewritten script ("script
+  works") and picked `R.P.E.` by ear over `RPE` and `R-P-E`.
+- All 14 scripts are now written as speech (`narration.de.ts`) and voiced
+  (135 lines on `eleven_v3`: Felix for coach reels and lessons, Lea for
+  `app-funktionen`, whom he hasn't heard yet). Voiced cuts were rendered to
+  `out/voiced/all/` (voice switched on through props only, no music) and sent
+  to him. **Waiting for his verdict** on Lea and on which reels to publish
+  voiced; the reels in `videos/de/` stay silent until he switches one on
+  (then set `voiceoverEnabled: true` on that reel and render it into
+  `videos/de/`).
 
 | Profile | Candidates (name, voice id) |
 |---|---|
