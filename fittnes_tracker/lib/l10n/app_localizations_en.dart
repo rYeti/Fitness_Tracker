@@ -1272,6 +1272,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Estimate quality depends on logging consistency — under-logging inflates it.';
 
   @override
+  String get adaptiveTdeeNotMedicalAdvice =>
+      'ForgeForm is not medical advice. Talk to a doctor before large changes to your diet or training, especially if you are pregnant, have a health condition or have had an eating disorder.';
+
+  @override
   String get adaptiveTdeeApply => 'Apply as daily goal';
 
   @override

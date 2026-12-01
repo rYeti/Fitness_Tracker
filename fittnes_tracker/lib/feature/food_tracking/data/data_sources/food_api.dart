@@ -23,7 +23,7 @@ class FoodApi {
                 // OpenFoodFacts rejects requests without an identifying User-Agent (403).
                 // Do NOT use ApiClient here — its auth interceptor would attach a Bearer
                 // token which also causes OpenFoodFacts to return 403.
-                'User-Agent': 'ForgeForm - Android - 1.0 - yetitime69@gmail.com',
+                'User-Agent': 'ForgeForm - Android - 1.0 - forgeform.de',
               },
             ),
           );

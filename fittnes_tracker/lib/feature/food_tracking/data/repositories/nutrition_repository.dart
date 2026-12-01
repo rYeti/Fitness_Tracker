@@ -24,7 +24,7 @@ class NutritionRepository {
       receiveTimeout: const Duration(seconds: 20),
       headers: {
         // OpenFoodFacts rejects requests without an identifying User-Agent (403).
-        'User-Agent': 'ForgeForm - Android - 1.0 - yetitime69@gmail.com',
+        'User-Agent': 'ForgeForm - Android - 1.0 - forgeform.de',
       },
     ),
   );

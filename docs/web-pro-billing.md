@@ -188,7 +188,7 @@ None of these is code in this change, and each is a legal duty, not a nicety:
 | Order button reading "zahlungspflichtig bestellen" or equal, in German | §312j(3) BGB | the button is on RevenueCat's checkout: check its German wording before launch |
 | "Verträge hier kündigen" cancellation button, reachable without signing in | §312k BGB | built: footer button, `/de/kuendigen` and `/cancel`, `POST api/cancellation` (`docs/legal-compliance-eu-de.md` §20); the operator cancels in RevenueCat after reading the recorded email |
 | VAT for each EU consumer's country (OSS) and invoices | UStG, §8c | Stripe Tax on the RevenueCat Billing config |
-| Privacy policy names RevenueCat and Stripe as processors of payment data | Art. 13 GDPR | to add |
+| Privacy policy names RevenueCat and Stripe as processors of payment data | Art. 13 GDPR | drafted: `website/de/datenschutz.html` §5 (`docs/legal-compliance-eu-de.md` §21); in force once a lawyer has read it |
 | No link to the EU online dispute resolution platform | Regulation (EU) 2024/3228 closed it on 20 July 2025 (from memory: verify) | the terms carry only the consumer-arbitration statement; don't add the old ODR link |
 | The website's `/app` page and the "buy it in the Android app" text stop saying Pro can't be bought in a browser | §5 UWG | change both when the link goes live |
 

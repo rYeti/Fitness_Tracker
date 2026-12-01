@@ -633,6 +633,7 @@
   },
   "adaptiveTdeeInsufficient": "Erfasse mindestens 2 Wochen lang Gewicht und Ernährung, um ein adaptives Kalorienziel zu erhalten.",
   "adaptiveTdeeUncertainty": "Die Genauigkeit hängt von der Konsistenz des Trackings ab — unvollständiges Logging erhöht die Schätzung.",
+  "adaptiveTdeeNotMedicalAdvice": "ForgeForm ersetzt keine ärztliche Beratung. Sprich mit einer Ärztin oder einem Arzt, bevor du Ernährung oder Training stark änderst, besonders in der Schwangerschaft, bei Vorerkrankungen oder nach einer Essstörung.",
   "adaptiveTdeeApply": "Als Tagesziel übernehmen",
   "adaptiveTdeeApplied": "Tägliches Kalorienziel auf {kcal} kcal aktualisiert",
   "@adaptiveTdeeApplied": {

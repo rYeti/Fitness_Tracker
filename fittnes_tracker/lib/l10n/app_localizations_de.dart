@@ -1276,6 +1276,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Genauigkeit hängt von der Konsistenz des Trackings ab — unvollständiges Logging erhöht die Schätzung.';
 
   @override
+  String get adaptiveTdeeNotMedicalAdvice =>
+      'ForgeForm ersetzt keine ärztliche Beratung. Sprich mit einer Ärztin oder einem Arzt, bevor du Ernährung oder Training stark änderst, besonders in der Schwangerschaft, bei Vorerkrankungen oder nach einer Essstörung.';
+
+  @override
   String get adaptiveTdeeApply => 'Als Tagesziel übernehmen';
 
   @override
