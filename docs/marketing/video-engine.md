@@ -1076,6 +1076,24 @@ unchanged. David's twelve lines were deleted; the usage log keeps their record.
 The profile table above still describes the v2 settings; for v3 only the
 stability column is sent.
 
+**Scripts, RPE and music (1 Dec 2026).** On Felix the owner then heard the
+feature tour's script as "AI-like and not really coherent": a list of
+fragments ("Alles in einer Konsole.") gives a voice nothing to connect, so it
+reads every line as a fresh announcement. All fourteen scripts were rewritten
+as spoken sentences that follow on from each other, keeping every beat, fact
+and number. "Er-Pe-E" said the E twice; of `R.P.E.`, `RPE` and `R-P-E` he
+picked the first by ear (the speech-to-text check transcribed all of them as
+"RPE" and couldn't tell them apart, so only an ear could). He then asked for
+music that fits, which reverses §14 for the voiced cuts. Three Eleven Music
+tracks were generated, one per kind of reel (`coach-focus` for coaches,
+`gym-drive` for training, `kitchen-lofi` for nutrition), written in the prompt
+to leave room for a voice and to avoid the "corporate" sound of §14. They
+entered the library uncleared, as the engine requires; the owner confirmed
+his Starter plan lists a commercial licence for speech and music, and that
+confirmation, not this code, is what flipped `commercialUse`. Each reel names
+its track (`musicTrack`) in its data; the published silent reels still have
+music off.
+
 One assumption isn't in the SDK at all and is checked at runtime instead: that
 `alignment.characters` spells out the text that was sent, spaces included. If
 it doesn't, the word count won't match and QA says which line.

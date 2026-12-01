@@ -26,12 +26,13 @@ and pushed there; no PR exists (none was asked for).
   works") and picked `R.P.E.` by ear over `RPE` and `R-P-E`.
 - All 14 scripts are now written as speech (`narration.de.ts`) and voiced
   (135 lines on `eleven_v3`: Felix for coach reels and lessons, Lea for
-  `app-funktionen`, whom he hasn't heard yet). Voiced cuts were rendered to
-  `out/voiced/all/` (voice switched on through props only, no music) and sent
-  to him. **Waiting for his verdict** on Lea and on which reels to publish
-  voiced; the reels in `videos/de/` stay silent until he switches one on
-  (then set `voiceoverEnabled: true` on that reel and render it into
-  `videos/de/`).
+  `app-funktionen`). He then asked for fitting music: three Eleven Music
+  tracks (`coach-focus`, `gym-drive`, `kitchen-lofi`), cleared by him from his
+  Starter plan's commercial licence, each reel naming its track. All 14 were
+  rendered with voice and music to `out/voiced/music/` (switched on through
+  props only) and sent. **Waiting for his verdict** (Lea, the tracks, which
+  reels to publish voiced). To publish one: set `voiceoverEnabled: true,
+  musicEnabled: true` on that reel and render it into `videos/de/`.
 
 | Profile | Candidates (name, voice id) |
 |---|---|
