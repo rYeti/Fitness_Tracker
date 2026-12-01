@@ -49,6 +49,15 @@ and pushed there; no PR exists (none was asked for).
   is hard-coded English ("Today", `chat_timestamps.dart:92`), and the client's
   empty chat says "er sieht es sofort" of a female coach.
 
+- 1 Dec, from `reports/Next shorts for TikTok.md`: four new reels
+  (`weihnachtsmarkt`, `wursttheke`, `checkin-fragen`, `hybrid-blindflug`),
+  voiced and with silent masters. **Browser sync works again** in the 1 Dec
+  build: Sophie's diary, settings (dark theme) and today's session arrive in
+  the browser, so the report's "blocked" trainee shorts (Gym tab, active
+  workout, weight) can now be captured. New trainee captures are dark because
+  her synced settings are. The seed now sets the coach's own check-in
+  questions (energy, knee, 7 h sleep, note) before clients answer.
+
 | Profile | Candidates (name, voice id) |
 |---|---|
 | premium-male | Daniel – Corporate Narration `jdKpAe6rxAe99tFGbsAc`; Leonard – Epic & Corporate `0oTMoyM0wBOiv66gewih`; Adrian – Deep and Convincing `aduJlSmEKqbhRQAAMzV2`; Ralf Benz – Premium Audiobook & Documentary `jJxw1Rvgr2c60UdJHPBn`; Lennard – Warm & Trustworthy `HNYELfQMgCeL9N0RGyxo` |
