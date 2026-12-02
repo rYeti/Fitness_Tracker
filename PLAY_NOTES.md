@@ -22,7 +22,7 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+46
 
 - Scrolling the food search is smooth again, however many foods you've saved.
 - Chat dates and days now appear in your language.
