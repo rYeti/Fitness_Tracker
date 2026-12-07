@@ -11,6 +11,10 @@ Releases up to 1.0.2+40 went out with English notes only.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Trainer-Konsole: Die Kundentabelle im Dashboard passt wieder auf den Handybildschirm.
+
 ## 1.0.2+46
 
 - Die Lebensmittelsuche scrollt wieder flüssig, egal wie viele Lebensmittel du gespeichert hast.

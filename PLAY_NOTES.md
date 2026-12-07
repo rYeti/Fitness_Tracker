@@ -22,6 +22,10 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
+## Unreleased
+
+- Trainer Console: the client table on the Dashboard fits a phone screen again.
+
 ## 1.0.2+46
 
 - Scrolling the food search is smooth again, however many foods you've saved.
