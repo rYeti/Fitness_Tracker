@@ -11,6 +11,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Web and app: a reload pulls at once. A web client had to sign out and in again to see what their trainer had just changed: `ForegroundPull` stores the time of the last pull (`lastPullPrefsKey`), which in a browser outlives the page, so F5 within two minutes of the last pull asked the server for nothing and showed the old copy. Only sign-out cleared it. `HomeScreen`'s launch pull now skips the interval (`_runInitialSync(launch: true)`), like a `sync_requested` push. A resume and the web's one-minute poll still respect it. Checked by reloading a real browser after a trainer's edit. See `docs/trainer-nutrition-targets.md` §13.
+
 ## 1.0.2+46
 
 - Legal texts (`docs/legal-compliance-eu-de.md` §21). The privacy policy at `forgeform.de/de/datenschutz` and `/privacy` (where the app's `/privacy-policy` link lands) now covers the app and the Trainer Console, not only the website: controller, every kind of data, a legal basis for each (Art. 9 consent for health data and for trainer sharing), what a trainer sees, every processor and where it is, US transfers, retention periods, rights and the Bavarian supervisory authority. Two facts are still placeholders (the database host and the server host), and it carries a draft banner until a lawyer has read it. New pages `/delete-account` and `/de/konto-loeschen` say how to delete an account with or without the app, the web address Google Play asks for. The old root `privacy-policy.html`, served nowhere since the move to Dokploy, is deleted. App: the adaptive calorie target says ForgeForm is not medical advice (`adaptiveTdeeNotMedicalAdvice`), and Open Food Facts requests identify the app by its website instead of a personal email address.
