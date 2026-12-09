@@ -14,6 +14,7 @@ See `docs/android-release.md`.
 ## Unreleased
 
 - Änderungen deines Trainers erscheinen, sobald du die App neu öffnest.
+- Trainer-Konsole: Die Kundentabelle im Dashboard passt wieder auf den Handybildschirm.
 
 ## 1.0.2+46
 

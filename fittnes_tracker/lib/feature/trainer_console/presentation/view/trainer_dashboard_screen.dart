@@ -1,6 +1,5 @@
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/feature/auth/presentation/widgets/email_confirmation_notice.dart';
@@ -93,8 +92,11 @@ class _TrainerDashboardScreenState extends State<TrainerDashboardScreen>
         ChangeNotifierProvider<TrainerConsoleProvider>.value(value: _provider),
         ChangeNotifierProvider<TrainerLicenceProvider>.value(value: _licence),
       ],
-      child: Consumer3<TrainerConsoleProvider, TrainerLicenceProvider,
-          ActiveClientProvider>(
+      child: Consumer3<
+        TrainerConsoleProvider,
+        TrainerLicenceProvider,
+        ActiveClientProvider
+      >(
         builder: (context, provider, licence, activeClient, _) {
           final isDesktop = Breakpoints.isDesktop(context);
           final padding = isDesktop ? 32.0 : 16.0;
@@ -172,11 +174,12 @@ class _Body extends StatelessWidget {
             if (plan != null)
               SeatChip(
                 licence: plan,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => LicenceScreen(provider: licence),
-                  ),
-                ),
+                onTap:
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => LicenceScreen(provider: licence),
+                      ),
+                    ),
               ),
           ],
         ),
@@ -196,11 +199,12 @@ class _Body extends StatelessWidget {
           const SizedBox(height: 16),
           LicenceBanner(
             licence: plan,
-            onManage: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => LicenceScreen(provider: licence),
-              ),
-            ),
+            onManage:
+                () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => LicenceScreen(provider: licence),
+                  ),
+                ),
           ),
         ],
         // Only while the trainer's address is unconfirmed (issue #200).
@@ -301,7 +305,10 @@ class _CheckInsStrip extends StatelessWidget {
                     l10n.checkInsToReviewCount(toReview),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: StatusBadge.foregroundOf(StatusTone.warn, brightness),
+                      color: StatusBadge.foregroundOf(
+                        StatusTone.warn,
+                        brightness,
+                      ),
                     ),
                   ),
                 ),
@@ -418,15 +425,15 @@ class _RosterSection extends StatelessWidget {
     // so a layout it can't switch to would make it a dead control.
     return layout == RosterLayout.table
         ? _RosterTable(
-            roster: roster,
-            compact: !isDesktop,
-            onClientSelected: onClientSelected,
-          )
+          roster: roster,
+          compact: !isDesktop,
+          onClientSelected: onClientSelected,
+        )
         : _RosterGrid(
-            roster: roster,
-            isDesktop: isDesktop,
-            onClientSelected: onClientSelected,
-          );
+          roster: roster,
+          isDesktop: isDesktop,
+          onClientSelected: onClientSelected,
+        );
   }
 }
 
@@ -451,25 +458,25 @@ class _InviteButton extends StatelessWidget {
       final l when l.isFull => l10n.inviteBlockedFull(l.seatLimit),
       _ => null,
     };
-    final onPressed = licence.canInvite
-        ? () => InviteClientSheet.show(context)
-        : null;
+    final onPressed =
+        licence.canInvite ? () => InviteClientSheet.show(context) : null;
 
     return Tooltip(
       message: reason ?? l10n.inviteAClient,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
-        child: prominent
-            ? FilledButton.icon(
-                onPressed: onPressed,
-                icon: const Icon(Icons.person_add_outlined, size: 18),
-                label: Text(l10n.inviteAClient),
-              )
-            : OutlinedButton.icon(
-                onPressed: onPressed,
-                icon: const Icon(Icons.person_add_outlined, size: 18),
-                label: Text(l10n.invite),
-              ),
+        child:
+            prominent
+                ? FilledButton.icon(
+                  onPressed: onPressed,
+                  icon: const Icon(Icons.person_add_outlined, size: 18),
+                  label: Text(l10n.inviteAClient),
+                )
+                : OutlinedButton.icon(
+                  onPressed: onPressed,
+                  icon: const Icon(Icons.person_add_outlined, size: 18),
+                  label: Text(l10n.invite),
+                ),
       ),
     );
   }
@@ -577,12 +584,14 @@ class _RosterGrid extends StatelessWidget {
             mainAxisExtent: 132,
           ),
           itemCount: roster.length,
-          itemBuilder: (context, index) => _RosterCard(
-            entry: roster[index],
-            onTap: onClientSelected == null
-                ? null
-                : () => onClientSelected!(roster[index]),
-          ),
+          itemBuilder:
+              (context, index) => _RosterCard(
+                entry: roster[index],
+                onTap:
+                    onClientSelected == null
+                        ? null
+                        : () => onClientSelected!(roster[index]),
+              ),
         );
       },
     );
@@ -669,8 +678,10 @@ class _RosterCard extends StatelessWidget {
                   entry.lastSessionDate == null
                       ? l10n.noSessionsYet
                       : l10n.lastSessionOn(
-                          DisplayFormat.of(context).dayMonth(entry.lastSessionDate!),
-                        ),
+                        DisplayFormat.of(
+                          context,
+                        ).dayMonth(entry.lastSessionDate!),
+                      ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -724,9 +735,7 @@ class _AdherenceBar extends StatelessWidget {
         minHeight: 6,
         backgroundColor: colors.onSurface.withValues(alpha: 0.08),
         valueColor: AlwaysStoppedAnimation(
-          percent == null
-              ? Colors.transparent
-              : ForgeColors.forgeOrange,
+          percent == null ? Colors.transparent : ForgeColors.forgeOrange,
         ),
       ),
     );
@@ -750,7 +759,7 @@ class _RosterTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
+    final format = DisplayFormat.of(context);
     final muted = TextStyle(
       fontFamily: 'Exo 2',
       fontSize: 10,
@@ -776,14 +785,21 @@ class _RosterTable extends StatelessWidget {
                     flex: 3,
                     child: Text(l10n.rosterColumnProgram, style: muted),
                   ),
-                Expanded(
-                  flex: 2,
-                  child: Text(l10n.rosterColumnAdherence28d, style: muted),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(l10n.rosterColumnLastSession, style: muted),
-                ),
+                // A phone has no room for four columns: a badge wider than its
+                // cell painted over the date. The badge keeps its own width
+                // and the last session moves under the name.
+                if (compact)
+                  Text(l10n.rosterColumnAdherence28d, style: muted)
+                else ...[
+                  Expanded(
+                    flex: 2,
+                    child: Text(l10n.rosterColumnAdherence28d, style: muted),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(l10n.rosterColumnLastSession, style: muted),
+                  ),
+                ],
               ],
             ),
           ),
@@ -791,54 +807,97 @@ class _RosterTable extends StatelessWidget {
           Expanded(
             child: ListView.separated(
               itemCount: roster.length,
-              separatorBuilder: (_, __) => Divider(
-                height: 1,
-                color: colors.onSurface.withValues(alpha: 0.08),
-              ),
+              separatorBuilder:
+                  (_, __) => Divider(
+                    height: 1,
+                    color: colors.onSurface.withValues(alpha: 0.08),
+                  ),
               itemBuilder: (context, index) {
                 final entry = roster[index];
-                return Semantics(button: onClientSelected != null, child: InkWell(
-                  onTap: onClientSelected == null
-                      ? null
-                      : () => onClientSelected!(entry),
-                  child: Container(
-                    // 32px is the accepted minimum for dense desktop tables
-                    // (CLAUDE.md tap targets).
-                    constraints: const BoxConstraints(minHeight: 44),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: Row(
+                final lastSession =
+                    entry.lastSessionDate == null
+                        ? l10n.noSessionsYet
+                        : l10n.lastSessionOn(
+                          format.dayMonth(entry.lastSessionDate!),
+                        );
+                return Semantics(
+                  button: onClientSelected != null,
+                  child: InkWell(
+                    onTap:
+                        onClientSelected == null
+                            ? null
+                            : () => onClientSelected!(entry),
+                    child: Container(
+                      // 32px is the accepted minimum for dense desktop tables
+                      // (CLAUDE.md tap targets).
+                      constraints: const BoxConstraints(minHeight: 44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              ClientAvatar(
-                                initials: entry.initials,
-                                clientId: entry.clientId,
-                                size: 28,
-                              ),
-                              const SizedBox(width: 10),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                flex: 3,
+                                child: Row(
                                   children: [
-                                    Text(
-                                      entry.clientName,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontFamily: 'Exo 2',
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 13,
-                                        color: colors.onSurface,
+                                    ClientAvatar(
+                                      initials: entry.initials,
+                                      clientId: entry.clientId,
+                                      size: 28,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            entry.clientName,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontFamily: 'Exo 2',
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 13,
+                                              color: colors.onSurface,
+                                            ),
+                                          ),
+                                          if (compact) ...[
+                                            Text(
+                                              entry.programLabel ?? '—',
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontFamily: 'Exo 2',
+                                                fontSize: 12,
+                                                color: colors.onSurfaceVariant,
+                                              ),
+                                            ),
+                                            Text(
+                                              lastSession,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontFamily: 'Exo 2',
+                                                fontSize: 11,
+                                                color: colors.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
                                     ),
-                                    if (compact)
+                                  ],
+                                ),
+                              ),
+                              if (!compact)
+                                Expanded(
+                                  flex: 3,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
                                       Text(
                                         entry.programLabel ?? '—',
                                         overflow: TextOverflow.ellipsis,
@@ -846,79 +905,69 @@ class _RosterTable extends StatelessWidget {
                                           fontFamily: 'Exo 2',
                                           fontSize: 12,
                                           color: colors.onSurface.withValues(
-                                            alpha: 0.55,
+                                            alpha: 0.75,
                                           ),
                                         ),
                                       ),
-                                  ],
+                                      if (entry.planEndsOn != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 4,
+                                          ),
+                                          child: PlanRunOutBadge(
+                                            endsOn: entry.planEndsOn,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
-                              ),
+                              if (compact) ...[
+                                const SizedBox(width: 8),
+                                adherenceBadge(entry.adherencePercent, l10n),
+                              ] else ...[
+                                Expanded(
+                                  flex: 2,
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: adherenceBadge(
+                                      entry.adherencePercent,
+                                      l10n,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  flex: 2,
+                                  child: Text(
+                                    entry.lastSessionDate == null
+                                        ? '—'
+                                        : format.dayMonth(
+                                          entry.lastSessionDate!,
+                                        ),
+                                    style: TextStyle(
+                                      fontFamily: 'Exo 2',
+                                      fontSize: 12,
+                                      color: colors.onSurface.withValues(
+                                        alpha: 0.75,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
-                        ),
-                        if (!compact)
-                          Expanded(
-                            flex: 3,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  entry.programLabel ?? '—',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Exo 2',
-                                    fontSize: 12,
-                                    color: colors.onSurface.withValues(alpha: 0.75),
-                                  ),
-                                ),
-                                if (entry.planEndsOn != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 4),
-                                    child: PlanRunOutBadge(endsOn: entry.planEndsOn),
-                                  ),
-                              ],
+                          // On a phone the cells are too narrow for a badge, so it takes
+                          // the row's width instead, under the name (the wide table has
+                          // it in the programme column).
+                          if (compact && entry.planEndsOn != null)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 40, top: 6),
+                              child: PlanRunOutBadge(endsOn: entry.planEndsOn),
                             ),
-                          ),
-                        Expanded(
-                          flex: 2,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: adherenceBadge(
-                              entry.adherencePercent,
-                              l10n,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            entry.lastSessionDate == null
-                                ? '—'
-                                : DateFormat(
-                                    'd MMM',
-                                    locale,
-                                  ).format(entry.lastSessionDate!),
-                            style: TextStyle(
-                              fontFamily: 'Exo 2',
-                              fontSize: 12,
-                              color: colors.onSurface.withValues(alpha: 0.75),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                        // On a phone the cells are too narrow for a badge, so it takes
-                        // the row's width instead, under the name (the wide table has
-                        // it in the programme column).
-                        if (compact && entry.planEndsOn != null)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 40, top: 6),
-                            child: PlanRunOutBadge(endsOn: entry.planEndsOn),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ));
+                );
               },
             ),
           ),

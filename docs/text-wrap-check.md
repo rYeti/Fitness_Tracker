@@ -304,3 +304,40 @@ The sheet's first version broke the moment a check-in was waiting. Its row put `
 When an eighth section arrives it goes in the sheet. The check that would have
 caught this is a count, not a width: `shell_test.dart` pins five destinations on
 a 360dp phone.
+
+## 9. The roster table's badge sat on the date
+
+A trainer's phone screenshot (German, dark theme) showed the Dashboard's table
+view with "Keine Daten" painted over the "Letzte Einheit" column ("Keine
+Daten26 März"), and the column header "ADHÄRENZ (28 T)" broken over two lines.
+
+`_RosterTable` already had a `compact` mode for narrow screens, but all it did
+was drop the Programme column. The three columns left kept their desktop flex
+ratio of 3 : 2 : 2, so on a 360dp phone the adherence cell was about 85dp wide.
+`StatusBadge` is a `Row` that sizes to its label, and "Keine Daten" with its
+icon needs about 110dp. The badge sat in an `Align` inside the cell, and an
+`Align` lets a child wider than itself overflow sideways instead of clipping
+it, so the badge drew across the neighbouring cell. Flutter only reports an
+overflow when a `Flex` runs out of room; a child bigger than its `Align` is a
+legal paint, so there was no yellow-and-black stripe and no test failure. In
+English "No data" fits in 85dp, which is why nobody saw it on a desktop or
+in an English build.
+
+The fix gives a phone a list row instead of a squeezed table. Compact rows now
+have two parts: the avatar with the name, the programme and "Zuletzt: 26. März"
+(the same `lastSessionOn` line the grid cards use), and the adherence badge at
+its own width on the right. The header has two labels to match, with the
+adherence label at its own width, so it doesn't wrap either. The desktop table
+is unchanged, apart from its date now going through
+`DisplayFormat.dayMonth` instead of a `DateFormat('d MMM')` written in the
+table (`docs/food-details-ui.md`'s rule; it is the same "26. März" the cards
+already showed).
+
+Rejected: shrinking the badge with a `FittedBox` (a smaller font, which §4
+rules out), and letting the toggle fall back to the card grid on phones (the
+toggle is shown on every width, so a layout it can't switch to would make it a
+dead control, which is the reason `compact` exists).
+
+The general point is the one in §1 with a twist. A wrapped label is a valid
+layout, and so is a badge painted outside its `Align`. Either one has to be
+seen, at 360dp in German, because nothing reports it.
