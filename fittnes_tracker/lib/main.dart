@@ -884,7 +884,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // to the gym tab so ScheduledWorkoutsView can auto-resume the session.
     _switchToGymTabIfWorkoutInProgress();
     _syncScheduler.start();
-    _runInitialSync();
+    _runInitialSync(launch: true);
     // Someone else changed this account's data — a trainer editing a
     // workout, say — and the server said so. Pull now rather than on the next
     // resume, which could be hours away for someone already in the app.
@@ -1040,9 +1040,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// Launch and resume: push now, then pull what changed elsewhere.
-  Future<void> _runInitialSync() async {
+  ///
+  /// A launch always pulls. The interval is stored, so it outlives the
+  /// process: in a browser, a reload inside it pulled nothing and showed the
+  /// trainer's change only after signing in again, which clears it.
+  /// docs/trainer-nutrition-targets.md §13.
+  Future<void> _runInitialSync({bool launch = false}) async {
     await _syncScheduler.onResumed();
-    await _pull();
+    await _pull(requested: launch);
     BootTimeline.mark('initial sync');
   }
 

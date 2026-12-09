@@ -635,3 +635,79 @@ browser would run it.
 The lesson: **for each platform, list what actually triggers a refresh.** If a
 platform has no trigger, that refresh never happens there. A "Sync" button only
 covers the gap if it does what the user expects it to.
+
+## 13. A reload that pulled nothing
+
+§12 gave an open browser a way to hear about a trainer's change: a poll every
+minute, under `ForegroundPull`'s two-minute interval. It works. Left alone, a web
+client sees a trainer's new plan, a renamed workout or a new calorie target within
+two to three minutes, checked in a real browser against a local API. But a client
+doesn't wait three minutes. They press F5. In December 2026 the owner reported that
+a web client had to sign out and in again to see what their trainer had changed,
+and that was the reason.
+
+### What was wrong
+
+`ForegroundPull` keeps the time of the last pull in `SharedPreferences`
+(`lastPullPrefsKey`), and in a browser that is `localStorage`, which outlives the
+page. A reload starts a new process, but the new process reads the old process's
+timestamp. `HomeScreen.initState` calls `_runInitialSync`, which calls `_pull()`,
+which asks `ForegroundPull.run`, which finds a pull "less than two minutes ago" and
+returns without asking the server. The old screen comes back, drawn from the
+browser's database, exactly as it was before the reload.
+
+Signing out is the one thing that clears that key (`clearPerAccountPrefs`, so that
+the next account's first start doesn't think it's up to date). So the next sign-in
+pulled at once, and that looked like the only fix.
+
+The sequence, as the browser recorded it before the fix:
+
+| Time | What happened |
+|---|---|
+| 4 s | Sign-in. `GET api/Sync/changes` (the launch pull, no cursor). |
+| 19 s | The trainer renames "Leg Day B" to "Leg Day C". |
+| 34 s | F5. **No request.** The dashboard still says "Leg Day B". |
+
+And after it: F5 at 34 s sends `GET api/Sync/changes?since=…` at 35 s, and the
+dashboard shows the new name.
+
+### What changed
+
+A launch always pulls. `initState` calls `_runInitialSync(launch: true)`, which
+passes `requested: true` to `ForegroundPull.run`, the same way a `sync_requested`
+push skips the interval. A resume and the web poll still respect it.
+
+The interval exists so that a burst of resumes (a permission dialog, a look at the
+notification shade) doesn't pull once for each. A launch is not part of a burst:
+nothing has been fetched in this process yet. On a phone this costs one small
+`GET api/Sync/changes` against the cursor on a cold start that falls within two
+minutes of the last pull, which is rare and cheap
+(`docs/mobile-data-usage.md` is about full pulls, not cursor pulls).
+
+### What was rejected
+
+- **Keeping the interval in memory instead of in preferences.** That fixes the
+  reload too, but it leaves the time of the last pull in a static that survives a
+  sign-out inside one process. The next account's first `HomeScreen` would then
+  skip its pull, which is the bug `clearPerAccountPrefs` exists to prevent, and
+  the same reset would have to be added in more places. Passing `launch` changes
+  one call.
+- **A shorter interval or a faster poll on the web.** This makes the open-tab case
+  quicker, but a reload still wouldn't pull. Two to three minutes for a tab left
+  open is the trade §12 chose. A reload now gets the change straight away.
+
+### Why nothing caught it
+
+`foreground_pull_test.dart` checks the interval correctly: a resume inside it
+doesn't pull. The mistake is in what counts as a resume. A stored timestamp lasts
+longer than the process that wrote it, so a check meant for "this process, a moment
+ago" also gave the answer to a new process. A unit test keeps one process alive
+from start to finish, and Flutter's test runner gives every test a fresh mock of
+`SharedPreferences`, so no test ever sees a launch that reads the previous run's
+value. Only a real browser reload does.
+
+The lesson: **a throttle has a scope, and storing it widens that scope.** When a
+"not again so soon" value is kept on disk, decide whether a restart should respect
+it. For a pull, the answer is no. A restart is often the user asking for fresh data
+(F5, or killing and reopening the app), and a throttle that ignores the request
+leaves them with no way to get it except the drastic one.

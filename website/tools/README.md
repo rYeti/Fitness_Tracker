@@ -47,6 +47,13 @@ value.
    `site.css`) and that the alt texts in `index.html` still describe what the
    images show. The seed's dates follow the day it runs.
 
+## The link-preview images
+
+`node website/tools/og-image.mjs` writes `website/assets/og/`, the four 1200 × 630
+cards the pages name in `og:image`, from the hero headlines and the light
+screenshots. Rerun it after recapturing the screenshots or rewording a headline
+(the headlines are copied into the script). `docs/web-hosting-dokploy.md` §13.
+
 ## The German page
 
 `de/index.html` is generated. After any change to `index.html`:

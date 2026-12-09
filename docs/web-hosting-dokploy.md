@@ -346,3 +346,94 @@ Chrome), not just "a real app". When enough of those arrive, start with the
 Microsoft Store route above, a public download with sign-in inside the app. Never
 gate the download behind an account: the reasoning in "Making the install findable"
 hasn't changed. Once a download exists, take this sentence off the website.
+
+## 13. What search engines are told (December 2026)
+
+The website was well built for a reader and nearly mute to a search engine. The
+pages had titles, descriptions, one `<h1>` each and real alt text, and the legal
+pages carried `noindex`. What was missing were the signals a crawler reads that
+no visitor ever sees, and every one of them fails silently: a browser renders the
+page the same with or without them, so nothing in the build, the E2E suite or a
+look at the page could have reported the gap.
+
+**The language links were there, and probably ignored.** Each page announced its
+other language with `<link rel="alternate" hreflang>`, but with relative URLs
+(`href="./"`, `href="de/"`). Google requires those URLs to be fully qualified and
+drops the ones that aren't, so as far as a search engine could tell, `/` and
+`/de/` were two unrelated pages, and a German searcher could be sent to the
+English one. Every indexable page (`index.html`, `de/index.html`, `app.html`,
+`de/app.html`) now lists both languages with absolute URLs, plus `x-default`
+(the English page, for a searcher in neither language) and a `canonical`. The
+canonical matters more than it looks: nginx's `try_files $uri $uri.html` serves
+`/app` and `/app.html`, and `/` and `/index.html`, as the same page under two
+addresses, and the canonical says which one to rank.
+
+**`de/index.html` is generated, so the head changes went into `make-de.py`.**
+Editing the German page by hand would have lasted until the next run of the
+script. The table now swaps the canonical, `og:url`, `og:locale`, the share image
+and the structured data's name and URL. The old relative-hreflang entry was
+replaced, not left beside the new ones, because the script fails on any string
+it no longer finds, which is how a stale table is noticed. `de/app.html` is
+written by hand, like the legal pages.
+
+**`robots.txt` and `sitemap.xml` didn't exist.** The robots file allows
+everything and names the sitemap; the sitemap lists the four indexable pages,
+each with its other language. The noindexed legal pages are deliberately left
+out and deliberately *not* disallowed in `robots.txt`: a crawler that may not
+fetch a page never reads its `noindex`, and can still list the bare URL from
+links elsewhere.
+
+**The console asked to be indexed by saying nothing.** `app.forgeform.de` is a
+Flutter canvas: to a crawler it is a page titled "ForgeForm" with no text. Left
+indexable, it competes with `forgeform.de` for a search for the brand and wins a
+listing that shows nothing. `fittnes_tracker/nginx.conf` now sends
+`X-Robots-Tag: noindex` on every response, set at server level beside the other
+headers (§3: an `add_header` in a `location` would drop them). A header rather
+than a robots.txt rule, for the reason above, and rather than a meta tag in
+`web/index.html`, because it also covers every file the bundle serves.
+
+**Links shared in a chat showed no picture.** There was no `og:image`. Messengers
+and LinkedIn draw a preview from it, and a link with a picture gets the click.
+`website/tools/og-image.mjs` composes four 1200 × 630 cards (console and app, in
+both languages) from the hero headline and the screenshots already on the page,
+in the site's own fonts, into `assets/og/`. They are JPEG because some link
+scrapers still skip a WebP. The URL in `og:image` is absolute, because a scraper
+reads the tag without a page to resolve it against. Rerun the script after
+recapturing the screenshots or rewording a hero headline; nothing else will tell
+you the card shows last season's text.
+
+**Structured data says what the product is.** The landing pages carry a small
+JSON-LD block: a `SoftwareApplication` in the `BusinessApplication` category,
+running on the web, with a free `Offer` and ForgeForm as publisher. Only the free
+tier is in it: the paid prices live in Stripe (`docs/trainer-licensing.md`), and
+a second copy of them in a script block would drift from the pricing section
+without anyone noticing. The page's CSP (`script-src 'self'`) doesn't block it:
+a `type="application/ld+json"` block is data, never executed, and Chromium loads
+all four pages with no console message. There is no `FAQPage` markup: since 2023
+Google shows FAQ results only for government and health sites, so it would be
+markup that does nothing.
+
+**The website went out uncompressed.** The console's nginx had gzip since
+`docs/startup-performance.md`; the website's never did. It now compresses HTML,
+CSS, JS, the icon sprite, the sitemap and `robots.txt`, with the same settings.
+Page speed is a minor ranking signal, but it costs four lines.
+
+Checked by running both configs under a local nginx: every page and the new
+files answer 200, HTML/CSS/SVG come back gzipped, both sites keep their security
+headers, and the console sends `X-Robots-Tag`. **Not** checked: how Google reads
+any of it. That only shows once the site is registered in Google Search Console
+(verify by DNS TXT record, so the pages stay free of third-party requests,
+`docs/legal-compliance-eu-de.md`), the sitemap submitted, and a few days passed.
+The same for Bing Webmaster Tools.
+
+**What this doesn't do.** These are the signals; they make the pages readable to
+a search engine, not wanted by one. A single landing page can rank for roughly
+one search. More traffic needs more pages people search for (one per feature, a
+comparison with the tools trainers move from, guides), chosen from the queries
+Search Console shows, and other sites linking here: the Play Store listing,
+software directories, trainers' own sites.
+
+The lesson is the one §10 drew from the move, seen from the other side: what a
+page needs from a machine reader is never visible to a human one, so it has to
+be listed and checked by name, because no rendering of the page will ever show
+it missing.

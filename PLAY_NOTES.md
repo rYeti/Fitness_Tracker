@@ -24,6 +24,7 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
+- Changes your trainer makes show up as soon as you reopen the app.
 - Trainer Console: the client table on the Dashboard fits a phone screen again.
 
 ## 1.0.2+46
