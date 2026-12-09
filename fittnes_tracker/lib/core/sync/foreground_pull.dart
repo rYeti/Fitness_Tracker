@@ -25,10 +25,11 @@ class ForegroundPull {
 
   /// Pulls what changed elsewhere, and says whether a pull ran whole.
   ///
-  /// A launch or resume pulls at most once per [interval]. A [requested] pull
-  /// — a `sync_requested` push, received in the foreground — does not wait for
-  /// it: the server has just said there is something to fetch, and the
-  /// interval exists to stop pulls nobody asked for.
+  /// A resume pulls at most once per [interval]. A [requested] pull — a
+  /// `sync_requested` push received in the foreground, or the app starting —
+  /// does not wait for it: the server has just said there is something to
+  /// fetch, or nothing has been fetched in this process yet, and the interval
+  /// exists to stop a burst of resumes from pulling once each.
   ///
   /// It skips nothing else. It goes through [SyncService.pullAll], so it takes
   /// the lease and joins a pull already running here rather than starting a
