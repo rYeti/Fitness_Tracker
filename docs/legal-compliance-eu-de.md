@@ -99,6 +99,9 @@ first because each one changes later sections.
    secret (`deploy.yml:101`). The privacy policy has to name the host and its
    region. Everything else visible is in the EU: Cloud Run is `europe-west3`
    (`deploy.yml:13`) and R2 is EU-jurisdiction (`Program.cs:334`).
+   **Answered (December 2026):** Neon, in Azure Germany West Central
+   (Frankfurt). Neon is a US company, so the database is a US-company
+   processor with EU-resident data, like the other US entries below.
 
 ---
 
@@ -235,7 +238,7 @@ anything. That means from the registration screen, not only from Settings
 | Who | What they get | Where | Region |
 |---|---|---|---|
 | Google Cloud Run | everything the API handles | `deploy.yml:13` | Frankfurt |
-| Postgres host | everything stored | `deploy.yml:101` (secret) | **unknown** |
+| Neon (Postgres host; US company) | everything stored | `deploy.yml:101` (secret) | Azure Germany West Central (Frankfurt) |
 | Cloudflare R2 | chat attachments, progress photos, demo videos; once switched on, built-in exercise pictures from a separate public bucket (viewer's IP only, after sign-in; `docs/built-in-exercise-images.md` §6) | `R2ChatAttachmentStore.cs:31-35`, `catalogue_images.dart` | EU jurisdiction |
 | Google Firebase (FCM) | device token; sender name in plain text; encrypted chat body | `PushNotificationService.cs:52-71` | US |
 | Google (Gmail API) | recipient email for password resets | `GmailApiEmailService.cs` | US |
@@ -244,7 +247,7 @@ anything. That means from the registration screen, not only from Settings
 | Google Play / Apple | purchases; Apple/Google are the sellers | — | US/IE |
 | Open Food Facts | IP, search terms, scanned barcodes, sent by the app directly | `nutrition_repository.dart:45-46,79,109` | France |
 | Google ML Kit | barcode scanning on Android (may send usage data) | `mobile_scanner` | US |
-| Hosting provider of the Dokploy server (website and web console; Netlify only redirects the old address) | website and console visitors | `website/nginx.conf`, `fittnes_tracker/nginx.conf`, `docs/web-hosting-dokploy.md` | [provider and location to confirm] |
+| Hosting provider of the Dokploy server (website and web console; Netlify only redirects the old address) | website and console visitors | `website/nginx.conf`, `fittnes_tracker/nginx.conf`, `docs/web-hosting-dokploy.md` | Octolabs (non-commercial, run by a friend of the operator; Dokploy at `dokploy.octolabs.net`), on a netcup GmbH server in Nuremberg (159.195.30.12, AS197540; netcup is Octolabs' subprocessor). Needs a written Art. 28 agreement even though it is free. Sees only visitors' IPs and request details: accounts and data stay on Cloud Run and Neon |
 | The client's trainer | see §7 | `TrainerConsoleController.cs` | — |
 
 For the US entries, the safeguard is the EU–US Data Privacy Framework where
