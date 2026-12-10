@@ -247,7 +247,7 @@ anything. That means from the registration screen, not only from Settings
 | Google Play / Apple | purchases; Apple/Google are the sellers | — | US/IE |
 | Open Food Facts | IP, search terms, scanned barcodes, sent by the app directly | `nutrition_repository.dart:45-46,79,109` | France |
 | Google ML Kit | barcode scanning on Android (may send usage data) | `mobile_scanner` | US |
-| Hosting provider of the Dokploy server (website and web console; Netlify only redirects the old address) | website and console visitors | `website/nginx.conf`, `fittnes_tracker/nginx.conf`, `docs/web-hosting-dokploy.md` | Octolabs (non-commercial, run by a friend of the operator; Dokploy at `dokploy.octolabs.net`), Germany. Needs a written Art. 28 agreement even though it is free. Sees only visitors' IPs and request details: accounts and data stay on Cloud Run and Neon |
+| Hosting provider of the Dokploy server (website and web console; Netlify only redirects the old address) | website and console visitors | `website/nginx.conf`, `fittnes_tracker/nginx.conf`, `docs/web-hosting-dokploy.md` | Octolabs (non-commercial, run by a friend of the operator; Dokploy at `dokploy.octolabs.net`), on a netcup GmbH server in Nuremberg (159.195.30.12, AS197540; netcup is Octolabs' subprocessor). Needs a written Art. 28 agreement even though it is free. Sees only visitors' IPs and request details: accounts and data stay on Cloud Run and Neon |
 | The client's trainer | see §7 | `TrainerConsoleController.cs` | — |
 
 For the US entries, the safeguard is the EU–US Data Privacy Framework where
