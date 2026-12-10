@@ -120,9 +120,9 @@ Both configs now say `access_log off`, and the privacy policy's hosting paragrap
 (`website/privacy.html`, `website/de/datenschutz.html`) says the web server keeps
 no access log. That sentence is only true of nginx. Traefik, in front of it, can
 keep its own access log, and Dokploy's request-monitoring view is built on one.
-That is why the paragraph keeps a bracketed note to confirm it, in the
-same style as the policy's other open items. Leave Dokploy's request logs off, or
-change the paragraph before turning them on.
+The operator confirmed in December 2026 that Traefik's access log and Dokploy's
+request monitoring are both off on the Octolabs server, and the bracketed note
+was removed. Leave them off, or change the paragraph before turning them on.
 
 The paragraph also no longer names Netlify, and it can't yet name the new host:
 which company rents the server, where its data centre is, and the data processing
