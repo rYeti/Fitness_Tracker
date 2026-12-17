@@ -59,6 +59,10 @@ _Avoid_: Workout day, gym day
 Any day that isn't a training day, including a day with no session at all and a day whose only session has no exercises.
 _Avoid_: Off day, recovery day
 
+**Nutrition goals**:
+The calories and, optionally, protein, carbs and fat a user sets for themselves, for every day or separately for training and rest days. They belong to the user and stay underneath while trainer targets are set.
+_Avoid_: Targets (for the user's own), macro plan, calorie goal (for the whole set)
+
 **Trainer targets**:
 The nutrition a trainer sets for a client, for every day or separately for training and rest days. While set, they replace the client's own goals; the client's goals come back when they are cleared or the relationship ends.
 _Avoid_: Trainer goals, coach goals
