@@ -6,7 +6,7 @@ Read from the code on 2026-12-17: the trainee app, the Trainer Console, the webs
 
 # Part 1: the app on its own (no coach needed)
 
- Free unless marked **Pro** (€4.89/month; a coach's paid plan includes it). Android on Google Play and the web; iPhone users use the web app.
+Free unless marked **Pro** (€4.89/month; a coach's paid plan includes it). Android on Google Play and the web; iPhone users use the web app.
 
 ## Training
 - Workout plans as a **cycle** (split laid out on a calendar for a chosen number of weeks, extendable, reminder before the plan runs out) or **free choice** of workout each day (**Pro**). Free: one plan of your own; **Pro**: unlimited plans, plans up to a year.
