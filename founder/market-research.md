@@ -108,7 +108,7 @@ Why the trainer's client price matters: someone paying €80–250 a month for c
 
 | App | Scope | Monthly | Annual | Source |
 |---|---|---|---|---|
-| **ForgeForm Pro** | workouts + nutrition | €4.89 | €34.99 (€2.92/month) | I1; annual from the owner, 2026-12-17 |
+| **ForgeForm Pro** | workouts + nutrition | €4.89 | €34.99 (€2.92/month) | I1; both confirmed by the owner as the store prices, 2026-12-17 |
 | MyFitnessPal Premium (DE) | nutrition | €9.99 | €49.99 (higher tiers €21.99 / €87.99) | App Store snapshot 18.10.2026, via S11 |
 | Yazio PRO (DE) | nutrition | €6.99 nominal | €83.90 list; €35.90 and €23.90 offers seen | App Store check Oct 2026, via S11 |
 | Hevy Pro | workouts | $2.99–3.99 | $23.99; lifetime $74.99 | US App Store, via S12 |
