@@ -62,7 +62,7 @@ What every paid plan includes that competitors charge extra for, or don't offer:
 
 The site doesn't say whether the trainer prices are **net or gross**. The plans are sold to businesses only (`docs/legal-compliance-eu-de.md` §20). Most German B2B competitors state their prices net ("zzgl. MwSt." or "netto"). Check the wording against the legal doc before changing it.
 
-**Checked in Stripe (live account, 2026-12-17).** Solo, Pro and Studio are monthly prices of €59, €119 and €239, the same as on the website. There are no annual trainer prices. No subscriptions and no tax registrations exist yet, so Stripe Tax computes nothing, which fits the Kleinunternehmer status. Two things are out of date. The Studio product's description still says "Trainer Console für bis zu 100 Kunden", and Stripe shows that text at checkout, in the customer portal and on invoices. And the customer portal links neither the terms nor the privacy policy.
+**Checked in Stripe (live account, 2026-12-17).** Solo, Pro and Studio are monthly prices of €59, €119 and €239, the same as on the website. There are no annual trainer prices. No subscriptions and no tax registrations exist yet, so Stripe Tax computes nothing, which fits the Kleinunternehmer status. Two things are out of date. The Studio product's description still says "Trainer Console für bis zu 100 Kunden", and Stripe shows that text at checkout, in the customer portal and on invoices. And the customer portal linked neither the terms nor the privacy policy. It now links `forgeform.de/de/agb` and `/de/datenschutz` (set 2026-12-17).
 
 ### 3.2 Competitors: price at the roster sizes that matter
 
