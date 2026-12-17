@@ -6714,6 +6714,12 @@ abstract class AppLocalizations {
   /// **'{grams} g'**
   String gramsShort(int grams);
 
+  /// A food list row's macro line with the amount it is for, e.g. 'Per 100 g: 379 kcal · P 13 g · C 68 g · F 7 g'.
+  ///
+  /// In en, this message translates to:
+  /// **'Per {amount}: {macros}'**
+  String macrosPerAmount(String amount, String macros);
+
   /// No description provided for @foodCount.
   ///
   /// In en, this message translates to:
@@ -9660,6 +9666,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Goals updated: {training} kcal on training days, {rest} kcal on rest days'**
   String adaptiveTdeeAppliedSplit(int training, int rest);
+
+  /// No description provided for @pleaseSelectSex.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select your sex'**
+  String get pleaseSelectSex;
+
+  /// No description provided for @registerDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave sign-up?'**
+  String get registerDiscardTitle;
+
+  /// No description provided for @registerDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you\'ve entered so far won\'t be kept.'**
+  String get registerDiscardBody;
+
+  /// No description provided for @registerDiscardLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get registerDiscardLeave;
+
+  /// No description provided for @registerKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get registerKeepEditing;
 }
 
 class _AppLocalizationsDelegate

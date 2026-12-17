@@ -117,24 +117,14 @@ class _EmailConfirmationNoticeState extends State<EmailConfirmationNotice>
 
     return Padding(
       padding: widget.padding,
-      child: Row(
-        children: [
-          Expanded(
-            child: ConsoleBanner(
-              icon: Icons.mark_email_unread_outlined,
-              tone: StatusTone.warn,
-              message: l10n.emailConfirmationBanner,
-              actionLabel: l10n.emailConfirmationResend,
-              onAction: _resend,
-              stackAction: true,
-            ),
-          ),
-          IconButton(
-            tooltip: l10n.dismiss,
-            onPressed: () => setState(() => _dismissed = true),
-            icon: const Icon(Icons.close, size: 18),
-          ),
-        ],
+      child: ConsoleBanner(
+        icon: Icons.mark_email_unread_outlined,
+        tone: StatusTone.warn,
+        message: l10n.emailConfirmationBanner,
+        actionLabel: l10n.emailConfirmationResend,
+        onAction: _resend,
+        stackAction: true,
+        onDismiss: () => setState(() => _dismissed = true),
       ),
     );
   }

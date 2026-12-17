@@ -5,8 +5,6 @@ import 'package:ForgeForm/core/widgets/legal_links.dart';
 import 'package:ForgeForm/core/data_export/data_exporter.dart';
 import 'package:ForgeForm/feature/auth/data/repositories/auth_repository.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart'
-    as auth_login;
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
@@ -33,6 +31,7 @@ import 'package:ForgeForm/feature/weight_tracking/presentation/providers/weight_
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/core/services/notification_service.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/core/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -241,10 +240,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         await ref.read(authProvider.notifier).logout();
         if (context.mounted) {
           final messenger = ScaffoldMessenger.of(context);
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const auth_login.LoginScreen()),
-            (_) => false,
-          );
+          AppRouter.showRoot(signIn: true);
           // Without it, testers could not tell whether the deletion worked (#253).
           messenger.showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));
         }
@@ -1061,7 +1057,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           isDark ? Icons.dark_mode : Icons.light_mode,
                           color: colorScheme.onSurfaceVariant,
                         ),
-                        title: Text(isDark ? l10n.darkMode : l10n.lightMode),
+                        // The switch is "dark mode on"; titled "Light Mode"
+                        // while off, it read as light mode switched off.
+                        title: Text(l10n.darkMode),
                         value: isDark,
                         onChanged: (_) => themeProvider.toggleTheme(),
                       ),
@@ -1358,14 +1356,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             context,
                             ref,
                           );
-                          if (signedOut && context.mounted) {
-                            Navigator.of(context).pushAndRemoveUntil(
-                              MaterialPageRoute(
-                                builder: (_) => const auth_login.LoginScreen(),
-                              ),
-                              (_) => false,
-                            );
-                          }
+                          if (signedOut) AppRouter.showRoot(signIn: true);
                         },
                       ),
                     );

@@ -25,12 +25,17 @@ class ConsoleBanner extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.stackAction = false,
+    this.onDismiss,
   });
 
   /// Puts the action on its own line under the message, for a banner that
   /// also shows on a 360 px phone with a long message: beside it, the message
   /// is squeezed to a word a line (docs/text-wrap-check.md).
   final bool stackAction;
+
+  /// A close button inside the banner's top-right corner. Beside the banner it
+  /// made the banner narrower than the cards under it (#255).
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +52,12 @@ class ConsoleBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: foreground.withValues(alpha: 0.4)),
         ),
-        child: _layout(colors, foreground),
+        child: _layout(colors, foreground, AppLocalizations.of(context)!),
       ),
     );
   }
 
-  Widget _layout(ColorScheme colors, Color foreground) {
+  Widget _layout(ColorScheme colors, Color foreground, AppLocalizations l10n) {
     final text = Row(
       children: [
         Icon(icon, size: 20, color: foreground),
@@ -67,6 +72,14 @@ class ConsoleBanner extends StatelessWidget {
             ),
           ),
         ),
+        if (onDismiss != null)
+          IconButton(
+            tooltip: l10n.dismiss,
+            onPressed: onDismiss,
+            icon: Icon(Icons.close, size: 18, color: foreground),
+            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+            padding: EdgeInsets.zero,
+          ),
       ],
     );
     if (actionLabel == null || onAction == null) return text;

@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
     show onboardingFieldDecoration;
 import 'package:ForgeForm/l10n/app_localizations.dart';
-import 'package:ForgeForm/main.dart';
+import 'package:ForgeForm/core/app_router.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -212,15 +212,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           serverBaseUrl: serverUrl,
           bearerToken: next.user!.token,
         );
-        // PostAuthHome, not HomeScreen — see login_screen.
-        // The whole stack, not just this screen: Back from the profile
-        // setup otherwise landed on the welcome or login screen under it,
-        // still signed in, and dropped the setup's answers.
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const PostAuthHome()),
-          (_) => false,
-        );
+        // `/`, which is PostAuthHome once signed in — see login_screen.
+        AppRouter.showRoot();
       }
     });
 

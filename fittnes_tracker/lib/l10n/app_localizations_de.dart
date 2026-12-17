@@ -3903,6 +3903,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String macrosPerAmount(String amount, String macros) {
+    return 'Pro $amount: $macros';
+  }
+
+  @override
   String foodCount(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5743,4 +5748,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String adaptiveTdeeAppliedSplit(int training, int rest) {
     return 'Ziele aktualisiert: $training kcal an Trainingstagen, $rest kcal an Ruhetagen';
   }
+
+  @override
+  String get pleaseSelectSex => 'Bitte wähle dein Geschlecht aus';
+
+  @override
+  String get registerDiscardTitle => 'Registrierung verlassen?';
+
+  @override
+  String get registerDiscardBody =>
+      'Was du bisher eingegeben hast, wird nicht gespeichert.';
+
+  @override
+  String get registerDiscardLeave => 'Verlassen';
+
+  @override
+  String get registerKeepEditing => 'Weiter bearbeiten';
 }
