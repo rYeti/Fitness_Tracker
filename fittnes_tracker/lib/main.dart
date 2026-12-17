@@ -996,7 +996,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onSelected: _onTabTapped,
         destinations: [
           ForgeNavDestination(
-            label: AppLocalizations.of(context)!.dashboard,
+            label: AppLocalizations.of(context)!.navDashboardShort,
             icon: Icons.dashboard_outlined,
             activeIcon: Icons.dashboard_rounded,
           ),
@@ -1011,7 +1011,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             activeIcon: Icons.fitness_center_rounded,
           ),
           ForgeNavDestination(
-            label: AppLocalizations.of(context)!.progress,
+            label: AppLocalizations.of(context)!.navProgressShort,
             icon: Icons.bar_chart_outlined,
             activeIcon: Icons.bar_chart_rounded,
           ),

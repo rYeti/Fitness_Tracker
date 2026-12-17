@@ -649,13 +649,15 @@ class _SummaryPage extends StatelessWidget {
                         size: 20,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        l10n.onboardingSummaryCaloriesLabel,
-                        style: TextStyle(
-                          fontFamily: 'Exo 2',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurface.withValues(alpha: 0.65),
+                      Flexible(
+                        child: Text(
+                          l10n.onboardingSummaryCaloriesLabel,
+                          style: TextStyle(
+                            fontFamily: 'Exo 2',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurface.withValues(alpha: 0.65),
+                          ),
                         ),
                       ),
                     ],

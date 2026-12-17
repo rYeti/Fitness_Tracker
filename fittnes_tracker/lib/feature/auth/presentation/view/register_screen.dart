@@ -221,45 +221,38 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                   const SizedBox(height: 36),
 
-                  // First / Last name row
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _firstNameController,
-                          decoration: onboardingFieldDecoration(
-                            context,
-                            l10n.firstName,
-                          ),
-                          textInputAction: TextInputAction.next,
-                          textCapitalization: TextCapitalization.words,
-                          maxLength: 100,
-                          validator:
-                              (value) =>
-                                  (value == null || value.trim().isEmpty)
-                                      ? l10n.fieldRequired
-                                      : null,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _lastNameController,
-                          decoration: onboardingFieldDecoration(
-                            context,
-                            l10n.lastName,
-                          ),
-                          textInputAction: TextInputAction.next,
-                          textCapitalization: TextCapitalization.words,
-                          maxLength: 100,
-                          validator:
-                              (value) =>
-                                  (value == null || value.trim().isEmpty)
-                                      ? l10n.fieldRequired
-                                      : null,
-                        ),
-                      ),
-                    ],
+                  // One name per row: side by side, each label had half the
+                  // width and read "First Na…" at 200 % text.
+                  TextFormField(
+                    controller: _firstNameController,
+                    decoration: onboardingFieldDecoration(
+                      context,
+                      l10n.firstName,
+                    ),
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 100,
+                    validator:
+                        (value) =>
+                            (value == null || value.trim().isEmpty)
+                                ? l10n.fieldRequired
+                                : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _lastNameController,
+                    decoration: onboardingFieldDecoration(
+                      context,
+                      l10n.lastName,
+                    ),
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 100,
+                    validator:
+                        (value) =>
+                            (value == null || value.trim().isEmpty)
+                                ? l10n.fieldRequired
+                                : null,
                   ),
                   const SizedBox(height: 16),
 
@@ -488,8 +481,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                   const SizedBox(height: 24),
 
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  // A Wrap, not a Row: at 200 % text the question and the
+                  // button don't fit one line.
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         l10n.alreadyHaveAccount,
