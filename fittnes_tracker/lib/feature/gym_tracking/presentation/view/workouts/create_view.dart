@@ -14,7 +14,7 @@ import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_sel
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/expandable_description.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_images.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:provider/provider.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/plan_duration_chips.dart';
 import 'package:ForgeForm/core/services/plan_end_reminder.dart';
@@ -966,9 +966,9 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                           Text(
                             _startDate == null
                                 ? l10n.selectStartDate
-                                : DateFormat(
-                                  'EEEE, MMMM d, yyyy',
-                                ).format(_startDate!),
+                                : DisplayFormat.of(
+                                  context,
+                                ).fullDate(_startDate!),
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -1696,7 +1696,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Sets Configuration',
+                          l10n.setsLabel,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),

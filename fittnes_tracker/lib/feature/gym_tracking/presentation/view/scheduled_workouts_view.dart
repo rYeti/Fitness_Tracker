@@ -163,7 +163,7 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
       builder: (context, provider, _) {
         return Scaffold(
           appBar: ForgeAppBar(
-            title: AppLocalizations.of(context)!.gym,
+            title: l10n.navGymShort,
             actions: [
               IconButton(
                 tooltip: l10n.manageExercises,
