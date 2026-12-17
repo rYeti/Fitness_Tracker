@@ -2622,6 +2622,18 @@
       }
     }
   },
+  "macrosPerAmount": "Per {amount}: {macros}",
+  "@macrosPerAmount": {
+    "description": "A food list row's macro line with the amount it is for, e.g. 'Per 100 g: 379 kcal · P 13 g · C 68 g · F 7 g'.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "macros": {
+        "type": "String"
+      }
+    }
+  },
   "foodCount": "{count, plural, =1{1 food} other{{count} foods}}",
   "@foodCount": {
     "placeholders": {

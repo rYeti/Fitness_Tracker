@@ -1810,6 +1810,7 @@
   "carbsShort": "K",
   "fatShort": "F",
   "gramsShort": "{grams} g",
+  "macrosPerAmount": "Pro {amount}: {macros}",
   "foodCount": "{count, plural, =1{1 Lebensmittel} other{{count} Lebensmittel}}",
   "mealDetailSemantics": "{meal}, {calories} kcal. Öffnen, um alle erfassten Lebensmittel zu sehen.",
   "foodRowSemantics": "{name}, {grams} Gramm, {calories} kcal, Protein {protein} g, Kohlenhydrate {carbs} g, Fett {fat} g",

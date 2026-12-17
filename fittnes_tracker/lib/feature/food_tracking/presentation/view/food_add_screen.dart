@@ -471,10 +471,10 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
           isLocal
               ? (productData['_calories_raw'] as int? ??
                   (productData['nutriments']?['energy-kcal_100g'] as num?)
-                      ?.toInt() ??
+                      ?.round() ??
                   0)
               : (productData['nutriments']?['energy-kcal_100g'] as num?)
-                      ?.toInt() ??
+                      ?.round() ??
                   0,
       protein:
           isLocal
@@ -533,20 +533,24 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
     };
   }
 
+  /// A search result's macros per 100 g, said so: the detail screen opens on
+  /// the product's own serving when it has one, so an unlabelled line read as
+  /// the amount about to be logged. The raw values go to [DisplayFormat],
+  /// which rounds them as the detail screen and the diary do; `toInt()` here
+  /// cut 2.6 g to "2 g" beside the detail's "3 g".
   String _macroSubtitle(Map<String, dynamic> result) {
     final n = result['nutriments'] as Map? ?? {};
-    final kcal = (n['energy-kcal_100g'] as num?)?.toInt() ?? 0;
-    final pro = (n['proteins_100g'] as num?)?.toInt() ?? 0;
-    final carbs = (n['carbohydrates_100g'] as num?)?.toInt() ?? 0;
-    final fat = (n['fat_100g'] as num?)?.toInt() ?? 0;
+    final kcal = (n['energy-kcal_100g'] as num?) ?? 0;
+    final pro = (n['proteins_100g'] as num?) ?? 0;
+    final carbs = (n['carbohydrates_100g'] as num?) ?? 0;
+    final fat = (n['fat_100g'] as num?) ?? 0;
     if (kcal == 0 && pro == 0 && carbs == 0 && fat == 0) {
       return result['brands']?.toString() ?? AppLocalizations.of(context)!.unknown;
     }
-    return DisplayFormat.of(context).macroLine(
-      calories: kcal,
-      protein: pro,
-      carbs: carbs,
-      fat: fat,
+    final format = DisplayFormat.of(context);
+    return format.loc.macrosPerAmount(
+      format.grams(100),
+      format.macroLine(calories: kcal, protein: pro, carbs: carbs, fat: fat),
     );
   }
 
@@ -728,6 +732,10 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
       barrierDismissible: false,
       builder: (dialogContext) {
         return AlertDialog(
+          // Held at the top: centred, the dialog jumped up when the keyboard
+          // opened, under the finger already on its way to the next field.
+          // Now only its bottom edge moves, and the form scrolls inside it.
+          alignment: Alignment.topCenter,
           backgroundColor:
               Theme.of(dialogContext).colorScheme.surfaceContainerLow,
           shape: RoundedRectangleBorder(
@@ -745,6 +753,11 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
+              // A field is checked when it is left, and from then on as it is
+              // typed into while it shows an error (`_dialogField`), so a
+              // fixed value clears its message at once. Checked only on Save,
+              // an error stayed under a field that had long been corrected.
+              autovalidateMode: AutovalidateMode.onUnfocus,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -922,6 +935,7 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
       child: TextFormField(
         controller: controller,
         keyboardType: type,
+        autovalidateMode: AutovalidateMode.onUserInteractionIfError,
         decoration: InputDecoration(
           labelText: label,
           filled: true,
@@ -1322,15 +1336,20 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
 
   Widget _recentFoodTile(FoodItemData item) {
     final colorScheme = Theme.of(context).colorScheme;
+    final format = DisplayFormat.of(context);
     return _foodListTile(
       title: item.name,
-      subtitle:
-          DisplayFormat.of(context).macroLine(
-            calories: item.calories,
-            protein: item.protein,
-            carbs: item.carbs,
-            fat: item.fat,
-          ),
+      // The amount the macros are for, which is the amount the detail screen
+      // opens on. `gramm` 0 means per 100 g, as it does to every reader.
+      subtitle: format.loc.macrosPerAmount(
+        format.grams(item.gramm > 0 ? item.gramm : 100),
+        format.macroLine(
+          calories: item.calories,
+          protein: item.protein,
+          carbs: item.carbs,
+          fat: item.fat,
+        ),
+      ),
       onTap: () async {
         // `isTemplate` has to travel with every push of the detail screen, not
         // just the ones reached by searching: this tile is what the screen
