@@ -543,6 +543,7 @@ class SyncService {
     'plans': 'workoutPlan',
     'sessions': 'scheduledWorkout',
     'meal templates': 'mealTemplate',
+    'settings': 'settings',
   };
 
   /// Records that the pull skipped the server's copy of a row because this
@@ -582,8 +583,8 @@ class SyncService {
     'workoutPlan': ('api/WorkoutPlan/', 'workout_plan_table'),
     'scheduledWorkout': ('api/ScheduledWorkout/', 'scheduled_workout_table'),
     'mealTemplate': ('api/MealTemplate/', null),
-    // Remembered by schema 48 with an empty id: there is one settings row,
-    // read at the bare route. Never held back — see [_stillUnsent].
+    // Remembered with an empty id (by schema 48 and 52, and by a pull that
+    // met an unsent edit): there is one settings row, read at the bare route.
     'settings': ('api/UserSettings', 'user_settings'),
   };
 
@@ -635,10 +636,17 @@ class SyncService {
   /// until the child is sent. A meal's foods and a plan's workouts have no
   /// status of their own: a change to one marks the meal or the plan.
   Future<bool> _stillUnsent(String serverId, String? table) async {
-    // The settings pull applies the trainer's targets whatever state the row
-    // is in, and leaves an unsent edit of the user's own fields alone, so the
-    // settings can be read at any time — and they have no `server_id`.
-    if (table == 'user_settings') return false;
+    // One row and no `server_id`. The trainer's targets are applied whatever
+    // state it's in, but the user's own fields only to a clean row, so it
+    // waits for the push like any other root.
+    if (table == 'user_settings') {
+      final dirty = await _db
+          .customSelect(
+            'SELECT 1 FROM user_settings WHERE sync_status IN (0, 2, 3)',
+          )
+          .get();
+      return dirty.isNotEmpty;
+    }
     if (table == null) {
       return (await _mealTemplateDao.getEditedTemplates()).any(
         (t) => t['serverId'] == serverId,

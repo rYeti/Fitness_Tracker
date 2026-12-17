@@ -150,7 +150,7 @@ class _ProgressScreenState extends State<ProgressScreen>
     try {
       final db = context.read<AppDatabase>();
       final hasRestDayTargets =
-          context.read<UserGoalsProvider>().trainerTargets?.hasRestDay == true;
+          context.read<UserGoalsProvider>().inForce.hasRestDay;
       await db.mealDao.deduplicateMeals();
       final startDate = _rangeStart(_nutritionRange, _nutritionCustomStart);
       final endDate = _nutritionCustomEnd ?? DateTime.now();
@@ -1052,9 +1052,36 @@ class _ProgressScreenState extends State<ProgressScreen>
                         onPressed: () async {
                           final kcal = result.recommendedTarget!.round();
                           final goals = context.read<UserGoalsProvider>();
+                          final db = context.read<AppDatabase>();
                           final messenger = ScaffoldMessenger.of(context);
-                          final appliedMsg = l10n.adaptiveTdeeApplied(kcal);
-                          await goals.saveCalorieGoal(kcal);
+                          final own = goals.ownGoals;
+                          String appliedMsg;
+                          if (own.hasRestDay) {
+                            // The estimate is an average over its window, so
+                            // both goals move by the same amount until the
+                            // window's own training and rest days average it.
+                            const window = AdaptiveTdeeService.windowDays;
+                            final now = DateTime.now();
+                            final trainingDays =
+                                await db.scheduledWorkoutDao.trainingDaysIn(
+                                  DateTime(now.year, now.month, now.day - window),
+                                  DateTime(now.year, now.month, now.day + 1),
+                                );
+                            final shifted = own.shiftedToAverage(
+                              kcal,
+                              trainingDays: trainingDays.length,
+                              restDays: window + 1 - trainingDays.length,
+                              floor: kMinimumCalorieTarget,
+                            );
+                            await goals.saveOwnGoals(shifted);
+                            appliedMsg = l10n.adaptiveTdeeAppliedSplit(
+                              shifted.trainingDay.calories,
+                              shifted.restDay!.calories,
+                            );
+                          } else {
+                            await goals.saveCalorieGoal(kcal);
+                            appliedMsg = l10n.adaptiveTdeeApplied(kcal);
+                          }
                           messenger.showSnackBar(
                             SnackBar(content: Text(appliedMsg)),
                           );

@@ -323,6 +323,7 @@ class _Body extends StatelessWidget {
         clientId: client.clientId,
         clientName: client.firstName,
         current: summary.targets,
+        clientGoals: summary.goals,
       ),
     );
     final templatesCard = _SendTemplateCard(

@@ -32,7 +32,8 @@ class AdaptiveTdeeService {
 
   AdaptiveTdeeService(this.db);
 
-  static const _windowDays = 28;
+  /// The days of logs the estimate is drawn from, ending today.
+  static const windowDays = 28;
   static const _kcalPerKg = 7700.0;
   static const _ewmaAlpha = 0.25;
   // Minimums before an estimate is shown: logging span, days with food
@@ -43,7 +44,7 @@ class AdaptiveTdeeService {
 
   Future<AdaptiveTdeeResult> compute() async {
     final now = DateTime.now();
-    final windowStart = now.subtract(const Duration(days: _windowDays));
+    final windowStart = now.subtract(const Duration(days: windowDays));
 
     // Daily intake totals from logged meals.
     //

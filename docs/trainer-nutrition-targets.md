@@ -1,5 +1,10 @@
 # Trainer nutrition targets and sent meal templates
 
+> A user without a coach can now set the same shape of goals for themselves,
+> as user-owned columns beside these: `docs/own-nutrition-goals.md`. Where
+> this document says "the client's own calorie goal", read "the client's own
+> goals"; the trainer's targets replace them whole while set.
+
 A trainer can now set a client's calorie target and protein, carbs and fat
 targets in grams, optionally with a separate set for rest days, and can send a
 client a copy of one of their own meal templates. This document is about how
