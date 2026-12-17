@@ -170,6 +170,12 @@ abstract class AppLocalizations {
   /// **'Dashboard'**
   String get dashboard;
 
+  /// The Dashboard tab in the bottom navigation bar. The bar caps its labels at 130% text, and at that size "Dashboard" is 80dp in a 72dp destination and broke into "Dashboa / rd".
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navDashboardShort;
+
   /// No description provided for @food.
   ///
   /// In en, this message translates to:
@@ -193,6 +199,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Progress'**
   String get progress;
+
+  /// The Progress tab in the bottom navigation bar: one word of at most about 55dp at normal text size, so it still fits a 72dp destination at 130% text (the German "Fortschritt" did not).
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get navProgressShort;
 
   /// No description provided for @settings.
   ///
@@ -793,6 +805,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reps'**
   String get reps;
+
+  /// A column heading over rep counts in a narrow table. German abbreviates it ("Wdh."): "Wiederholungen" broke mid-word at 115% text.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get repsShort;
 
   /// No description provided for @removeSet.
   ///
@@ -2720,10 +2738,10 @@ abstract class AppLocalizations {
   /// **'Set up later'**
   String get profileSetupSkip;
 
-  /// No description provided for @onboardingAlreadyHaveAccount.
+  /// "Sign in" is joined by a no-break space, so a narrow line breaks after the question instead of leaving "in" alone.
   ///
   /// In en, this message translates to:
-  /// **'Already have an account? Sign in'**
+  /// **'Already have an account? Sign in'**
   String get onboardingAlreadyHaveAccount;
 
   /// No description provided for @onboardingWelcomeBody.

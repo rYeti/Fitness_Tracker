@@ -45,6 +45,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboard => 'Dashboard';
 
   @override
+  String get navDashboardShort => 'Home';
+
+  @override
   String get food => 'Food';
 
   @override
@@ -55,6 +58,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get progress => 'Progress';
+
+  @override
+  String get navProgressShort => 'Progress';
 
   @override
   String get settings => 'Settings';
@@ -396,6 +402,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reps => 'Reps';
+
+  @override
+  String get repsShort => 'Reps';
 
   @override
   String get removeSet => 'Remove Set';
@@ -1545,7 +1554,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSetupSkip => 'Set up later';
 
   @override
-  String get onboardingAlreadyHaveAccount => 'Already have an account? Sign in';
+  String get onboardingAlreadyHaveAccount => 'Already have an account? Sign in';
 
   @override
   String get onboardingWelcomeBody =>

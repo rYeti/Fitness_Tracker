@@ -45,6 +45,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dashboard => 'Übersicht';
 
   @override
+  String get navDashboardShort => 'Start';
+
+  @override
   String get food => 'Essen';
 
   @override
@@ -55,6 +58,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get progress => 'Fortschritt';
+
+  @override
+  String get navProgressShort => 'Verlauf';
 
   @override
   String get settings => 'Einstellungen';
@@ -398,6 +404,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reps => 'Wiederholungen';
+
+  @override
+  String get repsShort => 'Wdh.';
 
   @override
   String get removeSet => 'Satz entfernen';
@@ -839,7 +848,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get workoutProgress => 'Trainingsfortschritt';
 
   @override
-  String get workoutComplete => 'Training abgeschlossen!';
+  String get workoutComplete => 'Training beendet!';
 
   @override
   String get workoutNotes => 'Trainingsnotizen';
