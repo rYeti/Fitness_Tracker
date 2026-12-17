@@ -96,6 +96,6 @@ No. The console runs in your browser on any laptop or desktop. Your clients use 
 
 ## 9. SEO metadata
 
-- **Title tag:** ForgeForm Trainer Console: online coaching for trainers
+- **Title tag:** Online coaching software for personal trainers: ForgeForm
 - **Meta description:** Plan programmes, set nutrition targets and review weekly check-ins that fill themselves in. Free for up to 3 clients. Built for personal trainers and coaches.
 - **Target keywords:** online personal training software, fitness coaching app for trainers, client check-in app for coaches
