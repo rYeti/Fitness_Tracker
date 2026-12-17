@@ -17,7 +17,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../widgets/exercise_selection_modal.dart';
 import '../../widgets/expandable_description.dart';
 import '../../widgets/reset_timer_widget.dart';
-import '../../../../../core/providers/theme_provider.dart';
 
 // Keys used to persist an in-progress workout so the session can be resumed
 // if the OS kills the app while it is minimised.
@@ -1608,18 +1607,18 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                   horizontal: 16,
                   vertical: 12,
                 ),
-                decoration: const BoxDecoration(
+                // A pill on one line: "Set" over "1" in a circle read as a
+                // wrapped label, and larger text pushed it past the circle.
+                decoration: BoxDecoration(
                   color: ForgeColors.forgeOrangeFill,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  '${l10n.setLabel}\n${currentTemplate.setNumber}',
+                  l10n.setNumber(currentTemplate.setNumber),
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    height: 1.2,
                   ),
-                  textAlign: TextAlign.center,
                 ),
               ),
               const SizedBox(width: 12),
@@ -2798,27 +2797,29 @@ class WorkoutSummaryDialog extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Dialog(
+      // Narrower margins than Material's 40: on a phone the default left the
+      // title and the sets table too little width at larger text sizes.
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
         constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
         child: Column(
           children: [
-            // Header
+            // Header: white on forgeOrangeFill, the one orange that carries
+            // it (docs/trainee-screens-audit-2026-10.md). primaryContainer is
+            // raw orange in the dark theme and took the theme's dark text in
+            // the light one.
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: const BorderRadius.only(
+              decoration: const BoxDecoration(
+                color: ForgeColors.forgeOrangeFill,
+                borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(28),
                   topRight: Radius.circular(28),
                 ),
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.check_circle,
-                    color: ThemeProvider.kSuccessColor,
-                    size: 32,
-                  ),
+                  const Icon(Icons.check_circle, color: Colors.white, size: 32),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -2828,15 +2829,22 @@ class WorkoutSummaryDialog extends StatelessWidget {
                           l10n.workoutComplete,
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
+                            color: Colors.white,
                           ),
                         ),
-                        Text(workoutName, style: theme.textTheme.bodyLarge),
+                        Text(
+                          workoutName,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   IconButton(
                     tooltip: AppLocalizations.of(context)!.close,
                     icon: const Icon(Icons.close),
+                    color: Colors.white,
                     onPressed: () => Navigator.pop(context, true),
                   ),
                 ],
@@ -2928,116 +2936,126 @@ class WorkoutSummaryDialog extends StatelessWidget {
                               ),
                               const SizedBox(height: 12),
 
-                              // Sets table header
+                              // One outline around the header and the rows:
+                              // drawn round the rows alone, it started below
+                              // the header and looked cut off.
                               Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                  horizontal: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.surfaceContainerHighest,
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(8),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 50,
-                                      child: Text(
-                                        l10n.setLabel,
-                                        style: theme.textTheme.labelMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: Text(
-                                        l10n.weight,
-                                        style: theme.textTheme.labelMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: Text(
-                                        l10n.reps,
-                                        style: theme.textTheme.labelMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              // Sets data
-                              Container(
+                                clipBehavior: Clip.antiAlias,
                                 decoration: BoxDecoration(
                                   border: Border.all(color: theme.dividerColor),
-                                  borderRadius: const BorderRadius.vertical(
-                                    bottom: Radius.circular(8),
-                                  ),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Column(
-                                  children:
-                                      exercise.templates.map((template) {
-                                        final weightController = getController(
-                                          exercise.workoutExercise.id,
-                                          template.setNumber,
-                                          'weight',
-                                        );
-                                        final repsController = getController(
-                                          exercise.workoutExercise.id,
-                                          template.setNumber,
-                                          'reps',
-                                        );
-
-                                        return Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 8,
-                                            horizontal: 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            border: Border(
-                                              bottom: BorderSide(
-                                                color: theme.dividerColor
-                                                    .withValues(alpha: 0.5),
-                                              ),
+                                  children: [
+                                    // Sets table header
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8,
+                                        horizontal: 8,
+                                      ),
+                                      color:
+                                          theme
+                                              .colorScheme
+                                              .surfaceContainerHighest,
+                                      child: Row(
+                                        children: [
+                                          SizedBox(
+                                            width: 50,
+                                            child: Text(
+                                              l10n.setLabel,
+                                              style: theme.textTheme.labelMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
                                             ),
                                           ),
-                                          child: Row(
-                                            children: [
-                                              SizedBox(
-                                                width: 50,
-                                                child: Text(
-                                                  '${template.setNumber}',
-                                                ),
-                                              ),
-                                              Expanded(
-                                                child: Text(
-                                                  weightController?.text ??
-                                                      '--',
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.w500,
+                                          Expanded(
+                                            child: Text(
+                                              l10n.weight,
+                                              style: theme.textTheme.labelMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.bold,
                                                   ),
-                                                ),
-                                              ),
-                                              Expanded(
-                                                child: Text(
-                                                  repsController?.text ?? '--',
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
+                                            ),
                                           ),
-                                        );
-                                      }).toList(),
+                                          Expanded(
+                                            child: Text(
+                                              l10n.repsShort,
+                                              style: theme.textTheme.labelMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    // Sets data
+                                    Column(
+                                      children:
+                                          exercise.templates.map((template) {
+                                            final weightController =
+                                                getController(
+                                                  exercise.workoutExercise.id,
+                                                  template.setNumber,
+                                                  'weight',
+                                                );
+                                            final repsController =
+                                                getController(
+                                                  exercise.workoutExercise.id,
+                                                  template.setNumber,
+                                                  'reps',
+                                                );
+
+                                            return Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 8,
+                                                    horizontal: 8,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                border: Border(
+                                                  bottom: BorderSide(
+                                                    color: theme.dividerColor
+                                                        .withValues(alpha: 0.5),
+                                                  ),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  SizedBox(
+                                                    width: 50,
+                                                    child: Text(
+                                                      '${template.setNumber}',
+                                                    ),
+                                                  ),
+                                                  Expanded(
+                                                    child: Text(
+                                                      weightController?.text ??
+                                                          '--',
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Expanded(
+                                                    child: Text(
+                                                      repsController?.text ??
+                                                          '--',
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          }).toList(),
+                                    ),
+                                  ],
                                 ),
                               ),
 
@@ -3047,7 +3065,9 @@ class WorkoutSummaryDialog extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: theme.colorScheme.surfaceContainerHighest
+                                    color: theme
+                                        .colorScheme
+                                        .surfaceContainerHighest
                                         .withValues(alpha: 0.5),
                                     borderRadius: BorderRadius.circular(8),
                                   ),

@@ -244,8 +244,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 24),
 
                 // Register link
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // A Wrap, not a Row: at 200 % text the question and the
+                // button don't fit one line.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       l10n.noAccountQuestion,

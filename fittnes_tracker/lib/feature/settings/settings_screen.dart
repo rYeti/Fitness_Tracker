@@ -1070,7 +1070,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: colorScheme.onSurfaceVariant,
                         ),
                         title: Text(l10n.language),
-                        trailing: DropdownButton<String?>(
+                        // Under the title, not trailing: a trailing dropdown
+                        // takes its widest item's width first, and at 130 %
+                        // text that left "Language" too little to fit.
+                        subtitle: DropdownButton<String?>(
+                          isExpanded: true,
                           value: localeProvider.locale?.languageCode,
                           underline: const SizedBox(),
                           items: [

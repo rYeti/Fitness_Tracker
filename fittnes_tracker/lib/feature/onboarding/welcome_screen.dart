@@ -150,13 +150,15 @@ class _WelcomeBody extends StatelessWidget {
                     child: Icon(item.$1, color: cs.primary, size: 20),
                   ),
                   const SizedBox(width: 14),
-                  Text(
-                    item.$2,
-                    style: TextStyle(
-                      fontFamily: 'Exo 2',
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                      color: cs.onSurface,
+                  Flexible(
+                    child: Text(
+                      item.$2,
+                      style: TextStyle(
+                        fontFamily: 'Exo 2',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: cs.onSurface,
+                      ),
                     ),
                   ),
                 ],
