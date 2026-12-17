@@ -226,6 +226,7 @@ extension SessionSync on SyncService {
           localEx.id,
           serverExId,
           serverNotes: serverEx['notes'] as String?,
+          serverOverrideExerciseId: serverEx['overrideExerciseId'] as String?,
         );
       }
     }
@@ -258,12 +259,13 @@ extension SessionSync on SyncService {
         localId,
         entry['id'] as String,
         serverNotes: entry['notes'] as String?,
+        serverOverrideExerciseId: entry['overrideExerciseId'] as String?,
       );
     }
   }
 
   /// Pushes what changed on each exercise of one session: the client's note
-  /// on it, and its logged sets.
+  /// on it, the exercise it was swapped for, and its logged sets.
   ///
   /// The sets are an owned list. The endpoint replaces an exercise's whole
   /// log, and the active workout rewrites the log as fresh rows on every save,
@@ -302,11 +304,23 @@ extension SessionSync on SyncService {
         continue;
       }
 
+      // A swap to an exercise the server doesn't hold yet waits, dirty, for
+      // it: never sent as "no swap" in its place.
+      String? overrideServerId;
+      if (dirty && localEx.overrideExerciseId != null) {
+        overrideServerId = await _exerciseServerId(localEx.overrideExerciseId!);
+        if (overrideServerId == null) continue;
+      }
+
       try {
         if (dirty) {
           await _apiClient.put(
             'api/ScheduledWorkout/exercises/${localEx.serverId}/notes',
             data: {'notes': localEx.notes},
+          );
+          await _apiClient.put(
+            'api/ScheduledWorkout/exercises/${localEx.serverId}/override',
+            data: {'overrideExerciseId': overrideServerId},
           );
         }
         if (live.isNotEmpty) {
@@ -663,11 +677,28 @@ extension SessionSync on SyncService {
             serverNotes != null && serverNotes.trim().isNotEmpty;
         final localHasNote =
             existingSe.notes != null && existingSe.notes!.trim().isNotEmpty;
+        final serverOverride = se['overrideExerciseId'] as String?;
+        final overrideDiffers =
+            await _db.scheduledWorkoutExerciseDao.overrideServerIdOf(
+              existingSe,
+            ) !=
+            serverOverride;
         if (SyncStatus.fromDb(existingSe.syncStatus).isDirty &&
-            existingSe.notes != serverNotes) {
+            (existingSe.notes != serverNotes || overrideDiffers)) {
           _holdBack('sessions', seServerId);
-        } else if (existingSe.syncStatus == 1 &&
-            existingSe.notes != serverNotes) {
+        } else if (existingSe.syncStatus == 1 && overrideDiffers) {
+          // Swapped, or swapped back, on another device.
+          final override = await _localExerciseId(serverOverride);
+          if (override != null) {
+            await (_db.update(_db.scheduledWorkoutExerciseTable)
+              ..where((t) => t.id.equals(localSeId))).write(
+              ScheduledWorkoutExerciseTableCompanion(
+                overrideExerciseId: Value(override.value),
+              ),
+            );
+          }
+        }
+        if (existingSe.syncStatus == 1 && existingSe.notes != serverNotes) {
           await (_db.update(_db.scheduledWorkoutExerciseTable)
             ..where((t) => t.id.equals(localSeId))).write(
             serverHasNote || !localHasNote
@@ -719,6 +750,7 @@ extension SessionSync on SyncService {
             localSeId,
             seServerId,
             serverNotes: se['notes'] as String?,
+            serverOverrideExerciseId: se['overrideExerciseId'] as String?,
           );
           _logger.i(
             'Pull SW $swServerId: re-linked local exercise $localSeId to server $seServerId',
@@ -730,6 +762,11 @@ extension SessionSync on SyncService {
                 ScheduledWorkoutExerciseTableCompanion(
                   scheduledWorkoutId: Value(localSwId),
                   workoutExerciseId: Value(localWe.id),
+                  overrideExerciseId: Value(
+                    (await _localExerciseId(
+                      se['overrideExerciseId'] as String?,
+                    ))?.value,
+                  ),
                   isCompleted: Value(se['isCompleted'] as bool),
                   notes: Value(se['notes'] as String?),
                   serverId: Value(seServerId),
@@ -745,6 +782,20 @@ extension SessionSync on SyncService {
       );
     }
     _logger.i('Pulled scheduled workout $swServerId');
+  }
+
+  /// The local exercise a swap the server names is, wrapped so that "no swap"
+  /// (a null inside) differs from "can't say" (null): an exercise this device
+  /// doesn't hold yet.
+  ///
+  /// shortcut: a swap to an exercise this device doesn't hold is left as it
+  /// was, and arrives with the session's next change once the exercise has;
+  /// fetch the exercise here if that ever shows up in Session Review on a
+  /// second device.
+  Future<({int? value})?> _localExerciseId(String? serverExerciseId) async {
+    if (serverExerciseId == null) return (value: null);
+    final local = await _db.exerciseDao.getExerciseByServerId(serverExerciseId);
+    return local == null ? null : (value: local.id);
   }
 
   /// Repoints a session exercise whose workout exercise no longer exists on

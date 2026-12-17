@@ -166,9 +166,9 @@ const _entities = [
     'is_completed',
     'is_skipped',
   ], deletion: _Deletion('scheduledWorkout')),
-  // A session exercise sends only its note on its own; its logged sets are an
-  // owned list below.
-  _Entity('scheduled_workout_exercise_table', ['notes']),
+  // A session exercise sends its note and its swap on their own; its logged
+  // sets are an owned list below.
+  _Entity('scheduled_workout_exercise_table', ['notes', 'override_exercise_id']),
   // `assigned_by_trainer` is deliberately absent: the server owns it, the pull
   // writes it and the push never sends it, so changing it must not mark a plan
   // for a push (`docs/trainer-plan-schedules.md`).

@@ -196,6 +196,10 @@ public class ScheduledWorkoutService : IScheduledWorkoutService
     }
 
     /// <inheritdoc/>
+    public Task<bool> UpdateExerciseOverrideAsync(Guid scheduledExerciseId, Guid userId, Guid? overrideExerciseId) =>
+        _scheduledRepository.UpdateExerciseOverrideAsync(scheduledExerciseId, userId, overrideExerciseId);
+
+    /// <inheritdoc/>
     public async Task<bool> CompleteExerciseAsync(Guid scheduledExerciseId, Guid userId)
     {
         return await _scheduledRepository.CompleteExerciseAsync(scheduledExerciseId, userId);

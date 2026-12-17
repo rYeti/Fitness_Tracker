@@ -251,3 +251,92 @@ matches some rows and misses others.
 was downloaded (no template id), and the most recent was made on the phone and either swapped
 the exercise out or skipped it. Both find the downloaded session's sets, and
 both fail against the two-query lookup.
+
+## 8. The swap reaches the server
+
+§7 ended with the swap never leaving the phone. A trainee who swapped Triceps
+Pushdown for another exercise on 9 December had that exercise's sets, 65 × 8,
+stored on the server under Triceps Pushdown. Session Review showed them as
+the trainee's pushdowns. Any other device that downloaded the session showed
+the same. That device would have shown the swapped-in exercise's sets as the
+pushdowns' "previous", and the swapped-in exercise as having none.
+
+### Why it never went
+
+Every piece existed except the one that sends it. The phone had
+`override_exercise_id` from the first version of the swap. The API had
+`ScheduledWorkoutExercise.OverrideExerciseId`, returned it in every session
+answer, and Session Review read it (`TrainerClientProgressService`). But
+nothing *wrote* it. No request DTO carried it, and on the phone the column
+was missing from the pushed columns in `sync_triggers.dart`. So a swap never
+marked its entry dirty, the push never sent it, and the pull never read it.
+Each side looked finished on its own terms, and the only place the two meet
+is a request that didn't exist. `docs/logged-set-sync.md` is the same shape
+of mistake (RPE on both sides, sent by neither): a column on both sides of
+the API is half the change.
+
+### What was added
+
+| Where | What |
+|---|---|
+| API | `PUT api/ScheduledWorkout/exercises/{id}/override`, body `{ overrideExerciseId }`, null for the planned exercise |
+| Phone, triggers | `override_exercise_id` is a pushed column, so a swap marks its entry `pendingUpdate` by itself |
+| Phone, push | a dirty entry sends its note *and* its swap, then its log |
+| Phone, link | an entry linked to the server's own (session create, exercise batch, pull) stays dirty when its swap differs, as for its note |
+| Phone, pull | a clean entry takes the server's swap; a dirty one is held back; a new one is made with it |
+| Phone, schema 52 | entries swapped before this were marked synced without being sent, so they are queued |
+
+**Its own endpoint, not a field on the note's.** A shipped app sends
+`{ notes }` on its own. If the swap rode on that request, a missing field and
+"back to the planned exercise" would both arrive as null. A shipped app
+saving a note would then clear a swap another device had sent. The rule
+for an older client's missing field is that null means "leave it"
+(`docs/logged-set-sync.md`), and here null already means something. A
+separate request makes the absence impossible to misread.
+
+**The exercise it names is checked like a workout's.** The API refuses only
+an exercise that exists and belongs to another user, and only when the swap
+changes. A built-in, the caller's own exercise, and an id the server doesn't
+hold are stored as sent. This is `WorkoutRepository`'s rule, for
+`WorkoutRepository`'s reasons (`docs/security-low-findings-data-chat-platform.md`
+§2): a push the API refuses never leaves the phone.
+
+**A swap to an exercise the server lacks waits.** A custom exercise made on
+the phone and not pushed yet has an id the server doesn't hold. The entry
+stays dirty and is skipped until the exercise is on the server
+(`_exerciseServerId`). It is never sent as "no swap" in its place
+(`docs/sync-architecture.md` §19). Its logged sets wait with it. They
+belong to the swapped exercise, and sent without it they would be filed
+under the planned one, the bug this section fixes.
+
+**Schema 52 is not optional.** The pull now trusts a clean entry to match the
+server. An entry swapped before this release is clean on the phone, swapped
+there and unswapped on the server. Without the migration, the first pull would
+"correct" it by clearing the swap, and the history in §4 would lose it. The
+migration marks every clean, swapped entry `pendingUpdate` by hand, because
+`onUpgrade` runs before the triggers are installed. The trainee's 9 December
+session is one of these: it goes to the server on the first sync after the
+update, and Session Review shows the right exercise from then on.
+
+### What is still left
+
+- A pulled swap that names an exercise this device has never seen (a custom
+  exercise from another device that hasn't arrived, a built-in not linked
+  yet) is not applied. It arrives with the session's next change. Marked
+  `shortcut:` in `_localExerciseId`.
+- The API still drops a session's template id (§7). It no longer decides
+  anything on the phone.
+
+### Why nothing said anything
+
+The API's column was read and never written, and no test reads a column's
+writers. The phone's column was written and never pushed, and before this
+change the trigger list had no entry for it to be missing from. A sync gap
+lives between a push map, a request DTO and a pull, and no single test of any
+one of them can see it. The tests added here go through all three:
+`sync_service_test.dart` (a swap made before the session synced is pushed
+once it links; one to an unpushed exercise waits; one made elsewhere reaches
+a clean entry, and so does going back), and the API's
+`ForeignReferenceTests` and `SyncChangeTrackingTests` (another user's
+exercise refused, every other reference stored, the session stamped, null
+clears it).

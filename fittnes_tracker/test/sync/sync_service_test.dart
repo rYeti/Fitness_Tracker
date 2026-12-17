@@ -852,14 +852,16 @@ void main() {
 
   });
 
-  group('a client\'s note on an exercise of a session', () {
+  group('a client\'s note or swap on an exercise of a session', () {
     /// A synced workout holding one synced exercise, and a session of it with
-    /// one entry carrying [note] — the shape the active workout leaves behind.
+    /// one entry carrying [note] and, if given, [swappedTo] — the shape the
+    /// active workout leaves behind.
     Future<({int swId, int seId})> seedSession({
       required String? note,
       String? swServerId,
       String? seServerId,
       int seSyncStatus = 0,
+      int? swappedTo,
     }) async {
       final exerciseId = await insertSyncedExercise(serverId: 'server-e1');
       final workoutId = await db.workoutDao.saveCompleteWorkout(
@@ -900,12 +902,120 @@ void main() {
               scheduledWorkoutId: swId,
               workoutExerciseId: we.id,
               notes: Value(note),
+              overrideExerciseId: Value(swappedTo),
               serverId: Value(seServerId),
               syncStatus: Value(seSyncStatus),
             ),
           );
       return (swId: swId, seId: seId);
     }
+
+    Future<ScheduledWorkoutExerciseTableData> entry(int id) =>
+        (db.select(db.scheduledWorkoutExerciseTable)
+          ..where((t) => t.id.equals(id))).getSingle();
+
+    test('a swap made before the session synced is pushed once it links',
+        () async {
+      final press = await insertSyncedExercise(
+        name: 'Machine Press',
+        serverId: 'server-e2',
+      );
+      final ids = await seedSession(note: null, swappedTo: press);
+      // The server makes its own entry when the session is POSTed, unswapped.
+      api.postResponses['api/ScheduledWorkout'] = {
+        'id': 'server-sw1',
+        'exercises': [
+          {
+            'id': 'server-se1',
+            'workoutExerciseId': 'server-we1',
+            'notes': null,
+            'overrideExerciseId': null,
+            'sets': <dynamic>[],
+          },
+        ],
+      };
+
+      await sync.syncScheduledWorkouts();
+
+      final put = api.puts.singleWhere(
+        (p) => p.path == 'api/ScheduledWorkout/exercises/server-se1/override',
+      );
+      expect(put.data, {'overrideExerciseId': 'server-e2'});
+      expect((await entry(ids.seId)).syncStatus, 1);
+    });
+
+    test('a swap to an exercise the server lacks waits, unsent, for it',
+        () async {
+      // A custom exercise made on this device and not pushed yet.
+      final mine = await db
+          .into(db.exerciseTable)
+          .insert(
+            ExerciseTableCompanion.insert(
+              name: 'Landmine Press',
+              type: 0,
+              targetMuscleGroups: '0',
+              isCustom: const Value(true),
+              serverId: const Value('local-e9'),
+            ),
+          );
+      final ids = await seedSession(
+        note: null,
+        swServerId: 'server-sw1',
+        seServerId: 'server-se1',
+        seSyncStatus: 2,
+        swappedTo: mine,
+      );
+
+      await sync.syncScheduledWorkouts();
+
+      expect(api.puts.where((p) => p.path.endsWith('/override')), isEmpty);
+      expect((await entry(ids.seId)).syncStatus, 2);
+    });
+
+    test('a swap made on another device reaches a clean entry, and so does going back',
+        () async {
+      final press = await insertSyncedExercise(
+        name: 'Machine Press',
+        serverId: 'server-e2',
+      );
+      final ids = await seedSession(
+        note: null,
+        swServerId: 'server-sw1',
+        seServerId: 'server-se1',
+        seSyncStatus: 1,
+      );
+      await db.untracked(
+        () => db.customStatement(
+          'UPDATE scheduled_workout_table SET sync_status = 1',
+        ),
+      );
+      Future<void> pullWith(String? overrideExerciseId) async {
+        api.stubEmptyPull();
+        api.changes['scheduledWorkouts'] = [
+          serverScheduledWorkout(
+            id: 'server-sw1',
+            workoutId: 'server-w1',
+            exercises: [
+              {
+                ...serverScheduledExercise(
+                  id: 'server-se1',
+                  workoutExerciseId: 'server-we1',
+                ),
+                'overrideExerciseId': overrideExerciseId,
+              },
+            ],
+          ),
+        ];
+        await sync.pullAll();
+      }
+
+      await pullWith('server-e2');
+      expect((await entry(ids.seId)).overrideExerciseId, press);
+      expect((await entry(ids.seId)).syncStatus, 1);
+
+      await pullWith(null);
+      expect((await entry(ids.seId)).overrideExerciseId, equals(null));
+    });
 
     test(
       'written before the session ever synced, is pushed once it links',

@@ -441,23 +441,27 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
         ..where((e) => e.scheduledWorkoutId.equals(scheduledWorkoutId))).get();
 
   /// Links a local entry to the server row it corresponds to, leaving it
-  /// pending (2) rather than synced when its note differs from [serverNotes].
+  /// pending (2) rather than synced when its note differs from [serverNotes]
+  /// or its swap from [serverOverrideExerciseId].
   ///
   /// A link is not a push. The server creates its entries itself when a
-  /// scheduled workout is POSTed, with no note, so an entry the client wrote
-  /// a note on before the session ever synced would otherwise be marked
-  /// synced here and its note would never leave the device.
+  /// scheduled workout is POSTed, with no note and no swap, so an entry the
+  /// client wrote a note on, or swapped, before the session ever synced would
+  /// otherwise be marked synced here and never leave the device.
   Future<void> linkScheduledExerciseToServer(
     int localId,
     String serverId, {
     required String? serverNotes,
+    required String? serverOverrideExerciseId,
   }) async {
     final local =
         await (select(scheduledWorkoutExerciseTable)
           ..where((e) => e.id.equals(localId))).getSingleOrNull();
     if (local == null) return;
     String? normalise(String? n) => (n == null || n.trim().isEmpty) ? null : n;
-    final inStep = normalise(local.notes) == normalise(serverNotes);
+    final inStep =
+        normalise(local.notes) == normalise(serverNotes) &&
+        await overrideServerIdOf(local) == serverOverrideExerciseId;
     await (update(scheduledWorkoutExerciseTable)
       ..where((e) => e.id.equals(localId))).write(
       ScheduledWorkoutExerciseTableCompanion(
@@ -465,6 +469,17 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
         syncStatus: Value(inStep ? 1 : 2),
       ),
     );
+  }
+
+  /// The server id of the exercise [entry] was swapped for, or null for no
+  /// swap. A custom exercise's id is minted here, so it can name one the
+  /// server doesn't hold yet; the push asks whether it is on the server.
+  Future<String?> overrideServerIdOf(
+    ScheduledWorkoutExerciseTableData entry,
+  ) async {
+    final id = entry.overrideExerciseId;
+    if (id == null) return null;
+    return (await attachedDatabase.exerciseDao.getExerciseById(id))?.serverId;
   }
 
   Future<ScheduledWorkoutExerciseTableData?> getByServerId(String serverId) =>

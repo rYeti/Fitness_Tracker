@@ -330,8 +330,15 @@ class AppDatabase extends _$AppDatabase {
   /// skipped the questionnaire as their own progress. SQLite can't drop a NOT
   /// NULL, so the table is rebuilt, and `if (from < 51)` clears the untouched
   /// pair the way the API's migration does. See `docs/weight-goal-defaults.md`.
+  ///
+  /// 52 changes no table's shape: `scheduled_workout_exercise_table`'s
+  /// `override_exercise_id`, the active workout's swap, becomes a pushed
+  /// column (`sync_triggers.dart`). Every swap made before it was marked
+  /// synced without being sent, and the pull now takes the server's swap over
+  /// a clean entry, which would clear them; `if (from < 52)` queues them
+  /// instead. See `docs/active-workout-swap.md` §8.
   @override
-  int get schemaVersion => 51;
+  int get schemaVersion => 52;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -780,6 +787,14 @@ class AppDatabase extends _$AppDatabase {
         );
         await customStatement(
           'UPDATE sync_apply_guard_table SET active = 0 WHERE id = 1',
+        );
+      }
+      if (from < 52) {
+        // Set by hand: the triggers that would mark them are installed after
+        // onUpgrade (`docs/mobile-data-usage.md`).
+        await customStatement(
+          'UPDATE scheduled_workout_exercise_table SET sync_status = 2 '
+          'WHERE sync_status = 1 AND override_exercise_id IS NOT NULL',
         );
       }
     },

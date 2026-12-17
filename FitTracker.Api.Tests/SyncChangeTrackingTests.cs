@@ -152,6 +152,27 @@ public class SyncChangeTrackingTests : IDisposable
     }
 
     [Fact]
+    public async Task ASessionExercisesSwapBumpsItsSessionAndGoingBackClearsIt()
+    {
+        // The active workout's swap (docs/active-workout-swap.md §8) is the entry's own
+        // column, so it reaches other devices and the console by the session's stamp.
+        var workout = _fx.AddWorkout(_me.Id);
+        var entry = _fx.AddWorkoutExercise(workout.Id, Guid.NewGuid());
+        var session = _fx.AddSession(workout.Id, new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc));
+        var sessionEntry = _fx.AddLoggedSet(session.Id, entry.Id, weight: 60).ScheduledWorkoutExerciseId;
+        var swappedTo = Guid.NewGuid();
+        _fx.Backdate(LongAgo);
+
+        Assert.True(await Sessions.UpdateExerciseOverrideAsync(sessionEntry, _me.Id, swappedTo));
+
+        Assert.True(UpdatedAt<ScheduledWorkout>(session.Id) > LongAgo);
+        Assert.Equal(swappedTo, _fx.Db.ScheduledWorkoutExercises.AsNoTracking().Single(e => e.Id == sessionEntry).OverrideExerciseId);
+
+        Assert.True(await Sessions.UpdateExerciseOverrideAsync(sessionEntry, _me.Id, null));
+        Assert.Null(_fx.Db.ScheduledWorkoutExercises.AsNoTracking().Single(e => e.Id == sessionEntry).OverrideExerciseId);
+    }
+
+    [Fact]
     public async Task AMealFoodBumpsItsMeal()
     {
         var meal = _fx.AddMeal(_me.Id, new DateTime(2026, 3, 1, 23, 0, 0, DateTimeKind.Utc));
