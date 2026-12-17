@@ -96,9 +96,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
         // PostAuthHome, not HomeScreen: on web a trainer belongs in the
         // console, and that decision lives in one place.
-        Navigator.pushReplacement(
+        // The whole stack, not just this screen: Back from the profile
+        // setup otherwise landed on the welcome or login screen under it,
+        // still signed in, and dropped the setup's answers.
+        Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(builder: (_) => const PostAuthHome()),
+          (_) => false,
         );
       }
     });

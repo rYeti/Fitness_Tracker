@@ -18,6 +18,8 @@ Future<void> _pump(
   required String? userId,
   required AccessProvider access,
   WidgetBuilder? onDone,
+  String? firstName,
+  DateTime? dateOfBirth,
 }) async {
   // ProfileSetupScreen reads the database and goals provider, and is
   // localised — the gate has to be able to actually build it.
@@ -41,6 +43,8 @@ Future<void> _pump(
         supportedLocales: const [Locale('en')],
         home: ProfileSetupGate(
           userId: userId,
+          firstName: firstName,
+          dateOfBirth: dateOfBirth,
           onDone: onDone ?? (_) => const Scaffold(body: Text('destination')),
         ),
       ),
@@ -159,6 +163,32 @@ void main() {
 
       expect(find.text('destination'), findsNothing);
       expect(find.text('Set up later'), findsOneWidget);
+    });
+
+    // Issue #250: name and age were asked again, and Sex started on Male.
+    testWidgets('setup starts from what sign-up asked, and guesses no sex', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        userId: 'alice',
+        access: AccessProvider.withState(isTrainer: false),
+        firstName: 'Anna',
+        dateOfBirth: DateTime(DateTime.now().year - 30, 1, 1),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(TextField, 'Anna'), findsOneWidget);
+      expect(find.widgetWithText(TextField, '30'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Height (cm)'),
+        '170',
+      );
+      await tester.tap(find.text('Next'));
+      await tester.pump();
+
+      expect(find.text('Please select your sex'), findsOneWidget);
     });
 
     testWidgets('a trainee who already finished goes straight through', (

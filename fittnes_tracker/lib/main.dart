@@ -733,9 +733,12 @@ class _PostAuthHomeState extends State<PostAuthHome> {
   Widget build(BuildContext context) {
     // The consent question comes first: nothing else is shown to an account that
     // hasn't agreed to the processing of its health data.
+    final account = _currentAccount(context);
     return HealthConsentGate(
       child: ProfileSetupGate(
-        userId: _currentUserId(context),
+        userId: account?.username,
+        firstName: account?.firstName,
+        dateOfBirth: account?.dateOfBirth,
         onDone: (_) => _home(),
       ),
     );
@@ -759,11 +762,18 @@ class ProfileSetupGate extends StatefulWidget {
   /// completion flag on. Passed in rather than read here so the gate has no
   /// dependency on how auth is stored.
   final String? userId;
+
+  /// What sign-up already asked, offered to the setup so it isn't asked twice.
+  final String? firstName;
+  final DateTime? dateOfBirth;
+
   final WidgetBuilder onDone;
 
   const ProfileSetupGate({
     super.key,
     required this.userId,
+    this.firstName,
+    this.dateOfBirth,
     required this.onDone,
   });
 
@@ -819,18 +829,20 @@ class _ProfileSetupGateState extends State<ProfileSetupGate> {
     if (!_needsSetup!) return _done(context);
 
     _showingDone = false;
-    return ProfileSetupScreen(userId: userId, onDone: widget.onDone);
+    return ProfileSetupScreen(
+      userId: userId,
+      firstName: widget.firstName,
+      dateOfBirth: widget.dateOfBirth,
+      onDone: widget.onDone,
+    );
   }
 }
 
-/// The signed-in user's id, or null if there isn't one. Read rather than
+/// The signed-in account, or null if there isn't one. Read rather than
 /// watched: the gate already rebuilds on AccessProvider changes, and auth
 /// state cannot change underneath a signed-in user without a full remount.
-String? _currentUserId(BuildContext context) =>
-    ProviderScope.containerOf(
-      context,
-      listen: false,
-    ).read(authProvider).user?.username;
+AuthResponseModel? _currentAccount(BuildContext context) =>
+    ProviderScope.containerOf(context, listen: false).read(authProvider).user;
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});

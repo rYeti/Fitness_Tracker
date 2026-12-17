@@ -3,6 +3,7 @@ import 'package:ForgeForm/core/widgets/form_pane.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/providers/enums.dart';
 import 'package:ForgeForm/core/providers/user_goals_provider.dart';
+import 'package:ForgeForm/feature/auth/data/models/minimum_age.dart';
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
     show onboardingFieldDecoration;
 import 'package:ForgeForm/feature/onboarding/profile_setup_prefs.dart';
@@ -33,10 +34,17 @@ class ProfileSetupScreen extends StatefulWidget {
   /// Where to go when setup is finished or skipped.
   final WidgetBuilder onDone;
 
+  /// From the account: sign-up already asked for both, so the name and age
+  /// start filled in rather than being asked again.
+  final String? firstName;
+  final DateTime? dateOfBirth;
+
   const ProfileSetupScreen({
     super.key,
     required this.userId,
     required this.onDone,
+    this.firstName,
+    this.dateOfBirth,
   });
 
   @override
@@ -53,11 +61,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final _nameController = TextEditingController();
   final _ageController = TextEditingController();
   final _heightController = TextEditingController();
-  Sex _sex = Sex.male;
+
+  /// Null until the user picks one: it moves the calorie estimate by 166 kcal
+  /// a day, so a pre-selected answer is a wrong target for whoever skips it.
+  Sex? _sex;
 
   // Page 2 — Goals & Weight
   ActivityLevel _activity = ActivityLevel.moderatelyActive;
   GoalType _goalType = GoalType.maintenance;
+
+  /// Whether the user picked the goal themselves; until they do it follows
+  /// the two weights ([_followWeights]).
+  bool _goalTypeChosen = false;
   final _currentWeightController = TextEditingController();
   final _goalWeightController = TextEditingController();
 
@@ -69,6 +84,34 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   void initState() {
     super.initState();
     _calorieController = TextEditingController(text: '2000');
+    _nameController.text = widget.firstName?.trim() ?? '';
+    final dob = widget.dateOfBirth;
+    if (dob != null) {
+      final age = ageOn(dob, DateTime.now());
+      // An account with no real date of birth (an old row) offers nothing.
+      if (age >= UserSettingsLimits.minAge &&
+          age <= UserSettingsLimits.maxAge) {
+        _ageController.text = '$age';
+      }
+    }
+    _currentWeightController.addListener(_followWeights);
+    _goalWeightController.addListener(_followWeights);
+  }
+
+  /// A goal weight below the current one is weight loss, above it muscle
+  /// gain. Only until the user picks a goal: it used to stay on Maintenance
+  /// whatever the weights said, and the estimate with it.
+  void _followWeights() {
+    if (_goalTypeChosen) return;
+    final current = UserSettingsLimits.parseWeight(
+      _currentWeightController.text,
+    );
+    final goal = UserSettingsLimits.parseWeight(_goalWeightController.text);
+    final derived =
+        current == null || goal == null || goal == current
+            ? GoalType.maintenance
+            : (goal < current ? GoalType.weightLoss : GoalType.muscleGain);
+    if (derived != _goalType) setState(() => _goalType = derived);
   }
 
   @override
@@ -93,9 +136,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           _currentWeightController.text.trim().replaceAll(',', '.'),
         ) ??
         70;
-    if (age > 0 && height > 0) {
+    final sex = _sex;
+    if (age > 0 && height > 0 && sex != null) {
       final kcal = context.read<UserGoalsProvider>().calculateCalorieTarget(
-        sex: _sex,
+        sex: sex,
         age: age,
         heightCm: height,
         weightKg: weight,
@@ -126,6 +170,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(problem)));
+        return;
+      }
+      if (_sex == null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.pleaseSelectSex)));
         return;
       }
     }
@@ -206,7 +256,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         name: _nameController.text.trim(),
         age: age,
         heightCm: height,
-        sex: _sex.name,
+        sex: _sex!.name,
         activityLevel: ActivityLevel.values.indexOf(_activity),
         goalType: GoalType.values.indexOf(_goalType),
         startingWeight: currentWeight,
@@ -252,7 +302,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
-    return Scaffold(
+    final pages = Scaffold(
       backgroundColor: colorScheme.surface,
       body: SafeArea(
         child: Column(
@@ -276,7 +326,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     ageController: _ageController,
                     heightController: _heightController,
                     sex: _sex,
-                    onSexChanged: (v) => setState(() => _sex = v ?? Sex.male),
+                    onSexChanged: (v) => setState(() => _sex = v),
                   ),
                   _GoalsPage(
                     activity: _activity,
@@ -286,9 +336,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         ),
                     goalType: _goalType,
                     onGoalTypeChanged:
-                        (v) => setState(
-                          () => _goalType = v ?? GoalType.maintenance,
-                        ),
+                        (v) => setState(() {
+                          _goalType = v ?? _goalType;
+                          _goalTypeChosen = true;
+                        }),
                     currentWeightController: _currentWeightController,
                     goalWeightController: _goalWeightController,
                   ),
@@ -310,6 +361,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           ],
         ),
       ),
+    );
+    // Back steps back a page. It used to leave the setup, which dropped
+    // everything typed so far and showed the screen under it (the login
+    // screen, still signed in) instead of the previous page.
+    return PopScope(
+      canPop: _currentPage == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _prevPage();
+      },
+      child: pages,
     );
   }
 }
@@ -440,7 +501,7 @@ class _ProfilePage extends StatelessWidget {
   final TextEditingController nameController;
   final TextEditingController ageController;
   final TextEditingController heightController;
-  final Sex sex;
+  final Sex? sex;
   final ValueChanged<Sex?> onSexChanged;
 
   const _ProfilePage({
