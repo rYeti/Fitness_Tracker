@@ -548,7 +548,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!calorieGoalProvider.isLoaded) {
       return Scaffold(
         backgroundColor: colorScheme.surface,
-        appBar: ForgeAppBar(title: l10n.settings),
+        appBar: ForgeAppBar(title: l10n.profile),
         body: Center(
           child: CircularProgressIndicator(color: colorScheme.primary),
         ),
@@ -562,7 +562,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      appBar: ForgeAppBar(title: l10n.settings),
+      appBar: ForgeAppBar(title: l10n.profile),
       body: ContentPane(
         child: SingleChildScrollView(
           // Bottom padding is not symmetric with the top: the last field ends
