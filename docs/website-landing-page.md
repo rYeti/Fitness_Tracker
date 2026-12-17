@@ -301,7 +301,7 @@ Two Rampify runs (`founder/market-research.md` §5 and §6) asked AI assistants 
 
 | Claim one would write | What the code says | What the page says |
 |---|---|---|
-| "Export is a Pro feature" (`paywallFeatureExport` exists in both `.arb` files) | The string is a leftover. `_features()` doesn't list it, and `settings_screen.dart` marks export "free for everyone" | Export, "Kostenlos" |
+| "Export is a Pro feature" (`paywallFeatureExport` was in both `.arb` files) | The string was a leftover. `_features()` didn't list it, and `settings_screen.dart` marks export "free for everyone". It was deleted on 2026-12-17, along with `paywallFeatureCustomFoods` ("free: up to 10"), a custom-food limit the code never had. The feature inventory had copied that limit from the string | Export, "Kostenlos"; custom foods not presented as a Pro feature |
 | "A smoothed weight trend shows whether the diet works" | The free weight chart plots the raw weigh-ins. Only `AdaptiveTdeeService` (an exponentially weighted moving average) and the Pro correlation chart use a trend | Free: the weight history next to the calorie figures. Pro: the smoothed trend, in the adaptive target and the chart |
 | "Your data stays in Frankfurt" | Cloud Run and Neon are in Frankfurt; photos, avatars and attachments are in Cloudflare R2, "EU" in the privacy policy | "Server und Datenbank stehen in Frankfurt" |
 

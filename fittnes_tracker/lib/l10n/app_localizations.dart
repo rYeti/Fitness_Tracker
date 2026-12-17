@@ -4291,23 +4291,11 @@ abstract class AppLocalizations {
   /// **'Exercise progress graphs'**
   String get paywallFeatureGraphs;
 
-  /// No description provided for @paywallFeatureExport.
-  ///
-  /// In en, this message translates to:
-  /// **'Export workout data (CSV)'**
-  String get paywallFeatureExport;
-
   /// No description provided for @paywallFeatureNutrition.
   ///
   /// In en, this message translates to:
   /// **'Detailed nutrition breakdown — vitamins & minerals'**
   String get paywallFeatureNutrition;
-
-  /// No description provided for @paywallFeatureCustomFoods.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlimited custom foods (free: up to 10)'**
-  String get paywallFeatureCustomFoods;
 
   /// No description provided for @paywallFeatureLongPlans.
   ///

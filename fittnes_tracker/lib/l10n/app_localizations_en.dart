@@ -2422,15 +2422,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallFeatureGraphs => 'Exercise progress graphs';
 
   @override
-  String get paywallFeatureExport => 'Export workout data (CSV)';
-
-  @override
   String get paywallFeatureNutrition =>
       'Detailed nutrition breakdown — vitamins & minerals';
-
-  @override
-  String get paywallFeatureCustomFoods =>
-      'Unlimited custom foods (free: up to 10)';
 
   @override
   String get paywallFeatureLongPlans =>
