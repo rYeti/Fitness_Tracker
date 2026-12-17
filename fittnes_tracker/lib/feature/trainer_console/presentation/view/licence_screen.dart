@@ -360,7 +360,7 @@ class _TierRow extends StatelessWidget {
   static const _seats = {
     LicenceTier.solo: 10,
     LicenceTier.pro: 30,
-    LicenceTier.studio: 200,
+    LicenceTier.studio: 100,
   };
 
   @override

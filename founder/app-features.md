@@ -56,7 +56,7 @@ A browser workspace at `app.forgeform.de` (also reachable from the app's setting
 - **Weekly check-in**: pick a day and a macro; the check-in arrives filled in (sessions done, average calories vs target, days on target, weight change) plus the trainer's own questions (rating 1–5, yes/no or text; a standard set or per client); inbox with review queue; reminders to the client.
 - **Exercise demo videos** (paid plans): the trainer's own video and coaching cues per exercise, shown to all their clients.
 - **Live updates**: the console refreshes when a client logs something.
-- **Plans** (Stripe, 14-day trial with a card): Free 3 clients (no Pro), Solo 10 (€59), Pro 30 (€119), Studio 200 (€239) a month; paid plans include ForgeForm Pro for the trainer and every client. Over the limit blocks new invites, never removes clients; a lapsed plan gets 14 days' grace, then read-only, nothing deleted.
+- **Plans** (Stripe, 14-day trial with a card): Free 3 clients (no Pro), Solo 10 (€59), Pro 30 (€119), Studio 100 (€239) a month; paid plans include ForgeForm Pro for the trainer and every client. Over the limit blocks new invites, never removes clients; a lapsed plan gets 14 days' grace, then read-only, nothing deleted.
 
 # Part 3: website and platform
 

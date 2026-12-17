@@ -33,7 +33,7 @@ The trainer sees what the client actually logged, not what they report later: th
 ## Capabilities and Constraints
 
 - Trainer Console features: roster dashboard with KPIs, client detail, end-to-end encrypted chat with photo, video, voice-note and document attachments, workout builder, programme library (build once, assign independent copies), session review (sets, weight, reps, RPE, notes), nutrition targets with separate rest-day targets, a meal template library, weekly pre-filled check-ins with an inbox, progress photos, body measurements, the trainer's own exercise demo videos.
-- Plans (prices may change, set in Stripe): Free 3 clients; Solo 10 clients at 59; Pro 30 clients at 119; Studio 200 clients at 239. Currency and billing period not yet stated by the owner (the repo prices in euros).
+- Plans (prices may change, set in Stripe): Free 3 clients; Solo 10 clients at 59; Pro 30 clients at 119; Studio 100 clients at 239. Currency and billing period not yet stated by the owner (the repo prices in euros).
 - Paid plans include ForgeForm Pro for the trainer and every active client. Free includes no Pro. Paid plans start with a 14-day trial that requires a card. Over the seat limit blocks new invites and never removes clients. A lapsed plan has 14 days of grace, then goes read-only; nothing is deleted.
 - Languages: the website ships in English and German, matching the app.
 - Legal (EU/Germany, see `docs/legal-compliance-eu-de.md`): the website needs an Impressum (§5 DDG) and a privacy policy linked from every page; the page must not contact a third party (fonts, CDNs, analytics, image hosts) before consent, which is what keeps it free of a cookie banner. Operator name and address for the Impressum are not yet provided.

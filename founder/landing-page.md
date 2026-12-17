@@ -63,7 +63,7 @@ Never fill these with invented quotes. Fake testimonials count as false advertis
 | Free | 3 | €0 |
 | Solo | 10 | €59 |
 | Pro | 30 | €119 |
-| Studio | 200 | €239 |
+| Studio | 100 | €239 |
 
 Every paid plan includes ForgeForm Pro for you and every client you coach. Paid plans start with a 14-day trial.
 

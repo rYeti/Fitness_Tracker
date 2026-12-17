@@ -20,7 +20,7 @@ public class LicencePlanCatalog(IConfiguration configuration)
         [LicenceTier.Free] = TrainerLicence.FreeSeatLimit, // 3
         [LicenceTier.Solo] = 10,
         [LicenceTier.Pro] = 30,
-        [LicenceTier.Studio] = 200,
+        [LicenceTier.Studio] = 100,
     };
 
     /// <summary>Tiers a trainer can actually buy. Free is deliberately absent:
