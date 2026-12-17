@@ -185,7 +185,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder:
-          (_) => AlertDialog(
+          (dialogContext) => AlertDialog(
+            // Scrolls at large text sizes, so the field and the buttons never
+            // overlap (#243). This is the GDPR deletion path.
+            scrollable: true,
             title: Text(l10n.deleteAccount),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -205,11 +208,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(context, false),
+                onPressed: () => Navigator.pop(dialogContext, false),
                 child: Text(l10n.cancel),
               ),
               TextButton(
-                onPressed: () => Navigator.pop(context, true),
+                onPressed: () => Navigator.pop(dialogContext, true),
                 style: TextButton.styleFrom(foregroundColor: colorScheme.error),
                 child: Text(l10n.deleteAccount),
               ),
@@ -237,10 +240,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
         await ref.read(authProvider.notifier).logout();
         if (context.mounted) {
+          final messenger = ScaffoldMessenger.of(context);
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => const auth_login.LoginScreen()),
             (_) => false,
           );
+          // Without it, testers could not tell whether the deletion worked (#253).
+          messenger.showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));
         }
       } catch (e) {
         // A 503 means the API kept the account because a subscription could not be

@@ -1407,6 +1407,7 @@
   "deleteAccount": "Delete Account",
   "deleteAccountWarning": "This permanently deletes your account and everything in it: workouts, meals, weight, measurements, progress photos, check-ins and chats. Trainer relationships end, and a trainer plan is cancelled. A Premium subscription from Google Play or the App Store must be cancelled there. This cannot be undone.",
   "deleteAccountError": "Failed to delete account. Please check your password and try again.",
+  "accountDeleted": "Your account has been deleted.",
   "planDurationLabel": "Plan Duration",
   "nWeeks": "{count} weeks",
   "@nWeeks": {

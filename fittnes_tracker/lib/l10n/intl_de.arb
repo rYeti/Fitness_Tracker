@@ -1364,6 +1364,7 @@
   "deleteAccount": "Konto löschen",
   "deleteAccountWarning": "Dies löscht dein Konto und alles darin dauerhaft: Trainings, Mahlzeiten, Gewicht, Körpermaße, Fortschrittsfotos, Check-ins und Chats. Trainer-Beziehungen enden, und ein Trainer-Tarif wird gekündigt. Ein Premium-Abo aus Google Play oder dem App Store musst du dort kündigen. Dies kann nicht rückgängig gemacht werden.",
   "deleteAccountError": "Konto konnte nicht gelöscht werden. Bitte überprüfe dein Passwort und versuche es erneut.",
+  "accountDeleted": "Dein Konto wurde gelöscht.",
   "planDurationLabel": "Plan-Dauer",
   "nWeeks": "{count} Wochen",
   "@nWeeks": {

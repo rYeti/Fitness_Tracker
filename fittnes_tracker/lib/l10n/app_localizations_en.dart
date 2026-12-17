@@ -2457,6 +2457,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Failed to delete account. Please check your password and try again.';
 
   @override
+  String get accountDeleted => 'Your account has been deleted.';
+
+  @override
   String get planDurationLabel => 'Plan Duration';
 
   @override

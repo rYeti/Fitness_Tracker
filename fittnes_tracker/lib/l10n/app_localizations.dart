@@ -4345,6 +4345,12 @@ abstract class AppLocalizations {
   /// **'Failed to delete account. Please check your password and try again.'**
   String get deleteAccountError;
 
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get accountDeleted;
+
   /// No description provided for @planDurationLabel.
   ///
   /// In en, this message translates to:

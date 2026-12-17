@@ -217,8 +217,22 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
       for (var exIdx = 0; exIdx < exercisesData.length; exIdx++) {
         final exerciseData = exercisesData[exIdx];
         final exercise = exerciseData.$1;
-        final templates = exerciseData.$2;
         final workoutExercise = exerciseData.$3;
+        // A plan can save an exercise with no sets configured; the workout
+        // still opens it with one set, as `_addSet` would make (#242).
+        final templates =
+            exerciseData.$2.isNotEmpty
+                ? exerciseData.$2
+                : [
+                  WorkoutSetTemplateData(
+                    id: -1, // ephemeral, like `_addSet`'s
+                    workoutExerciseId: workoutExercise.id,
+                    setNumber: 1,
+                    targetReps: '',
+                    orderPosition: 1,
+                    syncStatus: 0,
+                  ),
+                ];
         final scheduledExercise = await db.scheduledWorkoutExerciseDao
             .findForSession(
               widget.scheduledWorkout.scheduled.id,

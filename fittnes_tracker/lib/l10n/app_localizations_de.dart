@@ -2472,6 +2472,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Konto konnte nicht gelöscht werden. Bitte überprüfe dein Passwort und versuche es erneut.';
 
   @override
+  String get accountDeleted => 'Dein Konto wurde gelöscht.';
+
+  @override
   String get planDurationLabel => 'Plan-Dauer';
 
   @override
