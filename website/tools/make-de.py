@@ -224,8 +224,8 @@ R = [
      'alt="Das Dashboard der Konsole: fünf aktive Kunden, durchschnittliche Planeinhaltung und Einheiten dieser Woche, zwei Check-ins zu prüfen und eine Karte pro Kunde mit Planeinhaltung und letzter Einheit."'),
     ('14&#8209;day trial</li>',
      '14 Tage testen</li>'),
-    ('<strong>Is it worth it?</strong> At 10 clients, Solo costs €5.90 per client a month, and each of them gets ForgeForm Pro included.',
-     '<strong>Lohnt sich das?</strong> Bei 10 Kunden kostet Solo 5,90 € pro Kunde im Monat, und jeder von ihnen bekommt ForgeForm Pro dazu.'),
+    ('<strong>Is it worth it?</strong> At 10 clients, Solo costs €5.90 per client a month, and each of them gets ForgeForm Pro included.</p>\n    <p class="worth">All prices are final prices. As a small business under §&nbsp;19 UStG (Kleinunternehmer), ForgeForm charges no VAT.',
+     '<strong>Lohnt sich das?</strong> Bei 10 Kunden kostet Solo 5,90 € pro Kunde im Monat, und jeder von ihnen bekommt ForgeForm Pro dazu.</p>\n    <p class="worth">Alle Preise sind Endpreise. Als Kleinunternehmer nach §&nbsp;19 UStG berechnen wir keine Umsatzsteuer.'),
     ('Free for up to 3 clients, no card needed. Paid plans start with a 14&#8209;day trial.',
      'Kostenlos für bis zu 3 Kunden, ohne Karte. Bezahlte Tarife starten mit 14 Tagen Test.'),
     # German labels make the day's card taller, so the German capture is cropped lower.

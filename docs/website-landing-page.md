@@ -264,7 +264,7 @@ honest version of "this fills itself in" is to point at what filled in.
 
 | Decision | Why | What changes it |
 |---|---|---|
-| Prices shown as € per month | The owner gave 59, 119 and 239 without a currency or period; the repo prices in euros | The owner confirming either |
+| Prices shown as € per month, as final prices with no VAT | The owner gave 59, 119 and 239 without a currency or period; the repo prices in euros. On 2026-12-17 the owner said the operator is a Kleinunternehmer (§ 19 UStG), so the table says no VAT is charged, as every Stripe invoice already does | The operator losing Kleinunternehmer status (over €25,000 the year before, or over €100,000 in the current year): then `STRIPE_COLLECT_TAX` goes on, the invoice note goes away by itself, and this sentence must go the same day (`docs/legal-compliance-eu-de.md` §4 item 2) |
 | Studio shown as 200 clients | The owner's number, confirmed 2026-12-17; `LicencePlanCatalog` and the console's plan screen grant 200 since | The owner changing it, in the catalogue, the plan screen and this page together |
 | No testimonials, no usage numbers | None exist; inventing them is false advertising | A beta with real trainers and their permission |
 | Impressum and privacy pages are drafts | The operator's legal identity is not in the repo | The owner's details; then remove the draft banners |
@@ -306,6 +306,8 @@ Two Rampify runs (`founder/market-research.md` §5 and §6) asked AI assistants 
 | "Your data stays in Frankfurt" | Cloud Run and Neon are in Frankfurt; photos, avatars and attachments are in Cloudflare R2, "EU" in the privacy policy | "Server und Datenbank stehen in Frankfurt" |
 
 **Pro's price, and how it is worded.** The first version showed no price, because the €4.89 in the repo came from `docs/trainer-licensing.md` and not from the store. The owner then confirmed the store prices (2026-12-17): 4,89 € a month and 34,99 € a year. Under PAngV, a price shown to consumers must be the total including VAT and must state its period. So both pages give each price with its period and say "inklusive MwSt." / "VAT included". They also say "in Deutschland" / "in Germany", because Google Play sets each country's price (Austria's VAT is 20%, not 19%). The prices are now a second copy of what Play Console holds, and nothing compares the two, so **a change in Play Console must be made on both pages the same day.** The JSON-LD still lists only the free offer, as §13 of `docs/web-hosting-dokploy.md` explains: a third copy, in a block nobody reads, would be the one that drifts unnoticed.
+
+The Pro price says "inklusive MwSt.", while the trainer price table says no VAT is charged. Both are correct. Pro is sold through Google Play, and for app sales to EU consumers the EU treats the store as the supplier for VAT (Art. 9a of Implementing Regulation 282/2011): Google charges and remits the VAT, whatever the developer's own status. The trainer plans are sold by ForgeForm itself through Stripe, so the operator's § 19 status applies. If Pro is ever sold on the web through Stripe (`docs/web-pro-billing.md`), ForgeForm is the seller there too, and the app pages must say so before that link goes live. A tax adviser should confirm both points when the business is registered.
 
 **The H1 changed, so the share card did too.** `website/tools/og-image.mjs` holds each hero headline word for word. Its `app-de` and `app-en` lines were updated and both cards re-rendered. The two console cards came out byte for byte the same.
 

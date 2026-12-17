@@ -138,11 +138,11 @@ German-language data-protection expectations: health data falls under Art. 9 GDP
 2. No willingness-to-pay evidence from any DACH trainer.
 3. No forum or community language (Reddit, German Facebook or Telegram trainer groups). Search returned none, and private groups are out of scope without permission.
 4. Austrian and Swiss market figures.
-5. Whether the €59/119/239 prices are net. (Pro's annual price, €34.99, came from the owner on 2026-12-17.)
+5. ~~Whether the €59/119/239 prices are net~~ answered 2026-12-17: they are final prices, because the owner is a Kleinunternehmer (§ 19 UStG, registration still to be done) and charges no VAT. Pro's annual price, €34.99, also came from the owner that day.
 
 **Recommended actions, in order.**
 1. ~~Make the Studio seat count 200 in the code~~ done 2026-12-17. Now recheck Studio's price per client against the €4.89 anchor: either fewer seats at €239, or a higher price for 200.
-2. **Say net or gross on the price table**, checked against `docs/legal-compliance-eu-de.md`.
+2. ~~Say net or gross on the price table~~ done 2026-12-17. Both landing pages say the prices are final and that no VAT is charged under § 19 UStG, which matches the § 19 note on every Stripe invoice (`TrainerLicenceService.InvoiceFooter`, `docs/legal-compliance-eu-de.md` §4 item 2).
 3. **Put the comparison on the page, not just the claim:** "nutrition and every client's Pro included, no add-ons, hosted in Frankfurt, in German." These are the three differences §3.2 and §3.5 support.
 4. **Talk to 6–8 DACH trainers** with 5–30 clients (`/user-interviews` can write the script). Show them the real price page and ask what they use and pay today. In particular, find out whether the Solo→Pro step at 11 clients (€59→€119) is where they'd stop. The tier jumps competitors get criticised for suggest it is.
 5. **Hold off on paid acquisition and the studio segment** until those conversations show that solo trainers pay. Revisit (d) after the first 20 paying trainers.
