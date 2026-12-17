@@ -3191,8 +3191,26 @@ abstract class AppLocalizations {
   /// No description provided for @switchToCyclePlanBody.
   ///
   /// In en, this message translates to:
-  /// **'The plan will switch back to cycle mode. No scheduled workouts will be created automatically.'**
+  /// **'Your cycle carries on after the last workout you did. Choose how long it runs.'**
   String get switchToCyclePlanBody;
+
+  /// No description provided for @cycleResumesWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts with {workout} on {date}'**
+  String cycleResumesWith(String workout, String date);
+
+  /// No description provided for @switchToCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to cycle'**
+  String get switchToCycle;
+
+  /// No description provided for @planHasNoCycleYet.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan has no cycle yet. Create a cycle plan to follow one.'**
+  String get planHasNoCycleYet;
 
   /// No description provided for @confirm.
   ///

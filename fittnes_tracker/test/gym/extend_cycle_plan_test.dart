@@ -149,6 +149,85 @@ void main() {
     expect(await db.workoutPlanDao.extendCyclePlan(planId, 4, now: day(10)), 0);
   });
 
+  group('going back from Free choice to the cycle', () {
+    Future<int> workoutId(String name) async =>
+        (await (db.select(db.workoutTable)..where((w) => w.name.equals(name))).getSingle()).id;
+
+    /// The user switched [planId] to Free choice on [on]: the switch keeps that day's
+    /// session and takes the untrained ones after it away.
+    Future<void> freeChoiceFrom(int planId, int on) async {
+      await db.workoutPlanDao.removeUntrainedSessions(planId, from: day(on + 1));
+      await (db.update(db.workoutPlanTable)..where((p) => p.id.equals(planId)))
+          .write(const WorkoutPlanTableCompanion(isFreeChoice: Value(true)));
+    }
+
+    Future<void> picked(int planId, String name, int on, {bool done = true}) async {
+      await db.into(db.scheduledWorkoutTable).insert(
+        ScheduledWorkoutTableCompanion.insert(
+          workoutId: await workoutId(name),
+          scheduledDate: day(on),
+          workoutPlanId: Value(planId),
+          isCompleted: Value(done),
+        ),
+      );
+    }
+
+    Future<List<String>> namesFrom(int planId, int from) async => [
+      for (final s in (await sessions(planId)).where((s) => !s.scheduledDate.isBefore(day(from))))
+        await workoutName(s.workoutId),
+    ];
+
+    test('the cycle carries on after the last workout, counting the rest days already taken', () async {
+      final planId = await ownCycle(weeks: 4);
+      await freeChoiceFrom(planId, 3);
+      await picked(planId, 'Push', 6);
+
+      final next = await db.workoutPlanDao.cycleResumePreview(planId, now: day(9));
+      await db.workoutPlanDao.resumeCyclePlan(planId, 1, now: day(9));
+
+      // Push, then two days off: the cycle's rest day after Push is already taken.
+      expect(next, (day: day(9), name: 'Pull'));
+      expect(await namesFrom(planId, 9), ['Pull', 'Rest Day', 'Push', 'Rest Day', 'Pull', 'Rest Day', 'Push']);
+      final plan = await (db.select(db.workoutPlanTable)..where((p) => p.id.equals(planId))).getSingle();
+      expect(plan.isFreeChoice, isFalse);
+
+      // The plan's first day moved with it, so Extend carries on in the same step.
+      await db.workoutPlanDao.extendCyclePlan(planId, 1, now: day(10));
+      expect((await namesFrom(planId, 16)).take(2), ['Rest Day', 'Pull']);
+    });
+
+    test('today\'s workout counts even before it is done, and keeps its day', () async {
+      final planId = await ownCycle(weeks: 4);
+      await freeChoiceFrom(planId, 3);
+      await picked(planId, 'Push', 4);
+      await picked(planId, 'Pull', 6, done: false);
+
+      await db.workoutPlanDao.resumeCyclePlan(planId, 1, now: day(6));
+
+      expect(await namesFrom(planId, 6), ['Pull', 'Rest Day', 'Push', 'Rest Day', 'Pull', 'Rest Day', 'Push', 'Rest Day']);
+    });
+
+    test('with no workout done in the plan, the cycle starts at its first slot', () async {
+      final planId = await ownCycle(weeks: 4);
+      await freeChoiceFrom(planId, -1);
+
+      await db.workoutPlanDao.resumeCyclePlan(planId, 1, now: day(5));
+
+      expect((await namesFrom(planId, 5)).take(3), ['Push', 'Rest Day', 'Pull']);
+    });
+
+    test('a plan made as Free choice has no cycle to go back to', () async {
+      final planId = await ownCycle(weeks: 0, free: true);
+      await (db.update(db.workoutPlanTable)..where((p) => p.id.equals(planId)))
+          .write(const WorkoutPlanTableCompanion(cyclePatternJson: Value('[]')));
+
+      expect(await db.workoutPlanDao.cycleResumePreview(planId, now: day(5)), isNull);
+      expect(await db.workoutPlanDao.resumeCyclePlan(planId, 4, now: day(5)), 0);
+      final plan = await (db.select(db.workoutPlanTable)..where((p) => p.id.equals(planId))).getSingle();
+      expect(plan.isFreeChoice, isTrue);
+    });
+  });
+
   group('the plan that can run out', () {
     test('is the user\'s own active Cycle, with the day of its last session', () async {
       final planId = await ownCycle(weeks: 2);

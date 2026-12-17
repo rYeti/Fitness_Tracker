@@ -120,32 +120,139 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
         weeks: weeks,
       );
 
-      final workoutIds = <String, int?>{};
-      var added = 0;
-      for (final (:day, :name) in cycleDays(
-        anchor: anchor,
-        slots: decoded,
-        fromIndex: window.from,
-        toIndex: window.to,
-      )) {
-        if (laid.contains(_dayKey(day))) continue;
-        final workoutId = workoutIds[name] ??= await _workoutIdFor(planId, name);
-        if (workoutId == null) continue;
-        await attachedDatabase.scheduledWorkoutDao.scheduleWorkout(
-          ScheduledWorkoutTableCompanion.insert(
-            workoutId: workoutId,
-            templateWorkoutId: Value(workoutId),
-            scheduledDate: day,
-            workoutPlanId: Value(planId),
-          ),
-        );
-        added++;
-      }
+      final added = await _lay(
+        planId,
+        cycleDays(anchor: anchor, slots: decoded, fromIndex: window.from, toIndex: window.to),
+        laid,
+      );
 
       await (update(workoutPlanTable)..where((p) => p.id.equals(planId)))
           .write(WorkoutPlanTableCompanion(durationDays: Value(window.to)));
       return added;
     });
+  }
+
+  /// The first workout the user's own plan [planId] would put on the calendar if it
+  /// went from Free choice back to its Cycle now ([resumeCyclePlan]), so the switch can
+  /// show it before anything changes. Null when the plan has no cycle to go back to: one
+  /// made as Free choice is saved with no pattern.
+  Future<({DateTime day, String name})?> cycleResumePreview(int planId, {DateTime? now}) async {
+    final point = await _resumePoint(planId, now ?? DateTime.now());
+    if (point == null) return null;
+    for (final next in cycleDays(
+      anchor: point.anchor,
+      slots: point.slots,
+      fromIndex: point.from,
+      toIndex: point.from + point.slots.length,
+    )) {
+      if (next.name != 'Rest Day' && !point.laid.contains(_dayKey(next.day))) return next;
+    }
+    return null;
+  }
+
+  /// Takes the user's own plan [planId] from Free choice back to its Cycle for [weeks]
+  /// weeks, and returns how many sessions it laid.
+  ///
+  /// The cycle carries on after the last workout the user did ([_resumePoint]), from the
+  /// first day from today that holds no session of the plan. The plan's first day moves so
+  /// the calendar-position rule ([cycleDays]) puts that slot on that day, which is what
+  /// keeps Extend, the run-out banner and its reminder in step with these sessions.
+  /// Switching to Free choice took the cycle's sessions away; this is the only thing that
+  /// lays them again (`docs/trainer-plan-schedules.md` §14).
+  Future<int> resumeCyclePlan(int planId, int weeks, {DateTime? now}) {
+    return transaction(() async {
+      final point = await _resumePoint(planId, now ?? DateTime.now());
+      if (point == null) return 0;
+      final to = point.from + weeks * 7;
+      final added = await _lay(
+        planId,
+        cycleDays(anchor: point.anchor, slots: point.slots, fromIndex: point.from, toIndex: to),
+        point.laid,
+      );
+      await (update(workoutPlanTable)..where((p) => p.id.equals(planId))).write(
+        WorkoutPlanTableCompanion(
+          isFreeChoice: const Value(false),
+          startDate: Value(point.anchor),
+          durationDays: Value(to),
+        ),
+      );
+      return added;
+    });
+  }
+
+  /// Where a plan's Cycle carries on when it leaves Free choice: the plan's new first day
+  /// ([anchor]), the slot index of the first day to lay ([from]), the slots, and the days
+  /// that already hold one of the plan's sessions. Null when the pattern names no workout.
+  Future<({DateTime anchor, int from, List<String> slots, Set<String> laid})?> _resumePoint(
+    int planId,
+    DateTime now,
+  ) async {
+    final plan = await (select(workoutPlanTable)..where((p) => p.id.equals(planId))).getSingleOrNull();
+    if (plan == null) return null;
+    final slots = _decodeSlots(plan.cyclePatternJson);
+    if (!slots.any((s) => s != 'Rest Day')) return null;
+
+    final today = DateTime(now.year, now.month, now.day);
+    final sessions = await (select(attachedDatabase.scheduledWorkoutTable)
+      ..where((s) => s.workoutPlanId.equals(planId) & s.syncStatus.isNotValue(3))).get();
+    final laid = {for (final s in sessions) _dayKey(s.scheduledDate)};
+    var first = today;
+    while (laid.contains(_dayKey(first))) {
+      first = DateTime(first.year, first.month, first.day + 1);
+    }
+
+    // The last workout: the latest one done up to today, or today's even if not done
+    // yet. A skipped session, a rest day or a workout the cycle doesn't name is passed over.
+    final candidates = sessions.where((s) {
+      final daysAgo = calendarDaysBetween(s.scheduledDate, today);
+      return !s.isSkipped && daysAgo >= 0 && (s.isCompleted || daysAgo == 0);
+    }).toList()
+      ..sort((a, b) {
+        final byDay = b.scheduledDate.compareTo(a.scheduledDate);
+        return byDay != 0 ? byDay : b.id.compareTo(a.id);
+      });
+    final workouts = await (attachedDatabase.select(attachedDatabase.workoutTable)
+      ..where((w) => w.id.isIn({for (final s in candidates) s.templateWorkoutId ?? s.workoutId}))).get();
+    final nameOf = {for (final w in workouts) w.id: w.name};
+    String? lastWorkout;
+    var restDaysTaken = 0;
+    for (final s in candidates) {
+      final name = nameOf[s.templateWorkoutId ?? s.workoutId];
+      if (name == null || name == 'Rest Day' || !slots.contains(name)) continue;
+      lastWorkout = name;
+      restDaysTaken = calendarDaysBetween(s.scheduledDate, first) - 1;
+      break;
+    }
+
+    final from = resumeSlot(slots: slots, lastWorkout: lastWorkout, restDaysTaken: restDaysTaken);
+    return (
+      anchor: DateTime(first.year, first.month, first.day - from),
+      from: from,
+      slots: slots,
+      laid: laid,
+    );
+  }
+
+  /// Schedules each of [days] for plan [planId], except a day in [laid] (one that
+  /// already holds a session of the plan); returns how many it laid.
+  Future<int> _lay(int planId, List<({DateTime day, String name})> days, Set<String> laid) async {
+    final workoutIds = <String, int?>{};
+    var added = 0;
+    for (final (:day, :name) in days) {
+      if (laid.contains(_dayKey(day))) continue;
+      final workoutId = workoutIds[name] ??= await _workoutIdFor(planId, name);
+      if (workoutId == null) continue;
+      await attachedDatabase.scheduledWorkoutDao.scheduleWorkout(
+        ScheduledWorkoutTableCompanion.insert(
+          workoutId: workoutId,
+          templateWorkoutId: Value(workoutId),
+          scheduledDate: day,
+          workoutPlanId: Value(planId),
+        ),
+      );
+      added++;
+    }
+    return added;
   }
 
   /// The names in a Cycle plan's pattern, or none when it isn't a list of names
