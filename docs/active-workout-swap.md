@@ -148,3 +148,106 @@ routine save to discover the loss.
 
 The no-op for the same exercise and the confirmation are screen behaviour, so
 they are checked by hand on a phone (`docs/testing-guidelines.md`).
+
+## 7. After the fix: the walk could not get past the swapped session
+
+A trainee (Upper B, December 2026) swapped Triceps Pushdown for another
+exercise in one session. In the next, Triceps Pushdown said "No previous data"
+even though the session before the swap still showed its sets. The trainee
+then saw the same after a session where they had *skipped* an exercise.
+§4a's table promised the opposite: "that session is skipped; the walk goes on
+to the last real Squat". The walk did go on, but there was nothing left in
+its list to go on to.
+
+### Where the list came from
+
+`previousLoggedSets` builds its list of earlier sessions in two tries. It
+first asks for sessions with the same `templateWorkoutId`. Only if that comes
+back empty does it ask by `workoutId`. That was harmless as long as every
+session of a workout carried the same template id, and in this trainee's data
+they didn't.
+
+The API stores no template id. `ScheduledWorkoutRequestDto` has no field for
+it, so the app sends one with every session create and the server drops it.
+All 33 of the trainee's Upper B sessions on the server have
+`TemplateWorkoutId = null`. A session reaches a phone in one of two ways:
+
+| How the phone has it | `template_workout_id` on the phone |
+|---|---|
+| Downloaded (sign-in, reinstall, another device) | null: the server has none to send |
+| Made on the phone (plan create, Extend, a free-choice pick) | set to the workout's id |
+
+The phone in this report ended up with a mix: older sessions downloaded, the
+last two made on the phone. For the session in progress, the template-id
+query found exactly one earlier session, the one with the swap. The list wasn't empty, so the
+workout-id query never ran. The walk skipped that one session, as designed,
+and ran out.
+
+### Why only after a swap or a skip
+
+Before the fix in §4a, the walk almost never had to look past the newest
+earlier session. That session nearly always held the slot with sets in it,
+and the lookup returned at once. A short list and a complete list gave the
+same answer. Two things make the walk go further back:
+
+- **a swap**, which §4a now skips on purpose;
+- **a skipped exercise** (an entry with no sets), which the walk has always
+  stepped over.
+
+So the bug had been there since the fallback was written. §4a made it show up,
+because a swap is the first thing that reliably sends the walk past the
+newest session.
+
+### Why the compiler and the tests had nothing to say
+
+The existing tests built every session the same way: all with a template id,
+or all without. Each of the two queries was correct on such data. The fallback
+test ("finds an earlier session by workoutId when no template id is stored")
+gave the template-id query nothing to find, so it took the fallback, the
+one case where the fallback works. Nothing exercised a template-id query that
+finds *some* sessions but not all. That is the only shape that fails, and it
+is the shape a real phone gets into: the API drops the column, and no test of
+the app can see that.
+
+### The fix
+
+One query, matching either id:
+
+```dart
+templateWorkoutId != null
+    ? t.templateWorkoutId.equals(templateWorkoutId) | t.workoutId.equals(workoutId)
+    : t.workoutId.equals(workoutId)
+```
+
+The walk after it is unchanged. The phone's data needs no repair, because
+the list is now complete however each session was stored. Ordering by date,
+excluding the session in progress and requiring completion are as before.
+
+Not changed here, both still open:
+
+- **The API still drops the template id.** Storing it needs the field on the
+  request DTO and a server change of its own. With the lookup reading both ids
+  it no longer decides what "previous" shows.
+- **A swap is still not synced.** `override_exercise_id` is neither pushed
+  nor pulled, and the API's `OverrideExerciseId` stays null. In the trainee's
+  data, the swapped-in exercise's sets sit on the server under Triceps
+  Pushdown (65 × 8 against 140 kg the week before). Session Review shows them
+  that way, and so will any device that downloads that session.
+
+### The lesson
+
+A fallback that runs only when the first try finds *nothing* assumes the first
+try is all or nothing. When the two keys can each cover part of the data, a
+partial answer from the first key hides the rest. If either key can name a
+row, ask with both at once.
+
+And a fallback is tested on the data where it fires. Its failure is on the
+data where it doesn't, so a test for it needs data where the first key
+matches some rows and misses others.
+
+### What is pinned
+
+`test/gym/active_workout_dao_test.dart` adds two tests: the earlier session
+was downloaded (no template id), and the most recent was made on the phone and either swapped
+the exercise out or skipped it. Both find the downloaded session's sets, and
+both fail against the two-query lookup.

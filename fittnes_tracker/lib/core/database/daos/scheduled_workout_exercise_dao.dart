@@ -288,9 +288,9 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
   /// earlier completed session of the same workout, to show beside the one in
   /// progress. Empty and null when there is no such session.
   ///
-  /// The earlier session is found by `templateWorkoutId` (free-choice plans
-  /// store the same id in both columns) and, failing that, by `workoutId`, so
-  /// an older record or a post-sync edge case still finds its predecessor. In
+  /// The earlier sessions are those matching `templateWorkoutId` *or*
+  /// `workoutId`, in one list: a session this device pulled has no template
+  /// id (the server never stores one), one it made has it. In
   /// it, only an entry whose exercise that day (its swap, else the slot's
   /// planned exercise) was [exerciseId] counts: the same slot first, then any
   /// slot, then by position for a slot deleted outright, because editing a
@@ -311,43 +311,28 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
         '[PrevSets] weId=$workoutExerciseId templateId=$templateWorkoutId workoutId=$workoutId scheduledDate=$before',
       );
 
-      // Build candidate sets: try templateWorkoutId match first (free-choice
-      // plans store the same ID in both columns), then fall back to workoutId.
-      // Using both means we find the previous session even when templateWorkoutId
-      // was not stored (e.g. older records or post-sync edge cases).
-      Future<List<ScheduledWorkoutTableData>> queryCandidates(
-        bool byTemplateId,
-      ) {
-        final baseQuery =
-            select(scheduledWorkoutTable)
-              ..where(
-                (t) =>
-                    byTemplateId
-                        ? t.templateWorkoutId.equals(templateWorkoutId!)
-                        : t.workoutId.equals(workoutId),
-              )
-              ..where((t) => t.id.isNotValue(currentSessionId))
-              ..where((t) => t.isCompleted.equals(true))
-              ..where((t) => t.scheduledDate.isSmallerThanValue(before))
-              ..orderBy([(t) => OrderingTerm.desc(t.scheduledDate)]);
-        return baseQuery.get();
-      }
-
-      List<ScheduledWorkoutTableData> previousScheduledWorkouts =
-          templateWorkoutId != null ? await queryCandidates(true) : [];
+      // Either key, in one list: the server never stores a template id, so a
+      // session this device pulled has none while one it made has it, and a
+      // list by one key alone loses the other's sessions
+      // (docs/active-workout-swap.md §7).
+      final previousScheduledWorkouts =
+          await (select(scheduledWorkoutTable)
+                ..where(
+                  (t) =>
+                      templateWorkoutId != null
+                          ? t.templateWorkoutId.equals(templateWorkoutId) |
+                              t.workoutId.equals(workoutId)
+                          : t.workoutId.equals(workoutId),
+                )
+                ..where((t) => t.id.isNotValue(currentSessionId))
+                ..where((t) => t.isCompleted.equals(true))
+                ..where((t) => t.scheduledDate.isSmallerThanValue(before))
+                ..orderBy([(t) => OrderingTerm.desc(t.scheduledDate)]))
+              .get();
 
       AppLogger.i(
-        '[PrevSets] templateId lookup found ${previousScheduledWorkouts.length} sessions',
+        '[PrevSets] found ${previousScheduledWorkouts.length} earlier sessions',
       );
-
-      // Fall back to workoutId lookup if the templateWorkoutId search found
-      // nothing (handles records created before templateWorkoutId was populated).
-      if (previousScheduledWorkouts.isEmpty) {
-        previousScheduledWorkouts = await queryCandidates(false);
-        AppLogger.i(
-          '[PrevSets] workoutId fallback found ${previousScheduledWorkouts.length} sessions',
-        );
-      }
 
       if (previousScheduledWorkouts.isEmpty) {
         return (<WorkoutSetTableData>[], null);

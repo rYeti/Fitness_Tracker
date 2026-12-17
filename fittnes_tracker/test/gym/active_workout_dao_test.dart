@@ -308,6 +308,31 @@ void main() {
       expect(press.single.weight, 200.0);
     });
 
+    // The server stores no template id, so a session this device pulled has
+    // none and one it made has it. In both tests below last time was made
+    // here and the time before was pulled.
+    test('walks past a session that swapped the exercise out into one stored without the template id',
+        () async {
+      final pressId = await _exercise(db, 'Leg Press');
+      await _logged(db, workoutId, weId, DateTime(2026, 9, 14), [set(1, 90, 5)]);
+      await _logged(db, workoutId, weId, earlier, [set(1, 200, 10)],
+          swappedTo: pressId, template: workoutId);
+
+      final (sets, _) = await previous(templateWorkoutId: workoutId);
+
+      expect(sets.single.weight, 90.0);
+    });
+
+    test('walks past a session that skipped the exercise into one stored without the template id',
+        () async {
+      await _logged(db, workoutId, weId, DateTime(2026, 9, 14), [set(1, 90, 5)]);
+      await _logged(db, workoutId, weId, earlier, const [], template: workoutId);
+
+      final (sets, _) = await previous(templateWorkoutId: workoutId);
+
+      expect(sets.single.weight, 90.0);
+    });
+
     test('finds the slot by position when its slot was deleted outright', () async {
       final orphan = await _slot(db, workoutId, exerciseId, 1);
       await _logged(db, workoutId, orphan, earlier, [set(1, 95, 5)]);
