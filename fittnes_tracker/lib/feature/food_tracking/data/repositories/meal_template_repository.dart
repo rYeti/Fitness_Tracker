@@ -126,7 +126,7 @@ class MealTemplateRepository {
 
   /// The free plan's limit on templates. It counts only the templates the
   /// user made: one their trainer sent can't use up the room for their own.
-  static const freeTemplateLimit = 3;
+  static const freeTemplateLimit = 10;
 
   /// Whether a user without premium may create another template. The one
   /// check both "create" buttons on the templates screen use.

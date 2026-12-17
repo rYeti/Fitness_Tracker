@@ -2535,7 +2535,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get freeTemplateLimitReached =>
-      'Kostenloses Limit erreicht — upgrade für mehr als 3 Vorlagen';
+      'Kostenloses Limit erreicht — upgrade für mehr als 10 Vorlagen';
 
   @override
   String itemsCount(int count) {

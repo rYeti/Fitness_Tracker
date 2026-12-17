@@ -2519,7 +2519,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get freeTemplateLimitReached =>
-      'Free limit reached — upgrade to create more than 3 templates';
+      'Free limit reached — upgrade to create more than 10 templates';
 
   @override
   String itemsCount(int count) {

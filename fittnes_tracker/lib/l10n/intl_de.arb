@@ -1409,7 +1409,7 @@
     }
   },
   "premiumUpgradeMultiplePlans": "Premium — upgrade für unbegrenzte Pläne erforderlich",
-  "freeTemplateLimitReached": "Kostenloses Limit erreicht — upgrade für mehr als 3 Vorlagen",
+  "freeTemplateLimitReached": "Kostenloses Limit erreicht — upgrade für mehr als 10 Vorlagen",
   "itemsCount": "{count} Einträge",
   "@itemsCount": {
     "placeholders": {

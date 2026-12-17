@@ -415,7 +415,7 @@ On the device, `sent_by_trainer` is stored in the template blob, always written
 true or false so `applyFromServer`'s merge can't keep a stale one, and preserved
 by `updateTemplate` beside the sync bookkeeping, because the edit screens rebuild
 the map from the template's fields and would drop it. Template cards show "From
-your trainer". The free plan's three-template limit, which was written out twice
+your trainer". The free plan's template limit (three then, ten since 2026-12-17), which was written out twice
 as `all.length >= 3`, is now `MealTemplateRepository.canCreateOnFreePlan`, which
 counts only the user's own: a trainer's three templates shouldn't use up a free
 client's room to make their own.
@@ -468,7 +468,7 @@ The tempting fix is to let the console create rows in that table too. It would w
 and it would be a second leak. `MealTemplate` is a synced root (changes feed,
 tombstones, the `nutrition` area), so a meal the trainer built for a 60 kg client
 would sync down to **their own phone**, sit in their food diary, and count towards
-their free plan's three. A discriminator column on the same table would mean
+their free plan's template limit. A discriminator column on the same table would mean
 filtering the feed, `GET api/MealTemplate` and the change interceptor: every existing
 query learning about a second kind of row, which is exactly how
 `GET api/WorkoutPlanTemplate` once listed every trainer's programmes to every user

@@ -4450,7 +4450,7 @@ abstract class AppLocalizations {
   /// No description provided for @freeTemplateLimitReached.
   ///
   /// In en, this message translates to:
-  /// **'Free limit reached — upgrade to create more than 3 templates'**
+  /// **'Free limit reached — upgrade to create more than 10 templates'**
   String get freeTemplateLimitReached;
 
   /// No description provided for @itemsCount.

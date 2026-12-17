@@ -118,6 +118,8 @@ Why the trainer's client price matters: someone paying €80–250 a month for c
 
 Yazio and MyFitnessPal show discounted annual offers far more often than their list prices. The figure that matters in a German app store is the **annual offer price**. ForgeForm's €34.99 a year is below MyFitnessPal's €49.99 and roughly level with Yazio's common €35.90 offer, though Yazio's €23.90 offer undercuts it. Measured against the annual price, the trainer seat anchor is €2.92 a month per client, not €4.89. Studio's €1.20 is still well below it, while the Pro tier's €3.97 is now above it.
 
+**Free meal templates (checked 2026-12-17).** MyFitnessPal's free tier creates foods, meals and recipes with no limit. It charges for the barcode scanner (Premium) and the meal planner (Premium+), according to its support pages. Lose It reportedly allows 10 saved recipes (from a competitor's blog, unverified). No limit was found for Cronometer, and Yazio's split is undocumented. ForgeForm's 3 was the strictest found, so it is now **10**. Pro is still needed for a larger meal library, but a newcomer switching from MyFitnessPal doesn't hit the limit in their first week.
+
 ### 3.5 What coaches say (public reviews, de-identified)
 
 These quotes come through search summaries of public review pages. Check each against the page before you reuse it.

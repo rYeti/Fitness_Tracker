@@ -1451,7 +1451,7 @@
     }
   },
   "premiumUpgradeMultiplePlans": "Premium — upgrade to create unlimited plans",
-  "freeTemplateLimitReached": "Free limit reached — upgrade to create more than 3 templates",
+  "freeTemplateLimitReached": "Free limit reached — upgrade to create more than 10 templates",
   "itemsCount": "{count} items",
   "@itemsCount": {
     "placeholders": {

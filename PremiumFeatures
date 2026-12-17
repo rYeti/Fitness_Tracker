@@ -18,7 +18,7 @@ Weight & calorie correlation chart — already exists, easy to gate
 Exercise progress graphs — per-exercise volume/PR tracking over time
 Calendar with color dots — the view you just built
 Nutrition
-Meal templates — free gets e.g. 3 templates, premium unlimited
+Meal templates — free gets 10 (decided 2026-12-17), premium unlimited
 Custom foods — free and unlimited (decided 2026-12-17: a limit on your own data is too big a limitation)
 Import / Integration
 FitNotes CSV import — data migration is a premium hook
@@ -26,7 +26,7 @@ Future: Apple Health / Google Fit sync
 Recommended free/premium split
 Free Premium
 1 active plan, 7-day cycle Unlimited plans & cycles
-3 meal templates Unlimited templates
+10 meal templates Unlimited templates
 30-day history Full history + export
 Basic progress (weight chart) Full analytics dashboard
 Manual food search Barcode scanner + online DB

@@ -20,7 +20,7 @@ Free unless marked **Pro** (€4.89/month or €34.99/year; a coach's paid plan 
 ## Nutrition
 - Food diary by meal (breakfast, lunch, dinner, snacks), each with its own total; calorie ring with remaining or over.
 - **Barcode scanner** (phones) with Open Food Facts data; **7,140 verified foods** from the German Federal Food Key (BLS); search sortable by protein, calories, carbs or fat; recent foods per meal.
-- Custom foods, free and unlimited. Meal templates, including a cooked batch logged by portion (free: 3; **Pro**: unlimited).
+- Custom foods, free and unlimited. Meal templates, including a cooked batch logged by portion (free: 10 of your own, a coach's don't count; **Pro**: unlimited).
 - Calorie goal set by you, or worked out from age, height, activity and goal at sign-up.
 - **Pro**: vitamins and minerals (fibre, sugar, saturated fat, salt, 10 vitamins, 5 minerals) and your own tracked nutrients; **adaptive calorie target** estimated from 2+ weeks of your own weight and food logs.
 
