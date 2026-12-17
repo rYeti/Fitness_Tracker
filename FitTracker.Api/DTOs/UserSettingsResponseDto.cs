@@ -41,4 +41,9 @@ public class UserSettingsResponseDto
     /// own goal for when they are cleared. Server-owned: the PUT has no such field. See
     /// docs/trainer-nutrition-targets.md.</summary>
     public NutritionTargetsDto? TrainerTargets { get; set; }
+
+    /// <summary>The user's own nutrition goals; <c>trainingDay.calories</c> is
+    /// <see cref="DailyCalorieGoal"/>. Null only in a body a test or an older server
+    /// built. See docs/own-nutrition-goals.md.</summary>
+    public NutritionTargetsDto? Goals { get; set; }
 }
