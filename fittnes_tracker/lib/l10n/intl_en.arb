@@ -3817,5 +3817,15 @@
   "paywallFeatureRestDayGoals": "Different calorie and macro goals for training and rest days",
   "@paywallFeatureRestDayGoals": {},
   "adaptiveTdeeAppliedSplit": "Goals updated: {training} kcal on training days, {rest} kcal on rest days",
-  "@adaptiveTdeeAppliedSplit": {"placeholders": {"training": {"type": "int"}, "rest": {"type": "int"}}}
+  "@adaptiveTdeeAppliedSplit": {"placeholders": {"training": {"type": "int"}, "rest": {"type": "int"}}},
+  "pleaseSelectSex": "Please select your sex",
+  "@pleaseSelectSex": {},
+  "registerDiscardTitle": "Leave sign-up?",
+  "@registerDiscardTitle": {},
+  "registerDiscardBody": "What you've entered so far won't be kept.",
+  "@registerDiscardBody": {},
+  "registerDiscardLeave": "Leave",
+  "@registerDiscardLeave": {},
+  "registerKeepEditing": "Keep editing",
+  "@registerKeepEditing": {}
 }

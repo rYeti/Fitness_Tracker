@@ -2581,5 +2581,15 @@
   "ownGoalsSeparateRestDayHint": "Ein Tag mit geplantem oder eingetragenem Training ist ein Trainingstag.",
   "ownGoalsSaveFailed": "Deine Ziele konnten nicht gespeichert werden. Versuch es noch einmal.",
   "paywallFeatureRestDayGoals": "Eigene Kalorien- und Makroziele für Trainings- und Ruhetage",
-  "adaptiveTdeeAppliedSplit": "Ziele aktualisiert: {training} kcal an Trainingstagen, {rest} kcal an Ruhetagen"
+  "adaptiveTdeeAppliedSplit": "Ziele aktualisiert: {training} kcal an Trainingstagen, {rest} kcal an Ruhetagen",
+  "pleaseSelectSex": "Bitte wähle dein Geschlecht aus",
+  "@pleaseSelectSex": {},
+  "registerDiscardTitle": "Registrierung verlassen?",
+  "@registerDiscardTitle": {},
+  "registerDiscardBody": "Was du bisher eingegeben hast, wird nicht gespeichert.",
+  "@registerDiscardBody": {},
+  "registerDiscardLeave": "Verlassen",
+  "@registerDiscardLeave": {},
+  "registerKeepEditing": "Weiter bearbeiten",
+  "@registerKeepEditing": {}
 }

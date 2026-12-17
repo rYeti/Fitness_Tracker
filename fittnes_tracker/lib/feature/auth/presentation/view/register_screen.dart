@@ -54,6 +54,44 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _healthConsent = false;
   bool _consentMissing = false;
 
+  /// Whether leaving now would throw away something the user entered.
+  bool get _hasInput =>
+      _selectedDate != null ||
+      _healthConsent ||
+      [
+        _usernameController,
+        _emailController,
+        _passwordController,
+        _confirmPasswordController,
+        _firstNameController,
+        _lastNameController,
+      ].any((c) => c.text.isNotEmpty);
+
+  /// Back used to close the form at once, and everything typed went with it.
+  Future<void> _confirmLeave(bool didPop, Object? _) async {
+    if (didPop) return;
+    final l10n = AppLocalizations.of(context)!;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(l10n.registerDiscardTitle),
+            content: Text(l10n.registerDiscardBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.registerKeepEditing),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l10n.registerDiscardLeave),
+              ),
+            ],
+          ),
+    );
+    if (leave == true && mounted) Navigator.of(context).pop();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -175,19 +213,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           bearerToken: next.user!.token,
         );
         // PostAuthHome, not HomeScreen — see login_screen.
-        Navigator.pushReplacement(
+        // The whole stack, not just this screen: Back from the profile
+        // setup otherwise landed on the welcome or login screen under it,
+        // still signed in, and dropped the setup's answers.
+        Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(builder: (_) => const PostAuthHome()),
+          (_) => false,
         );
       }
     });
 
-    return Scaffold(
+    final form = Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           child: FormPane(
             child: Form(
               key: _formKey,
+              // Rebuilt on each keystroke so Back knows whether to ask.
+              onChanged: () => setState(() {}),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -520,6 +564,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         ),
       ),
+    );
+    return PopScope(
+      canPop: !_hasInput,
+      onPopInvokedWithResult: _confirmLeave,
+      child: form,
     );
   }
 }
