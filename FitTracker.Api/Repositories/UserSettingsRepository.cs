@@ -15,7 +15,7 @@ public class UserSettingsRepository(AppDbContext context) : IUserSettingsReposit
         context.UserSettings.AsNoTracking().Where(s => s.UserId == userId).ChangedSince(changedSince).FirstOrDefaultAsync();
 
     /// <inheritdoc/>
-    public async Task<UserSettings> UpsertAsync(Guid userId, UserSettings settings)
+    public async Task<UserSettings> UpsertAsync(Guid userId, UserSettings settings, NutritionTargetsDto? goals)
     {
         var existing = await context.UserSettings.FirstOrDefaultAsync(s => s.UserId == userId);
 
@@ -42,6 +42,7 @@ public class UserSettingsRepository(AppDbContext context) : IUserSettingsReposit
             existing.GoalWeight = settings.GoalWeight;
             settings = existing;
         }
+        if (goals != null) NutritionTargets.WriteGoals(settings, goals);
 
         await context.SaveChangesAsync();
         return settings;

@@ -39,7 +39,7 @@ public class CheckInWeekCalculator(
 
         // Nutrition: the same per-day fold and the same per-day targets as the Nutrition pane.
         var settings = await _userSettingsService.GetSettingsAsync(clientId);
-        var trainingDays = settings?.TrainerTargets?.RestDay != null
+        var trainingDays = NutritionTargets.InForce(settings)?.RestDay != null
             ? await _scheduledWorkoutService.GetTrainingDaysAsync(clientId, firstDay, lastDay)
             : null;
         DayTargetsDto TargetsOn(DateTime day) =>

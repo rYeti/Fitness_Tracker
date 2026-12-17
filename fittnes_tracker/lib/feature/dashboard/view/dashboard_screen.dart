@@ -201,15 +201,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                     weekCompleted: _weekCompleted,
                     weekTotal: _weekTotal,
                     allTimeCompleted: _allTimeCompleted,
-                    goalNote: goalsProvider.targetsSetByTrainer
-                        ? TrainerTargetsNote(
-                            dayKind: goalsProvider.trainerTargets!.hasRestDay
-                                ? (_todayIsTrainingDay
-                                    ? l10n.trainingDay
-                                    : l10n.restDay)
-                                : null,
-                          )
-                        : null,
+                    goalNote: TrainerTargetsNote.forGoals(
+                      goalsProvider,
+                      l10n,
+                      trainingDay: _todayIsTrainingDay,
+                    ),
                   ),
                   const CheckInDueCard(),
                   const SizedBox(height: 8),

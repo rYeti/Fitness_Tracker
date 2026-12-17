@@ -37,6 +37,19 @@ class UserSettingsDao extends DatabaseAccessor<AppDatabase>
     UserSettingsCompanion(dailyCalorieGoal: Value(goal)),
   );
 
+  /// The user's own goals, all of them: the training-day calories into the
+  /// calorie goal, the rest into `own_goals_json` (docs/own-nutrition-goals.md).
+  Future<int> setOwnGoals(String encoded, int calories) => _upsert(
+    UserSettingsCompanion.insert(
+      dailyCalorieGoal: Value(calories),
+      ownGoalsJson: Value(encoded),
+    ),
+    UserSettingsCompanion(
+      dailyCalorieGoal: Value(calories),
+      ownGoalsJson: Value(encoded),
+    ),
+  );
+
   // Update profile fields (name, age, heightCm, sex, activityLevel, goalType)
   Future<int> updateProfile({
     String? name,

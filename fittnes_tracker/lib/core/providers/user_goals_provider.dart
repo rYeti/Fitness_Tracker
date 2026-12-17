@@ -27,6 +27,7 @@ class UserGoalsProvider with ChangeNotifier {
   String _name = '';
 
   NutritionTargets? _trainerTargets;
+  String? _ownGoalsJson;
 
   /// The user's own calorie goal — what the settings field edits. While a
   /// trainer has set targets ([trainerTargets]) it is not what the user is
@@ -41,19 +42,27 @@ class UserGoalsProvider with ChangeNotifier {
   /// user's own value is kept underneath for when the trainer clears it.
   bool get targetsSetByTrainer => _trainerTargets != null;
 
-  /// The targets the user is held to on a training day or a rest day: the
-  /// trainer's when set, otherwise their own calorie goal with no macro
-  /// targets. The app's half of the server's `NutritionTargets.EffectiveFor`.
-  DayTargets targetFor({required bool trainingDay}) =>
-      _trainerTargets?.forDay(trainingDay: trainingDay) ??
-      DayTargets(calories: _calorieGoal);
+  /// The user's own goals: [calorieGoal] on training days (every day without
+  /// a rest-day set), plus any macro and rest-day goals. What the goals sheet
+  /// edits; not what the user is held to while a trainer has set targets.
+  NutritionTargets get ownGoals =>
+      NutritionTargets.ownGoals(_ownGoalsJson, _calorieGoal);
 
-  /// Whether [day] is a training day, for choosing between a trainer's
-  /// training- and rest-day targets. Asks the database only when the trainer
-  /// set separate rest-day targets — the one case the answer changes anything
-  /// — and is `true` without a query otherwise, which is almost everyone.
+  /// The set the user is held to: the trainer's targets when set, whole,
+  /// otherwise their own goals. The server's `NutritionTargets.InForce`.
+  NutritionTargets get inForce => _trainerTargets ?? ownGoals;
+
+  /// The targets the user is held to on a training day or a rest day. The
+  /// app's half of the server's `NutritionTargets.EffectiveFor`.
+  DayTargets targetFor({required bool trainingDay}) =>
+      inForce.forDay(trainingDay: trainingDay);
+
+  /// Whether [day] is a training day, for choosing between training- and
+  /// rest-day targets. Asks the database only when the set in force has a
+  /// rest-day set — the one case the answer changes anything — and is `true`
+  /// without a query otherwise.
   Future<bool> isTrainingDay(DateTime day) async {
-    if (_trainerTargets?.hasRestDay != true) return true;
+    if (!inForce.hasRestDay) return true;
     return db.scheduledWorkoutDao.isTrainingDay(day);
   }
 
@@ -82,6 +91,7 @@ class UserGoalsProvider with ChangeNotifier {
       _trainerTargets = NutritionTargets.decode(
         initialSettings.trainerTargetsJson,
       );
+      _ownGoalsJson = initialSettings.ownGoalsJson;
       _name = initialSettings.name;
       _startingWeight = initialSettings.startingWeight;
       _goalWeight = initialSettings.goalWeight;
@@ -129,6 +139,7 @@ class UserGoalsProvider with ChangeNotifier {
         _calorieGoal = settings.dailyCalorieGoal;
         _name = settings.name;
         _trainerTargets = NutritionTargets.decode(settings.trainerTargetsJson);
+        _ownGoalsJson = settings.ownGoalsJson;
       } else {
         // No row means nothing to show. Sign-out empties the table and
         // reloads this provider, and the next account — one whose settings
@@ -138,6 +149,7 @@ class UserGoalsProvider with ChangeNotifier {
         _calorieGoal = _defaultCalorieGoal;
         _name = '';
         _trainerTargets = null;
+        _ownGoalsJson = null;
       }
       _loadedFromDb = true;
     } catch (_) {
@@ -149,6 +161,14 @@ class UserGoalsProvider with ChangeNotifier {
   Future<void> saveCalorieGoal(int goal) async {
     _calorieGoal = goal;
     await repo.setCalorieGoal(goal);
+    notifyListeners();
+  }
+
+  /// Saves the user's own goals whole, calorie goal included.
+  Future<void> saveOwnGoals(NutritionTargets goals) async {
+    _calorieGoal = goals.trainingDay.calories;
+    _ownGoalsJson = goals.encode();
+    await db.userSettingsDao.setOwnGoals(_ownGoalsJson!, _calorieGoal);
     notifyListeners();
   }
 

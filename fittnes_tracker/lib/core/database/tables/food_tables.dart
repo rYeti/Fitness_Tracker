@@ -63,6 +63,14 @@ class UserSettings extends Table {
   /// docs/trainer-nutrition-targets.md.
   TextColumn get trainerTargetsJson => text().nullable()();
 
+  /// The user's own nutrition goals as the server's `goals` sent them
+  /// (`NutritionTargets.encode`), or null while this device has never had any:
+  /// then the push sends no `goals` and the server keeps what it holds. The
+  /// training-day calories in it are always [dailyCalorieGoal]'s, never its
+  /// own (`NutritionTargets.ownGoals`). User-owned and pushed, unlike
+  /// [trainerTargetsJson]. Added in schema 52; see docs/own-nutrition-goals.md.
+  TextColumn get ownGoalsJson => text().nullable()();
+
   /// Maps to [SyncStatus] by index. Defaults to [SyncStatus.pending]: a row
   /// this device made holds values the server has not seen.
   ///

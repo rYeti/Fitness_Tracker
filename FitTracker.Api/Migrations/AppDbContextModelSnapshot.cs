@@ -1085,7 +1085,13 @@ namespace FitTracker.Api.Migrations
                     b.Property<int>("Age")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("CarbsGoalG")
+                        .HasColumnType("integer");
+
                     b.Property<int>("DailyCalorieGoal")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("FatGoalG")
                         .HasColumnType("integer");
 
                     b.Property<int>("GoalType")
@@ -1100,6 +1106,21 @@ namespace FitTracker.Api.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int?>("ProteinGoalG")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RestDayCalorieGoal")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RestDayCarbsGoalG")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RestDayFatGoalG")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RestDayProteinGoalG")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Sex")
                         .IsRequired()

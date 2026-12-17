@@ -226,6 +226,7 @@ const _entities = [
     'goal_type',
     'starting_weight',
     'goal_weight',
+    'own_goals_json',
   ]),
 ];
 

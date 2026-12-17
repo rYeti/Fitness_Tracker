@@ -5698,4 +5698,34 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get profilePictureRemoveFailed =>
       'Bild konnte nicht entfernt werden. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get ownGoalsTitle => 'Ernährungsziele';
+
+  @override
+  String get ownGoalsEdit => 'Makro- und Ruhetagsziele';
+
+  @override
+  String get ownGoalsSheetBody =>
+      'Kalorien, dazu Protein, Kohlenhydrate und Fett in Gramm. Lass ein Makro leer, wenn es kein Ziel haben soll.';
+
+  @override
+  String get ownGoalsSeparateRestDay => 'Andere Ziele an Ruhetagen';
+
+  @override
+  String get ownGoalsSeparateRestDayHint =>
+      'Ein Tag mit geplantem oder eingetragenem Training ist ein Trainingstag.';
+
+  @override
+  String get ownGoalsSaveFailed =>
+      'Deine Ziele konnten nicht gespeichert werden. Versuch es noch einmal.';
+
+  @override
+  String get paywallFeatureRestDayGoals =>
+      'Eigene Kalorien- und Makroziele für Trainings- und Ruhetage';
+
+  @override
+  String adaptiveTdeeAppliedSplit(int training, int rest) {
+    return 'Ziele aktualisiert: $training kcal an Trainingstagen, $rest kcal an Ruhetagen';
+  }
 }

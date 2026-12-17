@@ -13,6 +13,7 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
+- Lege in den Einstellungen eigene Ziele für Protein, Kohlenhydrate und Fett fest. Mit Premium auch eigene Kalorien- und Makroziele für Trainings- und Ruhetage.
 - Änderungen deines Trainers erscheinen, sobald du die App neu öffnest.
 - Trainer-Konsole: Die Kundentabelle im Dashboard passt wieder auf den Handybildschirm.
 

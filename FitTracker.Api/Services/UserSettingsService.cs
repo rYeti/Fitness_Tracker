@@ -34,7 +34,7 @@ public class UserSettingsService(IUserSettingsRepository repository) : IUserSett
             GoalWeight = dto.GoalWeight,
         };
 
-        var upserted = await repository.UpsertAsync(userId, settings);
+        var upserted = await repository.UpsertAsync(userId, settings, dto.Goals);
         return ToDto(upserted);
     }
 
@@ -58,5 +58,6 @@ public class UserSettingsService(IUserSettingsRepository repository) : IUserSett
         StartingWeight = s.StartingWeight,
         GoalWeight = s.GoalWeight,
         TrainerTargets = NutritionTargets.Read(s),
+        Goals = NutritionTargets.ReadGoals(s),
     };
 }

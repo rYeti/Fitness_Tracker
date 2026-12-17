@@ -52,6 +52,37 @@ public class UserSettings : ISyncRoot
     /// <summary>The user's target weight in kg; null until they set one.</summary>
     public double? GoalWeight { get; set; }
 
+    // ── The user's own nutrition goals beyond DailyCalorieGoal ──────────────
+    //
+    // User-owned, like DailyCalorieGoal, which is their training-day (or
+    // every-day) calories: the macros below and a rest-day set. Written only
+    // when a PUT carries `goals`, which no build before them sends, so an older
+    // build's whole-row PUT leaves them as they are. Read and written only
+    // through NutritionTargets. See docs/own-nutrition-goals.md.
+
+    /// <summary>The user's own protein goal in grams; null for none.</summary>
+    public int? ProteinGoalG { get; set; }
+
+    /// <summary>The user's own carbohydrate goal in grams; null for none.</summary>
+    public int? CarbsGoalG { get; set; }
+
+    /// <summary>The user's own fat goal in grams; null for none.</summary>
+    public int? FatGoalG { get; set; }
+
+    /// <summary>The user's own rest-day calorie goal. Null means
+    /// <see cref="DailyCalorieGoal"/> and the macros above apply to every day, and
+    /// then the rest-day macros are null too.</summary>
+    public int? RestDayCalorieGoal { get; set; }
+
+    /// <summary>Rest-day protein goal in grams.</summary>
+    public int? RestDayProteinGoalG { get; set; }
+
+    /// <summary>Rest-day carbohydrate goal in grams.</summary>
+    public int? RestDayCarbsGoalG { get; set; }
+
+    /// <summary>Rest-day fat goal in grams.</summary>
+    public int? RestDayFatGoalG { get; set; }
+
     // ── Targets set by the user's trainer ────────────────────────────────────
     //
     // Server-owned: the user's own PUT (UserSettingsRepository.UpsertAsync)

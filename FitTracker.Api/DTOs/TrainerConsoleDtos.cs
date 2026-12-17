@@ -113,15 +113,20 @@ public class ClientNutritionSummaryDto
     public int CalorieGoal { get; set; }
 
     /// <summary>The targets the client is held to on <see cref="Date"/>: the trainer's for
-    /// that kind of day when set (<see cref="Targets"/>), otherwise the client's own calorie
-    /// goal with no macro targets. Resolved by <c>NutritionTargets.EffectiveFor</c>.</summary>
+    /// that kind of day when set (<see cref="Targets"/>), otherwise the client's own goals
+    /// for it (<see cref="Goals"/>). Resolved by <c>NutritionTargets.EffectiveFor</c>.</summary>
     public DayTargetsDto DayTargets { get; set; } = new();
 
     /// <summary>The nutrition targets the trainer has set for this client, or null for none.</summary>
     public NutritionTargetsDto? Targets { get; set; }
 
+    /// <summary>The client's own nutrition goals, or null when they never saved settings.
+    /// Replaced by <see cref="Targets"/> while those are set; the targets editor starts
+    /// from them when there are none.</summary>
+    public NutritionTargetsDto? Goals { get; set; }
+
     /// <summary>Whether <see cref="Date"/> is a training day. Null when it makes no
-    /// difference — no separate rest-day targets are set — so it isn't looked up.</summary>
+    /// difference — the set in force has no rest-day targets — so it isn't looked up.</summary>
     public bool? IsTrainingDay { get; set; }
 
     /// <summary>Seven days ending on <see cref="Date"/>, oldest first. Each day's

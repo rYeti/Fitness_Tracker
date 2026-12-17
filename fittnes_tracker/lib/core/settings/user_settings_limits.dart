@@ -1,5 +1,6 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
+import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// The API's ranges for `PUT api/UserSettings` (`UserSettingsRequestDto`),
@@ -27,6 +28,7 @@ abstract final class UserSettingsLimits {
   static const maxWeightKg = 1000;
   static const maxActivityLevel = 4;
   static const maxGoalType = 2;
+  static const maxMacroGrams = 2000;
 
   /// The PUT body for [s], every field inside the API's range.
   ///
@@ -48,7 +50,26 @@ abstract final class UserSettingsLimits {
     'goalType': s.goalType.clamp(0, maxGoalType),
     'startingWeight': _weight(s.startingWeight),
     'goalWeight': _weight(s.goalWeight),
+    // Only once this device has goals: absent, the server keeps the ones
+    // another device set (docs/adr/0001-settings-goals-travel-as-one-object.md).
+    if (s.ownGoalsJson != null)
+      'goals': _goals(
+        NutritionTargets.ownGoals(s.ownGoalsJson, s.dailyCalorieGoal),
+      ),
   };
+
+  static Map<String, dynamic> _goals(NutritionTargets g) {
+    Map<String, dynamic> day(DayTargets d) => {
+      'calories': d.calories.clamp(minCalorieGoal, maxCalorieGoal),
+      'proteinG': d.proteinG?.clamp(0, maxMacroGrams),
+      'carbsG': d.carbsG?.clamp(0, maxMacroGrams),
+      'fatG': d.fatG?.clamp(0, maxMacroGrams),
+    };
+    return {
+      'trainingDay': day(g.trainingDay),
+      'restDay': g.restDay == null ? null : day(g.restDay!),
+    };
+  }
 
   static double? _weight(double? kg) => kg == null || !kg.isFinite
       ? null
