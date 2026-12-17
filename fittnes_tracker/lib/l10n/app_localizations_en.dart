@@ -1791,7 +1791,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get switchToCyclePlanBody =>
-      'The plan will switch back to cycle mode. No scheduled workouts will be created automatically.';
+      'Your cycle carries on after the last workout you did. Choose how long it runs.';
+
+  @override
+  String cycleResumesWith(String workout, String date) {
+    return 'Starts with $workout on $date';
+  }
+
+  @override
+  String get switchToCycle => 'Switch to cycle';
+
+  @override
+  String get planHasNoCycleYet =>
+      'This plan has no cycle yet. Create a cycle plan to follow one.';
 
   @override
   String get confirm => 'Confirm';

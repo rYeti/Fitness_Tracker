@@ -983,7 +983,11 @@
   "switchToFreeChoiceTitle": "Switch to Free Choice?",
   "switchToFreeChoiceBody": "All future scheduled workouts for this plan will be removed. You can pick workouts day by day.",
   "switchToCyclePlanTitle": "Switch to Cycle Plan?",
-  "switchToCyclePlanBody": "The plan will switch back to cycle mode. No scheduled workouts will be created automatically.",
+  "switchToCyclePlanBody": "Your cycle carries on after the last workout you did. Choose how long it runs.",
+  "cycleResumesWith": "Starts with {workout} on {date}",
+  "@cycleResumesWith": {"placeholders": {"workout": {"type": "String"}, "date": {"type": "String"}}},
+  "switchToCycle": "Switch to cycle",
+  "planHasNoCycleYet": "This plan has no cycle yet. Create a cycle plan to follow one.",
   "confirm": "Confirm",
   "addWorkoutForDate": "Add workout for {date}",
   "@addWorkoutForDate": {

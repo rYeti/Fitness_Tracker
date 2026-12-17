@@ -24,6 +24,7 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
+- Switching a plan from Free choice back to its cycle schedules your workouts again, starting after the last one you did.
 - Changes your trainer makes show up as soon as you reopen the app.
 - Trainer Console: the client table on the Dashboard fits a phone screen again.
 

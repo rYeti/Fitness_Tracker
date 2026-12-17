@@ -13,6 +13,7 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
+- Wechselst du einen Plan von der freien Auswahl zurück in den Zyklus, werden deine Trainings wieder eingeplant. Es geht nach dem letzten Training weiter, das du gemacht hast.
 - Änderungen deines Trainers erscheinen, sobald du die App neu öffnest.
 - Trainer-Konsole: Die Kundentabelle im Dashboard passt wieder auf den Handybildschirm.
 

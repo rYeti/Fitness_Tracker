@@ -9,6 +9,9 @@ import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/edit_single_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/workouts_list_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_selection_modal.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/resume_cycle_sheet.dart';
+import 'package:ForgeForm/core/services/notification_service.dart';
+import 'package:ForgeForm/core/services/plan_end_reminder.dart';
 import 'package:ForgeForm/core/models/workout.dart';
 import 'package:ForgeForm/core/models/workout_exercise.dart';
 import 'package:ForgeForm/core/models/workout_plan.dart';
@@ -388,8 +391,9 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
   Future<void> _toggleFreeChoice(bool value) async {
     final plan = _plans!.first;
     if (plan.assignedByTrainer) return;
+    if (!value) return _switchToCycle(plan);
     // Free choice is Premium (paywall); switching back to a cycle never is.
-    if (value && !context.read<AccessProvider>().hasPremiumAccess) {
+    if (!context.read<AccessProvider>().hasPremiumAccess) {
       await openPaywall(context);
       return;
     }
@@ -398,16 +402,8 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
       builder: (ctx) {
         final ctxL10n = AppLocalizations.of(ctx)!;
         return AlertDialog(
-          title: Text(
-            value
-                ? ctxL10n.switchToFreeChoiceTitle
-                : ctxL10n.switchToCyclePlanTitle,
-          ),
-          content: Text(
-            value
-                ? ctxL10n.switchToFreeChoiceBody
-                : ctxL10n.switchToCyclePlanBody,
-          ),
+          title: Text(ctxL10n.switchToFreeChoiceTitle),
+          content: Text(ctxL10n.switchToFreeChoiceBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -423,21 +419,59 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
     );
     if (confirmed != true || !mounted) return;
 
+    final l10n = AppLocalizations.of(context)!;
     final db = sl<AppDatabase>();
 
     // Switching to free choice takes the plan's untrained sessions off the
     // calendar from tomorrow on; today's, and any the user trained, stay.
-    if (value && plan.id != null) {
-      final today = DateTime.now();
-      final tomorrow = DateTime(today.year, today.month, today.day + 1);
-      await db.workoutPlanDao.removeUntrainedSessions(plan.id!, from: tomorrow);
-    }
+    final today = DateTime.now();
+    final tomorrow = DateTime(today.year, today.month, today.day + 1);
+    await db.workoutPlanDao.removeUntrainedSessions(plan.id!, from: tomorrow);
 
     await (db.update(db.workoutPlanTable)..where(
       (t) => t.id.equals(plan.id!),
-    )).write(WorkoutPlanTableCompanion(isFreeChoice: drift.Value(value)));
+    )).write(const WorkoutPlanTableCompanion(isFreeChoice: drift.Value(true)));
 
+    await _rearmPlanEndReminder(db, l10n);
     await _loadPlans();
+  }
+
+  /// Back from Free choice: the cycle carries on after the last workout the user did,
+  /// for as many weeks as they choose (docs/trainer-plan-schedules.md §14).
+  Future<void> _switchToCycle(WorkoutPlan plan) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final db = sl<AppDatabase>();
+    final next = await db.workoutPlanDao.cycleResumePreview(plan.id!);
+    if (!mounted) return;
+    if (next == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.planHasNoCycleYet)));
+      return;
+    }
+    final weeks = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => ResumeCycleSheet(next: next),
+    );
+    if (weeks == null || !mounted) return;
+
+    await db.workoutPlanDao.resumeCyclePlan(plan.id!, weeks);
+    await _rearmPlanEndReminder(db, l10n);
+    await _loadPlans();
+  }
+
+  /// The plan's last session has moved, and with it the day to be reminded on.
+  Future<void> _rearmPlanEndReminder(AppDatabase db, AppLocalizations l10n) async {
+    try {
+      await armPlanEndReminder(
+        db: db,
+        notifications: sl<NotificationService>(),
+        text: PlanEndReminderText.of(l10n),
+      );
+    } catch (_) {
+      // A reminder that can't be armed doesn't undo the switch.
+    }
   }
 
   Widget _buildExpandableWorkoutCard(Workout workout, int workoutIndex) {

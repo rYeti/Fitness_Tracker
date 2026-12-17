@@ -45,3 +45,19 @@ List<({DateTime day, String name})> cycleDays({
   final from = durationDays > daysSinceStart ? durationDays : daysSinceStart;
   return (from: from, to: from + weeks * 7);
 }
+
+/// The slot a Cycle carries on from when the user leaves Free choice: the one after
+/// the first place [lastWorkout] holds in [slots], passing over one leading rest slot
+/// for each rest day already taken since it ([restDaysTaken]). With no last workout
+/// (none done, or none the cycle names) the cycle starts at its first slot
+/// (`docs/trainer-plan-schedules.md` §14).
+int resumeSlot({required List<String> slots, String? lastWorkout, int restDaysTaken = 0}) {
+  final at = lastWorkout == null ? -1 : slots.indexOf(lastWorkout);
+  if (at < 0) return 0;
+  var next = (at + 1) % slots.length;
+  // Ends by the latest back at [at], which is no rest day.
+  for (var taken = restDaysTaken; taken > 0 && slots[next] == 'Rest Day'; taken--) {
+    next = (next + 1) % slots.length;
+  }
+  return next;
+}

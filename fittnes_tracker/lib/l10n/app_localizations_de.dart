@@ -1803,7 +1803,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get switchToCyclePlanBody =>
-      'Der Plan wechselt zurück in den Zyklus-Modus. Keine Trainingseinheiten werden automatisch eingeplant.';
+      'Dein Zyklus geht nach dem letzten Training weiter, das du gemacht hast. Wähle, wie lange er läuft.';
+
+  @override
+  String cycleResumesWith(String workout, String date) {
+    return 'Beginnt mit $workout am $date';
+  }
+
+  @override
+  String get switchToCycle => 'Zum Zyklus wechseln';
+
+  @override
+  String get planHasNoCycleYet =>
+      'Dieser Plan hat noch keinen Zyklus. Erstelle einen Zyklus-Plan, um einem zu folgen.';
 
   @override
   String get confirm => 'Bestätigen';
