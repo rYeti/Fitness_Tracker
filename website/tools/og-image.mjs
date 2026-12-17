@@ -22,7 +22,7 @@ const asset = (p) => pathToFileURL(join(site, 'assets', p)).href;
 const cards = [
   { out: 'console-en', shot: 'shots/en/light/checkin.webp', title: "Coach every client's training and nutrition from one screen", sub: 'Trainer Console' },
   { out: 'console-de', shot: 'shots/de/light/checkin.webp', title: 'Training und Ernährung aller Kunden auf einem Bildschirm', sub: 'Trainer-Konsole' },
-  { out: 'app-en', shot: 'shots/en/light/client-app.webp', title: 'Track training and food in one app', sub: 'Free, without ads' },
+  { out: 'app-en', shot: 'shots/en/light/client-app.webp', title: 'Training, calories and weight in one app', sub: 'Free, without ads' },
   { out: 'app-de', shot: 'shots/de/light/client-app.webp', title: 'Training, Kalorien und Gewicht in einer App', sub: 'Kostenlos, ohne Werbung' },
 ];
 

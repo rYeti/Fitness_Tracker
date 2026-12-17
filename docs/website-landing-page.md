@@ -293,9 +293,9 @@ make the data behind the picture a state the product can really reach; the
 seed found four bugs in itself that way, and the capture found one in the
 console.
 
-## 8. The German app page, for people who train on their own (December 2026)
+## 8. The app pages, for people who train on their own (December 2026)
 
-Two Rampify runs (`founder/market-research.md` §5 and §6) asked AI assistants the questions a trainer and a solo lifter ask. ForgeForm was named in none of the eight answers. The small apps that were named each had a public page that plainly listed what they do. `/de/app` already existed, but it was an install guide with three lines of features, so it gave a search engine little to match "Trainingsplan, Kalorienzähler und Gewicht in einer App". It is now the solo page. A second page would have split one search between two URLs, so `/de/app` was extended instead.
+Two Rampify runs (`founder/market-research.md` §5 and §6) asked AI assistants the questions a trainer and a solo lifter ask. ForgeForm was named in none of the eight answers. The small apps that were named each had a public page that plainly listed what they do. `/de/app` already existed, but it was an install guide with three lines of features, so it gave a search engine little to match "Trainingsplan, Kalorienzähler und Gewicht in einer App". It is now the solo page, and `/app` is its English twin with the same sections. A second page would have split one search between two URLs, so the existing pages were extended instead.
 
 **Every claim was checked against the code.** These are the places where the obvious sentence would have been false:
 
@@ -307,8 +307,8 @@ Two Rampify runs (`founder/market-research.md` §5 and §6) asked AI assistants 
 
 **No Pro price on the page.** Google Play sets the price, and the €4.89 in the repo comes from `docs/trainer-licensing.md`, not from the store (`founder/landing-page.md` says to check it before publishing). Under PAngV a published consumer price must be the total including VAT and must state its period. A copy on the website would also drift from the store the day the price changes. The page says Pro is bought in the Android app and is included with a coach's paid plan. The JSON-LD lists only the free offer, as §13 of `docs/web-hosting-dokploy.md` explains.
 
-**The H1 changed, so the share card did too.** `website/tools/og-image.mjs` holds each hero headline word for word. Its `app-de` line was updated and `assets/og/app-de.jpg` was re-rendered. The other three cards came out byte for byte the same.
+**The H1 changed, so the share card did too.** `website/tools/og-image.mjs` holds each hero headline word for word. Its `app-de` and `app-en` lines were updated and both cards re-rendered. The two console cards came out byte for byte the same.
 
-**Checked:** both themes at 360 px and 1280 px in Chromium, with no horizontal overflow, no element wider than its box, and no console message or failed request (so the CSP allows everything the page loads). **Not checked:** how Google reads the page, which only Search Console can show, and nginx's `try_files` routing. The page was served statically, and nginx's routing isn't affected by an edit to the page itself. The card's screenshot still shows "Von deinem Trainer festgelegt", which is coach data on a card about the solo app. Fixing that means recapturing the screenshots (`website/tools/README.md`).
+**Checked:** both pages, in both themes at 360 px and 1280 px in Chromium, with no horizontal overflow, no element wider than its box, and no console message or failed request (so the CSP allows everything the page loads). **Not checked:** how Google reads the page, which only Search Console can show, and nginx's `try_files` routing. The page was served statically, and nginx's routing isn't affected by an edit to the page itself. The cards' screenshot still shows "Set by your trainer" ("Von deinem Trainer festgelegt"), which is coach data on a card about the solo app. Fixing that means recapturing the screenshots (`website/tools/README.md`).
 
 The lesson is the same one as §7, seen from the copy side. A feature list written from memory, or from an inventory of the code, is a set of claims, and each claim has a line of code that proves it or proves it wrong. The three rows above were each one plausible sentence away from false advertising. Nothing reports that, because a page renders the same whether its claims are true or not.
