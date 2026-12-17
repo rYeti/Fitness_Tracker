@@ -413,6 +413,24 @@ all four pages with no console message. There is no `FAQPage` markup: since 2023
 Google shows FAQ results only for government and health sites, so it would be
 markup that does nothing.
 
+**The titles named the product, not the search.** Until December 2026 the landing
+page's title was "ForgeForm Trainer Console: online coaching for trainers", and the
+app page's "ForgeForm app: training and food in one place". Nobody searches for
+"Trainer Console" or "Trainer-Konsole": that is the product's name, learnt after
+finding it. A title is the strongest on-page signal and the line a searcher reads
+in the results, so it now leads with the category a trainer types ("Online coaching
+software for personal trainers", "Online-Coaching-Software für Personal Trainer")
+and a trainee types ("workout and calorie tracker", "Kalorienzähler und
+Trainingstagebuch"), with the brand after the colon as on the legal pages. The H1s
+stay as they were: they are written to convert a reader who is already on the page.
+The German landing title is in `make-de.py`'s table, like the rest of its head.
+The app pages gained the same kind of JSON-LD block as the landing pages, a
+`MobileApplication` (Android, `HealthApplication`, free, with the Play listing as
+`installUrl`), free for the reason above: Pro is bought inside the app, at a price
+the store sets. Neither block earns a rich result on its own (Google draws one for
+an app only with ratings or reviews); it tells a crawler, and an answer engine,
+what the page is about.
+
 **The website went out uncompressed.** The console's nginx had gzip since
 `docs/startup-performance.md`; the website's never did. It now compresses HTML,
 CSS, JS, the icon sprite, the sitemap and `robots.txt`, with the same settings.

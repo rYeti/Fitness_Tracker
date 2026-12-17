@@ -18,8 +18,8 @@ s = open(src, encoding='utf-8').read()
 R = [
     ('<html lang="en">',
      '<html lang="de">'),
-    ('<title>ForgeForm Trainer Console: online coaching for trainers</title>',
-     '<title>ForgeForm Trainer-Konsole: Online-Coaching für Trainer</title>'),
+    ('<title>Online coaching software for personal trainers: ForgeForm</title>',
+     '<title>Online-Coaching-Software für Personal Trainer: ForgeForm</title>'),
     ('content="Plan programmes, set nutrition targets and review weekly check-ins that fill themselves in. Free for up to 3 clients. Built for personal trainers and coaches."',
      'content="Trainingspläne bauen, Ernährungsziele setzen, Check-ins prüfen, die sich selbst ausfüllen. Kostenlos für bis zu 3 Kunden. Für Personal Trainer und Coaches."'),
     ('<link rel="canonical" href="https://forgeform.de/">',
