@@ -147,3 +147,22 @@ German-language data-protection expectations: health data falls under Art. 9 GDP
 4. **Talk to 6–8 DACH trainers** with 5–30 clients (`/user-interviews` can write the script). Show them the real price page and ask what they use and pay today. In particular, find out whether the Solo→Pro step at 11 clients (€59→€119) is where they'd stop. The tier jumps competitors get criticised for suggest it is.
 5. **Hold off on paid acquisition and the studio segment** until those conversations show that solo trainers pay. Revisit (d) after the first 20 paying trainers.
 6. Record ForgeForm Pro's annual price here and compare it against Yazio's and MyFitnessPal's annual offers.
+
+## 5. Rampify run (2026-12-17)
+
+The same question was run again through Rampify's **Market Opportunity** playbook on the forgeform.de project. Before the run would start, Rampify needed a business profile; it was saved from the draft you approved, plus your note that the trainee app works on its own and is already on Google Play. Four fresh assistants, who knew nothing about ForgeForm, answered one buyer question each, using web search:
+
+| Probe | Question in short | ForgeForm named? | Who was named |
+|---|---|---|---|
+| Buyer | German PT, 15 clients: which apps, in German and GDPR-compliant? | no | Traindoo, Virtuagym, Coachway, Trainero, Online Coach, Trainerize, Everfit, TrueCoach, Zenfit |
+| Skeptic | Why pay €50–120 when MyFitnessPal and WhatsApp are free? | no | Trainerize, Everfit, MyFitnessPal, TrueCoach, Virtuagym, Trainero, QuickCoach |
+| Practitioner | 20 online clients: nutrition costs extra, food logged elsewhere, Sundays spent chasing check-ins | no | Trainerize, Everfit, Kahunas, TrueCoach, FitBudd, Assistant Coach |
+| Industry watcher | Who else, especially European, German, or apps clients use on their own? | no | Nutrilize, Coachway, Virtuagym, Trainero, Hevy Coach, QuickCoach, Kahunas and 10 more |
+
+**What it adds to §1–4:**
+- **Mention rate is 0 of 4.** A search for "ForgeForm" found no matching product. Nobody evaluating tools today will come across it. The sources these answers cite are listing sites (Capterra.de, GetApp.de) and German "beste Apps für Personal Trainer" roundups.
+- **The market is crowded and fragmented in DACH.** Trainerize, Everfit and TrueCoach appear everywhere. The German-language field is wider than §3.2 had: Nutrilize (reported at €5–12.50 per client plus €150 onboarding, from a competitor source), Traindoo, Trainero, Fitness Coach Suite and Online Coach also appear.
+- **The Practitioner probe described ForgeForm's own fix without knowing it exists.** Its advice was to pre-fill the check-in from what the app already knows and to pick a platform with nutrition included. Its stated pains were food logged in a different app and Sundays spent chasing check-ins.
+- **Hevy Coach is the only other "app clients use on their own, plus a coach layer"** that came up. Hevy covers workouts only; ForgeForm covers workouts and nutrition.
+
+**Recommended wedge (Rampify spec, status "idea"):** *one app clients already log workouts and food in, so the weekly check-in arrives filled in: German, hosted in Frankfurt, nutrition included.* German and Frankfurt hosting are the supporting proof, not the lead, because Nutrilize, Traindoo, Trainero and Virtuagym already claim them. Confidence is low: every source behind it is vendor or affiliate content. The spec's validation tasks overlap §4: interview 8 trainers, count invited clients who already had an account, test two headlines, get listed on the sites AI answers cite, run the playbook again in 60 days, and check Nutrilize's and Traindoo's prices.
