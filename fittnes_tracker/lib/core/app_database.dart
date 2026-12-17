@@ -331,7 +331,13 @@ class AppDatabase extends _$AppDatabase {
   /// NULL, so the table is rebuilt, and `if (from < 51)` clears the untouched
   /// pair the way the API's migration does. See `docs/weight-goal-defaults.md`.
   @override
-  int get schemaVersion => 51;
+  ///
+  /// 52 adds `user_settings.own_goals_json`, the user's own macro and rest-day
+  /// goals. A pushed column, so its trigger comes from `sync_triggers.dart`.
+  /// As for 48, an older build may have pulled settings carrying goals another
+  /// device set and moved its cursor past them, so `if (from < 52)` remembers
+  /// the settings in `sync_refetch`. See `docs/own-nutrition-goals.md`.
+  int get schemaVersion => 52;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -780,6 +786,18 @@ class AppDatabase extends _$AppDatabase {
         );
         await customStatement(
           'UPDATE sync_apply_guard_table SET active = 0 WHERE id = 1',
+        );
+      }
+      if (from < 52) {
+        // 51's rebuild above already makes the column for anything older.
+        try {
+          await customStatement(
+            'ALTER TABLE user_settings ADD COLUMN own_goals_json TEXT',
+          );
+        } catch (_) {}
+        await customStatement(
+          "INSERT OR IGNORE INTO sync_refetch (entity_type, server_id) "
+          "VALUES ('settings', '')",
         );
       }
     },

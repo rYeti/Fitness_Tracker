@@ -15,6 +15,7 @@ import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
 import 'package:ForgeForm/core/providers/access_provider.dart';
+import 'package:ForgeForm/feature/settings/own_goals_sheet.dart';
 import 'package:ForgeForm/feature/auth/presentation/sign_out.dart';
 import 'package:ForgeForm/feature/chat/presentation/view/chat_storage_screen.dart';
 import 'package:ForgeForm/feature/chat/presentation/view/coach_chat_entry.dart';
@@ -881,6 +882,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     validator:
                         (v) => UserSettingsLimits.calorieGoalError(v, l10n),
                   ),
+                if (!targetsLocked)
+                  _OwnGoalsTile(
+                    goals: calorieGoalProvider.ownGoals,
+                    onTap: () async {
+                      await OwnGoalsSheet.show(context);
+                      if (!mounted) return;
+                      // The sheet saves the calorie goal too.
+                      _calorieGoalController.text =
+                          context.read<UserGoalsProvider>().calorieGoal.toString();
+                    },
+                  ),
                 const SizedBox(height: 16),
                 if (!targetsLocked) ...[
                   _saveButton(
@@ -1562,6 +1574,34 @@ class _SectionLabel extends StatelessWidget {
           letterSpacing: 1.2,
         ),
       ),
+    );
+  }
+}
+
+/// The user's own macro and rest-day goals under the calorie goal field, and
+/// the way into [OwnGoalsSheet]. See docs/own-nutrition-goals.md.
+class _OwnGoalsTile extends StatelessWidget {
+  final NutritionTargets goals;
+  final VoidCallback onTap;
+
+  const _OwnGoalsTile({required this.goals, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final format = DisplayFormat.of(context);
+    final rest = goals.restDay;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(l10n.ownGoalsEdit),
+      subtitle: Text(
+        rest == null
+            ? format.dayTargets(goals.trainingDay)
+            : '${l10n.trainingDay}: ${format.dayTargets(goals.trainingDay)}\n'
+                '${l10n.restDay}: ${format.dayTargets(rest)}',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
     );
   }
 }

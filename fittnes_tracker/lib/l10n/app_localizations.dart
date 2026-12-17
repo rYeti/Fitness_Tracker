@@ -9606,6 +9606,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t remove the picture. Check your connection and try again.'**
   String get profilePictureRemoveFailed;
+
+  /// No description provided for @ownGoalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition goals'**
+  String get ownGoalsTitle;
+
+  /// No description provided for @ownGoalsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Macro and rest-day goals'**
+  String get ownGoalsEdit;
+
+  /// No description provided for @ownGoalsSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories, plus protein, carbs and fat in grams. Leave a macro empty for no goal.'**
+  String get ownGoalsSheetBody;
+
+  /// No description provided for @ownGoalsSeparateRestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Different goals on rest days'**
+  String get ownGoalsSeparateRestDay;
+
+  /// No description provided for @ownGoalsSeparateRestDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A day with a workout scheduled or logged is a training day.'**
+  String get ownGoalsSeparateRestDayHint;
+
+  /// No description provided for @ownGoalsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your goals. Try again.'**
+  String get ownGoalsSaveFailed;
+
+  /// No description provided for @paywallFeatureRestDayGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Different calorie and macro goals for training and rest days'**
+  String get paywallFeatureRestDayGoals;
+
+  /// No description provided for @adaptiveTdeeAppliedSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals updated: {training} kcal on training days, {rest} kcal on rest days'**
+  String adaptiveTdeeAppliedSplit(int training, int rest);
 }
 
 class _AppLocalizationsDelegate

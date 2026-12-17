@@ -465,15 +465,19 @@ class ClientNutritionSummary {
   /// The targets the client is held to on [date] — [calorieGoal] and each
   /// macro target, null for a macro without one. Resolved by the server
   /// (`NutritionTargets.EffectiveFor`): the trainer's for that kind of day, or
-  /// the client's own calorie goal.
+  /// the client's own goals for it.
   DayTargets get dayTargets => _dayTargets ?? DayTargets(calories: calorieGoal);
   final DayTargets? _dayTargets;
 
   /// The nutrition targets this trainer set for the client, or null for none.
   final NutritionTargets? targets;
 
-  /// Whether [date] is a training day. Null when no separate rest-day
-  /// targets are set, so the server didn't look.
+  /// The client's own nutrition goals, which the targets editor starts from
+  /// when [targets] is null. Null from an older API.
+  final NutritionTargets? goals;
+
+  /// Whether [date] is a training day. Null when the set in force has no
+  /// separate rest-day targets, so the server didn't look.
   final bool? isTrainingDay;
 
   const ClientNutritionSummary({
@@ -481,6 +485,7 @@ class ClientNutritionSummary {
     required this.calorieGoal,
     DayTargets? dayTargets,
     this.targets,
+    this.goals,
     this.isTrainingDay,
     required this.totalCalories,
     required this.macros,
@@ -504,6 +509,7 @@ class ClientNutritionSummary {
           DayTargets.fromJson(json['dayTargets']) ??
           DayTargets(calories: calorieGoal),
       targets: NutritionTargets.fromJson(json['targets']),
+      goals: NutritionTargets.fromJson(json['goals']),
       isTrainingDay: json['isTrainingDay'] as bool?,
       totalCalories: json['totalCalories'] as int? ?? 0,
       macros: macros == null ? const MacroTotals() : MacroTotals.fromJson(macros),

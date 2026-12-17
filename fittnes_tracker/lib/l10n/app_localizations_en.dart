@@ -5647,4 +5647,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profilePictureRemoveFailed =>
       'Couldn\'t remove the picture. Check your connection and try again.';
+
+  @override
+  String get ownGoalsTitle => 'Nutrition goals';
+
+  @override
+  String get ownGoalsEdit => 'Macro and rest-day goals';
+
+  @override
+  String get ownGoalsSheetBody =>
+      'Calories, plus protein, carbs and fat in grams. Leave a macro empty for no goal.';
+
+  @override
+  String get ownGoalsSeparateRestDay => 'Different goals on rest days';
+
+  @override
+  String get ownGoalsSeparateRestDayHint =>
+      'A day with a workout scheduled or logged is a training day.';
+
+  @override
+  String get ownGoalsSaveFailed => 'Couldn\'t save your goals. Try again.';
+
+  @override
+  String get paywallFeatureRestDayGoals =>
+      'Different calorie and macro goals for training and rest days';
+
+  @override
+  String adaptiveTdeeAppliedSplit(int training, int rest) {
+    return 'Goals updated: $training kcal on training days, $rest kcal on rest days';
+  }
 }

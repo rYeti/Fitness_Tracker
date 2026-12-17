@@ -3788,5 +3788,21 @@
   "profilePictureFailed": "Couldn't save the picture. Check your connection and try again.",
   "@profilePictureFailed": {},
   "profilePictureRemoveFailed": "Couldn't remove the picture. Check your connection and try again.",
-  "@profilePictureRemoveFailed": {}
+  "@profilePictureRemoveFailed": {},
+  "ownGoalsTitle": "Nutrition goals",
+  "@ownGoalsTitle": {},
+  "ownGoalsEdit": "Macro and rest-day goals",
+  "@ownGoalsEdit": {},
+  "ownGoalsSheetBody": "Calories, plus protein, carbs and fat in grams. Leave a macro empty for no goal.",
+  "@ownGoalsSheetBody": {},
+  "ownGoalsSeparateRestDay": "Different goals on rest days",
+  "@ownGoalsSeparateRestDay": {},
+  "ownGoalsSeparateRestDayHint": "A day with a workout scheduled or logged is a training day.",
+  "@ownGoalsSeparateRestDayHint": {},
+  "ownGoalsSaveFailed": "Couldn't save your goals. Try again.",
+  "@ownGoalsSaveFailed": {},
+  "paywallFeatureRestDayGoals": "Different calorie and macro goals for training and rest days",
+  "@paywallFeatureRestDayGoals": {},
+  "adaptiveTdeeAppliedSplit": "Goals updated: {training} kcal on training days, {rest} kcal on rest days",
+  "@adaptiveTdeeAppliedSplit": {"placeholders": {"training": {"type": "int"}, "rest": {"type": "int"}}}
 }

@@ -14,7 +14,10 @@ public interface IUserSettingsRepository
     /// <summary>Creates or replaces the settings record for the specified user.</summary>
     /// <remarks>Copies only the user's own fields. The trainer-set targets are never
     /// touched here — see <see cref="SetTrainerTargetsAsync"/>.</remarks>
-    Task<UserSettings> UpsertAsync(Guid userId, UserSettings settings);
+    /// <param name="goals">The user's own nutrition goals, replacing the stored ones (the
+    /// calorie goal included); null, as every older build sends, leaves the macros and
+    /// rest-day goals as they are.</param>
+    Task<UserSettings> UpsertAsync(Guid userId, UserSettings settings, NutritionTargetsDto? goals);
 
     /// <summary>Stores a trainer's nutrition targets on the user's settings, or clears them
     /// when <paramref name="targets"/> is null (returning null if the user has no settings row), creating the row (with the defaults every reader

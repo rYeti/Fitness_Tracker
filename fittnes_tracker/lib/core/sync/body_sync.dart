@@ -151,7 +151,10 @@ extension BodySync on SyncService {
       if (existing != null &&
           SyncStatus.fromDb(existing.syncStatus) != SyncStatus.synced) {
         // An edit this device still has to send: the user's own fields stay
-        // as they are, the trainer's targets don't wait for it.
+        // as they are, the trainer's targets don't wait for it. The server's
+        // copy is read again once the edit is sent, because a push that
+        // changes nothing isn't stamped and would never bring it back.
+        _holdBack('settings', '');
         if (targets.present) {
           await (_db.update(_db.userSettings)
             ..where((t) => t.id.equals(existing.id))).write(
@@ -182,6 +185,9 @@ extension BodySync on SyncService {
             ? Value((data['goalWeight'] as num?)?.toDouble())
             : const Value.absent(),
         trainerTargetsJson: targets,
+        ownGoalsJson: data.containsKey('goals')
+            ? Value(NutritionTargets.fromJson(data['goals'])?.encode())
+            : const Value.absent(),
         syncStatus: Value(SyncStatus.synced.index),
       );
       if (existing == null) {

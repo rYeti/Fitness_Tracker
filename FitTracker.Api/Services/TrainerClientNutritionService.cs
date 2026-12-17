@@ -53,11 +53,12 @@ public class TrainerClientNutritionService(
         var trendDays = Enumerable.Range(0, 7).Select(i => requestedDay.AddDays(-i)).ToList();
 
         // Each day is measured against its own target: the trainer's for a training or a
-        // rest day, or the client's own goal (which falls back to the same default the
-        // model and the Flutter client use — `?? 0` once made the console report "Target
-        // 0 kcal" for someone whose own app showed 2000). Which kind of day it was is only
-        // looked up when the answer changes the target, and then once for the whole window.
-        var hasRestDayTargets = settings?.TrainerTargets?.RestDay != null;
+        // rest day, or the client's own goals for one (which fall back to the same default
+        // the model and the Flutter client use — `?? 0` once made the console report
+        // "Target 0 kcal" for someone whose own app showed 2000). Which kind of day it was
+        // is only looked up when the answer changes the target, and then once for the
+        // whole window.
+        var hasRestDayTargets = NutritionTargets.InForce(settings)?.RestDay != null;
         var trainingDays = hasRestDayTargets
             ? await _scheduledWorkoutService.GetTrainingDaysAsync(clientId, trendDays.Last(), requestedDay)
             : null;
@@ -187,6 +188,7 @@ public class TrainerClientNutritionService(
             CalorieGoal = dayTargets.Calories,
             DayTargets = dayTargets,
             Targets = settings?.TrainerTargets,
+            Goals = settings?.Goals,
             IsTrainingDay = trainingDays?.Contains(requestedDay),
             SevenDayTrend = sevenDayTrend,
             Micronutrients = dayNutrients is null ? null : MicronutrientTotalsDto.From(dayNutrients),
