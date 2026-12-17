@@ -413,6 +413,19 @@ all four pages with no console message. There is no `FAQPage` markup: since 2023
 Google shows FAQ results only for government and health sites, so it would be
 markup that does nothing.
 
+**The homepage didn't say whose site it was** (December 2026, from a Rampify
+scan). The block held only the `SoftwareApplication`, so nothing named the site
+or the business. It is now an `@graph` of three nodes: a `WebSite` (Google takes
+the name it shows above a result, "ForgeForm" instead of "forgeform.de", from
+this node on the homepage), an `Organization` with the logo, and the
+`SoftwareApplication` as before, whose publisher now points at the
+`Organization` by `@id` instead of repeating it. The German page carries the
+same `WebSite` and `Organization` with the root URL, because they describe the
+domain, not a language; only the app's name and URL are translated, through the
+same `make-de.py` row as before. The `SoftwareApplication` stays even though
+Google draws no rich result for it without ratings: it still says what the
+product is to anything else that reads the page, AI assistants included.
+
 **The titles named the product, not the search.** Until December 2026 the landing
 page's title was "ForgeForm Trainer Console: online coaching for trainers", and the
 app page's "ForgeForm app: training and food in one place". Nobody searches for
