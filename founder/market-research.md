@@ -10,7 +10,7 @@ Researched 2026-12-17. Every competitor price below comes from **third-party sou
 |---|---|---|
 | **(a) Trainer plan pricing** | Keep the ladder's shape, but fix two things first. The Studio seat count is **100 in the code and 200 on the website** (you confirmed 200 on 2026-12-17, and the code now grants 200). And at 200 seats Studio works out to **€1.20 a client**, a quarter of the €4.89 consumer Pro price, which is the pooling loophole `docs/trainer-licensing.md` warns about. Solo at €59 for 10 clients costs more than the cheapest tools (Hevy Coach $25 for 10, Everfit free up to 5). It is roughly in line with Trainerize once Trainerize's nutrition add-on is counted. So price is not where Solo wins. It has to win on what's included. | Medium on the competitor figures, high on the two internal problems |
 | **(b) Positioning** | Lead with **solo and hybrid personal trainers in DACH who coach 5–30 clients and care about nutrition**. Lead with three things the US tools don't offer together: German throughout, health data hosted in Frankfurt, and nutrition plus the client's own Pro included, with no add-ons. Don't lead with Studio yet: the studios' software category is booking, payments and memberships, which ForgeForm doesn't do. | Medium |
-| **(c) Consumer Pro €4.89/month** | Leave it as it is. It's half MyFitnessPal Premium's monthly price (€9.99) and below Yazio PRO's list price (€6.99). It's above the workout-only Hevy Pro (about $2.99–3.99). The annual price isn't recorded in the repo, so it couldn't be compared. Most trainees will get Pro through a trainer anyway, so this price matters mostly as the anchor for the trainer seat price. | Medium |
+| **(c) Consumer Pro €4.89/month** | Leave it as it is. It's half MyFitnessPal Premium's monthly price (€9.99) and below Yazio PRO's list price (€6.99). It's above the workout-only Hevy Pro (about $2.99–3.99). The annual price is €34.99 (€2.92 a month, 40% off paying monthly): below MyFitnessPal's €49.99 and Yazio's €83.90 list price, about level with Yazio's €35.90 offer, and above the workout-only Hevy ($23.99) and Strong (~$29.99). For one app covering workouts and nutrition, it costs less than Hevy plus Yazio's offer. Most trainees will get Pro through a trainer anyway, so this price matters mostly as the anchor for the trainer seat price. | Medium |
 | **(d) Go/no-go on DACH** | **Go, but as a small, reachable niche, not a large market.** Germany has roughly 8,000–10,000 personal trainers (an association estimate), on top of 12.36 million gym members. A plausible paying base is in the low thousands of trainers, which is a few € million a year at most. That justifies a focused launch and real customer conversations. It doesn't justify paid acquisition at scale. | Low on the size estimate, medium on the direction |
 
 The biggest gap: **there are no trainers or testers yet** (`founder/facts.md`), so nothing here measures willingness to pay. Every pricing call above holds only until about eight real DACH trainers have reacted to the actual price page (§4).
@@ -108,13 +108,13 @@ Why the trainer's client price matters: someone paying €80–250 a month for c
 
 | App | Scope | Monthly | Annual | Source |
 |---|---|---|---|---|
-| **ForgeForm Pro** | workouts + nutrition | €4.89 | not recorded in the repo | I1 |
+| **ForgeForm Pro** | workouts + nutrition | €4.89 | €34.99 (€2.92/month) | I1; annual from the owner, 2026-12-17 |
 | MyFitnessPal Premium (DE) | nutrition | €9.99 | €49.99 (higher tiers €21.99 / €87.99) | App Store snapshot 18.10.2026, via S11 |
 | Yazio PRO (DE) | nutrition | €6.99 nominal | €83.90 list; €35.90 and €23.90 offers seen | App Store check Oct 2026, via S11 |
 | Hevy Pro | workouts | $2.99–3.99 | $23.99; lifetime $74.99 | US App Store, via S12 |
 | Strong Pro | workouts | — | ~$29.99 (second-hand) | S12 |
 
-Yazio and MyFitnessPal show discounted annual offers far more often than their list prices. The figure that matters in a German app store is the **annual offer price**, and ForgeForm's annual price isn't in the repo, so this comparison is incomplete.
+Yazio and MyFitnessPal show discounted annual offers far more often than their list prices. The figure that matters in a German app store is the **annual offer price**. ForgeForm's €34.99 a year is below MyFitnessPal's €49.99 and roughly level with Yazio's common €35.90 offer, though Yazio's €23.90 offer undercuts it. Measured against the annual price, the trainer seat anchor is €2.92 a month per client, not €4.89. Studio's €1.20 is still well below it, while the Pro tier's €3.97 is now above it.
 
 ### 3.5 What coaches say (public reviews, de-identified)
 
@@ -138,7 +138,7 @@ German-language data-protection expectations: health data falls under Art. 9 GDP
 2. No willingness-to-pay evidence from any DACH trainer.
 3. No forum or community language (Reddit, German Facebook or Telegram trainer groups). Search returned none, and private groups are out of scope without permission.
 4. Austrian and Swiss market figures.
-5. ForgeForm Pro's annual price, and whether the €59/119/239 prices are net.
+5. Whether the €59/119/239 prices are net. (Pro's annual price, €34.99, came from the owner on 2026-12-17.)
 
 **Recommended actions, in order.**
 1. ~~Make the Studio seat count 200 in the code~~ done 2026-12-17. Now recheck Studio's price per client against the €4.89 anchor: either fewer seats at €239, or a higher price for 200.
@@ -146,7 +146,7 @@ German-language data-protection expectations: health data falls under Art. 9 GDP
 3. **Put the comparison on the page, not just the claim:** "nutrition and every client's Pro included, no add-ons, hosted in Frankfurt, in German." These are the three differences §3.2 and §3.5 support.
 4. **Talk to 6–8 DACH trainers** with 5–30 clients (`/user-interviews` can write the script). Show them the real price page and ask what they use and pay today. In particular, find out whether the Solo→Pro step at 11 clients (€59→€119) is where they'd stop. The tier jumps competitors get criticised for suggest it is.
 5. **Hold off on paid acquisition and the studio segment** until those conversations show that solo trainers pay. Revisit (d) after the first 20 paying trainers.
-6. Record ForgeForm Pro's annual price here and compare it against Yazio's and MyFitnessPal's annual offers.
+6. ~~Record ForgeForm Pro's annual price here and compare it against Yazio's and MyFitnessPal's annual offers~~ done 2026-12-17 (§1 c, §3.4).
 
 ## 5. Rampify run (2026-12-17)
 
@@ -183,7 +183,7 @@ A second Market Opportunity run asked the questions someone tracking on their ow
 **What it adds:**
 - **Mention rate is 0 of 4 again**, and 19 other apps were named. No app showed up in all four answers; MyFitnessPal and MacroFactor showed up in three. The market is crowded and nobody owns it.
 - **The default advice is still two apps.** Hevy or Strong for lifting, plus Yazio, Cronometer or FDDB for food. The skeptic's case for one app is linking the two: training-day calories, strength shown next to protein, a coach who sees both. It warns against apps that just put two unlinked features side by side. For a user without a coach, ForgeForm currently links weight and food through Pro's adaptive calorie target. Separate rest-day targets exist only when a coach sets them.
-- **The only German all-in-one named was GYMKY**, at about €19.99/month or €119.99/year on the German App Store. ForgeForm Pro costs €4.89/month. MyFitnessPal was advised against twice because its barcode scanner has been paid since 2022. ForgeForm's scanner is free.
+- **The only German all-in-one named was GYMKY**, at about €19.99/month or €119.99/year on the German App Store. ForgeForm Pro costs €4.89/month or €34.99/year. MyFitnessPal was advised against twice because its barcode scanner has been paid since 2022. ForgeForm's scanner is free.
 - **Small apps are visible; ForgeForm isn't.** Train Libre, CaloriePro and Razora were found through a plain page that lists their features (App Store, GitHub Pages, F-Droid). Nothing public described ForgeForm's solo app in any depth: forgeform.de is aimed at trainers, `/de/app` was mostly install instructions, and no answer cited the Play listing. `/de/app` and `/app` have since been rewritten as the solo pages (2026-12-17, `docs/website-landing-page.md` §8). Razora (iPhone, data hosted in Germany, calories and set logging) is the closest match.
 - **Prices come from search summaries.** They were not checked in a German store.
 - **Rampify's competitor list** now has fifteen entries. MacroFactor, Yazio and Hevy were added after this run (2026-12-17).
