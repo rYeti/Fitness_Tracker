@@ -95,14 +95,20 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
 
   Future<void> _saveInProgressWorkout() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(
-      _kActiveWorkoutIdKey,
-      widget.scheduledWorkout.scheduled.id,
-    );
-    await prefs.setString(
-      _kActiveWorkoutDateKey,
-      widget.scheduledDate.toIso8601String(),
-    );
+    final id = widget.scheduledWorkout.scheduled.id;
+    final date = widget.scheduledDate.toIso8601String();
+    // The saved position belongs to the session the marker names, and the
+    // load checks that. But this write lands before the load reads, so the
+    // check always passed, and a position left by another session (left with
+    // Back, or discarded from the Gym tab, which keeps it) opened this one at
+    // that exercise and set (#248). Starting a different session drops it.
+    if (prefs.getInt(_kActiveWorkoutIdKey) != id ||
+        prefs.getString(_kActiveWorkoutDateKey) != date) {
+      await prefs.remove(_kActiveWorkoutExerciseIndexKey);
+      await prefs.remove(_kActiveWorkoutSetIndexKey);
+    }
+    await prefs.setInt(_kActiveWorkoutIdKey, id);
+    await prefs.setString(_kActiveWorkoutDateKey, date);
   }
 
   Future<void> _clearInProgressWorkout() async {
@@ -1094,8 +1100,21 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
+        // Back with the keyboard up closes the keyboard, as it does
+        // everywhere else, and leaves the field focused with what was typed.
+        // Android normally gives that Back to the keyboard; when it reaches
+        // the app instead, leaving here would cut off the field's text (#248).
+        if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+          await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+          return;
+        }
         await _saveCurrentExercise(flushIme: true);
-        if (context.mounted) Navigator.of(context).pop();
+        // A second Back while the save runs lands here too. Once the first
+        // has popped this route, popping again would take the screen under
+        // it with it.
+        if (context.mounted && (ModalRoute.isCurrentOf(context) ?? false)) {
+          Navigator.of(context).pop();
+        }
       },
       child: Scaffold(
         appBar: AppBar(
