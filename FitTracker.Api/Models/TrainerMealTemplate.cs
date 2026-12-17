@@ -8,7 +8,7 @@ namespace FitTracker.Api.Models;
 /// (<c>MealTemplateService.SendCopyAsync</c>), so nothing here is referenced by a client's data.
 /// The table is deliberately not an <see cref="ISyncRoot"/>, like <see cref="WorkoutPlanTemplate"/>:
 /// a library row stored as a <see cref="MealTemplate"/> would sync to the trainer's own phone, show
-/// up in their diary and use up their free plan's three. See docs/trainer-nutrition-targets.md.
+/// up in their diary and count against their free plan's template limit. See docs/trainer-nutrition-targets.md.
 /// </remarks>
 public class TrainerMealTemplate
 {

@@ -2422,15 +2422,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallFeatureGraphs => 'Exercise progress graphs';
 
   @override
-  String get paywallFeatureExport => 'Export workout data (CSV)';
-
-  @override
   String get paywallFeatureNutrition =>
       'Detailed nutrition breakdown — vitamins & minerals';
-
-  @override
-  String get paywallFeatureCustomFoods =>
-      'Unlimited custom foods (free: up to 10)';
 
   @override
   String get paywallFeatureLongPlans =>
@@ -2526,7 +2519,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get freeTemplateLimitReached =>
-      'Free limit reached — upgrade to create more than 3 templates';
+      'Free limit reached — upgrade to create more than 10 templates';
 
   @override
   String itemsCount(int count) {

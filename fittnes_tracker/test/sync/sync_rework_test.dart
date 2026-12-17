@@ -752,9 +752,10 @@ void main() {
         },
       ];
       final repo = MealTemplateRepository(db);
-      for (final name in ['Eggs', 'Skyr']) {
+      // One short of the limit, so counting the trainer's would fill it.
+      for (var i = 1; i < MealTemplateRepository.freeTemplateLimit; i++) {
         await repo.createMealTemplate(
-          MealTemplate(name: name, category: 'Breakfast', items: const []),
+          MealTemplate(name: 'Own $i', category: 'Breakfast', items: const []),
         );
       }
 
@@ -764,8 +765,8 @@ void main() {
         (t) => t.name == 'Overnight oats',
       );
       expect(sent.sentByTrainer, isTrue);
-      // Two of the user's own and one from the trainer: the free plan's
-      // three are about what the user makes.
+      // The trainer's template doesn't count: the free plan's limit is about
+      // what the user makes.
       expect(await repo.canCreateOnFreePlan(), isTrue);
 
       await repo.updateMealTemplate(

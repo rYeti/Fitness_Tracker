@@ -264,8 +264,8 @@ honest version of "this fills itself in" is to point at what filled in.
 
 | Decision | Why | What changes it |
 |---|---|---|
-| Prices shown as € per month | The owner gave 59, 119 and 239 without a currency or period; the repo prices in euros | The owner confirming either |
-| Studio shown as 200 clients | The owner's number. `LicencePlanCatalog` grants Studio **100** seats today | Change the catalogue before this page is published, or the page |
+| Prices shown as € per month, as final prices with no VAT | The owner gave 59, 119 and 239 without a currency or period; the repo prices in euros. On 2026-12-17 the owner said the operator is a Kleinunternehmer (§ 19 UStG), so the table says no VAT is charged, as every Stripe invoice already does | The operator losing Kleinunternehmer status (over €25,000 the year before, or over €100,000 in the current year): then `STRIPE_COLLECT_TAX` goes on, the invoice note goes away by itself, and this sentence must go the same day (`docs/legal-compliance-eu-de.md` §4 item 2). Decide then whether the prices stay as they are: the three live Stripe prices are `tax_behavior: inclusive` (checked 2026-12-17), so once tax is collected, €59 would include the VAT and ForgeForm would keep €49.58. B2B prices are usually quoted net |
+| Studio shown as 100 clients | The owner's decision, 2026-12-17: at 200 clients the price per client fell far below Pro's own price. `LicencePlanCatalog`, the console's plan screen and the Stripe product say 100 | The owner changing it, in the catalogue, the plan screen, Stripe and this page together |
 | No testimonials, no usage numbers | None exist; inventing them is false advertising | A beta with real trainers and their permission |
 | Impressum and privacy pages are drafts | The operator's legal identity is not in the repo | The owner's details; then remove the draft banners |
 | `hreflang` links are relative | The website's domain is not decided | The domain; make them absolute then |
@@ -292,3 +292,25 @@ substitutes for the thing itself. When the real thing can be run, run it, and
 make the data behind the picture a state the product can really reach; the
 seed found four bugs in itself that way, and the capture found one in the
 console.
+
+## 8. The app pages, for people who train on their own (December 2026)
+
+Two Rampify runs (`founder/market-research.md` §5 and §6) asked AI assistants the questions a trainer and a solo lifter ask. ForgeForm was named in none of the eight answers. The small apps that were named each had a public page that plainly listed what they do. `/de/app` already existed, but it was an install guide with three lines of features, so it gave a search engine little to match "Trainingsplan, Kalorienzähler und Gewicht in einer App". It is now the solo page, and `/app` is its English twin with the same sections. A second page would have split one search between two URLs, so the existing pages were extended instead.
+
+**Every claim was checked against the code.** These are the places where the obvious sentence would have been false:
+
+| Claim one would write | What the code says | What the page says |
+|---|---|---|
+| "Export is a Pro feature" (`paywallFeatureExport` was in both `.arb` files) | The string was a leftover. `_features()` didn't list it, and `settings_screen.dart` marks export "free for everyone". It was deleted on 2026-12-17, along with `paywallFeatureCustomFoods` ("free: up to 10"), a custom-food limit the code never had. The feature inventory had copied that limit from the string | Export, "Kostenlos"; custom foods not presented as a Pro feature |
+| "A smoothed weight trend shows whether the diet works" | The free weight chart plots the raw weigh-ins. Only `AdaptiveTdeeService` (an exponentially weighted moving average) and the Pro correlation chart use a trend | Free: the weight history next to the calorie figures. Pro: the smoothed trend, in the adaptive target and the chart |
+| "Your data stays in Frankfurt" | Cloud Run and Neon are in Frankfurt; photos, avatars and attachments are in Cloudflare R2, "EU" in the privacy policy | "Server und Datenbank stehen in Frankfurt" |
+
+**Pro's price, and how it is worded.** The first version showed no price, because the €4.89 in the repo came from `docs/trainer-licensing.md` and not from the store. The owner then confirmed the store prices (2026-12-17): 4,89 € a month and 34,99 € a year. Under PAngV, a price shown to consumers must be the total including VAT and must state its period. So both pages give each price with its period and say "inklusive MwSt." / "VAT included". They also say "in Deutschland" / "in Germany", because Google Play sets each country's price (Austria's VAT is 20%, not 19%). The prices are now a second copy of what Play Console holds, and nothing compares the two, so **a change in Play Console must be made on both pages the same day.** The JSON-LD still lists only the free offer, as §13 of `docs/web-hosting-dokploy.md` explains: a third copy, in a block nobody reads, would be the one that drifts unnoticed.
+
+The Pro price says "inklusive MwSt.", while the trainer price table says no VAT is charged. Both are correct. Pro is sold through Google Play, and for app sales to EU consumers the EU treats the store as the supplier for VAT (Art. 9a of Implementing Regulation 282/2011): Google charges and remits the VAT, whatever the developer's own status. The trainer plans are sold by ForgeForm itself through Stripe, so the operator's § 19 status applies. If Pro is ever sold on the web through Stripe (`docs/web-pro-billing.md`), ForgeForm is the seller there too, and the app pages must say so before that link goes live. A tax adviser should confirm both points when the business is registered.
+
+**The H1 changed, so the share card did too.** `website/tools/og-image.mjs` holds each hero headline word for word. Its `app-de` and `app-en` lines were updated and both cards re-rendered. The two console cards came out byte for byte the same.
+
+**Checked:** both pages, in both themes at 360 px and 1280 px in Chromium, with no horizontal overflow, no element wider than its box, and no console message or failed request (so the CSP allows everything the page loads). **Not checked:** how Google reads the page, which only Search Console can show, and nginx's `try_files` routing. The page was served statically, and nginx's routing isn't affected by an edit to the page itself. The cards' screenshot still shows "Set by your trainer" ("Von deinem Trainer festgelegt"), which is coach data on a card about the solo app. Fixing that means recapturing the screenshots (`website/tools/README.md`).
+
+The lesson is the same one as §7, seen from the copy side. A feature list written from memory, or from an inventory of the code, is a set of claims, and each claim has a line of code that proves it or proves it wrong. The three rows above were each one plausible sentence away from false advertising. Nothing reports that, because a page renders the same whether its claims are true or not.

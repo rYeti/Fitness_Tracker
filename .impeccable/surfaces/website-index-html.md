@@ -15,7 +15,7 @@ Personal trainers and online coaches deciding whether to move their roster onto 
 
 ## Constraints
 
-Brand binding (PRODUCT.md). EN and DE, labels fit at 360 px in German. Impressum and privacy linked from every page. Prices: Free 3, Solo 10 at 59, Pro 30 at 119, Studio 200 at 239 (currency and period assumed EUR per month; Studio seats differ from the code's 100).
+Brand binding (PRODUCT.md). EN and DE, labels fit at 360 px in German. Impressum and privacy linked from every page. Prices: Free 3, Solo 10 at 59, Pro 30 at 119, Studio 100 at 239 (currency and period assumed EUR per month).
 
 ## Direction contract
 

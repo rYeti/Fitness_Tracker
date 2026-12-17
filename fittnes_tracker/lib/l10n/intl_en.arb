@@ -1397,9 +1397,7 @@
   "paywallFeatureTemplates": "Unlimited meal templates",
   "paywallFeatureCorrelation": "Weight & calorie correlation chart",
   "paywallFeatureGraphs": "Exercise progress graphs",
-  "paywallFeatureExport": "Export workout data (CSV)",
   "paywallFeatureNutrition": "Detailed nutrition breakdown — vitamins & minerals",
-  "paywallFeatureCustomFoods": "Unlimited custom foods (free: up to 10)",
   "paywallFeatureLongPlans": "Plans up to a year without re-extending",
   "paywallFeatureFreeChoice": "Free choice workout mode — schedule any workout on any day",
   "deleteAccount": "Delete Account",
@@ -1453,7 +1451,7 @@
     }
   },
   "premiumUpgradeMultiplePlans": "Premium — upgrade to create unlimited plans",
-  "freeTemplateLimitReached": "Free limit reached — upgrade to create more than 3 templates",
+  "freeTemplateLimitReached": "Free limit reached — upgrade to create more than 10 templates",
   "itemsCount": "{count} items",
   "@itemsCount": {
     "placeholders": {
