@@ -48,3 +48,21 @@ _Avoid_: Expiring, expired
 **Demo**:
 A trainer's own video showing how to perform one exercise, which their clients can watch while training.
 _Avoid_: Exercise video, tutorial, clip
+
+### Nutrition
+
+**Training day**:
+A day with a session in the user's current plan whose workout has at least one exercise, whether it was completed, skipped or not yet done.
+_Avoid_: Workout day, gym day
+
+**Rest day**:
+Any day that isn't a training day, including a day with no session at all and a day whose only session has no exercises.
+_Avoid_: Off day, recovery day
+
+**Trainer targets**:
+The nutrition a trainer sets for a client, for every day or separately for training and rest days. While set, they replace the client's own goals; the client's goals come back when they are cleared or the relationship ends.
+_Avoid_: Trainer goals, coach goals
+
+**Day's target**:
+What a day's food is measured against: the trainer targets for that kind of day when set, otherwise the user's own goals for it.
+_Avoid_: Effective goal, current goal
