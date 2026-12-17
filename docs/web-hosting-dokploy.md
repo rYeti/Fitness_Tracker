@@ -466,8 +466,10 @@ requested for both. Search Console showed no impressions for the 28 days before
 (a domain property reports data from before it was verified, so that zero is
 real), and Rampify's backlink snapshot showed no referring domains. The links
 listed below are what's missing. Rampify reads Search Console through a
-read-only connection. Bing Webmaster Tools is still to do (it can import the
-property from Search Console).
+read-only connection. The Play listing's website field points at `/de/app`,
+the first link from another site. Bing Webmaster Tools imported the property
+from Search Console the same day; Rampify doesn't read Bing, so its index is
+checked there.
 
 **What this doesn't do.** These are the signals; they make the pages readable to
 a search engine, not wanted by one. A single landing page can rank for roughly
