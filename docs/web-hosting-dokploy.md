@@ -413,6 +413,19 @@ all four pages with no console message. There is no `FAQPage` markup: since 2023
 Google shows FAQ results only for government and health sites, so it would be
 markup that does nothing.
 
+**The homepage didn't say whose site it was** (December 2026, from a Rampify
+scan). The block held only the `SoftwareApplication`, so nothing named the site
+or the business. It is now an `@graph` of three nodes: a `WebSite` (Google takes
+the name it shows above a result, "ForgeForm" instead of "forgeform.de", from
+this node on the homepage), an `Organization` with the logo, and the
+`SoftwareApplication` as before, whose publisher now points at the
+`Organization` by `@id` instead of repeating it. The German page carries the
+same `WebSite` and `Organization` with the root URL, because they describe the
+domain, not a language; only the app's name and URL are translated, through the
+same `make-de.py` row as before. The `SoftwareApplication` stays even though
+Google draws no rich result for it without ratings: it still says what the
+product is to anything else that reads the page, AI assistants included.
+
 **The titles named the product, not the search.** Until December 2026 the landing
 page's title was "ForgeForm Trainer Console: online coaching for trainers", and the
 app page's "ForgeForm app: training and food in one place". Nobody searches for
@@ -443,6 +456,18 @@ any of it. That only shows once the site is registered in Google Search Console
 (verify by DNS TXT record, so the pages stay free of third-party requests,
 `docs/legal-compliance-eu-de.md`), the sitemap submitted, and a few days passed.
 The same for Bing Webmaster Tools.
+
+**Registered 2026-12-17.** `forgeform.de` is a *domain* property in Search
+Console (it covers `www.` and `app.` too), verified by a TXT record on `@` at the
+registrar, Namecheap, beside the A records that point at Dokploy; removing that
+record later un-verifies the property. The sitemap is submitted. That day `/` and
+`/de/app` were already on Google, and `/de/` and `/app` were not: indexing was
+requested for both. Search Console showed no impressions for the 28 days before
+(a domain property reports data from before it was verified, so that zero is
+real), and Rampify's backlink snapshot showed no referring domains. The links
+listed below are what's missing. Rampify reads Search Console through a
+read-only connection. Bing Webmaster Tools is still to do (it can import the
+property from Search Console).
 
 **What this doesn't do.** These are the signals; they make the pages readable to
 a search engine, not wanted by one. A single landing page can rank for roughly

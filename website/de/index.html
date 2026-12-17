@@ -26,11 +26,14 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "SoftwareApplication",
+{"@context": "https://schema.org", "@graph": [
+ {"@type": "WebSite", "@id": "https://forgeform.de/#website", "name": "ForgeForm", "url": "https://forgeform.de/"},
+ {"@type": "Organization", "@id": "https://forgeform.de/#organization", "name": "ForgeForm", "url": "https://forgeform.de/", "logo": "https://forgeform.de/assets/img/icon-192.png"},
+ {"@type": "SoftwareApplication",
  "name": "ForgeForm Trainer-Konsole", "url": "https://forgeform.de/de/", "inLanguage": "de",
  "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
- "publisher": {"@type": "Organization", "name": "ForgeForm", "url": "https://forgeform.de/", "logo": "https://forgeform.de/assets/img/icon-192.png"}}
+ "publisher": {"@id": "https://forgeform.de/#organization"}}]}
 </script>
 <script src="../assets/site.js" defer></script>
 </head>
