@@ -24,7 +24,6 @@ import 'package:ForgeForm/feature/auth/data/models/auth_response_model.dart';
 import 'package:ForgeForm/feature/auth/data/reset_link.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
-import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/health_consent_gate.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
@@ -262,12 +261,10 @@ void main() async {
   // or revoked), reset auth state and drop back to the login screen from
   // wherever the user currently is. Listening before the restore, whose
   // background renewal can be the refresh that fails.
-  TokenRefreshService.instance.onAuthExpired.listen((_) {
-    container.read(authProvider.notifier).logout();
-    navigatorKey.currentState?.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
+  TokenRefreshService.instance.onAuthExpired.listen((_) async {
+    // Awaited: `/` is built again for whoever is signed in by then.
+    await container.read(authProvider.notifier).logout();
+    AppRouter.showRoot(signIn: true);
   });
   await container.read(authProvider.notifier).restoreSession();
   BootTimeline.mark('session restored');
@@ -819,7 +816,10 @@ class _ProfileSetupGateState extends State<ProfileSetupGate> {
     if (!_needsSetup!) return _done(context);
 
     _showingDone = false;
-    return ProfileSetupScreen(userId: userId, onDone: widget.onDone);
+    return ProfileSetupScreen(
+      userId: userId,
+      onDone: () => setState(() => _needsSetup = false),
+    );
   }
 }
 

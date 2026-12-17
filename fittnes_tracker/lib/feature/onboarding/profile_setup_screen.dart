@@ -30,8 +30,10 @@ class ProfileSetupScreen extends StatefulWidget {
   /// Account this setup belongs to; completion is recorded per account.
   final String userId;
 
-  /// Where to go when setup is finished or skipped.
-  final WidgetBuilder onDone;
+  /// Called when setup is finished or skipped. The gate that shows this
+  /// screen swaps it for the app; a route pushed here would replace the
+  /// router's own `/` page behind its back (`AppRouter.showRoot`).
+  final VoidCallback onDone;
 
   const ProfileSetupScreen({
     super.key,
@@ -164,9 +166,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   Future<void> _skip() async {
     await ProfileSetupPrefs.markComplete(widget.userId);
     if (!mounted) return;
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: widget.onDone));
+    widget.onDone();
   }
 
   Future<void> _finish() async {
@@ -231,9 +231,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       await provider.reload();
 
       if (!mounted) return;
-      Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: widget.onDone));
+      widget.onDone();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
