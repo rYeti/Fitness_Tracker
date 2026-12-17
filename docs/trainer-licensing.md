@@ -12,10 +12,15 @@ it exists to close, and the configuration it needs.
 | Free | 3 | ✅ | ❌ | ❌ |
 | Solo | 10 | ✅ | ✅ | ✅ |
 | Pro | 30 | ✅ | ✅ | ✅ |
-| Studio | 100 | ✅ | ✅ | ✅ |
+| Studio | 200 | ✅ | ✅ | ✅ |
 
-Seat counts live in `LicencePlanCatalog.SeatsByTier` — the only place they are
-defined. **Prices do not live in the codebase.** The code maps a Stripe *price
+Seat counts live in `LicencePlanCatalog.SeatsByTier`, which is what the API
+enforces, and are copied once more in the console's plan screen
+(`licence_screen.dart`, `_TierRow._seats`), which only displays them. The two
+are kept equal by hand: nothing compiles one from the other and no test compares
+them. That is how Studio came to be sold as 200 clients on the website while
+both copies said 100, until 2026-12-17. Change a seat count in both places and
+on the website's price table together. **Prices do not live in the codebase.** The code maps a Stripe *price
 id* to a tier, so the price ladder can be retuned in the Stripe dashboard
 without a deploy or a migration. The console still shows each tier's price
 before Checkout: `GET api/TrainerLicence/prices` reads it from Stripe and caches

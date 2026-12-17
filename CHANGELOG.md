@@ -13,6 +13,7 @@ it is what those users have, and nothing new belongs in it. See
 
 ## Unreleased
 
+- Trainer Console: the Studio plan holds 200 clients, as the website says, instead of 100. `LicencePlanCatalog` and the console's plan screen each held the count, and both said 100. See `docs/trainer-licensing.md`.
 - Web and app: a reload pulls at once. A web client had to sign out and in again to see what their trainer had just changed: `ForegroundPull` stores the time of the last pull (`lastPullPrefsKey`), which in a browser outlives the page, so F5 within two minutes of the last pull asked the server for nothing and showed the old copy. Only sign-out cleared it. `HomeScreen`'s launch pull now skips the interval (`_runInitialSync(launch: true)`), like a `sync_requested` push. A resume and the web's one-minute poll still respect it. Checked by reloading a real browser after a trainer's edit. See `docs/trainer-nutrition-targets.md` §13.
 - Console: the Dashboard's table view fits a phone. On a 360dp screen the adherence badge ("Keine Daten") was wider than its column and painted over the last-session date, and the "ADHÄRENZ (28 T)" header wrapped. Below the desktop breakpoint a row now shows the name, programme and "Zuletzt: …" on the left and the badge at its own width on the right; the desktop table keeps its four columns and formats its date through `DisplayFormat`. See `docs/text-wrap-check.md` §9.
 

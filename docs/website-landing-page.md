@@ -265,7 +265,7 @@ honest version of "this fills itself in" is to point at what filled in.
 | Decision | Why | What changes it |
 |---|---|---|
 | Prices shown as € per month | The owner gave 59, 119 and 239 without a currency or period; the repo prices in euros | The owner confirming either |
-| Studio shown as 200 clients | The owner's number. `LicencePlanCatalog` grants Studio **100** seats today | Change the catalogue before this page is published, or the page |
+| Studio shown as 200 clients | The owner's number, confirmed 2026-12-17; `LicencePlanCatalog` and the console's plan screen grant 200 since | The owner changing it, in the catalogue, the plan screen and this page together |
 | No testimonials, no usage numbers | None exist; inventing them is false advertising | A beta with real trainers and their permission |
 | Impressum and privacy pages are drafts | The operator's legal identity is not in the repo | The owner's details; then remove the draft banners |
 | `hreflang` links are relative | The website's domain is not decided | The domain; make them absolute then |

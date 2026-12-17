@@ -5,7 +5,7 @@
 Assumption: prices are in euros, billed monthly. The repo's licensing doc prices in euros; you didn't name a currency or period.
 Assumption: plan names Solo, Pro and Studio come from the code (`LicencePlanCatalog`).
 Assumption: "ForgeForm Pro is €4.89 a month" comes from `docs/trainer-licensing.md`. Check it against the store listing before publishing.
-Assumption: the 200-seat Studio plan is what you'll sell. The code grants Studio 100 seats today, so change that before this page goes live.
+Assumption: the 200-seat Studio plan is what you'll sell. Confirmed 2026-12-17; the code grants 200 since.
 
 ## 1. Hero
 
