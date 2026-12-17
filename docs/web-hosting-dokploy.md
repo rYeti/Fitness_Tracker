@@ -457,6 +457,18 @@ any of it. That only shows once the site is registered in Google Search Console
 `docs/legal-compliance-eu-de.md`), the sitemap submitted, and a few days passed.
 The same for Bing Webmaster Tools.
 
+**Registered 2026-12-17.** `forgeform.de` is a *domain* property in Search
+Console (it covers `www.` and `app.` too), verified by a TXT record on `@` at the
+registrar, Namecheap, beside the A records that point at Dokploy; removing that
+record later un-verifies the property. The sitemap is submitted. That day `/` and
+`/de/app` were already on Google, and `/de/` and `/app` were not: indexing was
+requested for both. Search Console showed no impressions for the 28 days before
+(a domain property reports data from before it was verified, so that zero is
+real), and Rampify's backlink snapshot showed no referring domains. The links
+listed below are what's missing. Rampify reads Search Console through a
+read-only connection. Bing Webmaster Tools is still to do (it can import the
+property from Search Console).
+
 **What this doesn't do.** These are the signals; they make the pages readable to
 a search engine, not wanted by one. A single landing page can rank for roughly
 one search. More traffic needs more pages people search for (one per feature, a
