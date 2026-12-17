@@ -1091,6 +1091,8 @@ class _FoodAddScreenState extends State<FoodAddScreen> {
                 ),
               _buildSearchResults(colorScheme),
             ],
+            // Room for the FAB, which floats over the last row's badge.
+            const SliverPadding(padding: EdgeInsets.only(bottom: 88)),
           ],
         ),
       ),

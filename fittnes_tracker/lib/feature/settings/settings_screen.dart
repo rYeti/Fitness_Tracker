@@ -1057,7 +1057,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           isDark ? Icons.dark_mode : Icons.light_mode,
                           color: colorScheme.onSurfaceVariant,
                         ),
-                        title: Text(isDark ? l10n.darkMode : l10n.lightMode),
+                        // The switch is "dark mode on"; titled "Light Mode"
+                        // while off, it read as light mode switched off.
+                        title: Text(l10n.darkMode),
                         value: isDark,
                         onChanged: (_) => themeProvider.toggleTheme(),
                       ),

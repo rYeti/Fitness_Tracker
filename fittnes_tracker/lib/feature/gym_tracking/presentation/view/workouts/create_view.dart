@@ -1,7 +1,6 @@
 import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:drift/drift.dart' as drift hide Column;
 import 'dart:convert';
-import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
@@ -223,12 +222,10 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                         _isLastStep ? Icons.check : Icons.arrow_forward,
                       ),
                 label: Text(_isLastStep ? l10n.save : l10n.next),
+                // The theme's fill, like every other primary button: Save was
+                // green, and Next raw orange under white in the dark theme.
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor:
-                      _isLastStep
-                          ? ForgeColors.statusOkFor(Theme.of(context).brightness)
-                          : theme.colorScheme.primary,
                 ),
               ),
             ),
@@ -946,9 +943,12 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                         color: theme.colorScheme.primaryContainer,
                         borderRadius: BorderRadius.circular(8),
                       ),
+                      // onPrimaryContainer: neither scheme sets a container
+                      // colour, so primaryContainer *is* primary, and a
+                      // primary icon on it was an empty orange square (#255).
                       child: Icon(
                         Icons.calendar_today,
-                        color: theme.colorScheme.primary,
+                        color: theme.colorScheme.onPrimaryContainer,
                       ),
                     ),
                     const SizedBox(width: 16),
