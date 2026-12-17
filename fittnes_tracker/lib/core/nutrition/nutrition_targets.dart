@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 /// One day's nutrition targets: calories, and each macro in grams if set.
 ///
@@ -82,6 +83,36 @@ class NutritionTargets {
   DayTargets forDay({required bool trainingDay}) =>
       trainingDay || restDay == null ? this.trainingDay : restDay!;
 
+  /// These targets with both calorie goals moved by the same amount, so that
+  /// [trainingDays] training days and [restDays] rest days average
+  /// [average] kcal — what the adaptive estimate's "Apply" means once there
+  /// are two goals. Neither goes below [floor]; the macros stay as they are.
+  NutritionTargets shiftedToAverage(
+    int average, {
+    required int trainingDays,
+    required int restDays,
+    required int floor,
+  }) {
+    final rest = restDay;
+    final days = trainingDays + (rest == null ? 0 : restDays);
+    final current =
+        days == 0 || rest == null
+            ? trainingDay.calories
+            : (trainingDay.calories * trainingDays + rest.calories * restDays) /
+                days;
+    final shift = average - current;
+    DayTargets moved(DayTargets day) => DayTargets(
+      calories: max(floor, (day.calories + shift).round()),
+      proteinG: day.proteinG,
+      carbsG: day.carbsG,
+      fatG: day.fatG,
+    );
+    return NutritionTargets(
+      trainingDay: moved(trainingDay),
+      restDay: rest == null ? null : moved(rest),
+    );
+  }
+
   /// Null for anything that isn't a well-formed targets object, null included:
   /// a malformed answer means "no targets" rather than a crash in every
   /// screen that shows a goal.
@@ -99,6 +130,24 @@ class NutritionTargets {
     'trainingDay': trainingDay.toJson(),
     'restDay': restDay?.toJson(),
   };
+
+  /// The user's own goals: the macros and rest-day set [stored] in
+  /// `own_goals_json`, with the training-day [calories] always the row's
+  /// `daily_calorie_goal`, which older screens still write alone. See
+  /// docs/own-nutrition-goals.md.
+  static NutritionTargets ownGoals(String? stored, int calories) {
+    final goals = decode(stored);
+    final day = goals?.trainingDay;
+    return NutritionTargets(
+      trainingDay: DayTargets(
+        calories: calories,
+        proteinG: day?.proteinG,
+        carbsG: day?.carbsG,
+        fatG: day?.fatG,
+      ),
+      restDay: goals?.restDay,
+    );
+  }
 
   /// Reads the stored column; null when there is none or it doesn't parse.
   static NutritionTargets? decode(String? stored) {

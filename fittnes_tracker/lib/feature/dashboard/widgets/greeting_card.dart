@@ -29,8 +29,8 @@ class GreetingCard extends StatelessWidget {
   final int weekTotal;
   final int allTimeCompleted;
 
-  /// Shown under the calorie bar when the goal is one the user's trainer set
-  /// (a `TrainerTargetsNote`); null when it is the user's own.
+  /// Shown under the calorie bar when the goal is one the user's trainer set,
+  /// or differs on rest days (a `TrainerTargetsNote`); null otherwise.
   final Widget? goalNote;
 
   const GreetingCard({

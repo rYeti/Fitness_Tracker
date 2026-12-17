@@ -458,13 +458,14 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                     ),
                   ),
                 ),
-                if (goals.targetsSetByTrainer) ...[
+                if (TrainerTargetsNote.forGoals(
+                      goals,
+                      loc,
+                      trainingDay: _isTrainingDay,
+                    )
+                    case final note?) ...[
                   const SizedBox(height: 8),
-                  TrainerTargetsNote(
-                    dayKind: goals.trainerTargets!.hasRestDay
-                        ? (_isTrainingDay ? loc.trainingDay : loc.restDay)
-                        : null,
-                  ),
+                  note,
                 ],
               ],
             ),

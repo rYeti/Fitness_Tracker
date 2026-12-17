@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FitTracker.Api.Nutrition;
 
 /// <summary>
-/// The one place that reads, writes and resolves a trainer's nutrition targets.
+/// The one place that reads, writes and resolves nutrition targets: a trainer's, and the
+/// user's own goals they replace while set.
 /// </summary>
 /// <remarks>
 /// The targets are stored as nine flat columns on <see cref="UserSettings"/>; everything
@@ -88,14 +89,54 @@ public static class NutritionTargets
         foreach (var row in rows) Clear(row);
     }
 
-    /// <summary>The targets a user is held to on a training day or a rest day: the
-    /// trainer's when set, otherwise the user's own calorie goal with no macro targets.</summary>
-    /// <param name="settings">The user's settings; null for a user who has never saved any,
-    /// who gets the same default their app shows.</param>
-    public static DayTargetsDto EffectiveFor(UserSettingsResponseDto? settings, bool trainingDay) =>
-        settings?.TrainerTargets?.For(trainingDay)
-        ?? new DayTargetsDto
+    /// <summary>The user's own nutrition goals stored on a settings row. Never null: the
+    /// training-day calories are <see cref="UserSettings.DailyCalorieGoal"/> itself.</summary>
+    public static NutritionTargetsDto ReadGoals(UserSettings settings) => new()
+    {
+        TrainingDay = new DayTargetsDto
         {
-            Calories = settings?.DailyCalorieGoal ?? UserSettings.DefaultDailyCalorieGoal,
-        };
+            Calories = settings.DailyCalorieGoal,
+            ProteinG = settings.ProteinGoalG,
+            CarbsG = settings.CarbsGoalG,
+            FatG = settings.FatGoalG,
+        },
+        RestDay = settings.RestDayCalorieGoal is { } restCalories
+            ? new DayTargetsDto
+            {
+                Calories = restCalories,
+                ProteinG = settings.RestDayProteinGoalG,
+                CarbsG = settings.RestDayCarbsGoalG,
+                FatG = settings.RestDayFatGoalG,
+            }
+            : null,
+    };
+
+    /// <summary>Stores the user's own <paramref name="goals"/> on the row, replacing all of
+    /// them, the training-day calories (<see cref="UserSettings.DailyCalorieGoal"/>)
+    /// included.</summary>
+    public static void WriteGoals(UserSettings settings, NutritionTargetsDto goals)
+    {
+        settings.DailyCalorieGoal = goals.TrainingDay.Calories;
+        settings.ProteinGoalG = goals.TrainingDay.ProteinG;
+        settings.CarbsGoalG = goals.TrainingDay.CarbsG;
+        settings.FatGoalG = goals.TrainingDay.FatG;
+        settings.RestDayCalorieGoal = goals.RestDay?.Calories;
+        settings.RestDayProteinGoalG = goals.RestDay?.ProteinG;
+        settings.RestDayCarbsGoalG = goals.RestDay?.CarbsG;
+        settings.RestDayFatGoalG = goals.RestDay?.FatG;
+    }
+
+    /// <summary>The set a user is held to: their trainer's targets when set, whole,
+    /// otherwise their own goals. Null only for a user who has never saved settings.</summary>
+    /// <remarks>Never a mix: a trainer's single set over the user's own rest-day goals is
+    /// the trainer's on every day.</remarks>
+    public static NutritionTargetsDto? InForce(UserSettingsResponseDto? settings) =>
+        settings?.TrainerTargets ?? settings?.Goals;
+
+    /// <summary>The targets a user is held to on a training day or a rest day (<see
+    /// cref="InForce"/>), or, for a user who has never saved settings, the same default
+    /// calorie goal their app shows.</summary>
+    public static DayTargetsDto EffectiveFor(UserSettingsResponseDto? settings, bool trainingDay) =>
+        InForce(settings)?.For(trainingDay)
+        ?? new DayTargetsDto { Calories = UserSettings.DefaultDailyCalorieGoal };
 }

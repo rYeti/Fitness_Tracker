@@ -1791,7 +1791,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get switchToCyclePlanBody =>
-      'The plan will switch back to cycle mode. No scheduled workouts will be created automatically.';
+      'Your cycle carries on after the last workout you did. Choose how long it runs.';
+
+  @override
+  String cycleResumesWith(String workout, String date) {
+    return 'Starts with $workout on $date';
+  }
+
+  @override
+  String get switchToCycle => 'Switch to cycle';
+
+  @override
+  String get planHasNoCycleYet =>
+      'This plan has no cycle yet. Create a cycle plan to follow one.';
 
   @override
   String get confirm => 'Confirm';
@@ -5635,4 +5647,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profilePictureRemoveFailed =>
       'Couldn\'t remove the picture. Check your connection and try again.';
+
+  @override
+  String get ownGoalsTitle => 'Nutrition goals';
+
+  @override
+  String get ownGoalsEdit => 'Macro and rest-day goals';
+
+  @override
+  String get ownGoalsSheetBody =>
+      'Calories, plus protein, carbs and fat in grams. Leave a macro empty for no goal.';
+
+  @override
+  String get ownGoalsSeparateRestDay => 'Different goals on rest days';
+
+  @override
+  String get ownGoalsSeparateRestDayHint =>
+      'A day with a workout scheduled or logged is a training day.';
+
+  @override
+  String get ownGoalsSaveFailed => 'Couldn\'t save your goals. Try again.';
+
+  @override
+  String get paywallFeatureRestDayGoals =>
+      'Different calorie and macro goals for training and rest days';
+
+  @override
+  String adaptiveTdeeAppliedSplit(int training, int rest) {
+    return 'Goals updated: $training kcal on training days, $rest kcal on rest days';
+  }
 }

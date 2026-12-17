@@ -44,4 +44,11 @@ public class UserSettingsRequestDto
     /// <summary>The user's target weight in kg; null when not set.</summary>
     [Range(1, 1000)]
     public double? GoalWeight { get; set; }
+
+    /// <summary>The user's own nutrition goals, replacing all of them when present, with
+    /// <c>trainingDay.calories</c> taking the place of <see cref="DailyCalorieGoal"/>.
+    /// Absent — every build before them — leaves the stored macros and rest-day goals
+    /// as they are, so an older build's whole-row PUT can't erase them. See
+    /// docs/adr/0001-settings-goals-travel-as-one-object.md.</summary>
+    public NutritionTargetsDto? Goals { get; set; }
 }

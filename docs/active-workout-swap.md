@@ -284,7 +284,7 @@ the API is half the change.
 | Phone, push | a dirty entry sends its note *and* its swap, then its log |
 | Phone, link | an entry linked to the server's own (session create, exercise batch, pull) stays dirty when its swap differs, as for its note |
 | Phone, pull | a clean entry takes the server's swap; a dirty one is held back; a new one is made with it |
-| Phone, schema 52 | entries swapped before this were marked synced without being sent, so they are queued |
+| Phone, schema 53 | entries swapped before this were marked synced without being sent, so they are queued |
 
 **Its own endpoint, not a field on the note's.** A shipped app sends
 `{ notes }` on its own. If the swap rode on that request, a missing field and
@@ -309,7 +309,7 @@ stays dirty and is skipped until the exercise is on the server
 belong to the swapped exercise, and sent without it they would be filed
 under the planned one, the bug this section fixes.
 
-**Schema 52 is not optional.** The pull now trusts a clean entry to match the
+**Schema 53 is not optional.** The pull now trusts a clean entry to match the
 server. An entry swapped before this release is clean on the phone, swapped
 there and unswapped on the server. Without the migration, the first pull would
 "correct" it by clearing the swap, and the history in §4 would lose it. The

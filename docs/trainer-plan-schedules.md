@@ -603,3 +603,101 @@ should be checked to change nothing.
 
 Plans already shifted by this are not repaired: the trainer can put a Cycle back on its days
 by setting Day 1 to the weekday it should be on.
+
+## 14. Switching your own plan back from Free choice laid nothing
+
+§13 fixed a trainer's plan going Free choice and back. The trainee's own plan has a switch
+of its own, on the phone (`_toggleFreeChoice` in `workouts/edit_view.dart`), and it had the
+same trap in a simpler form. A user switched their plan to Free choice, then back to the
+Cycle, and the Gym tab showed no cycle at all: no next workout, an empty calendar from
+tomorrow on, and soon after a banner saying the plan was running out.
+
+### What happened
+
+The two directions of the switch were not mirror images:
+
+| Direction | What it did |
+| --- | --- |
+| Cycle → Free choice | `removeUntrainedSessions(planId, from: tomorrow)`, then `is_free_choice = 1`. The pattern, the start date and the length stayed. |
+| Free choice → Cycle | `is_free_choice = 0`. Nothing else. |
+
+The second row is the whole bug. Its confirmation dialog said so in as many words ("No
+scheduled workouts will be created automatically"), so it was a decision, not a slip. It
+looks reasonable from inside the switch: the mode is a column, and the column was set. But
+nothing on the Gym tab reads the mode to decide what to show. It reads *sessions*, and the
+only code that lays a Cycle's sessions ran when the plan was created (`create_view.dart`) or
+extended (`extendCyclePlan`). So "Cycle mode with no sessions" was a state the app could
+reach but had no picture for. The run-out banner made it worse. It counts from the plan's
+last session (`ownCyclePlanEnd`), which was now today, so it reported a plan that had just
+been switched *on* as one about to end.
+
+### The fix
+
+Switching back now opens a sheet (`ResumeCycleSheet`) that shows the workout the cycle will
+continue with ("Starts with Pull on Fri, 18 Dec") and asks how many weeks to run, with the
+same 4 / 8 / 12 (free) and 26 / 52 (Premium) choices as Extend (`PlanDurationChips`).
+Cancelling leaves the plan on Free choice. Confirming calls
+`WorkoutPlanDao.resumeCyclePlan`, which does all of this in one transaction:
+
+1. **Find where the cycle continues** (`_resumePoint`). The last workout is the most recent
+   session of the plan, up to today, that was completed. Today's session also counts even if
+   it isn't finished, because it is the workout of the day. Skipped sessions, rest days and
+   workouts the pattern doesn't name are passed over. The pure rule is `resumeSlot` in
+   `cycle_calendar.dart`: take the slot after that workout's *first* appearance in the
+   pattern, then pass over one leading rest slot for each day off already taken since it.
+   Push three days ago, in `[Push, Rest, Pull, Rest]`, means today is Pull, not a fourth day
+   of rest. No workout yet means slot 0.
+2. **Move the plan's start date** so the existing calendar rule (§3: a day's slot is
+   (day − start) mod length) puts that slot on the first free day. The first free day is
+   today, or the first day after it with no session of the plan. If the slot is 2, the new
+   start is that day minus 2.
+3. **Lay the sessions** with `cycleDays` from that slot for the chosen weeks, skipping any
+   day that already holds a session of the plan. This loop is now `_lay`, shared with
+   `extendCyclePlan`, which had it inline.
+4. **Write** `is_free_choice = 0`, the new `start_date`, and `duration_days` = slot + weeks × 7.
+   All three are pushed columns (`sync_triggers.dart`), so the plan goes to the server on the
+   next push, and the API takes them for a user's own plan.
+
+The plan-end reminder is armed again after either switch (`armPlanEndReminder`, which also
+drops it when no Cycle can run out). Before, switching to Free choice left the old reminder
+in place until the next app resume.
+
+A plan *made* as Free choice is saved with the pattern `[]`, so there is no cycle to go
+back to. `cycleResumePreview` returns null for it, and the switch says "This plan has no
+cycle yet" and changes nothing. Building a pattern for an existing plan is a separate
+feature.
+
+### Why the start date moves
+
+The user asked for the cycle to continue after the last workout they did. Calendar position
+alone would have put whatever slot the original start date gave, as if the cycle had kept
+running unseen during Free choice. "After the last workout" is a different slot, and
+something has to remember the difference. Two places could:
+
+- **A new offset column** next to `start_date`. That means a schema bump, a pushed column,
+  a server column with a migration, and every reader of `start_date` (Extend, the run-out
+  banner, the server's `CycleCalendar`, the console) learning to add it.
+- **The start date itself.** Every reader already turns `start_date` into slots the same
+  way, so moving it is enough to keep Extend in the same rhythm. The test
+  `the cycle carries on after the last workout…` checks this by extending afterwards.
+
+The start date was chosen. Its one visible cost: a trainer who looks at a client's own plan
+in Client Detail sees the new start date. For a plan the client runs themselves, that is
+accurate. The cycle did start again that day.
+
+### Why nothing caught it
+
+The switch compiled and saved a valid row. No test covered the switch at all, and nothing
+defines "a Cycle plan has sessions from today until its length runs out". The rule existed
+only in the create flow and in Extend, each laying sessions for its own reason. The run-out
+banner was the one place that noticed, and it read the empty calendar as "about to end",
+which is accurate for an empty calendar and wrong for this plan.
+
+### The lesson
+
+A mode flag that other screens don't read is not the state. The state is the rows those
+screens *do* read. Switching from A to B and back has to rebuild what A depended on, not
+just flip the flag that names A. When the two directions of a toggle do different amounts of
+work, check that the smaller one really needs less, or whether the other half was left out.
+This is §13's lesson again, on the phone: anything indexed from a date (the pattern, from
+`start_date`) has to move when its anchor moves.

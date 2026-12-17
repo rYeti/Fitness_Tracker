@@ -941,7 +941,10 @@
   "switchToFreeChoiceTitle": "Zur freien Auswahl wechseln?",
   "switchToFreeChoiceBody": "Alle zukünftigen geplanten Trainingseinheiten für diesen Plan werden entfernt. Du kannst täglich selbst wählen.",
   "switchToCyclePlanTitle": "Zum Zyklus-Plan wechseln?",
-  "switchToCyclePlanBody": "Der Plan wechselt zurück in den Zyklus-Modus. Keine Trainingseinheiten werden automatisch eingeplant.",
+  "switchToCyclePlanBody": "Dein Zyklus geht nach dem letzten Training weiter, das du gemacht hast. Wähle, wie lange er läuft.",
+  "cycleResumesWith": "Beginnt mit {workout} am {date}",
+  "switchToCycle": "Zum Zyklus wechseln",
+  "planHasNoCycleYet": "Dieser Plan hat noch keinen Zyklus. Erstelle einen Zyklus-Plan, um einem zu folgen.",
   "confirm": "Bestätigen",
   "addWorkoutForDate": "Training für {date} hinzufügen",
   "@addWorkoutForDate": {
@@ -2568,5 +2571,13 @@
   "profilePictureVisibility": "Dein Trainer oder deine Kunden sehen dieses Bild.",
   "profilePictureSaving": "Bild wird gespeichert",
   "profilePictureFailed": "Bild konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
-  "profilePictureRemoveFailed": "Bild konnte nicht entfernt werden. Prüfe deine Verbindung und versuche es erneut."
+  "profilePictureRemoveFailed": "Bild konnte nicht entfernt werden. Prüfe deine Verbindung und versuche es erneut.",
+  "ownGoalsTitle": "Ernährungsziele",
+  "ownGoalsEdit": "Makro- und Ruhetagsziele",
+  "ownGoalsSheetBody": "Kalorien, dazu Protein, Kohlenhydrate und Fett in Gramm. Lass ein Makro leer, wenn es kein Ziel haben soll.",
+  "ownGoalsSeparateRestDay": "Andere Ziele an Ruhetagen",
+  "ownGoalsSeparateRestDayHint": "Ein Tag mit geplantem oder eingetragenem Training ist ein Trainingstag.",
+  "ownGoalsSaveFailed": "Deine Ziele konnten nicht gespeichert werden. Versuch es noch einmal.",
+  "paywallFeatureRestDayGoals": "Eigene Kalorien- und Makroziele für Trainings- und Ruhetage",
+  "adaptiveTdeeAppliedSplit": "Ziele aktualisiert: {training} kcal an Trainingstagen, {rest} kcal an Ruhetagen"
 }
