@@ -38,6 +38,8 @@ dependencies:
   web_socket_channel: ^3.0.3
   get_it: ^9.2.1
   logger: ^2.0.2
+  # Already in the lock through another plugin; named here because ErrorReporter imports it.
+  package_info_plus: ^9.0.1
   # SHA-256 for chat attachments — hashing the ciphertext lets a device detect
   # a swapped or truncated download before spending time decrypting it, and
   # doubles as the device media store's cache key. Already resolved

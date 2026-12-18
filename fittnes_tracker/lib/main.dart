@@ -15,6 +15,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/network/api_client.dart';
 import 'package:ForgeForm/core/network/secure_token_storage.dart';
+import 'package:ForgeForm/core/services/error_reporter.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
 import 'package:ForgeForm/core/sync/sync_lease.dart';
 import 'package:ForgeForm/core/sync/sync_scheduler.dart';
@@ -91,6 +92,7 @@ late final ProviderContainer rootContainer;
 void _backgroundSyncDispatcher() {
   Workmanager().executeTask((taskName, inputData) async {
     if (taskName != _backgroundSyncTask) return true;
+    ErrorReporter.install();
 
     final token = await SecureTokenStorage.getToken();
     if (token == null) return true; // not logged in, nothing to sync
@@ -143,6 +145,10 @@ void _backgroundSyncDispatcher() {
     } on SyncIncompleteException {
       // Part of the pull failed; its cursor stayed put, so the next pull —
       // here or in the app — asks for the same changes again.
+    } catch (error, stack) {
+      // Workmanager would swallow it, so nobody would ever hear of it.
+      ErrorReporter.report(error, stack);
+      rethrow;
     } finally {
       // This isolate's connection, not the app's. Left open, it held the
       // database file for as long as the OS kept the isolate around.
@@ -181,6 +187,7 @@ void main() async {
   usePathUrlStrategy();
 
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorReporter.install();
   FlutterNativeSplash.preserve(
     widgetsBinding: WidgetsFlutterBinding.ensureInitialized(),
   );
