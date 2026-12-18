@@ -21,6 +21,15 @@ public class WorkoutSetTemplateRequestDto
     [Required, MaxLength(20)]
     public string TargetReps { get; set; } = "";
 
+    /// <summary>
+    /// The weight planned for this set, in kilograms, or null for none — the same range as a
+    /// logged set's weight. Unlike a field an older app merely doesn't know, null here is a
+    /// real value: the user cleared the target. So it is stored as sent; an older app that
+    /// rewrites a prescription clears its targets (docs/planned-set-targets.md §5).
+    /// </summary>
+    [Range(0, 2000)]
+    public double? TargetWeight { get; set; }
+
     /// <summary>The zero-based position of this set template within the exercise's template list.</summary>
     [Range(0, int.MaxValue)]
     public int OrderPosition { get; set; }

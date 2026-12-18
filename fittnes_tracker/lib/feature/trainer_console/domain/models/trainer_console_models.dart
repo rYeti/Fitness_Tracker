@@ -764,8 +764,9 @@ class ClientMeasurements {
 //   - duration: ScheduledWorkout has no start/end timestamps.
 //     (WorkoutResponseDto.EstimatedDurationMinutes is the template's estimate,
 //     not what the client actually spent — deliberately not surfaced.)
-//   - prescribed weight ("@ 82.5 kg"): WorkoutSetTemplate only has TargetReps.
-// Until those exist, the UI should omit those fields rather than fake them.
+//   - prescribed weight ("@ 82.5 kg"): WorkoutSetTemplate has TargetWeight
+//     now, but Session Review isn't sent it yet (docs/planned-set-targets.md §7).
+// Until those reach this model, the UI should omit those fields rather than fake them.
 
 /// Mirrors `SessionStatusDto` — serialised by index, matching the
 /// MediaType/`ChatMessage.fromJson` convention already used in this feature.

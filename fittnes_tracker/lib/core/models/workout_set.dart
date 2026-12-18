@@ -21,6 +21,7 @@ class WorkoutSet {
   final bool isCompleted; // Whether this set has been completed
   final String? notes; // Any notes for this specific set
   final String? targetReps;
+  final double? targetWeight; // A planned set's weight in kg; null for none
   final int? rpe; // Rate of Perceived Exertion (6-10), null when not logged
   final SetType setType;
   final SetSide side;
@@ -36,6 +37,7 @@ class WorkoutSet {
     this.isCompleted = false,
     this.notes,
     this.targetReps,
+    this.targetWeight,
     this.rpe,
     this.setType = SetType.normal,
     this.side = SetSide.both,
@@ -54,6 +56,7 @@ class WorkoutSet {
       'isCompleted': isCompleted ? 1 : 0,
       'notes': notes,
       'targetReps': targetReps,
+      'targetWeight': targetWeight,
       'rpe': rpe,
       'setType': setType.index,
       'side': side.index,
@@ -73,6 +76,7 @@ class WorkoutSet {
       isCompleted: map['isCompleted'] == 1,
       notes: map['notes'],
       targetReps: map['targetReps'],
+      targetWeight: map['targetWeight'],
       rpe: map['rpe'],
       setType: SetType.values[map['setType'] ?? 0],
       side: SetSide.values[map['side'] ?? 0],
@@ -91,6 +95,7 @@ class WorkoutSet {
     bool? isCompleted,
     String? notes,
     String? targetReps,
+    double? targetWeight,
     int? rpe,
     SetType? setType,
     SetSide? side,
@@ -106,6 +111,7 @@ class WorkoutSet {
       isCompleted: isCompleted ?? this.isCompleted,
       notes: notes ?? this.notes,
       targetReps: targetReps ?? this.targetReps,
+      targetWeight: targetWeight ?? this.targetWeight,
       rpe: rpe ?? this.rpe,
       setType: setType ?? this.setType,
       side: side ?? this.side,

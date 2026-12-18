@@ -244,6 +244,7 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
               exerciseInstanceId: set.workoutExerciseId,
               setNumber: set.setNumber,
               targetReps: set.targetReps,
+              targetWeight: set.targetWeight,
             );
           }).toList();
 
@@ -485,24 +486,31 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
         // save would PUT every exercise of the workout for a rename.
         final prescription = [
           for (final set in exercise.sets)
-            (set.setNumber, set.targetReps ?? '8 - 12', set.setNumber - 1),
+            (
+              set.setNumber,
+              set.targetReps ?? '8 - 12',
+              set.targetWeight,
+              set.setNumber - 1,
+            ),
         ];
         final stored = [
           for (final t in await getSetTemplatesForWorkoutExercise(
             exerciseInstanceId,
           ))
-            (t.setNumber, t.targetReps, t.orderPosition),
+            (t.setNumber, t.targetReps, t.targetWeight, t.orderPosition),
         ];
         if (!_samePrescription(stored, prescription)) {
           await (delete(workoutSetTemplateTable)
             ..where((t) => t.workoutExerciseId.equals(exerciseInstanceId))).go();
 
-          for (final (setNumber, targetReps, orderPosition) in prescription) {
+          for (final (setNumber, targetReps, targetWeight, orderPosition)
+              in prescription) {
             await into(workoutSetTemplateTable).insert(
               WorkoutSetTemplateTableCompanion(
                 workoutExerciseId: Value(exerciseInstanceId),
                 setNumber: Value(setNumber),
                 targetReps: Value(targetReps),
+                targetWeight: Value(targetWeight),
                 orderPosition: Value(orderPosition),
               ),
             );
@@ -539,8 +547,8 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
   }
 
   static bool _samePrescription(
-    List<(int, String, int)> a,
-    List<(int, String, int)> b,
+    List<(int, String, double?, int)> a,
+    List<(int, String, double?, int)> b,
   ) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {

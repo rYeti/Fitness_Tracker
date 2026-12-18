@@ -280,10 +280,12 @@ Map<String, dynamic> serverSetTemplate({
   required String id,
   required int setNumber,
   String targetReps = '8 - 12',
+  double? targetWeight,
 }) => {
   'id': id,
   'setNumber': setNumber,
   'targetReps': targetReps,
+  'targetWeight': targetWeight,
   'orderPosition': setNumber - 1,
 };
 
