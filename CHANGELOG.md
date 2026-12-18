@@ -11,7 +11,7 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+47
 
 - App and console: the four larger-text faults #245 still had. The console's bottom bar says "Plans" (was "Workouts") and, in German, "Verlauf" (was "Rückblick"), which broke mid-word at 130 % text; "ForgeForm" on the login screen scales down to fit instead of reading "ForgeFor / m" at 200 %; sign-in, sign-up, setup and settings field labels wrap instead of ending in "…" ("Passwort bes…"); sign-up's account-type choice stacks its two segments when the labels don't fit side by side; the workout summary drops its close button (Done does the same) so the title fits, and its sets table no longer breaks "Satz" and "Gewicht". The German consent text's "Ernährungstagebuch" still breaks at 200 %; changing it needs a new consent version. See `docs/agent-tester-findings-2026-12.md` §9a.
 - App: the Progress screen's charts size their axes from their labels at the user's text size, as the weight chart already did. At 200 % text their value labels wrapped and stacked ("88 / kg", "3.50 / 0") and their dates ran together, because each axis reserved a fixed width and drew a fixed number of steps. Each chart now measures its labels, draws as many steps and dates as fit, and its legend wraps. The rest of that screen still overflows at 200 % (two card headers, the adaptive TDEE card). See `docs/progress-charts.md` §8.

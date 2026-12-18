@@ -22,7 +22,7 @@ Markdown links, headings or emphasis, none of which Play renders.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+47
 
 - Build or change the cycle of your own plan; switching back from Free choice resumes it.
 - Set your own protein, carbs and fat goals. With Premium, separate goals for training and rest days.

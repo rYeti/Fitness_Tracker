@@ -11,7 +11,7 @@ Releases up to 1.0.2+40 went out with English notes only.
 
 See `docs/android-release.md`.
 
-## Unreleased
+## 1.0.2+47
 
 - Baue oder ändere den Zyklus deines eigenen Plans; nach der freien Auswahl geht er weiter.
 - Eigene Ziele für Protein, Kohlenhydrate und Fett. Mit Premium getrennt für Trainings- und Ruhetage.
