@@ -114,6 +114,16 @@ field reads a comma since `FoodItemLimits.parseAmount`
 
 The extended-nutrient rows got the same treatment at their existing precision.
 
+**Changed in December 2026 (#251).** The macro rows no longer keep a decimal
+under 10 g. `_addToLog` stores whole grams and whole kcal (`.round()`), so
+"2,6 g" here became "3 g" in the diary, and the search list, which cut with
+`toInt()`, showed "2 g" for the same food: three numbers for one value. A
+screen that previews what will be logged shows what will be logged, so the
+rows now print whole numbers through `DisplayFormat.grams` and
+`DisplayFormat.kcal`, as the diary and the search list do. The separator
+reason above still holds for every number that keeps a decimal. See
+`docs/agent-tester-findings-2026-12.md` §6.
+
 ---
 
 ## 5. The second pass

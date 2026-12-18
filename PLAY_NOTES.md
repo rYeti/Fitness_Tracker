@@ -28,6 +28,7 @@ See `docs/android-release.md`.
 - Set your own protein, carbs and fat goals in Settings. With Premium, set different calorie and macro goals for training and rest days.
 - Changes your trainer makes show up as soon as you reopen the app.
 - Trainer Console: the client table on the Dashboard fits a phone screen again.
+- Larger text fits, and Back keeps what you typed.
 
 ## 1.0.2+46
 
