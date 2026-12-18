@@ -2,6 +2,7 @@ import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 
 /// The API's ranges for `PUT api/UserSettings` (`UserSettingsRequestDto`),
 /// kept in the two places `docs/mobile-data-usage.md` gives food items:
@@ -28,6 +29,13 @@ abstract final class UserSettingsLimits {
   static const maxWeightKg = 1000;
   static const maxActivityLevel = 4;
   static const maxGoalType = 2;
+
+  /// The stored theme as Flutter's [ThemeMode], whose `name` is what is
+  /// stored and sent (`system`, `light`, `dark`). Anything else — no row
+  /// yet, or a value this build doesn't know — follows the system, because
+  /// nobody chose it here. docs/system-theme.md.
+  static ThemeMode themeModeOf(String? stored) =>
+      ThemeMode.values.asNameMap()[stored] ?? ThemeMode.system;
   static const maxMacroGrams = 2000;
 
   /// The PUT body for [s], every field inside the API's range.
@@ -41,7 +49,7 @@ abstract final class UserSettingsLimits {
   /// showing what was sent.
   static Map<String, dynamic> requestBody(UserSetting s) => {
     'dailyCalorieGoal': s.dailyCalorieGoal.clamp(minCalorieGoal, maxCalorieGoal),
-    'themeMode': s.themeMode == 'dark' ? 'dark' : 'light',
+    'themeMode': themeModeOf(s.themeMode).name,
     'name': FoodItemLimits.cut(s.name.trim(), maxNameLength),
     'age': s.age.clamp(minAge, maxAge),
     'heightCm': s.heightCm.clamp(minHeightCm, maxHeightCm),

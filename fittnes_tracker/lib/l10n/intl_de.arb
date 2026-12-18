@@ -1049,6 +1049,8 @@
   "muscleGroupAbs": "Bauch",
   "muscleGroupFullBody": "Ganzkörper",
   "exercisesSubtitle": "Übungen durchsuchen, erstellen & bearbeiten",
+  "theme": "Design",
+  "themeSystem": "Systemstandard",
   "darkMode": "Dunkelmodus",
   "lightMode": "Hellmodus",
   "language": "Sprache",

@@ -78,7 +78,7 @@ void main() {
     expect(body['dailyCalorieGoal'], 500);
     expect(body['startingWeight'], 1.0);
     expect(body['goalWeight'], 1000.0);
-    expect(body['themeMode'], 'light');
+    expect(body['themeMode'], 'system');
     expect(body['sex'], 'male');
     expect(body['activityLevel'], 4);
     expect(body['goalType'], 0);

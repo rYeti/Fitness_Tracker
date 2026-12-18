@@ -9,7 +9,7 @@ public class UserSettingsResponseDto
     /// <summary>The user's daily calorie target (kcal).</summary>
     public int DailyCalorieGoal { get; set; }
 
-    /// <summary>The UI theme preference ("light" or "dark").</summary>
+    /// <summary>The UI theme preference ("system", "light" or "dark").</summary>
     public string ThemeMode { get; set; } = string.Empty;
 
     /// <summary>The user's display name inside the app.</summary>

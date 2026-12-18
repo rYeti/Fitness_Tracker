@@ -9,8 +9,10 @@ public class UserSettingsRequestDto
     [Range(500, 20000)]
     public int DailyCalorieGoal { get; set; } = Models.UserSettings.DefaultDailyCalorieGoal;
 
-    /// <summary>The UI theme preference ("light" or "dark").</summary>
-    [Required, RegularExpression("^(light|dark)$")]
+    /// <summary>The UI theme preference ("system", "light" or "dark"). A shipped build
+    /// that knows only light and dark ignores "system" on pull and keeps its own value
+    /// (docs/system-theme.md).</summary>
+    [Required, RegularExpression("^(system|light|dark)$")]
     public string ThemeMode { get; set; } = "light";
 
     /// <summary>The user's display name inside the app.</summary>

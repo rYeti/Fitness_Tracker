@@ -1415,7 +1415,7 @@ class $UserSettingsTable extends UserSettings
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: const Constant('light'),
+    clientDefault: () => 'system',
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override

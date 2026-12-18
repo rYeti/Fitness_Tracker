@@ -2,8 +2,10 @@
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import 'package:ForgeForm/core/nutrition/nutrition_targets.dart';
+import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:ForgeForm/core/sync/sync_service.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -126,6 +128,24 @@ void main() {
     await sync.syncAll();
 
     expect(settingsPuts(), hasLength(1));
+  });
+
+  test('a theme nobody chose follows the system, here and on the server',
+      () async {
+    // A row made by something other than the theme setting.
+    await db.userSettingsDao.setCalorieGoal(2200);
+    await sync.syncAll();
+
+    final s = (await db.userSettingsDao.getSettings())!;
+    expect(UserSettingsLimits.themeModeOf(s.themeMode), ThemeMode.system);
+    expect((settingsPuts().single as Map)['themeMode'], 'system');
+
+    // And the server's "system" is taken, not dropped as unknown.
+    api.changes['settings'] = serverSettings(themeMode: 'system');
+    await db.userSettingsDao.updateThemeMode('dark');
+    await sync.syncAll();
+    await sync.pullAll();
+    expect((await db.userSettingsDao.getSettings())!.themeMode, 'system');
   });
 
   test('an edit made while the PUT is in flight stays dirty', () async {
