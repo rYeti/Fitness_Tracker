@@ -482,15 +482,6 @@ class _ProgressScreenState extends State<ProgressScreen>
     final fmt = DisplayFormat.of(context);
     final l10n = AppLocalizations.of(context)!;
     final weightColor = ForgeColors.statusWarnFor(theme.brightness);
-    final repsScale = ChartScale.nice(
-      data.sessions.map((s) => s.reps.toDouble()).reduce(min),
-      data.sessions.map((s) => s.reps.toDouble()).reduce(max),
-      integer: true,
-    );
-    final weightScale = ChartScale.nice(
-      data.sessions.map((s) => s.maxWeight).reduce(min),
-      data.sessions.map((s) => s.maxWeight).reduce(max),
-    );
 
     // The all-time PB, which is premium and — unlike everything else on this
     // card — is not clipped to the selected time range. Absent for a free
@@ -526,10 +517,23 @@ class _ProgressScreenState extends State<ProgressScreen>
               children: [
                 SizedBox(
                   height: 200,
-                  child: LineChart(
+                  child: LayoutBuilder(builder: (context, box) {
+                  final ticks = _ticksThatFit(context, box.maxHeight);
+                  final repsScale = ChartScale.nice(
+                    data.sessions.map((s) => s.reps.toDouble()).reduce(min),
+                    data.sessions.map((s) => s.reps.toDouble()).reduce(max),
+                    ticks: ticks,
+                    integer: true,
+                  );
+                  final weightScale = ChartScale.nice(
+                    data.sessions.map((s) => s.maxWeight).reduce(min),
+                    data.sessions.map((s) => s.maxWeight).reduce(max),
+                    ticks: ticks,
+                  );
+                  return LineChart(
                     LineChartData(
                       minY: 0,
-                      maxY: repsScale.ticks.toDouble(),
+                      maxY: ticks.toDouble(),
                       // Half a slot either side, so the first and last dots sit clear of
                       // the axis labels instead of on top of them.
                       minX: -0.5,
@@ -539,31 +543,22 @@ class _ProgressScreenState extends State<ProgressScreen>
                         drawVerticalLine: false,
                         horizontalInterval: 1,
                       ),
-                      titlesData: FlTitlesData(
-                        leftTitles: AxisTitles(
-                          sideTitles: _tickTitles(
-                            repsScale,
-                            reservedSize: 32,
-                            label: (v) => fmt.decimal(v, digits: 0),
-                          ),
+                      titlesData: _axes(
+                        context,
+                        box.maxWidth,
+                        left: _tickTitles(
+                          context,
+                          repsScale,
+                          label: (v) => fmt.decimal(v, digits: 0),
                         ),
-                        rightTitles: AxisTitles(
-                          sideTitles: _tickTitles(
-                            weightScale,
-                            reservedSize: 48,
-                            label: (v) => '${fmt.compact(v)} kg',
-                            color: weightColor,
-                          ),
+                        right: _tickTitles(
+                          context,
+                          weightScale,
+                          label: (v) => '${fmt.compact(v)} kg',
+                          color: weightColor,
                         ),
-                        bottomTitles: AxisTitles(
-                          sideTitles: _dateTitles(
-                            data.sessions.length,
-                            (i) => fmt.numericDayMonth(data.sessions[i].date),
-                          ),
-                        ),
-                        topTitles: AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
-                        ),
+                        count: data.sessions.length,
+                        dateAt: (i) => fmt.numericDayMonth(data.sessions[i].date),
                       ),
                       borderData: FlBorderData(show: false),
                       // Read from the session, never from the plotted y,
@@ -608,20 +603,23 @@ class _ProgressScreenState extends State<ProgressScreen>
                         ),
                       ],
                     ),
-                  ),
+                  );
+                  }),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 16,
                   children: [
                     _buildLegendItem(AppLocalizations.of(context)!.reps, theme.colorScheme.primary),
-                    const SizedBox(width: 16),
                     _buildLegendItem(AppLocalizations.of(context)!.weight, ForgeColors.statusWarnFor(Theme.of(context).brightness)),
                   ],
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                Wrap(
+                  alignment: WrapAlignment.spaceAround,
+                  spacing: 16,
+                  runSpacing: 8,
                   children: [
                     _buildQuickStat(
                       AppLocalizations.of(context)!.maxWeight,
@@ -856,7 +854,6 @@ class _ProgressScreenState extends State<ProgressScreen>
     final fmt = DisplayFormat.of(context);
     final l10n = AppLocalizations.of(context)!;
     final values = [for (final p in points) ...[p.calories, p.goal]];
-    final scale = ChartScale.nice(values.reduce(min), values.reduce(max), integer: true);
 
     return Card(
       child: Padding(
@@ -871,10 +868,18 @@ class _ProgressScreenState extends State<ProgressScreen>
             const SizedBox(height: 16),
             SizedBox(
               height: 250,
-              child: LineChart(
+              child: LayoutBuilder(builder: (context, box) {
+              final ticks = _ticksThatFit(context, box.maxHeight);
+              final scale = ChartScale.nice(
+                values.reduce(min),
+                values.reduce(max),
+                ticks: ticks,
+                integer: true,
+              );
+              return LineChart(
                 LineChartData(
                   minY: 0,
-                  maxY: scale.ticks.toDouble(),
+                  maxY: ticks.toDouble(),
                   // Half a slot either side, so the first and last dots sit clear of
                   // the axis labels instead of on top of them.
                   minX: -0.5,
@@ -884,19 +889,16 @@ class _ProgressScreenState extends State<ProgressScreen>
                     drawVerticalLine: false,
                     horizontalInterval: 1,
                   ),
-                  titlesData: FlTitlesData(
-                    leftTitles: AxisTitles(
-                      sideTitles: _tickTitles(
-                        scale,
-                        reservedSize: 44,
-                        label: (v) => fmt.decimal(v, digits: 0),
-                      ),
+                  titlesData: _axes(
+                    context,
+                    box.maxWidth,
+                    left: _tickTitles(
+                      context,
+                      scale,
+                      label: (v) => fmt.decimal(v, digits: 0),
                     ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: _dateTitles(points.length, (i) => points[i].label),
-                    ),
-                    rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    count: points.length,
+                    dateAt: (i) => points[i].label,
                   ),
                   borderData: FlBorderData(show: false),
                   lineTouchData: _tooltip(
@@ -938,14 +940,15 @@ class _ProgressScreenState extends State<ProgressScreen>
                     ),
                   ],
                 ),
-              ),
+              );
+              }),
             ),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 16,
               children: [
                 _buildLegendItem(AppLocalizations.of(context)!.actual, theme.colorScheme.primary),
-                const SizedBox(width: 16),
                 _buildLegendItem(AppLocalizations.of(context)!.goal, Colors.grey),
               ],
             ),
@@ -1136,15 +1139,6 @@ class _ProgressScreenState extends State<ProgressScreen>
     final fmt = DisplayFormat.of(context);
     final weightColor = ForgeColors.statusOkFor(theme.brightness);
     final caloriesColor = ForgeColors.statusWarnFor(theme.brightness);
-    final weightScale = ChartScale.nice(
-      correlationData.map((c) => c.weight).reduce(min),
-      correlationData.map((c) => c.weight).reduce(max),
-    );
-    final calorieScale = ChartScale.nice(
-      correlationData.map((c) => c.calories.toDouble()).reduce(min),
-      correlationData.map((c) => c.calories.toDouble()).reduce(max),
-      integer: true,
-    );
 
     return Card(
       child: Padding(
@@ -1162,10 +1156,23 @@ class _ProgressScreenState extends State<ProgressScreen>
 
             SizedBox(
               height: 250,
-              child: LineChart(
+              child: LayoutBuilder(builder: (context, box) {
+              final ticks = _ticksThatFit(context, box.maxHeight);
+              final weightScale = ChartScale.nice(
+                correlationData.map((c) => c.weight).reduce(min),
+                correlationData.map((c) => c.weight).reduce(max),
+                ticks: ticks,
+              );
+              final calorieScale = ChartScale.nice(
+                correlationData.map((c) => c.calories.toDouble()).reduce(min),
+                correlationData.map((c) => c.calories.toDouble()).reduce(max),
+                ticks: ticks,
+                integer: true,
+              );
+              return LineChart(
                 LineChartData(
                   minY: 0,
-                  maxY: weightScale.ticks.toDouble(),
+                  maxY: ticks.toDouble(),
                   // Half a slot either side, so the first and last dots sit clear of
                   // the axis labels instead of on top of them.
                   minX: -0.5,
@@ -1175,32 +1182,23 @@ class _ProgressScreenState extends State<ProgressScreen>
                     drawVerticalLine: false,
                     horizontalInterval: 1,
                   ),
-                  titlesData: FlTitlesData(
-                    leftTitles: AxisTitles(
-                      sideTitles: _tickTitles(
-                        weightScale,
-                        reservedSize: 48,
-                        label: (v) => '${fmt.compact(v)} kg',
-                        color: weightColor,
-                      ),
+                  titlesData: _axes(
+                    context,
+                    box.maxWidth,
+                    left: _tickTitles(
+                      context,
+                      weightScale,
+                      label: (v) => '${fmt.compact(v)} kg',
+                      color: weightColor,
                     ),
-                    rightTitles: AxisTitles(
-                      sideTitles: _tickTitles(
-                        calorieScale,
-                        reservedSize: 56,
-                        label: fmt.kcal,
-                        color: caloriesColor,
-                      ),
+                    right: _tickTitles(
+                      context,
+                      calorieScale,
+                      label: fmt.kcal,
+                      color: caloriesColor,
                     ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: _dateTitles(
-                        correlationData.length,
-                        (i) => fmt.numericDayMonth(correlationData[i].date),
-                      ),
-                    ),
-                    topTitles: AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
+                    count: correlationData.length,
+                    dateAt: (i) => fmt.numericDayMonth(correlationData[i].date),
                   ),
                   borderData: FlBorderData(show: false),
                   lineTouchData: _tooltip(
@@ -1238,15 +1236,16 @@ class _ProgressScreenState extends State<ProgressScreen>
                     ),
                   ],
                 ),
-              ),
+              );
+              }),
             ),
 
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 16,
               children: [
                 _buildLegendItem(AppLocalizations.of(context)!.weight, ForgeColors.statusOkFor(Theme.of(context).brightness)),
-                const SizedBox(width: 16),
                 _buildLegendItem(AppLocalizations.of(context)!.calories, ForgeColors.statusWarnFor(Theme.of(context).brightness)),
               ],
             ),
@@ -1509,47 +1508,126 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
+  // The axes are sized from their labels as the user's text size draws them,
+  // as `WeightChart` does: fixed reserved sizes and a fixed four steps wrapped
+  // "100 kg" digit by digit and stacked the labels at 200 % text
+  // (docs/progress-charts.md §8).
+  static const _axisGap = 8.0;
+  static const _axisLabelStyle = TextStyle(fontSize: 10);
+
+  /// [text]'s size as an axis label, at the user's text size.
+  Size _axisLabelSize(BuildContext context, String text) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(_axisLabelStyle),
+      ),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    )..layout();
+    final size = painter.size;
+    painter.dispose();
+    return size;
+  }
+
+  /// How many grid steps fit in a chart [height] tall, between one and four:
+  /// each value label gets twice its own height, so neighbours never touch.
+  /// Both axes of a chart take the same count, so they share grid lines.
+  int _ticksThatFit(BuildContext context, double height) {
+    final label = _axisLabelSize(context, '0').height;
+    return ((height - label - _axisGap) / (label * 2)).floor().clamp(1, 4);
+  }
+
   /// A value axis drawn from [scale]: one label per grid line (the chart
   /// plots in tick units, so the lines sit at whole numbers), each the round
-  /// value the scale puts there.
+  /// value the scale puts there, and as wide as its widest label.
   SideTitles _tickTitles(
+    BuildContext context,
     ChartScale scale, {
-    required double reservedSize,
     required String Function(double value) label,
     Color? color,
   }) => SideTitles(
     showTitles: true,
-    reservedSize: reservedSize,
+    reservedSize: List.generate(
+          scale.ticks + 1,
+          (i) => _axisLabelSize(context, label(scale.tick(i))).width,
+        ).reduce(max) +
+        _axisGap,
     interval: 1,
     getTitlesWidget: (value, meta) {
       final i = value.round();
       if ((value - i).abs() > 1e-6) return const SizedBox.shrink();
-      return Text(
-        label(scale.tick(i)),
-        style: TextStyle(fontSize: 10, color: color),
+      return SideTitleWidget(
+        meta: meta,
+        space: _axisGap,
+        // The top label stays inside the chart rather than half above it.
+        fitInside: SideTitleFitInsideData.fromTitleMeta(
+          meta,
+          distanceFromEdge: 0,
+        ),
+        child: Text(
+          label(scale.tick(i)),
+          style: _axisLabelStyle.copyWith(color: color),
+          maxLines: 1,
+          softWrap: false,
+        ),
       );
     },
   );
 
-  /// A date axis over [count] points, labelling at most five evenly spaced
-  /// ones. Left to fl_chart, the last label was placed wherever the data
-  /// ended and printed on top of its neighbour ("27/912/10").
-  SideTitles _dateTitles(int count, String Function(int index) labelAt) {
-    final every = max(1, (count / 4).ceil());
-    return SideTitles(
+  /// A chart's titles: the [left] and [right] value axes, and a date under
+  /// every n-th of [count] points, as many as fit side by side in [width].
+  /// Left to fl_chart, the last date was placed wherever the data ended and
+  /// printed on top of its neighbour ("27/912/10").
+  FlTitlesData _axes(
+    BuildContext context,
+    double width, {
+    required SideTitles left,
+    SideTitles? right,
+    required int count,
+    required String Function(int index) dateAt,
+  }) {
+    final dateWidth = List.generate(
+          count,
+          (i) => _axisLabelSize(context, dateAt(i)).width,
+        ).reduce(max) +
+        _axisGap;
+    // With no right axis, an empty one half a date wide keeps the last
+    // date, centred on its dot, inside the card.
+    right ??= SideTitles(
       showTitles: true,
-      reservedSize: 28,
-      interval: 1,
-      getTitlesWidget: (value, meta) {
-        final i = value.toInt();
-        if (value != i || i < 0 || i >= count || i % every != 0) {
-          return const SizedBox.shrink();
-        }
-        return Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(labelAt(i), style: const TextStyle(fontSize: 10)),
-        );
-      },
+      reservedSize: dateWidth / 2,
+      getTitlesWidget: (_, _) => const SizedBox.shrink(),
+    );
+    final slot = (width - left.reservedSize - right.reservedSize) / count;
+    final every = max(1, (dateWidth / slot).ceil());
+    return FlTitlesData(
+      leftTitles: AxisTitles(sideTitles: left),
+      rightTitles: AxisTitles(sideTitles: right),
+      topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+      bottomTitles: AxisTitles(
+        sideTitles: SideTitles(
+          showTitles: true,
+          reservedSize: _axisLabelSize(context, '0').height + _axisGap,
+          interval: 1,
+          getTitlesWidget: (value, meta) {
+            final i = value.toInt();
+            if (value != i || i < 0 || i >= count || i % every != 0) {
+              return const SizedBox.shrink();
+            }
+            return Padding(
+              padding: const EdgeInsets.only(top: _axisGap),
+              child: Text(
+                dateAt(i),
+                style: _axisLabelStyle,
+                maxLines: 1,
+                softWrap: false,
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 

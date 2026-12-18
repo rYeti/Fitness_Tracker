@@ -2992,7 +2992,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consoleNavMessagesShort => 'Chat';
 
   @override
-  String get consoleNavBuilderShort => 'Workouts';
+  String get consoleNavBuilderShort => 'Plans';
 
   @override
   String get consoleNavNutritionShort => 'Nutrition';

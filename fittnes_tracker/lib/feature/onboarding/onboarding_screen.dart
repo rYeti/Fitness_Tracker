@@ -24,7 +24,10 @@ InputDecoration onboardingFieldDecoration(BuildContext context, String label) {
     ),
   );
   return InputDecoration(
-    labelText: label,
+    // A widget, not `labelText`, which is cut with an ellipsis: at 200 % text
+    // "Passwort bestätigen" read "Passwort bes…". Resting in the field it
+    // wraps at a space; floated onto the border it is smaller and fits.
+    label: Text(label),
     filled: true,
     fillColor: cs.onSurface.withValues(alpha: 0.07),
     border: border,
