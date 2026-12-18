@@ -3242,11 +3242,41 @@ abstract class AppLocalizations {
   /// **'Switch to cycle'**
   String get switchToCycle;
 
-  /// No description provided for @planHasNoCycleYet.
+  /// No description provided for @editCycleHint.
   ///
   /// In en, this message translates to:
-  /// **'This plan has no cycle yet. Create a cycle plan to follow one.'**
-  String get planHasNoCycleYet;
+  /// **'Choose its days, their order and how long it runs.'**
+  String get editCycleHint;
+
+  /// No description provided for @cycleDayOneOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Day 1 is {date}. The days repeat in this order.'**
+  String cycleDayOneOn(String date);
+
+  /// No description provided for @cycleRunsUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs until {date}'**
+  String cycleRunsUntil(String date);
+
+  /// No description provided for @cycleNeedsAWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a workout to this plan first, then build its cycle.'**
+  String get cycleNeedsAWorkout;
+
+  /// No description provided for @saveCycleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this cycle?'**
+  String get saveCycleTitle;
+
+  /// No description provided for @saveCycleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date} your plan follows this cycle. Workouts from that day on that you haven\'t started are replaced. Today\'s workout and everything you\'ve done stay.'**
+  String saveCycleBody(String date);
 
   /// No description provided for @confirm.
   ///

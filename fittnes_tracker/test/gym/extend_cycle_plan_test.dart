@@ -228,6 +228,52 @@ void main() {
     });
   });
 
+  group('editing the cycle of your own plan', () {
+    Future<List<(DateTime, String)>> laidFrom(int planId, int from) async => [
+      for (final s in (await sessions(planId)).where((s) => !s.scheduledDate.isBefore(day(from))))
+        (s.scheduledDate, await workoutName(s.workoutId)),
+    ];
+
+    test('a new cycle replaces the untrained days from Day 1, and Extend carries on its rhythm', () async {
+      final planId = await ownCycle(weeks: 2);
+      final before = await sessions(planId);
+      // Day 8's Push was already done; nothing may take it away.
+      await (db.update(db.scheduledWorkoutTable)..where((s) => s.id.equals(before[8].id)))
+          .write(const ScheduledWorkoutTableCompanion(isCompleted: Value(true)));
+
+      // Today (day 5) holds a session, so Day 1 is tomorrow.
+      await db.workoutPlanDao.setOwnCycle(planId, ['Pull', 'Push', 'Rest Day'], 7, now: day(5));
+
+      final after = await sessions(planId);
+      expect([for (final s in after.take(7)) s.id], [for (final s in before.take(7)) s.id],
+          reason: 'the past, today and a day that already had the wanted workout keep their rows');
+      expect(await laidFrom(planId, 6), [
+        (day(6), 'Pull'), (day(7), 'Push'), (day(8), 'Push'), // the done Push stays, no rest laid beside it
+        (day(9), 'Pull'), (day(10), 'Push'), (day(11), 'Rest Day'), (day(12), 'Pull'),
+      ]);
+      final plan = await (db.select(db.workoutPlanTable)..where((p) => p.id.equals(planId))).getSingle();
+      expect((plan.startDate, plan.durationDays, plan.cyclePatternJson), (day(6), 7, '["Pull","Push","Rest Day"]'));
+
+      // The anchor moved with the pattern, so Extend continues the new rhythm.
+      await db.workoutPlanDao.extendCyclePlan(planId, 1, now: day(6));
+      expect([for (final (_, name) in await laidFrom(planId, 13)) name],
+          ['Push', 'Rest Day', 'Pull', 'Push', 'Rest Day', 'Pull', 'Push']);
+    });
+
+    test('saving a running cycle as the editor opens it changes no session', () async {
+      final planId = await ownCycle(weeks: 2);
+      final before = await sessions(planId);
+
+      final draft = await db.workoutPlanDao.cycleDraft(planId, now: day(5));
+      await db.workoutPlanDao.setOwnCycle(planId, draft!.slots, draft.days, now: day(5));
+
+      // Day 6 is slot 2 of the old cycle, so the editor's Day 1 is Pull.
+      expect(draft.slots, ['Pull', 'Rest Day', 'Push', 'Rest Day']);
+      expect([for (final s in await sessions(planId)) (s.id, s.scheduledDate, s.workoutId)],
+          [for (final s in before) (s.id, s.scheduledDate, s.workoutId)]);
+    });
+  });
+
   group('the plan that can run out', () {
     test('is the user\'s own active Cycle, with the day of its last session', () async {
       final planId = await ownCycle(weeks: 2);

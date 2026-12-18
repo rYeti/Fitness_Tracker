@@ -1832,8 +1832,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get switchToCycle => 'Zum Zyklus wechseln';
 
   @override
-  String get planHasNoCycleYet =>
-      'Dieser Plan hat noch keinen Zyklus. Erstelle einen Zyklus-Plan, um einem zu folgen.';
+  String get editCycleHint =>
+      'Wähle die Tage, ihre Reihenfolge und wie lange er läuft.';
+
+  @override
+  String cycleDayOneOn(String date) {
+    return 'Tag 1 ist $date. Die Tage wiederholen sich in dieser Reihenfolge.';
+  }
+
+  @override
+  String cycleRunsUntil(String date) {
+    return 'Läuft bis $date';
+  }
+
+  @override
+  String get cycleNeedsAWorkout =>
+      'Füge diesem Plan zuerst ein Training hinzu, dann kannst du seinen Zyklus erstellen.';
+
+  @override
+  String get saveCycleTitle => 'Diesen Zyklus speichern?';
+
+  @override
+  String saveCycleBody(String date) {
+    return 'Ab $date folgt dein Plan diesem Zyklus. Trainings ab diesem Tag, die du noch nicht begonnen hast, werden ersetzt. Das heutige Training und alles, was du schon gemacht hast, bleiben.';
+  }
 
   @override
   String get confirm => 'Bestätigen';
