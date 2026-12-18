@@ -2870,6 +2870,24 @@ abstract class AppLocalizations {
   /// **'e.g. 8 - 12'**
   String get targetRepsHintLong;
 
+  /// No description provided for @targetWeightKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Target weight (kg)'**
+  String get targetWeightKg;
+
+  /// No description provided for @targetWeightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get targetWeightHint;
+
+  /// No description provided for @targetWeightOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weight above 0 and up to {max} kg'**
+  String targetWeightOutOfRange(int max);
+
   /// No description provided for @createWorkoutPlan.
   ///
   /// In en, this message translates to:

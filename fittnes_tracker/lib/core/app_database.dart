@@ -343,8 +343,14 @@ class AppDatabase extends _$AppDatabase {
   /// synced without being sent, and the pull now takes the server's swap over
   /// a clean entry, which would clear them; `if (from < 53)` queues them
   /// instead. See `docs/active-workout-swap.md` §8.
+  ///
+  /// 54 adds `workout_set_template_table.target_weight`, the weight a plan
+  /// names for a set. A pushed column, so its trigger comes from
+  /// `sync_triggers.dart`. Nothing to heal or re-read: no build before it could
+  /// set one, so the server holds none this device missed. See
+  /// `docs/planned-set-targets.md`.
   @override
-  int get schemaVersion => 53;
+  int get schemaVersion => 54;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -814,6 +820,15 @@ class AppDatabase extends _$AppDatabase {
           'UPDATE scheduled_workout_exercise_table SET sync_status = 2 '
           'WHERE sync_status = 1 AND override_exercise_id IS NOT NULL',
         );
+      }
+      if (from < 54) {
+        // Its own try/catch, as for 48: `createAll()` above may already have
+        // made the column.
+        try {
+          await customStatement(
+            'ALTER TABLE workout_set_template_table ADD COLUMN target_weight REAL',
+          );
+        } catch (_) {}
       }
     },
   );

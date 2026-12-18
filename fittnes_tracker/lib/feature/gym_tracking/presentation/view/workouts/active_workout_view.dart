@@ -179,6 +179,56 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
   static String _weightText(double? weight, DisplayFormat? format) =>
       weight == null || format == null ? '' : format.field(weight);
 
+  /// What an empty [field] ('weight' or 'reps') of the set at [setIndex]
+  /// offers: the plan's target for that set, else what the set before it
+  /// holds. Shown as the field's hint, and taken by a tap on the empty field
+  /// ([_takeSuggestion]) — never written into the field on its own, because
+  /// a field with text in it is a logged set (`_setsToStore`), and a planned
+  /// set nobody did must log nothing. docs/planned-set-targets.md §3.
+  String? _suggestion(
+    _ExerciseWithSets exerciseData,
+    int setIndex,
+    String field,
+    DisplayFormat format,
+  ) {
+    final template = exerciseData.templates[setIndex];
+    final planned =
+        field == 'weight'
+            ? (template.targetWeight == null
+                ? null
+                : format.field(template.targetWeight!))
+            : template.targetReps.trim();
+    if (planned != null && planned.isNotEmpty) return planned;
+    if (setIndex == 0) return null;
+    final before =
+        _setControllers[_getSetControllerKey(
+          exerciseData.workoutExercise.id,
+          exerciseData.templates[setIndex - 1].setNumber,
+          field,
+        )]?.text.trim();
+    return before == null || before.isEmpty ? null : before;
+  }
+
+  /// A tap on an empty field takes its [suggestion], selected so that typing
+  /// replaces it. A rep range ("8 - 12") is only a hint: there is no one
+  /// number to take.
+  void _takeSuggestion(
+    TextEditingController controller,
+    String? suggestion,
+    String field,
+  ) {
+    if (widget.isReadOnly || controller.text.isNotEmpty || suggestion == null) {
+      return;
+    }
+    if (field == 'reps' && int.tryParse(suggestion) == null) return;
+    controller.value = TextEditingValue(
+      text: suggestion,
+      selection: TextSelection(baseOffset: 0, extentOffset: suggestion.length),
+    );
+    setState(() {});
+    _scheduleSave();
+  }
+
   /// Gets or creates a controller for a specific set field.
   /// Controllers are created on-demand rather than all upfront.
   TextEditingController _getOrCreateSetController(
@@ -1509,6 +1559,32 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     final hasPremiumAccess = context.watch<AccessProvider>().hasPremiumAccess;
     final currentTemplate = exerciseData.templates[_currentSetIndex];
     final previousSet = exerciseData.previousSets[currentTemplate.setNumber];
+    final format = DisplayFormat.of(context);
+    final weightController = _getOrCreateSetController(
+      exerciseData.workoutExercise.id,
+      currentTemplate.setNumber,
+      'weight',
+      _weightText(
+        exerciseData.existingSets[currentTemplate.setNumber]?.weight,
+        format,
+      ),
+    );
+    final repsController = _getOrCreateSetController(
+      exerciseData.workoutExercise.id,
+      currentTemplate.setNumber,
+      'reps',
+      exerciseData.existingSets[currentTemplate.setNumber]?.reps?.toString() ??
+          '',
+    );
+    // A review shows what was logged, so it offers nothing.
+    final weightSuggestion =
+        widget.isReadOnly
+            ? null
+            : _suggestion(exerciseData, _currentSetIndex, 'weight', format);
+    final repsSuggestion =
+        widget.isReadOnly
+            ? null
+            : _suggestion(exerciseData, _currentSetIndex, 'reps', format);
     final exerciseNoteKey = _getExerciseNoteKey(
       exerciseData.workoutExercise.id,
     );
@@ -1717,17 +1793,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                         Text(l10n.weight, style: theme.textTheme.titleMedium),
                         const SizedBox(height: 8),
                         TextField(
-                          controller: _getOrCreateSetController(
-                            exerciseData.workoutExercise.id,
-                            currentTemplate.setNumber,
-                            'weight',
-                            _weightText(
-                              exerciseData
-                                  .existingSets[currentTemplate.setNumber]
-                                  ?.weight,
-                              DisplayFormat.of(context),
-                            ),
-                          ),
+                          controller: weightController,
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
@@ -1735,9 +1801,15 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                           style: theme.textTheme.headlineMedium,
                           textAlign: TextAlign.center,
                           decoration: InputDecoration(
-                            hintText: DisplayFormat.of(context).fieldHint(),
+                            hintText: weightSuggestion ?? format.fieldHint(),
                             border: const OutlineInputBorder(),
                           ),
+                          onTap:
+                              () => _takeSuggestion(
+                                weightController,
+                                weightSuggestion,
+                                'weight',
+                              ),
                           // setState (not just the debounced save) so the
                           // plan-best card reflects the new value
                           // immediately instead of waiting on the save timer.
@@ -1759,16 +1831,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                         Text(l10n.reps, style: theme.textTheme.titleMedium),
                         const SizedBox(height: 8),
                         TextField(
-                          controller: _getOrCreateSetController(
-                            exerciseData.workoutExercise.id,
-                            currentTemplate.setNumber,
-                            'reps',
-                            exerciseData
-                                    .existingSets[currentTemplate.setNumber]
-                                    ?.reps
-                                    ?.toString() ??
-                                '',
-                          ),
+                          controller: repsController,
                           keyboardType: TextInputType.number,
                           // A rep count is a whole number. The number pad
                           // still offers "." and "-", and "8." failed
@@ -1780,10 +1843,16 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                           ],
                           style: theme.textTheme.headlineMedium,
                           textAlign: TextAlign.center,
-                          decoration: const InputDecoration(
-                            hintText: '0',
-                            border: OutlineInputBorder(),
+                          decoration: InputDecoration(
+                            hintText: repsSuggestion ?? '0',
+                            border: const OutlineInputBorder(),
                           ),
+                          onTap:
+                              () => _takeSuggestion(
+                                repsController,
+                                repsSuggestion,
+                                'reps',
+                              ),
                           onChanged: (_) {
                             setState(() {});
                             _scheduleSave();

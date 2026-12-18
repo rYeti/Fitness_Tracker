@@ -476,6 +476,42 @@ public class TrainerWorkoutBuilderTests : IDisposable
             .Where(t => t.WorkoutExerciseId == entry.Id).ToListAsync());
     }
 
+    /// <summary>The console doesn't edit a set's target weight, and its save replaces the
+    /// whole prescription, so without carrying them every edit cleared the weights the client
+    /// had planned. docs/planned-set-targets.md §5.</summary>
+    [Fact]
+    public async Task ATrainersEditKeepsTheTargetWeightsTheClientPlanned()
+    {
+        var squat = AddExercise(null, "Back Squat");
+        var created = await _builder.CreateClientWorkoutAsync(_trainer.Id, _client.Id, new ClientWorkoutRequestDto
+        {
+            Name = "Leg Day",
+            Exercises = [new ClientWorkoutExerciseRequestDto { ExerciseId = squat.Id, TargetReps = ["5", "5"] }],
+        });
+        var entry = created.Workout!.Exercises.Single();
+
+        // The client's app pushes the prescription with a weight on each set.
+        var workouts = new WorkoutService(new WorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
+        await workouts.AddSetTemplatesBatchAsync(entry.Id, _client.Id,
+        [
+            new WorkoutSetTemplateRequestDto { SetNumber = 1, TargetReps = "5", TargetWeight = 100, OrderPosition = 0 },
+            new WorkoutSetTemplateRequestDto { SetNumber = 2, TargetReps = "5", TargetWeight = 102.5, OrderPosition = 1 },
+        ]);
+
+        await _builder.UpdateClientWorkoutAsync(_trainer.Id, _client.Id, created.Workout.Id, new ClientWorkoutRequestDto
+        {
+            Name = "Leg Day",
+            Exercises = [new ClientWorkoutExerciseRequestDto { Id = entry.Id, ExerciseId = squat.Id, TargetReps = ["3", "3", "3"] }],
+        });
+
+        var targets = await _fx.Db.WorkoutSetTemplates.AsNoTracking()
+            .Where(t => t.WorkoutExerciseId == entry.Id)
+            .OrderBy(t => t.SetNumber)
+            .Select(t => t.TargetWeight)
+            .ToListAsync();
+        Assert.Equal(new double?[] { 100, 102.5, null }, targets);
+    }
+
     // ── Reading a client's workouts back ─────────────────────────────────────
     //
     // Everything below is about residue this table already holds. Duplicate

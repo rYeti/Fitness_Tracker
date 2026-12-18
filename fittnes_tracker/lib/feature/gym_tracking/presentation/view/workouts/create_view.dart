@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:provider/provider.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/plan_duration_chips.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/target_weight_field.dart';
 import 'package:ForgeForm/core/services/plan_end_reminder.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/feature/gym_tracking/data/models/set_template.dart';
@@ -360,6 +361,7 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                   setNumber: set.setNumber,
                   targetReps: set.targetReps,
                   orderPosition: setIndex,
+                  targetWeight: drift.Value(set.targetWeight),
                 ),
               );
             }
@@ -1515,6 +1517,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
   bool _isExpanded = false;
   late List<SetTemplates> _sets;
   late List<TextEditingController> _controllers;
+  late List<TextEditingController> _weightControllers;
 
   @override
   void initState() {
@@ -1524,11 +1527,29 @@ class _ExerciseCardState extends State<_ExerciseCard> {
         _sets
             .map((set) => TextEditingController(text: set.targetReps))
             .toList();
+    _weightControllers = [];
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The stored value in the reader's separator; needs the locale, so not
+    // in initState.
+    if (_weightControllers.isEmpty && _sets.isNotEmpty) {
+      final format = DisplayFormat.of(context);
+      _weightControllers = [
+        for (final set in _sets)
+          TextEditingController(
+            text:
+                set.targetWeight == null ? '' : format.field(set.targetWeight!),
+          ),
+      ];
+    }
   }
 
   @override
   void dispose() {
-    for (var controller in _controllers) {
+    for (var controller in [..._controllers, ..._weightControllers]) {
       controller.dispose();
     }
     super.dispose();
@@ -1541,6 +1562,10 @@ class _ExerciseCardState extends State<_ExerciseCard> {
         setNumber: i + 1,
         targetRange: _sets[i].targetRange,
         targetReps: _controllers[i].text.trim(),
+        // A weight the field says is out of range is no target; the field
+        // keeps saying so until it is fixed or cleared.
+        targetWeight:
+            WorkoutLimits.parseTargetWeight(_weightControllers[i].text).$1,
       ),
     );
     widget.onSetsChanged(updatedSets);
@@ -1748,20 +1773,33 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                                 ),
                               ),
                               const SizedBox(width: 12),
+                              // Stacked, not side by side: "Ziel-
+                              // Wiederholungen" needs the row's width at 360 dp.
                               Expanded(
-                                child: TextField(
-                                  controller: controller,
-                                  decoration: InputDecoration(
-                                    labelText: l10n.targetReps,
-                                    hintText: l10n.targetRepsHint,
-                                    border: const OutlineInputBorder(),
-                                    isDense: true,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 12,
+                                child: Column(
+                                  children: [
+                                    TextField(
+                                      controller: controller,
+                                      decoration: InputDecoration(
+                                        labelText: l10n.targetReps,
+                                        hintText: l10n.targetRepsHint,
+                                        border: const OutlineInputBorder(),
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 12,
+                                            ),
+                                      ),
+                                      onChanged: (value) => _notifyParent(),
                                     ),
-                                  ),
-                                  onChanged: (value) => _notifyParent(),
+                                    const SizedBox(height: 8),
+                                    TargetWeightField(
+                                      controller: _weightControllers[index],
+                                      isDense: true,
+                                      onChanged: (_) => _notifyParent(),
+                                    ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -1810,6 +1848,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
         SetTemplates(setNumber: newSetNumber, targetRange: '', targetReps: ''),
       );
       _controllers.add(TextEditingController());
+      _weightControllers.add(TextEditingController());
       _notifyParent();
     });
   }
@@ -1820,6 +1859,8 @@ class _ExerciseCardState extends State<_ExerciseCard> {
         _sets.removeAt(index);
         _controllers[index].dispose();
         _controllers.removeAt(index);
+        _weightControllers[index].dispose();
+        _weightControllers.removeAt(index);
 
         // Renumber sets
         for (int i = 0; i < _sets.length; i++) {
@@ -1827,6 +1868,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
             setNumber: i + 1,
             targetRange: _sets[i].targetRange,
             targetReps: _sets[i].targetReps,
+            targetWeight: _sets[i].targetWeight,
           );
         }
         _notifyParent();

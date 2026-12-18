@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,10 +15,12 @@ import 'package:ForgeForm/l10n/app_localizations.dart';
 Future<ScheduledWorkoutWithDetails> givenAWorkoutOfTwoSets(AppDatabase db) =>
     givenAWorkout(db, sets: 2);
 
-/// One exercise (Back Squat) with [sets] planned sets, scheduled for a day.
+/// One exercise (Back Squat) with [sets] planned sets of 8 reps, at
+/// [targetWeight] kg if given, scheduled for a day.
 Future<ScheduledWorkoutWithDetails> givenAWorkout(
   AppDatabase db, {
   required int sets,
+  double? targetWeight,
 }) async {
   final exerciseId = await db
       .into(db.exerciseTable)
@@ -49,6 +52,7 @@ Future<ScheduledWorkoutWithDetails> givenAWorkout(
             setNumber: n,
             targetReps: '8',
             orderPosition: n - 1,
+            targetWeight: Value(targetWeight),
           ),
         );
   }

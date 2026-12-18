@@ -156,6 +156,7 @@ public class WorkoutService : IWorkoutService
             WorkoutExerciseId = workoutExerciseId,
             SetNumber = dto.SetNumber,
             TargetReps = dto.TargetReps,
+            TargetWeight = dto.TargetWeight,
             OrderPosition = dto.OrderPosition,
         };
 
@@ -209,6 +210,7 @@ public class WorkoutService : IWorkoutService
                 WorkoutExerciseId = workoutExerciseId,
                 SetNumber = dto.SetNumber,
                 TargetReps = dto.TargetReps,
+                TargetWeight = dto.TargetWeight,
                 OrderPosition = dto.OrderPosition,
             };
         }).ToList();
@@ -265,6 +267,7 @@ public class WorkoutService : IWorkoutService
         WorkoutExerciseId = t.WorkoutExerciseId,
         SetNumber = t.SetNumber,
         TargetReps = t.TargetReps,
+        TargetWeight = t.TargetWeight,
         OrderPosition = t.OrderPosition,
     };
 }

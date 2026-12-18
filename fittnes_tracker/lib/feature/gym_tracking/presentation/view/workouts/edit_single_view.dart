@@ -13,6 +13,8 @@ import 'package:ForgeForm/feature/gym_tracking/presentation/providers/scheduled_
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_selection_modal.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/workouts/workout_limits.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/target_weight_field.dart';
 
 class EditSingleWorkoutView extends StatefulWidget {
   final int workoutId;
@@ -369,6 +371,7 @@ class _EditSingleWorkoutViewState extends State<EditSingleWorkoutView> {
               isCompleted: s.isCompleted,
               notes: s.notes,
               targetReps: s.targetReps,
+              targetWeight: s.targetWeight,
             );
           }).toList();
           return exercise.copyWith(sets: renumbered);
@@ -383,18 +386,31 @@ class _EditSingleWorkoutViewState extends State<EditSingleWorkoutView> {
     final l10n = AppLocalizations.of(context)!;
 
     final targetController = TextEditingController(text: set.targetReps ?? '');
+    final weightController = TextEditingController(
+      text:
+          set.targetWeight == null
+              ? ''
+              : DisplayFormat.of(context).field(set.targetWeight!),
+    );
 
     showDialog(
       context: context,
       builder:
           (context) => AlertDialog(
             title: Text(l10n.editSet(set.setNumber)),
-            content: TextField(
-              controller: targetController,
-              decoration: InputDecoration(
-                labelText: l10n.targetReps,
-                hintText: l10n.targetRepsHintLong,
-              ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: targetController,
+                  decoration: InputDecoration(
+                    labelText: l10n.targetReps,
+                    hintText: l10n.targetRepsHintLong,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TargetWeightField(controller: weightController),
+              ],
             ),
             actions: [
               TextButton(
@@ -403,7 +419,12 @@ class _EditSingleWorkoutViewState extends State<EditSingleWorkoutView> {
               ),
               TextButton(
                 onPressed: () {
-                  _updateSet(set, targetController.text.trim());
+                  final (weight, ok) = WorkoutLimits.parseTargetWeight(
+                    weightController.text,
+                  );
+                  // The field already says why; Save just doesn't close.
+                  if (!ok) return;
+                  _updateSet(set, targetController.text.trim(), weight);
                   Navigator.pop(context);
                 },
                 child: Text(l10n.saveButton),
@@ -413,7 +434,7 @@ class _EditSingleWorkoutViewState extends State<EditSingleWorkoutView> {
     );
   }
 
-  void _updateSet(WorkoutSet oldSet, String targetReps) {
+  void _updateSet(WorkoutSet oldSet, String targetReps, double? targetWeight) {
     if (_workout == null) return;
 
     setState(() {
@@ -426,6 +447,7 @@ class _EditSingleWorkoutViewState extends State<EditSingleWorkoutView> {
                 exerciseInstanceId: s.exerciseInstanceId,
                 setNumber: s.setNumber,
                 targetReps: targetReps,
+                targetWeight: targetWeight,
               );
             }
             return s;
@@ -721,7 +743,9 @@ class _EditSingleWorkoutViewState extends State<EditSingleWorkoutView> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        'Set ${set.setNumber}: ${set.targetReps ?? "-"}',
+                                        '${l10n.setNumber(set.setNumber)}: '
+                                        '${set.targetReps ?? "-"}'
+                                        '${set.targetWeight == null ? '' : ' · ${DisplayFormat.of(context).compact(set.targetWeight!)} kg'}',
                                       ),
                                     ),
                                     IconButton(

@@ -1631,6 +1631,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get targetRepsHintLong => 'z.B. 8 - 12';
 
   @override
+  String get targetWeightKg => 'Zielgewicht (kg)';
+
+  @override
+  String get targetWeightHint => 'Optional';
+
+  @override
+  String targetWeightOutOfRange(int max) {
+    return 'Gib ein Gewicht über 0 und bis $max kg ein';
+  }
+
+  @override
   String get createWorkoutPlan => 'Trainingsplan erstellen';
 
   @override
