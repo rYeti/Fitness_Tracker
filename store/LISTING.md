@@ -9,7 +9,7 @@ ForgeForm Pro are listed as Pro.
 |---|---|---|---|
 | App name | 30 | 24 | 26 |
 | Short description | 80 | 79 | 80 |
-| Full description | 4,000 | 2,948 | 2,699 |
+| Full description | 4,000 | 3,005 | 2,739 |
 | Phone screenshots | 2 to 8 | 8 | 8 |
 | Feature graphic | 1024 × 500 | 1 | 1 |
 
@@ -52,10 +52,12 @@ ERNÄHRUNGSTAGEBUCH
 • Barcode scannen, schon sind Kalorien und Makros des Produkts da. Portion prüfen, eintragen. Die Produktdaten kommen von Open Food Facts.
 • 7.140 verifizierte Lebensmittel sind eingebaut, mit Nährwerten aus dem Bundeslebensmittelschlüssel (BLS).
 • Frühstück, Mittagessen, Abendessen und Snacks, jeweils mit eigener Summe. Was du oft isst, speicherst du als Mahlzeitvorlage.
+• Eigene Lebensmittel legst du an, so viele du willst.
 • Setz dein Kalorienziel selbst oder lass es aus Alter, Größe, Aktivität und Ziel berechnen.
 
 FORTSCHRITT
 • Gewichtsverlauf mit Ziel und Trendkurve, damit ein schwerer Morgen keinen guten Monat versteckt.
+• Für jede Übung ein Verlauf von Gewicht und Wiederholungen.
 • Kalorienschnitt, Tage im Ziel und deine Kalorienkurve für 7, 30 oder 90 Tage.
 • Trainingshäufigkeit und Serien.
 • Fortschrittsfotos, die nur du siehst (und dein Coach, wenn du einen hast).
@@ -70,10 +72,10 @@ Nutzt dein Coach ForgeForm, verbindest du dich mit dem Einladungscode oder Link,
 Coaches arbeiten in der ForgeForm Trainer-Konsole im Browser.
 
 FORGEFORM PRO
-Der Tracker für jeden Tag ist kostenlos. Pro ist ein optionales Abo und bringt unbegrenzte Trainingspläne und Mahlzeitvorlagen, den gesamten Verlauf und eigene Zeiträume, Bestleistungen für jede Übung, Übungsfortschrittsgraphen, das Gewichts- und Kaloriendiagramm, Vitamine und Mineralstoffe, unbegrenzt eigene Lebensmittel, Pläne bis zu einem Jahr, die freie Auswahl deiner Trainingstage, Körpermaße und ein adaptives Kalorienziel, das aus deinen Einträgen lernt. Jederzeit über Google Play kündbar.
+Der Tracker für jeden Tag ist kostenlos. Pro ist ein optionales Abo und bringt unbegrenzte Trainingspläne und Mahlzeitvorlagen, den gesamten Verlauf und eigene Zeiträume, Bestleistungen für jede Übung, das Gewichts- und Kaloriendiagramm, Vitamine und Mineralstoffe, Pläne bis zu einem Jahr, die freie Auswahl deiner Trainingstage, Körpermaße und ein adaptives Kalorienziel, das aus deinen Einträgen lernt. Jederzeit über Google Play kündbar.
 ```
 
-2,948 Zeichen.
+3,005 Zeichen.
 
 ### Screenshots (in this order)
 
@@ -124,10 +126,12 @@ FOOD DIARY
 • Scan a barcode and the product's calories and macros are there. Check the portion, log it. Product data comes from Open Food Facts.
 • 7,140 verified foods are built in, with nutrient values from the German Federal Food Key (BLS).
 • Breakfast, lunch, dinner and snacks, each with its own total. Save what you eat often as a meal template.
+• Add your own foods, as many as you like.
 • Set your own calorie goal, or let ForgeForm work one out from your age, height, activity and goal.
 
 PROGRESS
 • A weight log with a goal and a trend chart, so one heavy morning doesn't hide a good month.
+• A chart of every exercise's weight and reps.
 • Average calories, days on target and your calorie curve over 7, 30 or 90 days.
 • Workout frequency and streaks.
 • Progress photos that only you see (and your coach, if you have one).
@@ -142,10 +146,10 @@ If your coach uses ForgeForm, connect with the invite code or link they send you
 Coaches work in the ForgeForm Trainer Console in their browser.
 
 FORGEFORM PRO
-The everyday tracker is free. Pro is an optional subscription that adds unlimited workout plans and meal templates, all-time history and custom date ranges, personal bests for every exercise, exercise progress graphs, the weight and calorie chart, vitamins and minerals, unlimited custom foods, plans up to a year, free choice of training days, body measurements and an adaptive calorie target that learns from your own logs. Cancel anytime in Google Play.
+The everyday tracker is free. Pro is an optional subscription that adds unlimited workout plans and meal templates, all-time history and custom date ranges, personal bests for every exercise, the weight and calorie chart, vitamins and minerals, plans up to a year, free choice of training days, body measurements and an adaptive calorie target that learns from your own logs. Cancel anytime in Google Play.
 ```
 
-2,699 characters.
+2,739 characters.
 
 ### Screenshots (in this order)
 
@@ -216,13 +220,19 @@ ranking or price.
 | Export as CSV and JSON is free | Settings' export section: "free for everyone" |
 | Works offline, syncs later | `docs/sync-architecture.md` (local-first) |
 | Coach: targets with rest-day split, programmes, pre-filled check-ins, encrypted chat, Pro for clients of paid plans | `docs/trainer-nutrition-targets.md`, `docs/trainer-programme-library.md`, `docs/trainer-weekly-check-in.md`, `docs/chat-encryption.md`, `docs/trainer-licensing.md` |
-| Pro features | `PaywallScreen._features()`, minus CSV export (see below) |
+| Pro features | `PaywallScreen._features()` |
+| Exercise charts are free (7, 30, 90 days); Pro adds all-time and custom ranges | `progress_dashboard_view.dart`: only the all-time best and the long ranges check `hasPremiumAccess` |
+| Custom foods are free and unlimited | nothing gates them; `paywall_screen.dart`: "Export and basic custom foods are free" |
 | No exercise pictures claimed | release builds set no `FORGE_MEDIA_URL`, so installed apps show none (`docs/built-in-exercise-images.md`) |
 
-One thing in the app disagrees with itself, and the copy follows the app's
-behaviour, not its paywall text: the paywall lists "Export workout data (CSV)"
-as a Pro feature, but the settings screen offers every export to everyone.
-Either gate it or take the line off the paywall.
+The paywall and the app used to disagree about export, which the settings
+screen offers to everyone; the paywall's export line is gone since 2026-12-17.
+The same day two Pro claims came out of the description: "exercise progress
+graphs" (the chart for 7, 30 and 90 days is free; only all-time and custom
+ranges are Pro, which "all-time history and custom date ranges" already says)
+and "unlimited custom foods" (never limited). Both now stand in the free
+sections. Check every Pro claim against the code's `hasPremiumAccess` and
+`PremiumGate` reads, not against older copy.
 
 The Pro price is left out on purpose: Play shows it next to the subscription,
 and a price written into the description has to carry its period and be kept in

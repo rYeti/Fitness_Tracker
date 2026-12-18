@@ -13,9 +13,10 @@ Free unless marked **Pro** (€4.89/month or €34.99/year; a coach's paid plan 
 - Start today's session with one tap; postpone, skip or rename sessions.
 - Log weight and reps set by set with **last time's numbers** shown; set types (normal, warm-up, drop set, failure), left/right side, optional **RPE** (6–10), exercise and workout notes, supersets, swap an exercise mid-workout.
 - **Rest timer** that starts after each set (can be switched off).
-- **873 built-in exercises** with instructions and start/end pictures, in English and German; own exercises with type (strength, cardio, flexibility, calisthenics) and muscle groups.
+- **873 built-in exercises** with instructions, in English and German (start/end pictures exist in the code but no release build sets `FORGE_MEDIA_URL`, so installed apps show none: never claim them); own exercises with type (strength, cardio, flexibility, calisthenics) and muscle groups.
 - Import: **FitNotes** CSV history, and exercises or workouts from CSV.
-- **Pro**: personal bests per exercise (all-time and per plan), exercise progress graphs.
+- Progress chart per exercise (weight and reps) over 7, 30 or 90 days, free.
+- **Pro**: personal bests per exercise (all-time and per plan), and the exercise charts over all time or a custom range.
 
 ## Nutrition
 - Food diary by meal (breakfast, lunch, dinner, snacks), each with its own total; calorie ring with remaining or over.
