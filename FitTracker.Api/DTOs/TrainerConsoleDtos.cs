@@ -294,10 +294,10 @@ public enum SessionStatusDto
 /// <remarks>Deliberately structured rather than a pre-formatted string ("3 × 8 @ 82.5 kg"):
 /// the clients are localised (see <c>ExerciseResponseDto.NameDe</c> and the Flutter
 /// app's l10n), so number/unit formatting belongs on the client side.
-/// <para>Note there is no target <em>weight</em> here because the schema has none —
-/// <see cref="WorkoutSetTemplateResponseDto"/> only carries <c>TargetReps</c>. The
-/// design mock shows "@ 82.5 kg" against each prescription; backing that needs a new
-/// column on the set template, not a computation here.</para></remarks>
+/// <para>There is no target <em>weight</em> here yet. The set template has one since
+/// <c>WorkoutSetTemplate.TargetWeight</c>, which the trainee's plan editor sets, but the
+/// console neither shows nor edits it (docs/planned-set-targets.md §7). The design mock's
+/// "@ 82.5 kg" is the place it would go.</para></remarks>
 public class PrescribedSetsDto
 {
     /// <summary>How many sets were programmed.</summary>

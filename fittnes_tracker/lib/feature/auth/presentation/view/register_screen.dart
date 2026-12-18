@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
     show onboardingFieldDecoration;
 import 'package:ForgeForm/l10n/app_localizations.dart';
-import 'package:ForgeForm/main.dart';
+import 'package:ForgeForm/core/app_router.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,6 +53,44 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   /// pre-ticked, and the API refuses an account without it.
   bool _healthConsent = false;
   bool _consentMissing = false;
+
+  /// Whether leaving now would throw away something the user entered.
+  bool get _hasInput =>
+      _selectedDate != null ||
+      _healthConsent ||
+      [
+        _usernameController,
+        _emailController,
+        _passwordController,
+        _confirmPasswordController,
+        _firstNameController,
+        _lastNameController,
+      ].any((c) => c.text.isNotEmpty);
+
+  /// Back used to close the form at once, and everything typed went with it.
+  Future<void> _confirmLeave(bool didPop, Object? _) async {
+    if (didPop) return;
+    final l10n = AppLocalizations.of(context)!;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(l10n.registerDiscardTitle),
+            content: Text(l10n.registerDiscardBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.registerKeepEditing),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l10n.registerDiscardLeave),
+              ),
+            ],
+          ),
+    );
+    if (leave == true && mounted) Navigator.of(context).pop();
+  }
 
   @override
   void initState() {
@@ -174,20 +212,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           serverBaseUrl: serverUrl,
           bearerToken: next.user!.token,
         );
-        // PostAuthHome, not HomeScreen — see login_screen.
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const PostAuthHome()),
-        );
+        // `/`, which is PostAuthHome once signed in — see login_screen.
+        AppRouter.showRoot();
       }
     });
 
-    return Scaffold(
+    final form = Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           child: FormPane(
             child: Form(
               key: _formKey,
+              // Rebuilt on each keystroke so Back knows whether to ask.
+              onChanged: () => setState(() {}),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -221,45 +258,38 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                   const SizedBox(height: 36),
 
-                  // First / Last name row
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _firstNameController,
-                          decoration: onboardingFieldDecoration(
-                            context,
-                            l10n.firstName,
-                          ),
-                          textInputAction: TextInputAction.next,
-                          textCapitalization: TextCapitalization.words,
-                          maxLength: 100,
-                          validator:
-                              (value) =>
-                                  (value == null || value.trim().isEmpty)
-                                      ? l10n.fieldRequired
-                                      : null,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _lastNameController,
-                          decoration: onboardingFieldDecoration(
-                            context,
-                            l10n.lastName,
-                          ),
-                          textInputAction: TextInputAction.next,
-                          textCapitalization: TextCapitalization.words,
-                          maxLength: 100,
-                          validator:
-                              (value) =>
-                                  (value == null || value.trim().isEmpty)
-                                      ? l10n.fieldRequired
-                                      : null,
-                        ),
-                      ),
-                    ],
+                  // One name per row: side by side, each label had half the
+                  // width and read "First Na…" at 200 % text.
+                  TextFormField(
+                    controller: _firstNameController,
+                    decoration: onboardingFieldDecoration(
+                      context,
+                      l10n.firstName,
+                    ),
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 100,
+                    validator:
+                        (value) =>
+                            (value == null || value.trim().isEmpty)
+                                ? l10n.fieldRequired
+                                : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _lastNameController,
+                    decoration: onboardingFieldDecoration(
+                      context,
+                      l10n.lastName,
+                    ),
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 100,
+                    validator:
+                        (value) =>
+                            (value == null || value.trim().isEmpty)
+                                ? l10n.fieldRequired
+                                : null,
                   ),
                   const SizedBox(height: 16),
 
@@ -488,8 +518,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                   const SizedBox(height: 24),
 
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  // A Wrap, not a Row: at 200 % text the question and the
+                  // button don't fit one line.
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         l10n.alreadyHaveAccount,
@@ -520,6 +553,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         ),
       ),
+    );
+    return PopScope(
+      canPop: !_hasInput,
+      onPopInvokedWithResult: _confirmLeave,
+      child: form,
     );
   }
 }

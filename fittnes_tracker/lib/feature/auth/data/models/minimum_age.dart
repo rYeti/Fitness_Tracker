@@ -3,13 +3,17 @@
 /// change both. docs/legal-compliance-eu-de.md §11.
 const kMinimumAge = 16;
 
-/// Whether someone born on [dateOfBirth] has turned [kMinimumAge] by [today],
-/// by calendar date (a 365-day year is off by the leap days).
-bool meetsMinimumAge(DateTime dateOfBirth, DateTime today) {
+/// Whether someone born on [dateOfBirth] has turned [kMinimumAge] by [today].
+bool meetsMinimumAge(DateTime dateOfBirth, DateTime today) =>
+    ageOn(dateOfBirth, today) >= kMinimumAge;
+
+/// Age in whole years on [today], by calendar date (a 365-day year is off by
+/// the leap days).
+int ageOn(DateTime dateOfBirth, DateTime today) {
   var age = today.year - dateOfBirth.year;
   if (today.month < dateOfBirth.month ||
       (today.month == dateOfBirth.month && today.day < dateOfBirth.day)) {
     age--;
   }
-  return age >= kMinimumAge;
+  return age;
 }

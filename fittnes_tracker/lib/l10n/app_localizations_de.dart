@@ -45,6 +45,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dashboard => 'Übersicht';
 
   @override
+  String get navDashboardShort => 'Start';
+
+  @override
   String get food => 'Essen';
 
   @override
@@ -55,6 +58,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get progress => 'Fortschritt';
+
+  @override
+  String get navProgressShort => 'Verlauf';
 
   @override
   String get settings => 'Einstellungen';
@@ -398,6 +404,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reps => 'Wiederholungen';
+
+  @override
+  String get repsShort => 'Wdh.';
 
   @override
   String get removeSet => 'Satz entfernen';
@@ -839,7 +848,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get workoutProgress => 'Trainingsfortschritt';
 
   @override
-  String get workoutComplete => 'Training abgeschlossen!';
+  String get workoutComplete => 'Training beendet!';
 
   @override
   String get workoutNotes => 'Trainingsnotizen';
@@ -1622,6 +1631,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get targetRepsHintLong => 'z.B. 8 - 12';
 
   @override
+  String get targetWeightKg => 'Zielgewicht (kg)';
+
+  @override
+  String get targetWeightHint => 'Optional';
+
+  @override
+  String targetWeightOutOfRange(int max) {
+    return 'Gib ein Gewicht über 0 und bis $max kg ein';
+  }
+
+  @override
   String get createWorkoutPlan => 'Trainingsplan erstellen';
 
   @override
@@ -1710,7 +1730,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get useSelectedDates => 'Ausgewählte Daten verwenden';
 
   @override
-  String get searchExercisesHint => 'Übungen suchen...';
+  String get searchExercises => 'Übungen suchen';
+
+  @override
+  String get clearSearch => 'Suche leeren';
+
+  @override
+  String get torchOn => 'Taschenlampe einschalten';
+
+  @override
+  String get torchOff => 'Taschenlampe ausschalten';
 
   @override
   String get invalidAgeHeight =>
@@ -1814,8 +1843,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get switchToCycle => 'Zum Zyklus wechseln';
 
   @override
-  String get planHasNoCycleYet =>
-      'Dieser Plan hat noch keinen Zyklus. Erstelle einen Zyklus-Plan, um einem zu folgen.';
+  String get editCycleHint =>
+      'Wähle die Tage, ihre Reihenfolge und wie lange er läuft.';
+
+  @override
+  String cycleDayOneOn(String date) {
+    return 'Tag 1 ist $date. Die Tage wiederholen sich in dieser Reihenfolge.';
+  }
+
+  @override
+  String cycleRunsUntil(String date) {
+    return 'Läuft bis $date';
+  }
+
+  @override
+  String get cycleNeedsAWorkout =>
+      'Füge diesem Plan zuerst ein Training hinzu, dann kannst du seinen Zyklus erstellen.';
+
+  @override
+  String get saveCycleTitle => 'Diesen Zyklus speichern?';
+
+  @override
+  String saveCycleBody(String date) {
+    return 'Ab $date folgt dein Plan diesem Zyklus. Trainings ab diesem Tag, die du noch nicht begonnen hast, werden ersetzt. Das heutige Training und alles, was du schon gemacht hast, bleiben.';
+  }
 
   @override
   String get confirm => 'Bestätigen';
@@ -1980,6 +2031,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get exercisesSubtitle => 'Übungen durchsuchen, erstellen & bearbeiten';
+
+  @override
+  String get theme => 'Design';
+
+  @override
+  String get themeSystem => 'Systemstandard';
 
   @override
   String get darkMode => 'Dunkelmodus';
@@ -2470,6 +2527,9 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get deleteAccountError =>
       'Konto konnte nicht gelöscht werden. Bitte überprüfe dein Passwort und versuche es erneut.';
+
+  @override
+  String get accountDeleted => 'Dein Konto wurde gelöscht.';
 
   @override
   String get planDurationLabel => 'Plan-Dauer';
@@ -3900,6 +3960,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String macrosPerAmount(String amount, String macros) {
+    return 'Pro $amount: $macros';
+  }
+
+  @override
   String foodCount(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -3946,6 +4011,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String deleteFoodEntry(String food) {
     return '$food löschen';
+  }
+
+  @override
+  String saveMealAsTemplate(String category) {
+    return '$category als Vorlage speichern';
   }
 
   @override
@@ -5740,4 +5810,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String adaptiveTdeeAppliedSplit(int training, int rest) {
     return 'Ziele aktualisiert: $training kcal an Trainingstagen, $rest kcal an Ruhetagen';
   }
+
+  @override
+  String get pleaseSelectSex => 'Bitte wähle dein Geschlecht aus';
+
+  @override
+  String get registerDiscardTitle => 'Registrierung verlassen?';
+
+  @override
+  String get registerDiscardBody =>
+      'Was du bisher eingegeben hast, wird nicht gespeichert.';
+
+  @override
+  String get registerDiscardLeave => 'Verlassen';
+
+  @override
+  String get registerKeepEditing => 'Weiter bearbeiten';
 }

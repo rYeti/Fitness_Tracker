@@ -91,11 +91,14 @@ class _ExerciseListViewState extends State<ExerciseListView> {
           child: TextField(
             controller: _searchController,
             decoration: InputDecoration(
-              hintText: l10n.searchExercisesHint,
+              // A label, not a hint: a hint is read but is not the
+              // field's name, so TalkBack announced an unnamed edit box.
+              labelText: l10n.searchExercises,
               prefixIcon: const Icon(Icons.search),
               suffixIcon:
                   _searchQuery.isNotEmpty
                       ? IconButton(
+                        tooltip: l10n.clearSearch,
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();

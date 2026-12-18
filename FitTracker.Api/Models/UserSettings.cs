@@ -23,8 +23,11 @@ public class UserSettings : ISyncRoot
     /// <summary>The user's daily calorie target (kcal).</summary>
     public int DailyCalorieGoal { get; set; } = DefaultDailyCalorieGoal;
 
-    /// <summary>The UI theme preference ("light" or "dark"). Defaults to "light".</summary>
-    public string ThemeMode { get; set; } = "light";
+    /// <summary>The UI theme preference ("system", "light" or "dark"). Defaults to
+    /// "system", which a row made here without the user (a trainer's targets for a
+    /// client who never saved settings) must say: "light" would be taken over the
+    /// device's own default on its next pull. Not a column default, so no migration.</summary>
+    public string ThemeMode { get; set; } = "system";
 
     /// <summary>The user's display name inside the app.</summary>
     public string Name { get; set; } = string.Empty;

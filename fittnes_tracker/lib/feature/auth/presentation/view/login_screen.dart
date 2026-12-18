@@ -14,7 +14,7 @@ import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
     show onboardingFieldDecoration;
 import 'package:ForgeForm/l10n/app_localizations.dart';
-import 'package:ForgeForm/main.dart';
+import 'package:ForgeForm/core/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart';
@@ -94,12 +94,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           serverBaseUrl: serverUrl,
           bearerToken: next.user!.token,
         );
-        // PostAuthHome, not HomeScreen: on web a trainer belongs in the
-        // console, and that decision lives in one place.
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const PostAuthHome()),
-        );
+        // `/`, which is PostAuthHome once signed in: on web a trainer belongs
+        // in the console, and that decision lives in one place. Back to `/`, so nothing
+        // signed-out stays under it (Back from setup once landed on login).
+        AppRouter.showRoot();
       }
     });
 
@@ -246,8 +244,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 24),
 
                 // Register link
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // A Wrap, not a Row: at 200 % text the question and the
+                // button don't fit one line.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       l10n.noAccountQuestion,

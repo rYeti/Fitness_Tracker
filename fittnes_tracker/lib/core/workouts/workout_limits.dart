@@ -20,6 +20,31 @@ abstract final class WorkoutLimits {
   static const minDurationMinutes = 1;
   static const maxDurationMinutes = 1440;
 
+  /// A set's planned weight, in kg (`WorkoutSetTemplateRequestDto.TargetWeight`,
+  /// the range of a logged set's weight). The editors refuse 0 as well: no
+  /// target is an empty field, never 0 kg.
+  static const maxTargetWeight = 2000.0;
+
+  /// A target weight typed into a plan editor: `(null, true)` for an empty
+  /// field (no target), `(kg, true)` for one in range, `(null, false)` for
+  /// anything the editor must refuse. Takes a decimal comma.
+  static (double?, bool) parseTargetWeight(String text) {
+    if (text.trim().isEmpty) return (null, true);
+    final kg = FoodItemLimits.parseAmount(text);
+    return kg == null || kg <= 0 || kg > maxTargetWeight
+        ? (null, false)
+        : (kg, true);
+  }
+
+  /// The batch body's entry for one planned set.
+  static Map<String, dynamic> setTemplateBody(WorkoutSetTemplateData t) => {
+    'id': t.serverId,
+    'setNumber': t.setNumber,
+    'targetReps': t.targetReps,
+    'targetWeight': t.targetWeight?.clamp(0, maxTargetWeight),
+    'orderPosition': t.orderPosition,
+  };
+
   /// The POST/PUT body for [w], every field inside the API's range.
   static Map<String, dynamic> requestBody(WorkoutTableData w) => {
     'name': FoodItemLimits.requiredText(

@@ -331,10 +331,19 @@ public class TrainerWorkoutBuilderService(
 
             keptIds.Add(targetWeId);
 
+            // The console doesn't edit a set's target weight, so a kept entry keeps the ones
+            // the client set, by set number (an ordinal: two templates numbered 2 are the same
+            // set). Without this every console save would clear them (docs/planned-set-targets.md §5).
+            var keptWeights = isKeep
+                ? existingById[targetWeId].SetTemplates
+                    .GroupBy(t => t.SetNumber)
+                    .ToDictionary(g => g.Key, g => g.First().TargetWeight)
+                : new Dictionary<int, double?>();
             var setDtos = entry.TargetReps.Select((reps, idx) => new WorkoutSetTemplateRequestDto
             {
                 SetNumber = idx + 1,
                 TargetReps = reps,
+                TargetWeight = keptWeights.GetValueOrDefault(idx + 1),
                 OrderPosition = idx,
             }).ToList();
             await _workoutService.ReplaceSetTemplatesAsync(targetWeId, clientId, setDtos);

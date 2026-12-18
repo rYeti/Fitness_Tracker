@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/core/nutrition/food_item_limits.dart';
 import 'package:ForgeForm/core/nutrition/nutrient_defs.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import '../../data/models/food_item_model.dart';
 import '../../data/models/portion_option.dart';
 import '../../data/repositories/nutrition_repository.dart';
@@ -245,6 +246,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
   );
 
   Widget _buildNutritionCard() {
+    final format = DisplayFormat.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -279,14 +281,13 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
             _buildNutrientRow(
               AppLocalizations.of(context)!.calories,
               _calculatedCalories,
-              'kcal',
+              format.kcal,
               Theme.of(context).colorScheme.primary,
-              wholeNumber: true,
             ),
             _buildNutrientRow(
               AppLocalizations.of(context)!.proteinLabel,
               _calculatedProtein,
-              'g',
+              format.grams,
               // The fixed macro colours, as everywhere else. These were the
               // status tones, which are a different red, blue and green on
               // a light surface.
@@ -295,13 +296,13 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
             _buildNutrientRow(
               AppLocalizations.of(context)!.carbsLabel,
               _calculatedCarbs,
-              'g',
+              format.grams,
               ForgeColors.carbsColor,
             ),
             _buildNutrientRow(
               AppLocalizations.of(context)!.fatLabel,
               _calculatedFat,
-              'g',
+              format.grams,
               ForgeColors.fatColor,
             ),
           ],
@@ -313,11 +314,9 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
   Widget _buildNutrientRow(
     String label,
     double numericValue,
-    String unit,
-    Color color, {
-    bool wholeNumber = false,
-  }) {
-    final locale = Localizations.localeOf(context).toString();
+    String Function(num) format,
+    Color color,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
@@ -335,18 +334,12 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
           TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0, end: numericValue),
             duration: ForgeMotion.of(context, ForgeMotion.emphasis),
-            builder: (context, value, child) {
-              // In the user's locale, so a German screen reads "2,5 g" like
-              // the amount field it was typed into. Calories are always
-              // whole; a gram value keeps one decimal only while it is under
-              // 10, and drops it when it is zero ("0 g", not "0.0 g").
-              final shown =
-                  wholeNumber || value >= 10 ? value.roundToDouble() : value;
-              return Text(
-                '${NumberFormat('#,##0.#', locale).format(shown)} $unit',
-                style: _valueStyle,
-              );
-            },
+            // Whole kcal and grams through DisplayFormat, as the search list
+            // and the diary print them: what is logged is rounded to whole
+            // numbers (`_addToLog`), so a decimal here ("2,6 g") promised a
+            // value the diary then showed as "3 g".
+            builder: (context, value, child) =>
+                Text(format(value), style: _valueStyle),
           ),
         ],
       ),

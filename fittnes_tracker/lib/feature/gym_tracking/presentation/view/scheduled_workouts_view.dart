@@ -163,7 +163,7 @@ class _ScheduledWorkoutsViewState extends State<ScheduledWorkoutsView> {
       builder: (context, provider, _) {
         return Scaffold(
           appBar: ForgeAppBar(
-            title: AppLocalizations.of(context)!.gym,
+            title: l10n.navGymShort,
             actions: [
               IconButton(
                 tooltip: l10n.manageExercises,
@@ -996,8 +996,6 @@ class _WorkoutCalendar extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
               childAspectRatio: 1,
             ),
             itemCount: cells.length,
@@ -1032,8 +1030,14 @@ class _WorkoutCalendar extends StatelessWidget {
                 ].join(', '),
                 excludeSemantics: true,
                 onTap: inMonth ? () => onDayTapped(dayNorm) : null,
+                // The gap between circles is inside the cell, not grid
+                // spacing, so the whole slot takes the tap: with 4 px spacing
+                // a cell was under 48 px wide on a 360 dp phone.
                 child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: inMonth ? () => onDayTapped(dayNorm) : null,
+                child: Padding(
+                padding: const EdgeInsets.all(2),
                 child: AnimatedContainer(
                   duration: ForgeMotion.of(context, ForgeMotion.quick),
                   decoration: BoxDecoration(
@@ -1098,6 +1102,7 @@ class _WorkoutCalendar extends StatelessWidget {
                         ),
                     ],
                   ),
+                ),
                 ),
                 ),
               );

@@ -1,9 +1,9 @@
 import 'package:ForgeForm/feature/auth/data/models/auth_failure.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
-import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
     show onboardingFieldDecoration;
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/core/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ForgeForm/core/widgets/form_pane.dart';
@@ -105,6 +105,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           controller: _newPasswordController,
           decoration: onboardingFieldDecoration(context, l10n.newPassword).copyWith(
             suffixIcon: IconButton(
+              tooltip: _obscureNew ? l10n.showPassword : l10n.hidePassword,
               icon: Icon(
                 _obscureNew
                     ? Icons.visibility_outlined
@@ -122,6 +123,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           controller: _confirmPasswordController,
           decoration: onboardingFieldDecoration(context, l10n.confirmPassword).copyWith(
             suffixIcon: IconButton(
+              tooltip:
+                  _obscureConfirm ? l10n.showPassword : l10n.hidePassword,
               icon: Icon(
                 _obscureConfirm
                     ? Icons.visibility_outlined
@@ -201,10 +204,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         ),
         const SizedBox(height: 32),
         FilledButton(
-          onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const LoginScreen()),
-            (_) => false,
-          ),
+          onPressed: () => AppRouter.showRoot(signIn: true),
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(

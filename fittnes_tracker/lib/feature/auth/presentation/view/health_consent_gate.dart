@@ -1,3 +1,4 @@
+import 'package:ForgeForm/core/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
 import 'package:provider/provider.dart';
@@ -8,8 +9,6 @@ import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
 import 'package:ForgeForm/core/widgets/form_pane.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 import 'package:ForgeForm/feature/auth/presentation/sign_out.dart';
-import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart'
-    as auth_login;
 import 'package:ForgeForm/l10n/app_localizations.dart';
 
 /// Asks an account that never gave it for explicit consent to the processing of
@@ -48,14 +47,7 @@ class HealthConsentGate extends ConsumerWidget {
       },
       onSignOut: () async {
         final signedOut = await confirmAndSignOut(context, ref);
-        if (signedOut && context.mounted) {
-          await Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute<void>(
-              builder: (_) => const auth_login.LoginScreen(),
-            ),
-            (_) => false,
-          );
-        }
+        if (signedOut) AppRouter.showRoot(signIn: true);
       },
     );
   }

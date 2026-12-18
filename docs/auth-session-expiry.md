@@ -26,7 +26,11 @@ A session *ends* when renewal can never work again: the refresh token is expired
 revoked (logout elsewhere, or the server's reuse detection — see
 `AuthService.RefreshAsync`), or simply gone. At that point the contract is: clear
 the stored session, fire `onAuthExpired`, and `main.dart` resets auth state and
-replaces the navigator stack with `LoginScreen`.
+shows the login screen. (Since December 2026 it does that with
+`AppRouter.showRoot(signIn: true)`, which rebuilds the router's own `/` page;
+the `pushAndRemoveUntil(LoginScreen)` of §2.4 removed that page and let the
+next push build a second app under the first. See
+`docs/agent-tester-findings-2026-12.md` §3.)
 
 That contract was implemented. The trouble is everything around it.
 

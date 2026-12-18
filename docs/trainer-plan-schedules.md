@@ -663,9 +663,8 @@ drops it when no Cycle can run out). Before, switching to Free choice left the o
 in place until the next app resume.
 
 A plan *made* as Free choice is saved with the pattern `[]`, so there is no cycle to go
-back to. `cycleResumePreview` returns null for it, and the switch says "This plan has no
-cycle yet" and changes nothing. Building a pattern for an existing plan is a separate
-feature.
+back to. `cycleResumePreview` returns null for it, and the switch said "This plan has no
+cycle yet" and changed nothing. Since §15 it opens the cycle editor instead.
 
 ### Why the start date moves
 
@@ -701,3 +700,130 @@ just flip the flag that names A. When the two directions of a toggle do differen
 work, check that the smaller one really needs less, or whether the other half was left out.
 This is §13's lesson again, on the phone: anything indexed from a date (the pattern, from
 `start_date`) has to move when its anchor moves.
+
+## 15. Building or changing the cycle of a plan you already have
+
+The create flow was the only place a trainee's plan got a pattern. A plan made as Free
+choice was stuck there (§14's switch had nothing to go back to), and a Cycle whose rotation
+no longer suited the user could only be deleted and made again, which on a free account's
+one plan means losing the Gym tab's view of its past sessions (§10). Issue #238.
+
+The plan screen of the user's own plan (`edit_view.dart`) now has a **Cycle Pattern** card,
+and §14's switch opens the same screen when there is no pattern to resume. The screen,
+`CycleEditorView`, shows the days in order, how long the plan runs, and the day the edited
+cycle starts on. A trainer's plan gets neither the card nor the editor: `cycleDraft` and
+`setOwnCycle` both return without doing anything when `assigned_by_trainer` is set (§9).
+
+### One pattern editor, not two
+
+The list of days with its drag handles and delete buttons was a private part of
+`create_view.dart`. It now lives in `widgets/cycle_day_list.dart` as `CycleDayList` and
+`WorkoutDayCard`, and both screens use it. The parts that differ stay with their
+screen. In the create flow, adding a workout *makes* one and a tap opens its exercises.
+In the editor, the plan's workouts already exist, so adding one picks from them, and
+their exercises and colours are edited where they always were, on the plan screen. A
+second copy of the list would have looked the same until someone fixed a bug in one.
+
+### What a save does
+
+A saved cycle is the plan's end state from Day 1 on, the same contract as a trainer's
+schedule change (§5): `WorkoutPlanDao.setOwnCycle` takes the days and a length, and, in
+one transaction:
+
+1. **Finds Day 1** (`_cycleFirstDay`). This is today, unless today already holds a
+   session of the plan, in which case it is tomorrow: the workout of the day stays,
+   whatever the edit. A Cycle that hasn't started yet keeps its own first day.
+2. **Works out the wanted calendar**, `cycleDays(anchor: Day 1, …)`, for the chosen
+   length.
+3. **Removes the untrained sessions from Day 1 on that the new calendar doesn't want on
+   their day.** This is `_removeUntrainedSessions`, the rule the Free-choice switch and
+   plan deletion already use: a completed session or one with a logged set stays. It now
+   takes a `keep` predicate, and a session already on the day the new cycle puts the same
+   workout on is kept under its id.
+4. **Lays the missing days** with `_lay` (shared with Extend and §14). A day that still
+   holds a session gets no second one, so a trained session the new cycle doesn't want
+   stays where it is, alone on its day.
+5. **Writes** `is_free_choice = 0`, the pattern, `start_date = Day 1` and `duration_days`.
+   All four are pushed columns (`sync_triggers.dart`), so the plan is marked for the next
+   push by the database, as for any other edit (`docs/workout-exercise-order.md`).
+
+The past is never read for anything but "is this day taken". Before Day 1 nothing is
+touched at all, and from Day 1 on the only rows removed are ones nobody trained.
+
+### Why the anchor is Day 1, and why the editor turns the days round
+
+§13 and §14 say the same thing from two sides: the pattern is indexed from `start_date`,
+so the two change together or the calendar is a different one. A new pattern is laid from
+Day 1, so Day 1 becomes the anchor. Extend, the run-out banner, its reminder and the
+server's `CycleCalendar` then all count from the day the new rhythm really started, with
+nothing new for any of them to learn. §14 weighed a separate offset column against moving
+the date and chose the date, and nothing here changes that reasoning.
+
+The other half is §13's lesson about saving an unchanged form. If the editor showed a
+running Cycle's slots as stored, Day 1 would be slot 0 while the calendar has the plan
+partway through, and Save would shift every workout. So `cycleDraft` turns the days round
+by `(Day 1 − start_date) mod length`, which makes the editor's Day 1 the slot the calendar
+already has there:
+
+```
+Stored:  start Mon 19 Oct, [Push, Rest, Pull, Rest]
+Opened on Sat 24 Oct (today has a session) → Day 1 is Sun 25 Oct, offset 6 % 4 = 2
+Editor:  [Pull, Rest, Push, Rest]     Sun Pull · Mon Rest · Tue Push · …  (what is already there)
+```
+
+For the same reason the length the editor starts with is what is left of the plan from Day 1
+(`duration_days − offset`), not a chip. A running plan's remainder is rarely a whole number of
+the 4/8/12/26/52 weeks, so no chip is selected and the line under them reads "Runs until …".
+Picking a chip replaces it. Saving an opened, untouched Cycle therefore keeps every session
+under its id (`saving a running cycle as the editor opens it changes no session`), and the
+Save button stays disabled until something changes anyway. A Free-choice plan has no
+rhythm on the calendar to keep, so its stored pattern is shown as it is (Day 1 is its first
+slot) with the create flow's 12 weeks, and Save is enabled because leaving Free choice is
+itself a change.
+
+### Rejected
+
+- **Re-laying everything from Day 1** (delete every untrained session, then lay). It is
+  shorter and leaves the same calendar, but every unchanged day would get a new row, so the
+  device would record a server DELETE for each old one and a create for each new one. The
+  result is right and the work is repeated every time the user saves. It is §5's argument
+  again, on the phone.
+- **Resuming "after the last workout" here, as §14 does.** §14 answers "carry on where I
+  left off" when leaving Free choice with a pattern already there. An edit answers "from
+  now on, this". The user sees the day it starts on and which workout is Day 1 before
+  saving, so nothing is inferred for them.
+- **The speed-dial button from the create flow.** The editor's Save is pinned at the bottom
+  of the body (`docs/food-details-ui.md`), where a floating button would cover it. Two
+  plain buttons under the list, "Add workout" and "Add rest day", do the same job and are
+  always visible.
+
+### What it costs, and what it does not do
+
+- **Untrained future sessions that don't fit the new cycle go**, including one the user had
+  postponed onto a later day and their own picks on a Free-choice plan. That is what
+  changing a schedule means (§8), so a save is always confirmed first, with the day the
+  change applies from.
+- **An old plan with no `duration_days`** (from before the length was kept) opens with 12
+  weeks rather than its remainder. Saving it unchanged lays sessions up to 12 weeks from Day 1.
+- **The trainer's console** shows a client's own plan with its new start date. It is the day
+  the new rhythm began, as in §14.
+
+### Why nothing caught it
+
+Nothing was broken, so there was nothing for a test to catch: the feature didn't exist. But
+the trap it had to avoid is the one that caught §13 and §14: a pattern saved without its
+anchor still compiles and saves a valid row. The two tests in `extend_cycle_plan_test.dart`
+pin the two halves. `a new cycle replaces the untrained days from Day 1, and Extend carries
+on its rhythm` checks the end state, the kept rows and the moved anchor (an Extend afterwards
+must continue the *new* pattern). `saving a running cycle as the editor opens it changes no
+session` checks the rotation. Without the `keep` predicate the first fails, because a kept
+day comes back under a new id. Without the rotation the second fails.
+
+### The lesson
+
+An editor for something that is already running opens on what is running, not on what was
+first stored. The pattern as saved, the pattern from today and the pattern a save would
+lay are three lists that agree only on the day the plan started. Turning the stored one
+round to today's is what lets "Save" mean "this, from now on" rather than "start again".
+Checking that an untouched save changes nothing is the cheapest test that the editor and
+the calendar agree on what "now" is.

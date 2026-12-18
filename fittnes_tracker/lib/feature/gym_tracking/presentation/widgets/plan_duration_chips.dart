@@ -24,6 +24,9 @@ class PlanDurationChips extends StatelessWidget {
 
     return Wrap(
       spacing: 8,
+      // Larger text wraps the five onto more lines; without this the lines
+      // sat closer together than the chips beside each other.
+      runSpacing: 8,
       children: [
         for (final option in [...freeOptions, ...premiumOptions])
           Builder(

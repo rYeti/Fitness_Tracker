@@ -379,17 +379,7 @@ extension WorkoutSync on SyncService {
     try {
       response = await _apiClient.post(
         'api/Workout/exercises/$workoutExerciseServerId/sets/batch',
-        data:
-            templates
-                .map(
-                  (t) => {
-                    'id': t.serverId,
-                    'setNumber': t.setNumber,
-                    'targetReps': t.targetReps,
-                    'orderPosition': t.orderPosition,
-                  },
-                )
-                .toList(),
+        data: templates.map(WorkoutLimits.setTemplateBody).toList(),
       );
     } catch (e) {
       if (SyncService._isIdConflict(e)) {
@@ -696,6 +686,7 @@ extension WorkoutSync on SyncService {
                 workoutExerciseId: Value(localWeId),
                 setNumber: Value(st['setNumber'] as int),
                 targetReps: Value(st['targetReps'] as String),
+                targetWeight: Value((st['targetWeight'] as num?)?.toDouble()),
                 orderPosition: Value(st['orderPosition'] as int),
                 serverId: Value(st['id'] as String),
                 syncStatus: const Value(1),
@@ -873,6 +864,7 @@ extension WorkoutSync on SyncService {
               workoutExerciseId: Value(localWeId),
               setNumber: Value(st['setNumber'] as int),
               targetReps: Value(st['targetReps'] as String),
+              targetWeight: Value((st['targetWeight'] as num?)?.toDouble()),
               orderPosition: Value(st['orderPosition'] as int),
               serverId: Value(st['id'] as String),
               syncStatus: const Value(1),

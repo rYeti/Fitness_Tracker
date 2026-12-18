@@ -158,6 +158,10 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
           // A browser can't switch the torch: mobile_scanner throws on the web.
           if (!kIsWeb)
             IconButton(
+              tooltip:
+                  _torchOn
+                      ? AppLocalizations.of(context)!.torchOff
+                      : AppLocalizations.of(context)!.torchOn,
               icon: Icon(
                 _torchOn ? Icons.flashlight_on : Icons.flashlight_off,
                 color: Colors.white,

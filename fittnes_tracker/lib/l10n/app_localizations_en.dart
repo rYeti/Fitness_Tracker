@@ -45,6 +45,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboard => 'Dashboard';
 
   @override
+  String get navDashboardShort => 'Home';
+
+  @override
   String get food => 'Food';
 
   @override
@@ -55,6 +58,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get progress => 'Progress';
+
+  @override
+  String get navProgressShort => 'Progress';
 
   @override
   String get settings => 'Settings';
@@ -396,6 +402,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reps => 'Reps';
+
+  @override
+  String get repsShort => 'Reps';
 
   @override
   String get removeSet => 'Remove Set';
@@ -1545,7 +1554,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSetupSkip => 'Set up later';
 
   @override
-  String get onboardingAlreadyHaveAccount => 'Already have an account? Sign in';
+  String get onboardingAlreadyHaveAccount => 'Already have an account? Sign in';
 
   @override
   String get onboardingWelcomeBody =>
@@ -1613,6 +1622,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get targetRepsHintLong => 'e.g. 8 - 12';
+
+  @override
+  String get targetWeightKg => 'Target weight (kg)';
+
+  @override
+  String get targetWeightHint => 'Optional';
+
+  @override
+  String targetWeightOutOfRange(int max) {
+    return 'Enter a weight above 0 and up to $max kg';
+  }
 
   @override
   String get createWorkoutPlan => 'Create Workout Plan';
@@ -1702,7 +1722,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get useSelectedDates => 'Use selected dates';
 
   @override
-  String get searchExercisesHint => 'Search exercises...';
+  String get searchExercises => 'Search exercises';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get torchOn => 'Turn flashlight on';
+
+  @override
+  String get torchOff => 'Turn flashlight off';
 
   @override
   String get invalidAgeHeight => 'Please enter valid age and height';
@@ -1802,8 +1831,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get switchToCycle => 'Switch to cycle';
 
   @override
-  String get planHasNoCycleYet =>
-      'This plan has no cycle yet. Create a cycle plan to follow one.';
+  String get editCycleHint =>
+      'Choose its days, their order and how long it runs.';
+
+  @override
+  String cycleDayOneOn(String date) {
+    return 'Day 1 is $date. The days repeat in this order.';
+  }
+
+  @override
+  String cycleRunsUntil(String date) {
+    return 'Runs until $date';
+  }
+
+  @override
+  String get cycleNeedsAWorkout =>
+      'Add a workout to this plan first, then build its cycle.';
+
+  @override
+  String get saveCycleTitle => 'Save this cycle?';
+
+  @override
+  String saveCycleBody(String date) {
+    return 'From $date your plan follows this cycle. Workouts from that day on that you haven\'t started are replaced. Today\'s workout and everything you\'ve done stay.';
+  }
 
   @override
   String get confirm => 'Confirm';
@@ -1969,10 +2020,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exercisesSubtitle => 'Browse, create & edit exercises';
 
   @override
-  String get darkMode => 'Dark Mode';
+  String get theme => 'Theme';
 
   @override
-  String get lightMode => 'Light Mode';
+  String get themeSystem => 'System default';
+
+  @override
+  String get darkMode => 'Dark mode';
+
+  @override
+  String get lightMode => 'Light mode';
 
   @override
   String get language => 'Language';
@@ -2455,6 +2512,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountError =>
       'Failed to delete account. Please check your password and try again.';
+
+  @override
+  String get accountDeleted => 'Your account has been deleted.';
 
   @override
   String get planDurationLabel => 'Plan Duration';
@@ -3860,6 +3920,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String macrosPerAmount(String amount, String macros) {
+    return 'Per $amount: $macros';
+  }
+
+  @override
   String foodCount(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -3906,6 +3971,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String deleteFoodEntry(String food) {
     return 'Delete $food';
+  }
+
+  @override
+  String saveMealAsTemplate(String category) {
+    return 'Save $category as a template';
   }
 
   @override
@@ -5676,4 +5746,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String adaptiveTdeeAppliedSplit(int training, int rest) {
     return 'Goals updated: $training kcal on training days, $rest kcal on rest days';
   }
+
+  @override
+  String get pleaseSelectSex => 'Please select your sex';
+
+  @override
+  String get registerDiscardTitle => 'Leave sign-up?';
+
+  @override
+  String get registerDiscardBody =>
+      'What you\'ve entered so far won\'t be kept.';
+
+  @override
+  String get registerDiscardLeave => 'Leave';
+
+  @override
+  String get registerKeepEditing => 'Keep editing';
 }

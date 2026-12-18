@@ -24,10 +24,13 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-- Switching a plan from Free choice back to its cycle schedules your workouts again, starting after the last one you did.
-- Set your own protein, carbs and fat goals in Settings. With Premium, set different calorie and macro goals for training and rest days.
-- Changes your trainer makes show up as soon as you reopen the app.
-- Trainer Console: the client table on the Dashboard fits a phone screen again.
+- Build or change the cycle of your own plan; switching back from Free choice resumes it.
+- Set your own protein, carbs and fat goals. With Premium, separate goals for training and rest days.
+- Give a planned set a target weight; the workout offers it.
+- Save a logged meal as a template.
+- The theme follows your phone until you choose one.
+- Your trainer's changes show when you reopen the app; the console's client table fits phones.
+- Larger text fits, and Back keeps what you typed.
 
 ## 1.0.2+46
 

@@ -1562,6 +1562,9 @@ namespace FitTracker.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<double?>("TargetWeight")
+                        .HasColumnType("double precision");
+
                     b.Property<Guid>("WorkoutExerciseId")
                         .HasColumnType("uuid");
 

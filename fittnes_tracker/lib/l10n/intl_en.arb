@@ -12,6 +12,10 @@
   "muscleGain": "Muscle Gain",
   "maintenance": "Maintenance",
   "dashboard": "Dashboard",
+  "navDashboardShort": "Home",
+  "@navDashboardShort": {
+    "description": "The Dashboard tab in the bottom navigation bar. The bar caps its labels at 130% text, and at that size \"Dashboard\" is 80dp in a 72dp destination and broke into \"Dashboa / rd\"."
+  },
   "food": "Food",
   "gym": "Gym",
   "navGymShort": "Gym",
@@ -19,6 +23,10 @@
     "description": "The Gym tab in the bottom navigation bar. On a 360dp phone each of the five destinations has about 72dp, so this must stay one short word: the German \"Fitnessstudio\" wrapped onto two lines."
   },
   "progress": "Progress",
+  "navProgressShort": "Progress",
+  "@navProgressShort": {
+    "description": "The Progress tab in the bottom navigation bar: one word of at most about 55dp at normal text size, so it still fits a 72dp destination at 130% text (the German \"Fortschritt\" did not)."
+  },
   "settings": "Settings",
   "appearance": "Appearance",
   "refresh": "Refresh",
@@ -244,6 +252,10 @@
   "noSetsConfigured": "No sets configured",
   "sets": "sets",
   "reps": "Reps",
+  "repsShort": "Reps",
+  "@repsShort": {
+    "description": "A column heading over rep counts in a narrow table. German abbreviates it (\"Wdh.\"): \"Wiederholungen\" broke mid-word at 115% text."
+  },
   "removeSet": "Remove Set",
   "noSetsAddedYet": "No sets added yet",
   "weightChartNotEnoughData": "Log at least two weights to see the chart",
@@ -891,7 +903,10 @@
   "onboardingWelcomeSubtitle": "Your personal fitness companion",
   "onboardingCreateAccount": "Create account",
   "profileSetupSkip": "Set up later",
-  "onboardingAlreadyHaveAccount": "Already have an account? Sign in",
+  "onboardingAlreadyHaveAccount": "Already have an account? Sign\u00A0in",
+  "@onboardingAlreadyHaveAccount": {
+    "description": "\"Sign in\" is joined by a no-break space, so a narrow line breaks after the question instead of leaving \"in\" alone."
+  },
   "onboardingWelcomeBody": "Track your nutrition, workouts and weight all in one place.",
   "onboardingFeatureWeight": "Weight Tracking",
   "onboardingProfileTitle": "About You",
@@ -920,6 +935,10 @@
   "targetReps": "Target Reps",
   "targetRepsHint": "e.g., 8-12",
   "targetRepsHintLong": "e.g. 8 - 12",
+  "targetWeightKg": "Target weight (kg)",
+  "targetWeightHint": "Optional",
+  "targetWeightOutOfRange": "Enter a weight above 0 and up to {max} kg",
+  "@targetWeightOutOfRange": {"placeholders": {"max": {"type": "int"}}},
   "createWorkoutPlan": "Create Workout Plan",
   "planName": "Plan Name",
   "planNameHint": "e.g., Beginner Strength Program",
@@ -954,7 +973,10 @@
   "barcodeNotSupportedWeb": "Barcode scanning is not supported on web",
   "selectWorkoutDates": "Select Workout Dates",
   "useSelectedDates": "Use selected dates",
-  "searchExercisesHint": "Search exercises...",
+  "searchExercises": "Search exercises",
+  "clearSearch": "Clear search",
+  "torchOn": "Turn flashlight on",
+  "torchOff": "Turn flashlight off",
   "invalidAgeHeight": "Please enter valid age and height",
   "searchOnlineTab": "Search Online",
   "login": "Login",
@@ -987,7 +1009,15 @@
   "cycleResumesWith": "Starts with {workout} on {date}",
   "@cycleResumesWith": {"placeholders": {"workout": {"type": "String"}, "date": {"type": "String"}}},
   "switchToCycle": "Switch to cycle",
-  "planHasNoCycleYet": "This plan has no cycle yet. Create a cycle plan to follow one.",
+  "editCycleHint": "Choose its days, their order and how long it runs.",
+  "cycleDayOneOn": "Day 1 is {date}. The days repeat in this order.",
+  "@cycleDayOneOn": {"placeholders": {"date": {"type": "String"}}},
+  "cycleRunsUntil": "Runs until {date}",
+  "@cycleRunsUntil": {"placeholders": {"date": {"type": "String"}}},
+  "cycleNeedsAWorkout": "Add a workout to this plan first, then build its cycle.",
+  "saveCycleTitle": "Save this cycle?",
+  "saveCycleBody": "From {date} your plan follows this cycle. Workouts from that day on that you haven't started are replaced. Today's workout and everything you've done stay.",
+  "@saveCycleBody": {"placeholders": {"date": {"type": "String"}}},
   "confirm": "Confirm",
   "addWorkoutForDate": "Add workout for {date}",
   "@addWorkoutForDate": {
@@ -1086,8 +1116,10 @@
   "muscleGroupAbs": "Abs",
   "muscleGroupFullBody": "Full Body",
   "exercisesSubtitle": "Browse, create & edit exercises",
-  "darkMode": "Dark Mode",
-  "lightMode": "Light Mode",
+  "theme": "Theme",
+  "themeSystem": "System default",
+  "darkMode": "Dark mode",
+  "lightMode": "Light mode",
   "language": "Language",
   "languageSystem": "System default",
   "languageEnglish": "English",
@@ -1407,6 +1439,7 @@
   "deleteAccount": "Delete Account",
   "deleteAccountWarning": "This permanently deletes your account and everything in it: workouts, meals, weight, measurements, progress photos, check-ins and chats. Trainer relationships end, and a trainer plan is cancelled. A Premium subscription from Google Play or the App Store must be cancelled there. This cannot be undone.",
   "deleteAccountError": "Failed to delete account. Please check your password and try again.",
+  "accountDeleted": "Your account has been deleted.",
   "planDurationLabel": "Plan Duration",
   "nWeeks": "{count} weeks",
   "@nWeeks": {
@@ -2621,6 +2654,18 @@
       }
     }
   },
+  "macrosPerAmount": "Per {amount}: {macros}",
+  "@macrosPerAmount": {
+    "description": "A food list row's macro line with the amount it is for, e.g. 'Per 100 g: 379 kcal · P 13 g · C 68 g · F 7 g'.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "macros": {
+        "type": "String"
+      }
+    }
+  },
   "foodCount": "{count, plural, =1{1 food} other{{count} foods}}",
   "@foodCount": {
     "placeholders": {
@@ -2695,6 +2740,14 @@
   "@deleteFoodEntry": {
     "placeholders": {
       "food": {
+        "type": "String"
+      }
+    }
+  },
+  "saveMealAsTemplate": "Save {category} as a template",
+  "@saveMealAsTemplate": {
+    "placeholders": {
+      "category": {
         "type": "String"
       }
     }
@@ -3804,5 +3857,15 @@
   "paywallFeatureRestDayGoals": "Different calorie and macro goals for training and rest days",
   "@paywallFeatureRestDayGoals": {},
   "adaptiveTdeeAppliedSplit": "Goals updated: {training} kcal on training days, {rest} kcal on rest days",
-  "@adaptiveTdeeAppliedSplit": {"placeholders": {"training": {"type": "int"}, "rest": {"type": "int"}}}
+  "@adaptiveTdeeAppliedSplit": {"placeholders": {"training": {"type": "int"}, "rest": {"type": "int"}}},
+  "pleaseSelectSex": "Please select your sex",
+  "@pleaseSelectSex": {},
+  "registerDiscardTitle": "Leave sign-up?",
+  "@registerDiscardTitle": {},
+  "registerDiscardBody": "What you've entered so far won't be kept.",
+  "@registerDiscardBody": {},
+  "registerDiscardLeave": "Leave",
+  "@registerDiscardLeave": {},
+  "registerKeepEditing": "Keep editing",
+  "@registerKeepEditing": {}
 }

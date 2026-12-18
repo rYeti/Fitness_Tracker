@@ -723,6 +723,55 @@ void main() {
     });
   });
 
+  group("a planned set's target weight", () {
+    // A column on both sides of the API is five lines nothing asks for: the
+    // push, the pull and the server's three mappings
+    // (docs/logged-set-sync.md §7, docs/planned-set-targets.md §4).
+    test('arrives on pull, and an edit to it is pushed', () async {
+      await insertSyncedExercise(serverId: 'server-e1');
+      api.stubEmptyPull();
+      api.changes['workouts'] = [
+        serverWorkout(
+          id: 'server-w1',
+          name: 'Push Day',
+          exercises: [
+            serverWorkoutExercise(
+              id: 'server-we1',
+              exerciseId: 'server-e1',
+              orderPosition: 0,
+              setTemplates: [
+                serverSetTemplate(id: 'st1', setNumber: 1, targetWeight: 82.5),
+                serverSetTemplate(id: 'st2', setNumber: 2),
+              ],
+            ),
+          ],
+        ),
+      ];
+      await sync.pullAll();
+
+      Future<List<double?>> targets() async => [
+        for (final t in await (db.select(db.workoutSetTemplateTable)
+              ..orderBy([(t) => OrderingTerm(expression: t.setNumber)]))
+            .get())
+          t.targetWeight,
+      ];
+      expect(await targets(), [82.5, null]);
+
+      await (db.update(db.workoutSetTemplateTable)
+        ..where((t) => t.serverId.equals('st2'))).write(
+        const WorkoutSetTemplateTableCompanion(targetWeight: Value(85)),
+      );
+      api.changes['workouts'] = [];
+      await sync.syncAll();
+
+      final batch = api.posts.lastWhere((p) => p.path.endsWith('/sets/batch'));
+      expect(
+        [for (final s in batch.data as List) s['targetWeight']],
+        [82.5, 85],
+      );
+    });
+  });
+
   group('logged sets', () {
     // The Trainer Console listed one exercise's "set 1" eight times. The
     // active workout rewrites an exercise's sets as fresh rows on every save;

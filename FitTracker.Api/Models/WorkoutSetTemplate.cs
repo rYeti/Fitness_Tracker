@@ -15,6 +15,11 @@ public class WorkoutSetTemplate
     /// <summary>The target repetitions for this set, stored as a string to support ranges (e.g. "8-12") or fixed counts.</summary>
     public string TargetReps { get; set; } = "";
 
+    /// <summary>The weight planned for this set, in kilograms; null when the plan names none.
+    /// Null is a real answer ("no target"), so a write that carries none clears it — see
+    /// docs/planned-set-targets.md.</summary>
+    public double? TargetWeight { get; set; }
+
     /// <summary>The zero-based position of this set template within the exercise's template list.</summary>
     public int OrderPosition { get; set; }
 

@@ -15,9 +15,10 @@ namespace FitTracker.Api;
 /// </summary>
 /// <remarks>
 /// <c>errors</c> is an object of field → messages, empty unless model validation failed,
-/// because that is the type the validation 400 has always had. A body that is a JSON string
-/// (<c>NotFound("User not found.")</c>) stays a string: making it an object would change its
-/// type. HTML pages are <see cref="ContentResult"/>s and are never touched.
+/// because that is the type the validation 400 has always had. A text refusal
+/// (<c>NotFound("User not found.")</c>) becomes the same shape with its text as
+/// <c>message</c>: no shipped build reads one as a string (docs/api-error-shapes.md §9).
+/// HTML pages are <see cref="ContentResult"/>s and are never touched.
 /// </remarks>
 public static class ApiErrorShape
 {
@@ -61,17 +62,22 @@ public static class ApiErrorShape
     }
 
     /// <summary>Adds the three fields to an error body a controller or filter wrote itself
-    /// (<c>{ error = "seat_limit_reached", … }</c>), keeping every field it had.</summary>
+    /// (<c>{ error = "seat_limit_reached", … }</c>), keeping every field it had, and turns a
+    /// text refusal (<c>NotFound("Workout not found")</c>) into the shape with the text as
+    /// <c>message</c>.</summary>
     public sealed class ErrorBodyFilter(IOptions<Microsoft.AspNetCore.Mvc.JsonOptions> json) : IAlwaysRunResultFilter
     {
         public void OnResultExecuting(ResultExecutingContext context)
         {
             if (context.Result is not ObjectResult { StatusCode: >= 400 } result) return;
-            if (result.Value is null or string or ProblemDetails) return;
-            if (JsonSerializer.SerializeToNode(result.Value, result.Value.GetType(), json.Value.JsonSerializerOptions)
-                is not JsonObject body) return;
-
+            if (result.Value is null or ProblemDetails) return;
             var status = result.StatusCode.Value;
+            var body = result.Value is string text
+                ? new JsonObject { ["status"] = status, ["message"] = text }
+                : JsonSerializer.SerializeToNode(result.Value, result.Value.GetType(), json.Value.JsonSerializerOptions)
+                    as JsonObject;
+            if (body is null) return;
+
             body.TryAdd("status", status);
             body.TryAdd("message", ReasonPhrases.GetReasonPhrase(status));
             body.TryAdd("errors", new JsonObject());

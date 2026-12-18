@@ -19,6 +19,8 @@ import 'package:ForgeForm/feature/auth/presentation/widgets/email_confirmation_n
 import 'package:ForgeForm/feature/food_tracking/presentation/view/food_tracking_screen.dart';
 import 'package:ForgeForm/feature/progress/presentation/view/progress_dashboard_view.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
 
 // Global key so other tabs (e.g. Food) can trigger a refresh after mutating
 // nutrition data — DashboardScreen is kept alive inside an IndexedStack, so
@@ -192,7 +194,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   // Only while the address is unconfirmed (issue #200).
                   const EmailConfirmationNotice(),
                   GreetingCard(
-                    name: goalsProvider.name,
+                    name: _displayName(context, goalsProvider.name),
                     todayCalories: _todayCalories,
                     calorieGoal: goalsProvider
                         .targetFor(trainingDay: _todayIsTrainingDay)
@@ -514,4 +516,16 @@ class _DashboardScreenState extends State<DashboardScreen>
       },
     );
   }
+}
+
+/// The name the profile setup saved, else the first name sign-up asked for.
+/// The greeting and avatar read only the setup's, so a user who skipped the
+/// setup (or lost it to Back) was greeted with no name and drawn as "?".
+String _displayName(BuildContext context, String settingsName) {
+  if (settingsName.trim().isNotEmpty) return settingsName;
+  return ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(authProvider).user?.firstName ??
+      '';
 }

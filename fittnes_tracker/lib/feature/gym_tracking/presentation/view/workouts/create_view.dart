@@ -1,7 +1,6 @@
 import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:drift/drift.dart' as drift hide Column;
 import 'dart:convert';
-import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:ForgeForm/core/forge_motion.dart';
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/di/service_locator.dart';
@@ -14,9 +13,11 @@ import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_sel
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/expandable_description.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_images.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:provider/provider.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/cycle_day_list.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/plan_duration_chips.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/target_weight_field.dart';
 import 'package:ForgeForm/core/services/plan_end_reminder.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/feature/gym_tracking/data/models/set_template.dart';
@@ -223,12 +224,10 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                         _isLastStep ? Icons.check : Icons.arrow_forward,
                       ),
                 label: Text(_isLastStep ? l10n.save : l10n.next),
+                // The theme's fill, like every other primary button: Save was
+                // green, and Next raw orange under white in the dark theme.
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor:
-                      _isLastStep
-                          ? ForgeColors.statusOkFor(Theme.of(context).brightness)
-                          : theme.colorScheme.primary,
                 ),
               ),
             ),
@@ -363,6 +362,7 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                   setNumber: set.setNumber,
                   targetReps: set.targetReps,
                   orderPosition: setIndex,
+                  targetWeight: drift.Value(set.targetWeight),
                 ),
               );
             }
@@ -637,49 +637,19 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
               else if (_cyclePattern.isEmpty)
                 _buildEmptyState(theme, l10n)
               else
-                ReorderableListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(
-                    left: 16,
-                    right: 16,
-                    top: 16,
-                    bottom: 88,
+                CycleDayList(
+                  slots: [for (final s in _cyclePattern) s!],
+                  exerciseCountOf: (name) => _workoutExercises[name]?.length ?? 0,
+                  colorOf: (name) => _workoutColors[name],
+                  onReorder: (oldIndex, newIndex) => setState(
+                    () => _cyclePattern.insert(newIndex, _cyclePattern.removeAt(oldIndex)),
                   ),
-                  itemCount: _cyclePattern.length,
-                  onReorder: (oldIndex, newIndex) {
-                    setState(() {
-                      if (newIndex > oldIndex) newIndex -= 1;
-                      final item = _cyclePattern.removeAt(oldIndex);
-                      _cyclePattern.insert(newIndex, item);
-                    });
-                  },
-                  itemBuilder: (context, index) {
-                    final entry = _cyclePattern[index];
-                    final isRestDay = entry == "Rest Day";
-                    return _WorkoutDayCard(
-                      key: ValueKey('$entry-$index'),
-                      dayNumber: index + 1,
-                      workoutName: entry!,
-                      isRestDay: isRestDay,
-                      exerciseCount: _workoutExercises[entry]?.length ?? 0,
-                      workoutColor: _workoutColors[entry],
-                      onTap: () {
-                        if (!isRestDay) _showWorkoutDetails(entry);
-                      },
-                      onDelete: () {
-                        setState(() {
-                          _cyclePattern.removeAt(index);
-                          if (!isRestDay) {
-                            _workoutExercises.remove(entry);
-                          }
-                        });
-                      },
-                      onColorChanged: (color) {
-                        setState(() => _workoutColors[entry] = color);
-                      },
-                    );
-                  },
+                  onRemove: (index) => setState(() {
+                    final entry = _cyclePattern.removeAt(index);
+                    if (entry != "Rest Day") _workoutExercises.remove(entry);
+                  }),
+                  onOpenWorkout: _showWorkoutDetails,
+                  onColorChanged: (name, color) => setState(() => _workoutColors[name] = color),
                 ),
             ],
           ),
@@ -847,6 +817,9 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
           content: TextField(
             controller: controller,
             decoration: InputDecoration(
+              // The dialog's title is not the field's name; a hint alone is
+              // read but does not name it.
+              labelText: l10n.workoutNameLabel,
               hintText: l10n.workoutDayHint,
               border: const OutlineInputBorder(),
             ),
@@ -946,9 +919,12 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                         color: theme.colorScheme.primaryContainer,
                         borderRadius: BorderRadius.circular(8),
                       ),
+                      // onPrimaryContainer: neither scheme sets a container
+                      // colour, so primaryContainer *is* primary, and a
+                      // primary icon on it was an empty orange square (#255).
                       child: Icon(
                         Icons.calendar_today,
-                        color: theme.colorScheme.primary,
+                        color: theme.colorScheme.onPrimaryContainer,
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -966,9 +942,9 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
                           Text(
                             _startDate == null
                                 ? l10n.selectStartDate
-                                : DateFormat(
-                                  'EEEE, MMMM d, yyyy',
-                                ).format(_startDate!),
+                                : DisplayFormat.of(
+                                  context,
+                                ).fullDate(_startDate!),
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -1008,231 +984,6 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// Workout Day Card Widget
-class _WorkoutDayCard extends StatelessWidget {
-  final int dayNumber;
-  final String workoutName;
-  final bool isRestDay;
-  final int exerciseCount;
-  final int? workoutColor;
-  final VoidCallback onTap;
-  final VoidCallback onDelete;
-  final ValueChanged<int> onColorChanged;
-
-  const _WorkoutDayCard({
-    super.key,
-    required this.dayNumber,
-    required this.workoutName,
-    required this.isRestDay,
-    required this.exerciseCount,
-    this.workoutColor,
-    required this.onTap,
-    required this.onDelete,
-    required this.onColorChanged,
-  });
-
-  static const List<int> _presetColors = [
-    0xFFE53935, // red
-    0xFFE91E63, // pink
-    0xFF9C27B0, // purple
-    0xFF3F51B5, // indigo
-    0xFF2196F3, // blue
-    0xFF00BCD4, // cyan
-    0xFF009688, // teal
-    0xFF4CAF50, // green
-    0xFF8BC34A, // light green
-    0xFFCDDC39, // lime
-    0xFFFFEB3B, // yellow
-    0xFFFF9800, // orange
-    0xFFFF5722, // deep orange
-    0xFF795548, // brown
-    0xFF9E9E9E, // grey
-    0xFF607D8B, // blue grey
-  ];
-
-  void _showColorPicker(BuildContext context) {
-    showDialog<int>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(workoutName),
-        content: SizedBox(
-          width: 280,
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: _presetColors.map((colorValue) {
-              final isSelected = workoutColor == colorValue;
-              return GestureDetector(
-                onTap: () => Navigator.pop(ctx, colorValue),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Color(colorValue),
-                    border: isSelected
-                        ? Border.all(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            width: 3,
-                          )
-                        : null,
-                    boxShadow: isSelected
-                        ? [BoxShadow(color: Color(colorValue).withValues(alpha: 0.6), blurRadius: 6)]
-                        : null,
-                  ),
-                  child: isSelected
-                      ? const Icon(Icons.check, color: Colors.white, size: 20)
-                      : null,
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-          ),
-        ],
-      ),
-    ).then((picked) {
-      if (picked != null) onColorChanged(picked);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: theme.dividerColor, width: 1),
-        ),
-        child: InkWell(
-          onTap: isRestDay ? null : onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                // Drag handle
-                Icon(
-                  Icons.drag_handle,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 12),
-
-                // Day number badge
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '$dayNumber',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // Icon
-                Icon(
-                  isRestDay ? Icons.hotel : Icons.fitness_center,
-                  color:
-                      isRestDay
-                          ? theme.colorScheme.onSurfaceVariant
-                          : theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 12),
-
-                // Color dot — tap to pick a color
-                GestureDetector(
-                  onTap: () => _showColorPicker(context),
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: workoutColor != null
-                          ? Color(workoutColor!)
-                          : theme.colorScheme.surfaceContainerHighest,
-                      border: Border.all(
-                        color: theme.colorScheme.outline,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: workoutColor == null
-                        ? Icon(Icons.palette_outlined, size: 14,
-                            color: theme.colorScheme.onSurfaceVariant)
-                        : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // Content
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        workoutName,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (!isRestDay)
-                        Text(
-                          exerciseCount == 0
-                              ? l10n.noExercisesCount
-                              : l10n.exerciseCount(exerciseCount),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-
-                // Arrow for workouts
-                if (!isRestDay)
-                  Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-
-                const SizedBox(width: 8),
-
-                // Delete button
-                IconButton(
-                  icon: Icon(
-                    Icons.delete_outline,
-                    color: theme.colorScheme.error,
-                  ),
-                  tooltip: '${l10n.deleteWorkout}: $workoutName',
-                  onPressed: onDelete,
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -1513,6 +1264,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
   bool _isExpanded = false;
   late List<SetTemplates> _sets;
   late List<TextEditingController> _controllers;
+  late List<TextEditingController> _weightControllers;
 
   @override
   void initState() {
@@ -1522,11 +1274,29 @@ class _ExerciseCardState extends State<_ExerciseCard> {
         _sets
             .map((set) => TextEditingController(text: set.targetReps))
             .toList();
+    _weightControllers = [];
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The stored value in the reader's separator; needs the locale, so not
+    // in initState.
+    if (_weightControllers.isEmpty && _sets.isNotEmpty) {
+      final format = DisplayFormat.of(context);
+      _weightControllers = [
+        for (final set in _sets)
+          TextEditingController(
+            text:
+                set.targetWeight == null ? '' : format.field(set.targetWeight!),
+          ),
+      ];
+    }
   }
 
   @override
   void dispose() {
-    for (var controller in _controllers) {
+    for (var controller in [..._controllers, ..._weightControllers]) {
       controller.dispose();
     }
     super.dispose();
@@ -1539,6 +1309,10 @@ class _ExerciseCardState extends State<_ExerciseCard> {
         setNumber: i + 1,
         targetRange: _sets[i].targetRange,
         targetReps: _controllers[i].text.trim(),
+        // A weight the field says is out of range is no target; the field
+        // keeps saying so until it is fixed or cleared.
+        targetWeight:
+            WorkoutLimits.parseTargetWeight(_weightControllers[i].text).$1,
       ),
     );
     widget.onSetsChanged(updatedSets);
@@ -1656,7 +1430,6 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                           '${l10n.deleteExercise}: '
                           '${widget.exercise.localizedName(Localizations.localeOf(context).languageCode)}',
                       onPressed: widget.onDelete,
-                      visualDensity: VisualDensity.compact,
                     ),
                   ],
                 ),
@@ -1696,7 +1469,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Sets Configuration',
+                          l10n.setsLabel,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -1747,20 +1520,33 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                                 ),
                               ),
                               const SizedBox(width: 12),
+                              // Stacked, not side by side: "Ziel-
+                              // Wiederholungen" needs the row's width at 360 dp.
                               Expanded(
-                                child: TextField(
-                                  controller: controller,
-                                  decoration: InputDecoration(
-                                    labelText: l10n.targetReps,
-                                    hintText: l10n.targetRepsHint,
-                                    border: const OutlineInputBorder(),
-                                    isDense: true,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 12,
+                                child: Column(
+                                  children: [
+                                    TextField(
+                                      controller: controller,
+                                      decoration: InputDecoration(
+                                        labelText: l10n.targetReps,
+                                        hintText: l10n.targetRepsHint,
+                                        border: const OutlineInputBorder(),
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 12,
+                                            ),
+                                      ),
+                                      onChanged: (value) => _notifyParent(),
                                     ),
-                                  ),
-                                  onChanged: (value) => _notifyParent(),
+                                    const SizedBox(height: 8),
+                                    TargetWeightField(
+                                      controller: _weightControllers[index],
+                                      isDense: true,
+                                      onChanged: (_) => _notifyParent(),
+                                    ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -1772,7 +1558,6 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                                 ),
                                 tooltip: '${l10n.removeSet}: ${l10n.setLabel} ${set.setNumber}',
                                 onPressed: () => _removeSet(index),
-                                visualDensity: VisualDensity.compact,
                               ),
                             ],
                           ),
@@ -1810,6 +1595,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
         SetTemplates(setNumber: newSetNumber, targetRange: '', targetReps: ''),
       );
       _controllers.add(TextEditingController());
+      _weightControllers.add(TextEditingController());
       _notifyParent();
     });
   }
@@ -1820,6 +1606,8 @@ class _ExerciseCardState extends State<_ExerciseCard> {
         _sets.removeAt(index);
         _controllers[index].dispose();
         _controllers.removeAt(index);
+        _weightControllers[index].dispose();
+        _weightControllers.removeAt(index);
 
         // Renumber sets
         for (int i = 0; i < _sets.length; i++) {
@@ -1827,6 +1615,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
             setNumber: i + 1,
             targetRange: _sets[i].targetRange,
             targetReps: _sets[i].targetReps,
+            targetWeight: _sets[i].targetWeight,
           );
         }
         _notifyParent();
@@ -1970,21 +1759,34 @@ class _AddDaySpeedDialState extends State<_AddDaySpeedDial>
       mainAxisSize: MainAxisSize.min,
       children: [
         // Label
-        Material(
-          elevation: 2,
-          borderRadius: BorderRadius.circular(8),
-          color: backgroundColor.withValues(alpha: 0.9),
-          child: InkWell(
-            onTap: onTap,
+        Semantics(
+          button: true,
+          child: Material(
+            elevation: 2,
             borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: foregroundColor,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
+            color: backgroundColor.withValues(alpha: 0.9),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(8),
+              // 48 tall like the icon square beside it: the padding alone
+              // made a 36 px target. heightFactor keeps it from stretching
+              // to the Stack's height.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Align(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: foregroundColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1992,8 +1794,11 @@ class _AddDaySpeedDialState extends State<_AddDaySpeedDial>
         ),
         const SizedBox(width: 12),
 
-        // Icon button
-        Material(
+        // Icon button: the same action as the label beside it, so a screen
+        // reader hears it once, by name, instead of an unlabelled second
+        // button.
+        ExcludeSemantics(
+          child: Material(
           elevation: 4,
           borderRadius: BorderRadius.circular(12),
           color: backgroundColor,
@@ -2009,6 +1814,7 @@ class _AddDaySpeedDialState extends State<_AddDaySpeedDial>
               child: Icon(icon, color: foregroundColor),
             ),
           ),
+        ),
         ),
       ],
     );

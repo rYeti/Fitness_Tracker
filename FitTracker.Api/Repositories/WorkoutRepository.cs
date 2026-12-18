@@ -397,6 +397,7 @@ public class WorkoutRepository : IWorkoutRepository
 
         template.SetNumber = dto.SetNumber;
         template.TargetReps = dto.TargetReps;
+        template.TargetWeight = dto.TargetWeight;
         template.OrderPosition = dto.OrderPosition;
 
         await _context.SaveChangesAsync();

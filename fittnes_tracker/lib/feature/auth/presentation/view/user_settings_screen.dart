@@ -1,11 +1,11 @@
 import 'package:ForgeForm/feature/auth/data/models/auth_failure.dart';
 import 'package:ForgeForm/feature/auth/presentation/sign_out.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
-import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
 import 'package:ForgeForm/feature/onboarding/onboarding_screen.dart'
     show onboardingFieldDecoration;
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
+import 'package:ForgeForm/core/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ForgeForm/core/widgets/forge_app_bar.dart';
@@ -212,12 +212,7 @@ class _UserSettingsScreenState extends ConsumerState<UserSettingsScreen> {
 
   Future<void> _signOut() async {
     final signedOut = await confirmAndSignOut(context, ref);
-    if (!signedOut || !mounted) return;
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (_) => false,
-    );
+    if (signedOut) AppRouter.showRoot(signIn: true);
   }
 
   @override
@@ -478,6 +473,10 @@ class _PasswordField extends StatelessWidget {
       obscureText: obscure,
       decoration: onboardingFieldDecoration(context, label).copyWith(
         suffixIcon: IconButton(
+          tooltip:
+              obscure
+                  ? AppLocalizations.of(context)!.showPassword
+                  : AppLocalizations.of(context)!.hidePassword,
           icon: Icon(
             obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
             color: theme.colorScheme.onSurfaceVariant,

@@ -74,6 +74,7 @@ class _ExerciseSelectionModalState extends State<ExerciseSelectionModal> {
             children: [
               if (_selectedMuscleGroup != null)
                 IconButton(
+                  tooltip: AppLocalizations.of(context)!.back,
                   icon: const Icon(Icons.arrow_back),
                   onPressed: () {
                     setState(() {
@@ -92,6 +93,7 @@ class _ExerciseSelectionModalState extends State<ExerciseSelectionModal> {
                 ),
               ),
               IconButton(
+                tooltip: AppLocalizations.of(context)!.close,
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.of(context).pop(),
               ),

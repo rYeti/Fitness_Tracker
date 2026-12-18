@@ -170,6 +170,12 @@ abstract class AppLocalizations {
   /// **'Dashboard'**
   String get dashboard;
 
+  /// The Dashboard tab in the bottom navigation bar. The bar caps its labels at 130% text, and at that size "Dashboard" is 80dp in a 72dp destination and broke into "Dashboa / rd".
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navDashboardShort;
+
   /// No description provided for @food.
   ///
   /// In en, this message translates to:
@@ -193,6 +199,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Progress'**
   String get progress;
+
+  /// The Progress tab in the bottom navigation bar: one word of at most about 55dp at normal text size, so it still fits a 72dp destination at 130% text (the German "Fortschritt" did not).
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get navProgressShort;
 
   /// No description provided for @settings.
   ///
@@ -793,6 +805,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reps'**
   String get reps;
+
+  /// A column heading over rep counts in a narrow table. German abbreviates it ("Wdh."): "Wiederholungen" broke mid-word at 115% text.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get repsShort;
 
   /// No description provided for @removeSet.
   ///
@@ -2720,10 +2738,10 @@ abstract class AppLocalizations {
   /// **'Set up later'**
   String get profileSetupSkip;
 
-  /// No description provided for @onboardingAlreadyHaveAccount.
+  /// "Sign in" is joined by a no-break space, so a narrow line breaks after the question instead of leaving "in" alone.
   ///
   /// In en, this message translates to:
-  /// **'Already have an account? Sign in'**
+  /// **'Already have an account? Sign in'**
   String get onboardingAlreadyHaveAccount;
 
   /// No description provided for @onboardingWelcomeBody.
@@ -2851,6 +2869,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'e.g. 8 - 12'**
   String get targetRepsHintLong;
+
+  /// No description provided for @targetWeightKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Target weight (kg)'**
+  String get targetWeightKg;
+
+  /// No description provided for @targetWeightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get targetWeightHint;
+
+  /// No description provided for @targetWeightOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weight above 0 and up to {max} kg'**
+  String targetWeightOutOfRange(int max);
 
   /// No description provided for @createWorkoutPlan.
   ///
@@ -3014,11 +3050,29 @@ abstract class AppLocalizations {
   /// **'Use selected dates'**
   String get useSelectedDates;
 
-  /// No description provided for @searchExercisesHint.
+  /// No description provided for @searchExercises.
   ///
   /// In en, this message translates to:
-  /// **'Search exercises...'**
-  String get searchExercisesHint;
+  /// **'Search exercises'**
+  String get searchExercises;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// No description provided for @torchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn flashlight on'**
+  String get torchOn;
+
+  /// No description provided for @torchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn flashlight off'**
+  String get torchOff;
 
   /// No description provided for @invalidAgeHeight.
   ///
@@ -3206,11 +3260,41 @@ abstract class AppLocalizations {
   /// **'Switch to cycle'**
   String get switchToCycle;
 
-  /// No description provided for @planHasNoCycleYet.
+  /// No description provided for @editCycleHint.
   ///
   /// In en, this message translates to:
-  /// **'This plan has no cycle yet. Create a cycle plan to follow one.'**
-  String get planHasNoCycleYet;
+  /// **'Choose its days, their order and how long it runs.'**
+  String get editCycleHint;
+
+  /// No description provided for @cycleDayOneOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Day 1 is {date}. The days repeat in this order.'**
+  String cycleDayOneOn(String date);
+
+  /// No description provided for @cycleRunsUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs until {date}'**
+  String cycleRunsUntil(String date);
+
+  /// No description provided for @cycleNeedsAWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a workout to this plan first, then build its cycle.'**
+  String get cycleNeedsAWorkout;
+
+  /// No description provided for @saveCycleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this cycle?'**
+  String get saveCycleTitle;
+
+  /// No description provided for @saveCycleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date} your plan follows this cycle. Workouts from that day on that you haven\'t started are replaced. Today\'s workout and everything you\'ve done stay.'**
+  String saveCycleBody(String date);
 
   /// No description provided for @confirm.
   ///
@@ -3506,16 +3590,28 @@ abstract class AppLocalizations {
   /// **'Browse, create & edit exercises'**
   String get exercisesSubtitle;
 
+  /// No description provided for @theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get theme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get themeSystem;
+
   /// No description provided for @darkMode.
   ///
   /// In en, this message translates to:
-  /// **'Dark Mode'**
+  /// **'Dark mode'**
   String get darkMode;
 
   /// No description provided for @lightMode.
   ///
   /// In en, this message translates to:
-  /// **'Light Mode'**
+  /// **'Light mode'**
   String get lightMode;
 
   /// No description provided for @language.
@@ -4344,6 +4440,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to delete account. Please check your password and try again.'**
   String get deleteAccountError;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get accountDeleted;
 
   /// No description provided for @planDurationLabel.
   ///
@@ -6708,6 +6810,12 @@ abstract class AppLocalizations {
   /// **'{grams} g'**
   String gramsShort(int grams);
 
+  /// A food list row's macro line with the amount it is for, e.g. 'Per 100 g: 379 kcal · P 13 g · C 68 g · F 7 g'.
+  ///
+  /// In en, this message translates to:
+  /// **'Per {amount}: {macros}'**
+  String macrosPerAmount(String amount, String macros);
+
   /// No description provided for @foodCount.
   ///
   /// In en, this message translates to:
@@ -6756,6 +6864,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete {food}'**
   String deleteFoodEntry(String food);
+
+  /// No description provided for @saveMealAsTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {category} as a template'**
+  String saveMealAsTemplate(String category);
 
   /// No description provided for @addFoodToCategory.
   ///
@@ -9654,6 +9768,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Goals updated: {training} kcal on training days, {rest} kcal on rest days'**
   String adaptiveTdeeAppliedSplit(int training, int rest);
+
+  /// No description provided for @pleaseSelectSex.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select your sex'**
+  String get pleaseSelectSex;
+
+  /// No description provided for @registerDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave sign-up?'**
+  String get registerDiscardTitle;
+
+  /// No description provided for @registerDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you\'ve entered so far won\'t be kept.'**
+  String get registerDiscardBody;
+
+  /// No description provided for @registerDiscardLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get registerDiscardLeave;
+
+  /// No description provided for @registerKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get registerKeepEditing;
 }
 
 class _AppLocalizationsDelegate

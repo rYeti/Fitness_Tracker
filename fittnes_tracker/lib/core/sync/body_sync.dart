@@ -166,10 +166,10 @@ extension BodySync on SyncService {
       final theme = data['themeMode'] as String?;
       final fields = UserSettingsCompanion(
         dailyCalorieGoal: Value.absentIfNull(data['dailyCalorieGoal'] as int?),
-        // The server stores what it was sent; anything but these two would
-        // be a value the theme switch can't show.
+        // The server stores what it was sent; a value this build doesn't
+        // know is left out rather than stored as one it does.
         themeMode: Value.absentIfNull(
-          theme == 'dark' || theme == 'light' ? theme : null,
+          UserSettingsLimits.themeModeOf(theme).name == theme ? theme : null,
         ),
         name: Value.absentIfNull(data['name'] as String?),
         age: Value.absentIfNull(data['age'] as int?),

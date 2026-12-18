@@ -12,10 +12,12 @@
   "muscleGain": "Muskelaufbau",
   "maintenance": "Erhaltung",
   "dashboard": "Übersicht",
+  "navDashboardShort": "Start",
   "food": "Essen",
   "gym": "Fitnessstudio",
   "navGymShort": "Training",
   "progress": "Fortschritt",
+  "navProgressShort": "Verlauf",
   "settings": "Einstellungen",
   "appearance": "Erscheinungsbild",
   "refresh": "Aktualisieren",
@@ -210,6 +212,7 @@
   "noSetsConfigured": "Keine Sätze konfiguriert",
   "sets": "Sätze",
   "reps": "Wiederholungen",
+  "repsShort": "Wdh.",
   "removeSet": "Satz entfernen",
   "noSetsAddedYet": "Noch keine Sätze hinzugefügt",
   "weightChartNotEnoughData": "Trag mindestens zwei Gewichte ein, um das Diagramm zu sehen",
@@ -445,7 +448,7 @@
   "weightCalorieCorrelation": "Gewicht & Kalorien Korrelation",
   "maxWeight": "Maximalgewicht",
   "workoutProgress": "Trainingsfortschritt",
-  "workoutComplete": "Training abgeschlossen!",
+  "workoutComplete": "Training beendet!",
   "workoutNotes": "Trainingsnotizen",
   "coachNote": "Notiz vom Trainer",
   "@coachNote": {},
@@ -878,6 +881,9 @@
   "targetReps": "Ziel-Wiederholungen",
   "targetRepsHint": "z.B. 8-12",
   "targetRepsHintLong": "z.B. 8 - 12",
+  "targetWeightKg": "Zielgewicht (kg)",
+  "targetWeightHint": "Optional",
+  "targetWeightOutOfRange": "Gib ein Gewicht über 0 und bis {max} kg ein",
   "createWorkoutPlan": "Trainingsplan erstellen",
   "planName": "Planname",
   "planNameHint": "z.B. Anfänger-Kraftprogramm",
@@ -912,7 +918,10 @@
   "barcodeNotSupportedWeb": "Barcode-Scannen wird im Web nicht unterstützt",
   "selectWorkoutDates": "Trainingsdaten auswählen",
   "useSelectedDates": "Ausgewählte Daten verwenden",
-  "searchExercisesHint": "Übungen suchen...",
+  "searchExercises": "Übungen suchen",
+  "clearSearch": "Suche leeren",
+  "torchOn": "Taschenlampe einschalten",
+  "torchOff": "Taschenlampe ausschalten",
   "invalidAgeHeight": "Bitte gültiges Alter und gültige Körpergröße eingeben",
   "searchOnlineTab": "Online suchen",
   "login": "Anmelden",
@@ -944,7 +953,12 @@
   "switchToCyclePlanBody": "Dein Zyklus geht nach dem letzten Training weiter, das du gemacht hast. Wähle, wie lange er läuft.",
   "cycleResumesWith": "Beginnt mit {workout} am {date}",
   "switchToCycle": "Zum Zyklus wechseln",
-  "planHasNoCycleYet": "Dieser Plan hat noch keinen Zyklus. Erstelle einen Zyklus-Plan, um einem zu folgen.",
+  "editCycleHint": "Wähle die Tage, ihre Reihenfolge und wie lange er läuft.",
+  "cycleDayOneOn": "Tag 1 ist {date}. Die Tage wiederholen sich in dieser Reihenfolge.",
+  "cycleRunsUntil": "Läuft bis {date}",
+  "cycleNeedsAWorkout": "Füge diesem Plan zuerst ein Training hinzu, dann kannst du seinen Zyklus erstellen.",
+  "saveCycleTitle": "Diesen Zyklus speichern?",
+  "saveCycleBody": "Ab {date} folgt dein Plan diesem Zyklus. Trainings ab diesem Tag, die du noch nicht begonnen hast, werden ersetzt. Das heutige Training und alles, was du schon gemacht hast, bleiben.",
   "confirm": "Bestätigen",
   "addWorkoutForDate": "Training für {date} hinzufügen",
   "@addWorkoutForDate": {
@@ -1043,6 +1057,8 @@
   "muscleGroupAbs": "Bauch",
   "muscleGroupFullBody": "Ganzkörper",
   "exercisesSubtitle": "Übungen durchsuchen, erstellen & bearbeiten",
+  "theme": "Design",
+  "themeSystem": "Systemstandard",
   "darkMode": "Dunkelmodus",
   "lightMode": "Hellmodus",
   "language": "Sprache",
@@ -1364,6 +1380,7 @@
   "deleteAccount": "Konto löschen",
   "deleteAccountWarning": "Dies löscht dein Konto und alles darin dauerhaft: Trainings, Mahlzeiten, Gewicht, Körpermaße, Fortschrittsfotos, Check-ins und Chats. Trainer-Beziehungen enden, und ein Trainer-Tarif wird gekündigt. Ein Premium-Abo aus Google Play oder dem App Store musst du dort kündigen. Dies kann nicht rückgängig gemacht werden.",
   "deleteAccountError": "Konto konnte nicht gelöscht werden. Bitte überprüfe dein Passwort und versuche es erneut.",
+  "accountDeleted": "Dein Konto wurde gelöscht.",
   "planDurationLabel": "Plan-Dauer",
   "nWeeks": "{count} Wochen",
   "@nWeeks": {
@@ -1809,6 +1826,7 @@
   "carbsShort": "K",
   "fatShort": "F",
   "gramsShort": "{grams} g",
+  "macrosPerAmount": "Pro {amount}: {macros}",
   "foodCount": "{count, plural, =1{1 Lebensmittel} other{{count} Lebensmittel}}",
   "mealDetailSemantics": "{meal}, {calories} kcal. Öffnen, um alle erfassten Lebensmittel zu sehen.",
   "foodRowSemantics": "{name}, {grams} Gramm, {calories} kcal, Protein {protein} g, Kohlenhydrate {carbs} g, Fett {fat} g",
@@ -1825,6 +1843,14 @@
   "@deleteFoodEntry": {
     "placeholders": {
       "food": {
+        "type": "String"
+      }
+    }
+  },
+  "saveMealAsTemplate": "{category} als Vorlage speichern",
+  "@saveMealAsTemplate": {
+    "placeholders": {
+      "category": {
         "type": "String"
       }
     }
@@ -2579,5 +2605,15 @@
   "ownGoalsSeparateRestDayHint": "Ein Tag mit geplantem oder eingetragenem Training ist ein Trainingstag.",
   "ownGoalsSaveFailed": "Deine Ziele konnten nicht gespeichert werden. Versuch es noch einmal.",
   "paywallFeatureRestDayGoals": "Eigene Kalorien- und Makroziele für Trainings- und Ruhetage",
-  "adaptiveTdeeAppliedSplit": "Ziele aktualisiert: {training} kcal an Trainingstagen, {rest} kcal an Ruhetagen"
+  "adaptiveTdeeAppliedSplit": "Ziele aktualisiert: {training} kcal an Trainingstagen, {rest} kcal an Ruhetagen",
+  "pleaseSelectSex": "Bitte wähle dein Geschlecht aus",
+  "@pleaseSelectSex": {},
+  "registerDiscardTitle": "Registrierung verlassen?",
+  "@registerDiscardTitle": {},
+  "registerDiscardBody": "Was du bisher eingegeben hast, wird nicht gespeichert.",
+  "@registerDiscardBody": {},
+  "registerDiscardLeave": "Verlassen",
+  "@registerDiscardLeave": {},
+  "registerKeepEditing": "Weiter bearbeiten",
+  "@registerKeepEditing": {}
 }

@@ -13,10 +13,13 @@ See `docs/android-release.md`.
 
 ## Unreleased
 
-- Wechselst du von der freien Auswahl zurück in den Zyklus, plant die App deine Trainings wieder ein, weiter nach deinem letzten.
-- Lege in den Einstellungen eigene Ziele für Protein, Kohlenhydrate und Fett fest. Mit Premium auch eigene Kalorien- und Makroziele für Trainings- und Ruhetage.
-- Änderungen deines Trainers erscheinen, sobald du die App neu öffnest.
-- Trainer-Konsole: Die Kundentabelle im Dashboard passt wieder auf den Handybildschirm.
+- Baue oder ändere den Zyklus deines eigenen Plans; nach der freien Auswahl geht er weiter.
+- Eigene Ziele für Protein, Kohlenhydrate und Fett. Mit Premium getrennt für Trainings- und Ruhetage.
+- Gib geplanten Sätzen ein Zielgewicht; das Training bietet es an.
+- Speichere eine Mahlzeit als Vorlage.
+- Das Design folgt deinem Handy, bis du eins wählst.
+- Trainer-Änderungen erscheinen beim Öffnen; die Kundentabelle der Konsole passt aufs Handy.
+- Große Schrift passt, Zurück behält Eingaben.
 
 ## 1.0.2+46
 

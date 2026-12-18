@@ -44,6 +44,31 @@ class AppRouter {
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
 
+  static int _rootBuilds = 0;
+
+  /// After signing in or out: `/` built again for the new state, with every
+  /// route that was over it gone.
+  ///
+  /// Both used to push the next screen with `pushReplacement` or
+  /// `pushAndRemoveUntil`, which the router never hears of. Signing in left
+  /// the welcome screen under the app, so every tab root showed a back arrow
+  /// into it; signing out removed the router's own `/` page, which the next
+  /// `context.push` built again: a second app under the first.
+  ///
+  /// [signIn]: on a phone, the sign-in screen goes over the welcome screen, as
+  /// signing out has always shown it (on the web `/` is the sign-in screen).
+  static void showRoot({bool signIn = false}) {
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) return;
+    navigator.popUntil((route) => route.isFirst);
+    // A new `extra`: going to `/` from `/` is otherwise "no change", and its
+    // builder has to run again to see who is signed in.
+    GoRouter.of(navigator.context).go('/', extra: ++_rootBuilds);
+    if (signIn && !kIsWeb) {
+      navigator.push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+    }
+  }
+
   /// [isSignedIn] is a callback, not a boolean.
   ///
   /// A captured `hasToken` is the state at app start, and the router outlives

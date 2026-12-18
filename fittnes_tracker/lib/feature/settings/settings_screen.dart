@@ -5,8 +5,6 @@ import 'package:ForgeForm/core/widgets/legal_links.dart';
 import 'package:ForgeForm/core/data_export/data_exporter.dart';
 import 'package:ForgeForm/feature/auth/data/repositories/auth_repository.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart'
-    as auth_login;
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
 import 'package:ForgeForm/core/app_database.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
@@ -33,6 +31,7 @@ import 'package:ForgeForm/feature/weight_tracking/presentation/providers/weight_
 import 'package:ForgeForm/feature/check_in/presentation/check_in_provider.dart';
 import 'package:ForgeForm/core/services/notification_service.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
+import 'package:ForgeForm/core/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -185,7 +184,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder:
-          (_) => AlertDialog(
+          (dialogContext) => AlertDialog(
+            // Scrolls at large text sizes, so the field and the buttons never
+            // overlap (#243). This is the GDPR deletion path.
+            scrollable: true,
             title: Text(l10n.deleteAccount),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -205,11 +207,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(context, false),
+                onPressed: () => Navigator.pop(dialogContext, false),
                 child: Text(l10n.cancel),
               ),
               TextButton(
-                onPressed: () => Navigator.pop(context, true),
+                onPressed: () => Navigator.pop(dialogContext, true),
                 style: TextButton.styleFrom(foregroundColor: colorScheme.error),
                 child: Text(l10n.deleteAccount),
               ),
@@ -237,10 +239,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
         await ref.read(authProvider.notifier).logout();
         if (context.mounted) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const auth_login.LoginScreen()),
-            (_) => false,
-          );
+          final messenger = ScaffoldMessenger.of(context);
+          AppRouter.showRoot(signIn: true);
+          // Without it, testers could not tell whether the deletion worked (#253).
+          messenger.showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));
         }
       } catch (e) {
         // A 503 means the API kept the account because a subscription could not be
@@ -533,7 +535,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final calorieGoalProvider = Provider.of<UserGoalsProvider>(context);
     final targetsLocked = calorieGoalProvider.targetsSetByTrainer;
     final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDark = themeProvider.themeMode == ThemeMode.dark;
     final localeProvider = Provider.of<LocaleProvider>(context);
     final hasPremium = context.watch<AccessProvider>().hasPremiumAccess;
     final isTrainer = context.watch<AccessProvider>().isTrainer;
@@ -542,7 +543,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!calorieGoalProvider.isLoaded) {
       return Scaffold(
         backgroundColor: colorScheme.surface,
-        appBar: ForgeAppBar(title: l10n.settings),
+        appBar: ForgeAppBar(title: l10n.profile),
         body: Center(
           child: CircularProgressIndicator(color: colorScheme.primary),
         ),
@@ -556,7 +557,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      appBar: ForgeAppBar(title: l10n.settings),
+      appBar: ForgeAppBar(title: l10n.profile),
       body: ContentPane(
         child: SingleChildScrollView(
           // Bottom padding is not symmetric with the top: the last field ends
@@ -1050,14 +1051,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   child: Column(
                     children: [
-                      SwitchListTile(
-                        secondary: Icon(
-                          isDark ? Icons.dark_mode : Icons.light_mode,
+                      // Three values, not a switch: "follow the system" is
+                      // a choice of its own (docs/system-theme.md). Laid out
+                      // like Language below, for the same reason.
+                      ListTile(
+                        leading: Icon(
+                          Icons.contrast,
                           color: colorScheme.onSurfaceVariant,
                         ),
-                        title: Text(isDark ? l10n.darkMode : l10n.lightMode),
-                        value: isDark,
-                        onChanged: (_) => themeProvider.toggleTheme(),
+                        title: Text(l10n.theme),
+                        subtitle: DropdownButton<ThemeMode>(
+                          isExpanded: true,
+                          value: themeProvider.themeMode,
+                          underline: const SizedBox(),
+                          items: [
+                            DropdownMenuItem(
+                              value: ThemeMode.system,
+                              child: Text(l10n.themeSystem),
+                            ),
+                            DropdownMenuItem(
+                              value: ThemeMode.light,
+                              child: Text(l10n.lightMode),
+                            ),
+                            DropdownMenuItem(
+                              value: ThemeMode.dark,
+                              child: Text(l10n.darkMode),
+                            ),
+                          ],
+                          onChanged: (mode) {
+                            if (mode != null) themeProvider.setThemeMode(mode);
+                          },
+                        ),
                       ),
                       Divider(height: 1, indent: 16, endIndent: 16),
                       ListTile(
@@ -1066,7 +1090,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: colorScheme.onSurfaceVariant,
                         ),
                         title: Text(l10n.language),
-                        trailing: DropdownButton<String?>(
+                        // Under the title, not trailing: a trailing dropdown
+                        // takes its widest item's width first, and at 130 %
+                        // text that left "Language" too little to fit.
+                        subtitle: DropdownButton<String?>(
+                          isExpanded: true,
                           value: localeProvider.locale?.languageCode,
                           underline: const SizedBox(),
                           items: [
@@ -1352,14 +1380,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             context,
                             ref,
                           );
-                          if (signedOut && context.mounted) {
-                            Navigator.of(context).pushAndRemoveUntil(
-                              MaterialPageRoute(
-                                builder: (_) => const auth_login.LoginScreen(),
-                              ),
-                              (_) => false,
-                            );
-                          }
+                          if (signedOut) AppRouter.showRoot(signIn: true);
                         },
                       ),
                     );
@@ -1417,8 +1438,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 16),
 
                 Center(
-                  child: GestureDetector(
-                    onTap:
+                  // A TextButton, not a GestureDetector round the text: that
+                  // was 81x19 and announced no button.
+                  child: TextButton(
+                    onPressed:
                         () => launchUrl(
                           Uri.parse('https://forgeform.de/'),
                         ),

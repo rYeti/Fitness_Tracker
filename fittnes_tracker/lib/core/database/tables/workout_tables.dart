@@ -283,6 +283,10 @@ class WorkoutSetTemplateTable extends Table {
   // Target reps as string (e.g., "8-12", "10", "15-20")
   TextColumn get targetReps => text()();
 
+  // The weight planned for the set, in kg; null when the plan names none
+  // (never 0). docs/planned-set-targets.md.
+  RealColumn get targetWeight => real().nullable()();
+
   // Order position for sorting
   IntColumn get orderPosition => integer()();
 

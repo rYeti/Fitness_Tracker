@@ -37,7 +37,10 @@ class UserSettings extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get dailyCalorieGoal =>
       integer().withDefault(const Constant(2000))();
-  TextColumn get themeMode => text().withDefault(const Constant('light'))();
+  /// `system`, `light` or `dark` (`ThemeMode.name`). A client default, not a
+  /// SQL one: an install made before it keeps `DEFAULT 'light'` in its DDL,
+  /// which a row inserted after an account switch would otherwise take.
+  TextColumn get themeMode => text().clientDefault(() => 'system')();
   // Profile fields
   TextColumn get name => text().withDefault(const Constant(''))();
   IntColumn get age => integer().withDefault(const Constant(30))();

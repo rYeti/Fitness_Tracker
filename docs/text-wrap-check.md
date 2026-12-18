@@ -170,7 +170,7 @@ right for production and was left alone.
 
 | Where | Language, width | Label | Box / needed | Fix |
 |---|---|---|---|---|
-| Bottom bar, Gym tab | de, 360 | Fitnessstudio | 72 / 80 | `navGymShort`: "Training" (the app bar keeps "Fitnessstudio") |
+| Bottom bar, Gym tab | de, 360 | Fitnessstudio | 72 / 80 | `navGymShort`: "Training". The app bar kept "Fitnessstudio" until December 2026; it now uses `navGymShort` too, so the title matches the tab (`docs/agent-tester-findings-2026-12.md` §10) |
 | Register, account type | en+de, 360 | Coaching clients / Ich betreue Kunden | 98 / 109, 128 | "For clients" / "Für Kunden", parallel to "For myself" / "Für mich" |
 | New plan wizard, stepper | en+de, 360 | Workout name | 80 / 89 | step label `stepName`: "Name" |
 | Meal templates, tabs | en+de, 360 | Breakfast / Mittagessen / Abendessen | 58 / 62–79 (cut) | tab label padding 4 instead of 16 |

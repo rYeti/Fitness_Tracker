@@ -96,16 +96,25 @@ class WeightProgressCard extends StatelessWidget {
     final weightChange = currentWeight - startingWeight;
     final isPositiveProgress =
         isWeightLoss ? weightChange < 0 : weightChange > 0;
+    // What the chip shows, "0.0 kg", is no change, whichever way the raw
+    // difference leans: it read as a red rising arrow (#255).
+    final unchanged = weightChange.abs() < 0.05;
 
     // The status-badge pair for the theme in use. Fixed light pastels drew
-    // a pale pill on the dark card.
+    // a pale pill on the dark card. No tone for no change.
     final tone = isPositiveProgress ? StatusTone.ok : StatusTone.bad;
-    final badgeColor = StatusBadge.tintOf(tone, theme.brightness);
-    final badgeTextColor = StatusBadge.foregroundOf(tone, theme.brightness);
-    final trendIcon = isPositiveProgress
-        ? (isWeightLoss ? Icons.trending_down : Icons.trending_up)
-        : (isWeightLoss ? Icons.trending_up : Icons.trending_down);
-    final changeSign = weightChange > 0 ? '+' : '';
+    final badgeColor = unchanged
+        ? theme.colorScheme.surfaceContainerHighest
+        : StatusBadge.tintOf(tone, theme.brightness);
+    final badgeTextColor = unchanged
+        ? theme.colorScheme.onSurfaceVariant
+        : StatusBadge.foregroundOf(tone, theme.brightness);
+    final trendIcon = unchanged
+        ? Icons.trending_flat
+        : weightChange < 0
+        ? Icons.trending_down
+        : Icons.trending_up;
+    final changeSign = weightChange > 0 && !unchanged ? '+' : '';
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -134,7 +143,7 @@ class WeightProgressCard extends StatelessWidget {
                     Icon(trendIcon, size: 16, color: badgeTextColor),
                     const SizedBox(width: 4),
                     Text(
-                      '$changeSign${DisplayFormat.of(context).kg(weightChange)}',
+                      '$changeSign${DisplayFormat.of(context).kg(unchanged ? 0 : weightChange)}',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -166,13 +175,13 @@ class WeightProgressCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${l10n.weightStarting} ${DisplayFormat.of(context).compact(startingWeight)}',
+                '${l10n.weightStarting} ${DisplayFormat.of(context).compact(startingWeight)} ${l10n.kg}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               Text(
-                '${l10n.weightGoalLabel} ${DisplayFormat.of(context).compact(goalWeight)}',
+                '${l10n.weightGoalLabel} ${DisplayFormat.of(context).compact(goalWeight)} ${l10n.kg}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

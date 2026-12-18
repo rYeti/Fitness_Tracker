@@ -1415,7 +1415,7 @@ class $UserSettingsTable extends UserSettings
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: const Constant('light'),
+    clientDefault: () => 'system',
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
@@ -1516,17 +1516,17 @@ class $UserSettingsTable extends UserSettings
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
-  static const VerificationMeta _ownGoalsJsonMeta =
-      const VerificationMeta('ownGoalsJson');
+  static const VerificationMeta _ownGoalsJsonMeta = const VerificationMeta(
+    'ownGoalsJson',
+  );
   @override
-  late final GeneratedColumn<String> ownGoalsJson =
-      GeneratedColumn<String>(
-        'own_goals_json',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      );
+  late final GeneratedColumn<String> ownGoalsJson = GeneratedColumn<String>(
+    'own_goals_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _syncStatusMeta = const VerificationMeta(
     'syncStatus',
   );
@@ -1797,6 +1797,13 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
   /// only ever replaced whole. Added in schema 48; see
   /// docs/trainer-nutrition-targets.md.
   final String? trainerTargetsJson;
+
+  /// The user's own nutrition goals as the server's `goals` sent them
+  /// (`NutritionTargets.encode`), or null while this device has never had any:
+  /// then the push sends no `goals` and the server keeps what it holds. The
+  /// training-day calories in it are always [dailyCalorieGoal]'s, never its
+  /// own (`NutritionTargets.ownGoals`). User-owned and pushed, unlike
+  /// [trainerTargetsJson]. Added in schema 52; see docs/own-nutrition-goals.md.
   final String? ownGoalsJson;
 
   /// Maps to [SyncStatus] by index. Defaults to [SyncStatus.pending]: a row
@@ -1912,9 +1919,7 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
       trainerTargetsJson: serializer.fromJson<String?>(
         json['trainerTargetsJson'],
       ),
-      ownGoalsJson: serializer.fromJson<String?>(
-        json['ownGoalsJson'],
-      ),
+      ownGoalsJson: serializer.fromJson<String?>(json['ownGoalsJson']),
       syncStatus: serializer.fromJson<int>(json['syncStatus']),
       localRev: serializer.fromJson<int>(json['localRev']),
     );
@@ -1967,16 +1972,14 @@ class UserSetting extends DataClass implements Insertable<UserSetting> {
     sex: sex ?? this.sex,
     activityLevel: activityLevel ?? this.activityLevel,
     goalType: goalType ?? this.goalType,
-    startingWeight: startingWeight.present ? startingWeight.value : this.startingWeight,
+    startingWeight:
+        startingWeight.present ? startingWeight.value : this.startingWeight,
     goalWeight: goalWeight.present ? goalWeight.value : this.goalWeight,
     trainerTargetsJson:
         trainerTargetsJson.present
             ? trainerTargetsJson.value
             : this.trainerTargetsJson,
-    ownGoalsJson:
-        ownGoalsJson.present
-            ? ownGoalsJson.value
-            : this.ownGoalsJson,
+    ownGoalsJson: ownGoalsJson.present ? ownGoalsJson.value : this.ownGoalsJson,
     syncStatus: syncStatus ?? this.syncStatus,
     localRev: localRev ?? this.localRev,
   );
@@ -2159,8 +2162,7 @@ class UserSettingsCompanion extends UpdateCompanion<UserSetting> {
       if (goalWeight != null) 'goal_weight': goalWeight,
       if (trainerTargetsJson != null)
         'trainer_targets_json': trainerTargetsJson,
-      if (ownGoalsJson != null)
-        'own_goals_json': ownGoalsJson,
+      if (ownGoalsJson != null) 'own_goals_json': ownGoalsJson,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (localRev != null) 'local_rev': localRev,
     });
@@ -6427,8 +6429,11 @@ class WorkoutPlanTableData extends DataClass
   final bool isFreeChoice;
   final int? durationDays;
 
-  /// Whether a trainer gave the user this plan — server-owned: pulled, never
-  /// pushed, and written by the pull even over a dirty row.
+  /// Whether a trainer gave the user this plan, so its schedule is the
+  /// trainer's. Owned by the server: the pull writes it, even over a row with
+  /// an unsent change, and the push never sends it — which is also why it is
+  /// not in `sync_triggers.dart`, where a column the device pushes is listed.
+  /// See `docs/trainer-plan-schedules.md`.
   final bool assignedByTrainer;
   final String? serverId;
   final int syncStatus;
@@ -10039,6 +10044,17 @@ class $WorkoutSetTemplateTableTable extends WorkoutSetTemplateTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _targetWeightMeta = const VerificationMeta(
+    'targetWeight',
+  );
+  @override
+  late final GeneratedColumn<double> targetWeight = GeneratedColumn<double>(
+    'target_weight',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _orderPositionMeta = const VerificationMeta(
     'orderPosition',
   );
@@ -10080,6 +10096,7 @@ class $WorkoutSetTemplateTableTable extends WorkoutSetTemplateTable
     workoutExerciseId,
     setNumber,
     targetReps,
+    targetWeight,
     orderPosition,
     serverId,
     syncStatus,
@@ -10125,6 +10142,15 @@ class $WorkoutSetTemplateTableTable extends WorkoutSetTemplateTable
       );
     } else if (isInserting) {
       context.missing(_targetRepsMeta);
+    }
+    if (data.containsKey('target_weight')) {
+      context.handle(
+        _targetWeightMeta,
+        targetWeight.isAcceptableOrUnknown(
+          data['target_weight']!,
+          _targetWeightMeta,
+        ),
+      );
     }
     if (data.containsKey('order_position')) {
       context.handle(
@@ -10178,6 +10204,10 @@ class $WorkoutSetTemplateTableTable extends WorkoutSetTemplateTable
             DriftSqlType.string,
             data['${effectivePrefix}target_reps'],
           )!,
+      targetWeight: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}target_weight'],
+      ),
       orderPosition:
           attachedDatabase.typeMapping.read(
             DriftSqlType.int,
@@ -10207,6 +10237,7 @@ class WorkoutSetTemplateData extends DataClass
   final int workoutExerciseId;
   final int setNumber;
   final String targetReps;
+  final double? targetWeight;
   final int orderPosition;
   final String? serverId;
   final int syncStatus;
@@ -10215,6 +10246,7 @@ class WorkoutSetTemplateData extends DataClass
     required this.workoutExerciseId,
     required this.setNumber,
     required this.targetReps,
+    this.targetWeight,
     required this.orderPosition,
     this.serverId,
     required this.syncStatus,
@@ -10226,6 +10258,9 @@ class WorkoutSetTemplateData extends DataClass
     map['workout_exercise_id'] = Variable<int>(workoutExerciseId);
     map['set_number'] = Variable<int>(setNumber);
     map['target_reps'] = Variable<String>(targetReps);
+    if (!nullToAbsent || targetWeight != null) {
+      map['target_weight'] = Variable<double>(targetWeight);
+    }
     map['order_position'] = Variable<int>(orderPosition);
     if (!nullToAbsent || serverId != null) {
       map['server_id'] = Variable<String>(serverId);
@@ -10240,6 +10275,10 @@ class WorkoutSetTemplateData extends DataClass
       workoutExerciseId: Value(workoutExerciseId),
       setNumber: Value(setNumber),
       targetReps: Value(targetReps),
+      targetWeight:
+          targetWeight == null && nullToAbsent
+              ? const Value.absent()
+              : Value(targetWeight),
       orderPosition: Value(orderPosition),
       serverId:
           serverId == null && nullToAbsent
@@ -10259,6 +10298,7 @@ class WorkoutSetTemplateData extends DataClass
       workoutExerciseId: serializer.fromJson<int>(json['workoutExerciseId']),
       setNumber: serializer.fromJson<int>(json['setNumber']),
       targetReps: serializer.fromJson<String>(json['targetReps']),
+      targetWeight: serializer.fromJson<double?>(json['targetWeight']),
       orderPosition: serializer.fromJson<int>(json['orderPosition']),
       serverId: serializer.fromJson<String?>(json['serverId']),
       syncStatus: serializer.fromJson<int>(json['syncStatus']),
@@ -10272,6 +10312,7 @@ class WorkoutSetTemplateData extends DataClass
       'workoutExerciseId': serializer.toJson<int>(workoutExerciseId),
       'setNumber': serializer.toJson<int>(setNumber),
       'targetReps': serializer.toJson<String>(targetReps),
+      'targetWeight': serializer.toJson<double?>(targetWeight),
       'orderPosition': serializer.toJson<int>(orderPosition),
       'serverId': serializer.toJson<String?>(serverId),
       'syncStatus': serializer.toJson<int>(syncStatus),
@@ -10283,6 +10324,7 @@ class WorkoutSetTemplateData extends DataClass
     int? workoutExerciseId,
     int? setNumber,
     String? targetReps,
+    Value<double?> targetWeight = const Value.absent(),
     int? orderPosition,
     Value<String?> serverId = const Value.absent(),
     int? syncStatus,
@@ -10291,6 +10333,7 @@ class WorkoutSetTemplateData extends DataClass
     workoutExerciseId: workoutExerciseId ?? this.workoutExerciseId,
     setNumber: setNumber ?? this.setNumber,
     targetReps: targetReps ?? this.targetReps,
+    targetWeight: targetWeight.present ? targetWeight.value : this.targetWeight,
     orderPosition: orderPosition ?? this.orderPosition,
     serverId: serverId.present ? serverId.value : this.serverId,
     syncStatus: syncStatus ?? this.syncStatus,
@@ -10307,6 +10350,10 @@ class WorkoutSetTemplateData extends DataClass
       setNumber: data.setNumber.present ? data.setNumber.value : this.setNumber,
       targetReps:
           data.targetReps.present ? data.targetReps.value : this.targetReps,
+      targetWeight:
+          data.targetWeight.present
+              ? data.targetWeight.value
+              : this.targetWeight,
       orderPosition:
           data.orderPosition.present
               ? data.orderPosition.value
@@ -10324,6 +10371,7 @@ class WorkoutSetTemplateData extends DataClass
           ..write('workoutExerciseId: $workoutExerciseId, ')
           ..write('setNumber: $setNumber, ')
           ..write('targetReps: $targetReps, ')
+          ..write('targetWeight: $targetWeight, ')
           ..write('orderPosition: $orderPosition, ')
           ..write('serverId: $serverId, ')
           ..write('syncStatus: $syncStatus')
@@ -10337,6 +10385,7 @@ class WorkoutSetTemplateData extends DataClass
     workoutExerciseId,
     setNumber,
     targetReps,
+    targetWeight,
     orderPosition,
     serverId,
     syncStatus,
@@ -10349,6 +10398,7 @@ class WorkoutSetTemplateData extends DataClass
           other.workoutExerciseId == this.workoutExerciseId &&
           other.setNumber == this.setNumber &&
           other.targetReps == this.targetReps &&
+          other.targetWeight == this.targetWeight &&
           other.orderPosition == this.orderPosition &&
           other.serverId == this.serverId &&
           other.syncStatus == this.syncStatus);
@@ -10360,6 +10410,7 @@ class WorkoutSetTemplateTableCompanion
   final Value<int> workoutExerciseId;
   final Value<int> setNumber;
   final Value<String> targetReps;
+  final Value<double?> targetWeight;
   final Value<int> orderPosition;
   final Value<String?> serverId;
   final Value<int> syncStatus;
@@ -10368,6 +10419,7 @@ class WorkoutSetTemplateTableCompanion
     this.workoutExerciseId = const Value.absent(),
     this.setNumber = const Value.absent(),
     this.targetReps = const Value.absent(),
+    this.targetWeight = const Value.absent(),
     this.orderPosition = const Value.absent(),
     this.serverId = const Value.absent(),
     this.syncStatus = const Value.absent(),
@@ -10377,6 +10429,7 @@ class WorkoutSetTemplateTableCompanion
     required int workoutExerciseId,
     required int setNumber,
     required String targetReps,
+    this.targetWeight = const Value.absent(),
     required int orderPosition,
     this.serverId = const Value.absent(),
     this.syncStatus = const Value.absent(),
@@ -10389,6 +10442,7 @@ class WorkoutSetTemplateTableCompanion
     Expression<int>? workoutExerciseId,
     Expression<int>? setNumber,
     Expression<String>? targetReps,
+    Expression<double>? targetWeight,
     Expression<int>? orderPosition,
     Expression<String>? serverId,
     Expression<int>? syncStatus,
@@ -10398,6 +10452,7 @@ class WorkoutSetTemplateTableCompanion
       if (workoutExerciseId != null) 'workout_exercise_id': workoutExerciseId,
       if (setNumber != null) 'set_number': setNumber,
       if (targetReps != null) 'target_reps': targetReps,
+      if (targetWeight != null) 'target_weight': targetWeight,
       if (orderPosition != null) 'order_position': orderPosition,
       if (serverId != null) 'server_id': serverId,
       if (syncStatus != null) 'sync_status': syncStatus,
@@ -10409,6 +10464,7 @@ class WorkoutSetTemplateTableCompanion
     Value<int>? workoutExerciseId,
     Value<int>? setNumber,
     Value<String>? targetReps,
+    Value<double?>? targetWeight,
     Value<int>? orderPosition,
     Value<String?>? serverId,
     Value<int>? syncStatus,
@@ -10418,6 +10474,7 @@ class WorkoutSetTemplateTableCompanion
       workoutExerciseId: workoutExerciseId ?? this.workoutExerciseId,
       setNumber: setNumber ?? this.setNumber,
       targetReps: targetReps ?? this.targetReps,
+      targetWeight: targetWeight ?? this.targetWeight,
       orderPosition: orderPosition ?? this.orderPosition,
       serverId: serverId ?? this.serverId,
       syncStatus: syncStatus ?? this.syncStatus,
@@ -10439,6 +10496,9 @@ class WorkoutSetTemplateTableCompanion
     if (targetReps.present) {
       map['target_reps'] = Variable<String>(targetReps.value);
     }
+    if (targetWeight.present) {
+      map['target_weight'] = Variable<double>(targetWeight.value);
+    }
     if (orderPosition.present) {
       map['order_position'] = Variable<int>(orderPosition.value);
     }
@@ -10458,6 +10518,7 @@ class WorkoutSetTemplateTableCompanion
           ..write('workoutExerciseId: $workoutExerciseId, ')
           ..write('setNumber: $setNumber, ')
           ..write('targetReps: $targetReps, ')
+          ..write('targetWeight: $targetWeight, ')
           ..write('orderPosition: $orderPosition, ')
           ..write('serverId: $serverId, ')
           ..write('syncStatus: $syncStatus')
@@ -16537,6 +16598,7 @@ typedef $$WorkoutPlanTableTableCreateCompanionBuilder =
       required String cyclePatternJson,
       Value<bool> isFreeChoice,
       Value<int?> durationDays,
+      Value<bool> assignedByTrainer,
       Value<String?> serverId,
       Value<int> syncStatus,
       Value<int> localRev,
@@ -16552,6 +16614,7 @@ typedef $$WorkoutPlanTableTableUpdateCompanionBuilder =
       Value<String> cyclePatternJson,
       Value<bool> isFreeChoice,
       Value<int?> durationDays,
+      Value<bool> assignedByTrainer,
       Value<String?> serverId,
       Value<int> syncStatus,
       Value<int> localRev,
@@ -16681,6 +16744,11 @@ class $$WorkoutPlanTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get assignedByTrainer => $composableBuilder(
+    column: $table.assignedByTrainer,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get serverId => $composableBuilder(
     column: $table.serverId,
     builder: (column) => ColumnFilters(column),
@@ -16803,6 +16871,11 @@ class $$WorkoutPlanTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get assignedByTrainer => $composableBuilder(
+    column: $table.assignedByTrainer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get serverId => $composableBuilder(
     column: $table.serverId,
     builder: (column) => ColumnOrderings(column),
@@ -16860,6 +16933,11 @@ class $$WorkoutPlanTableTableAnnotationComposer
 
   GeneratedColumn<int> get durationDays => $composableBuilder(
     column: $table.durationDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get assignedByTrainer => $composableBuilder(
+    column: $table.assignedByTrainer,
     builder: (column) => column,
   );
 
@@ -16977,6 +17055,7 @@ class $$WorkoutPlanTableTableTableManager
                 Value<String> cyclePatternJson = const Value.absent(),
                 Value<bool> isFreeChoice = const Value.absent(),
                 Value<int?> durationDays = const Value.absent(),
+                Value<bool> assignedByTrainer = const Value.absent(),
                 Value<String?> serverId = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
                 Value<int> localRev = const Value.absent(),
@@ -16990,6 +17069,7 @@ class $$WorkoutPlanTableTableTableManager
                 cyclePatternJson: cyclePatternJson,
                 isFreeChoice: isFreeChoice,
                 durationDays: durationDays,
+                assignedByTrainer: assignedByTrainer,
                 serverId: serverId,
                 syncStatus: syncStatus,
                 localRev: localRev,
@@ -17005,6 +17085,7 @@ class $$WorkoutPlanTableTableTableManager
                 required String cyclePatternJson,
                 Value<bool> isFreeChoice = const Value.absent(),
                 Value<int?> durationDays = const Value.absent(),
+                Value<bool> assignedByTrainer = const Value.absent(),
                 Value<String?> serverId = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
                 Value<int> localRev = const Value.absent(),
@@ -17018,6 +17099,7 @@ class $$WorkoutPlanTableTableTableManager
                 cyclePatternJson: cyclePatternJson,
                 isFreeChoice: isFreeChoice,
                 durationDays: durationDays,
+                assignedByTrainer: assignedByTrainer,
                 serverId: serverId,
                 syncStatus: syncStatus,
                 localRev: localRev,
@@ -20267,6 +20349,7 @@ typedef $$WorkoutSetTemplateTableTableCreateCompanionBuilder =
       required int workoutExerciseId,
       required int setNumber,
       required String targetReps,
+      Value<double?> targetWeight,
       required int orderPosition,
       Value<String?> serverId,
       Value<int> syncStatus,
@@ -20277,6 +20360,7 @@ typedef $$WorkoutSetTemplateTableTableUpdateCompanionBuilder =
       Value<int> workoutExerciseId,
       Value<int> setNumber,
       Value<String> targetReps,
+      Value<double?> targetWeight,
       Value<int> orderPosition,
       Value<String?> serverId,
       Value<int> syncStatus,
@@ -20339,6 +20423,11 @@ class $$WorkoutSetTemplateTableTableFilterComposer
 
   ColumnFilters<String> get targetReps => $composableBuilder(
     column: $table.targetReps,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get targetWeight => $composableBuilder(
+    column: $table.targetWeight,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20405,6 +20494,11 @@ class $$WorkoutSetTemplateTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get targetWeight => $composableBuilder(
+    column: $table.targetWeight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get orderPosition => $composableBuilder(
     column: $table.orderPosition,
     builder: (column) => ColumnOrderings(column),
@@ -20462,6 +20556,11 @@ class $$WorkoutSetTemplateTableTableAnnotationComposer
 
   GeneratedColumn<String> get targetReps => $composableBuilder(
     column: $table.targetReps,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get targetWeight => $composableBuilder(
+    column: $table.targetWeight,
     builder: (column) => column,
   );
 
@@ -20546,6 +20645,7 @@ class $$WorkoutSetTemplateTableTableTableManager
                 Value<int> workoutExerciseId = const Value.absent(),
                 Value<int> setNumber = const Value.absent(),
                 Value<String> targetReps = const Value.absent(),
+                Value<double?> targetWeight = const Value.absent(),
                 Value<int> orderPosition = const Value.absent(),
                 Value<String?> serverId = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
@@ -20554,6 +20654,7 @@ class $$WorkoutSetTemplateTableTableTableManager
                 workoutExerciseId: workoutExerciseId,
                 setNumber: setNumber,
                 targetReps: targetReps,
+                targetWeight: targetWeight,
                 orderPosition: orderPosition,
                 serverId: serverId,
                 syncStatus: syncStatus,
@@ -20564,6 +20665,7 @@ class $$WorkoutSetTemplateTableTableTableManager
                 required int workoutExerciseId,
                 required int setNumber,
                 required String targetReps,
+                Value<double?> targetWeight = const Value.absent(),
                 required int orderPosition,
                 Value<String?> serverId = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
@@ -20572,6 +20674,7 @@ class $$WorkoutSetTemplateTableTableTableManager
                 workoutExerciseId: workoutExerciseId,
                 setNumber: setNumber,
                 targetReps: targetReps,
+                targetWeight: targetWeight,
                 orderPosition: orderPosition,
                 serverId: serverId,
                 syncStatus: syncStatus,

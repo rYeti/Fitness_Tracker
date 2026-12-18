@@ -188,7 +188,7 @@ The completed check on the dashboard was the other kind of invisible. It had a l
 
 `DateFormat('EEEE, MMMM d', locale)` and `DateFormat('EEE, d MMM yyyy', locale)` translate the words but keep the hand-written English order: "Dienstag, Oktober 6". The fix is the locale's own skeletons, `DateFormat.MMMMEEEEd(locale)` and `DateFormat.yMMMEd(locale)`, which give "Dienstag, 6. Oktober" and "Di., 6. Okt. 2026". The rule is broader than this one case. A pattern string is a hard-coded English sentence; a skeleton asks the locale how to say it.
 
-The nav label is a copy decision, and worth stating as one. "Fitnessstudio" is the Gym screen's title and stays. The bottom bar now reads "Training" from its own key, `gymTab`, because "Fitnessstudio" does not fit in a fifth of a phone. The visible label and the accessible name are the same word, as WCAG 2.5.3 asks. If you would rather keep "Fitnessstudio" and shrink the type, that is a one-line revert in `intl_de.arb`.
+The nav label is a copy decision, and worth stating as one. "Fitnessstudio" is the Gym screen's title and stays. (Reversed in December 2026: a tab labelled "Training" that opened a screen titled "Fitnessstudio" read as two names for one place, so the title now uses `navGymShort` as well. See `docs/agent-tester-findings-2026-12.md` §10.) The bottom bar now reads "Training" from its own key, `gymTab`, because "Fitnessstudio" does not fit in a fifth of a phone. The visible label and the accessible name are the same word, as WCAG 2.5.3 asks. If you would rather keep "Fitnessstudio" and shrink the type, that is a one-line revert in `intl_de.arb`.
 
 ### A layout that only wraps when someone asks for bigger text
 

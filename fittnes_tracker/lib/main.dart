@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:ForgeForm/feature/exercise_demo/data/exercise_demo_store.dart';
 import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
+import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:ForgeForm/core/app_router.dart';
@@ -24,7 +25,6 @@ import 'package:ForgeForm/feature/auth/data/models/auth_response_model.dart';
 import 'package:ForgeForm/feature/auth/data/reset_link.dart';
 import 'package:ForgeForm/core/network/server_config.dart';
 import 'package:ForgeForm/feature/auth/presentation/providers/auth_provider.dart';
-import 'package:ForgeForm/feature/auth/presentation/view/login_screen.dart';
 import 'package:ForgeForm/feature/auth/presentation/view/health_consent_gate.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
@@ -231,8 +231,7 @@ void main() async {
   BootTimeline.mark('database open');
 
   // Loaded before runApp so providers start with correct values.
-  final initialTheme =
-      userSettings?.themeMode == 'dark' ? ThemeMode.dark : ThemeMode.light;
+  final initialTheme = UserSettingsLimits.themeModeOf(userSettings?.themeMode);
   final localeCode = prefs.getString('app_locale');
   final initialLocale = localeCode != null ? Locale(localeCode) : null;
 
@@ -262,12 +261,10 @@ void main() async {
   // or revoked), reset auth state and drop back to the login screen from
   // wherever the user currently is. Listening before the restore, whose
   // background renewal can be the refresh that fails.
-  TokenRefreshService.instance.onAuthExpired.listen((_) {
-    container.read(authProvider.notifier).logout();
-    navigatorKey.currentState?.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
+  TokenRefreshService.instance.onAuthExpired.listen((_) async {
+    // Awaited: `/` is built again for whoever is signed in by then.
+    await container.read(authProvider.notifier).logout();
+    AppRouter.showRoot(signIn: true);
   });
   await container.read(authProvider.notifier).restoreSession();
   BootTimeline.mark('session restored');
@@ -652,6 +649,7 @@ class _MyAppState extends State<MyApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('en'), Locale('de')],
+      localeListResolutionCallback: resolveAppLocale,
       theme: themeProvider.lightTheme,
       darkTheme: themeProvider.darkTheme,
       themeMode: themeProvider.themeMode,
@@ -733,9 +731,12 @@ class _PostAuthHomeState extends State<PostAuthHome> {
   Widget build(BuildContext context) {
     // The consent question comes first: nothing else is shown to an account that
     // hasn't agreed to the processing of its health data.
+    final account = _currentAccount(context);
     return HealthConsentGate(
       child: ProfileSetupGate(
-        userId: _currentUserId(context),
+        userId: account?.username,
+        firstName: account?.firstName,
+        dateOfBirth: account?.dateOfBirth,
         onDone: (_) => _home(),
       ),
     );
@@ -759,11 +760,18 @@ class ProfileSetupGate extends StatefulWidget {
   /// completion flag on. Passed in rather than read here so the gate has no
   /// dependency on how auth is stored.
   final String? userId;
+
+  /// What sign-up already asked, offered to the setup so it isn't asked twice.
+  final String? firstName;
+  final DateTime? dateOfBirth;
+
   final WidgetBuilder onDone;
 
   const ProfileSetupGate({
     super.key,
     required this.userId,
+    this.firstName,
+    this.dateOfBirth,
     required this.onDone,
   });
 
@@ -819,18 +827,20 @@ class _ProfileSetupGateState extends State<ProfileSetupGate> {
     if (!_needsSetup!) return _done(context);
 
     _showingDone = false;
-    return ProfileSetupScreen(userId: userId, onDone: widget.onDone);
+    return ProfileSetupScreen(
+      userId: userId,
+      firstName: widget.firstName,
+      dateOfBirth: widget.dateOfBirth,
+      onDone: () => setState(() => _needsSetup = false),
+    );
   }
 }
 
-/// The signed-in user's id, or null if there isn't one. Read rather than
+/// The signed-in account, or null if there isn't one. Read rather than
 /// watched: the gate already rebuilds on AccessProvider changes, and auth
 /// state cannot change underneath a signed-in user without a full remount.
-String? _currentUserId(BuildContext context) =>
-    ProviderScope.containerOf(
-      context,
-      listen: false,
-    ).read(authProvider).user?.username;
+AuthResponseModel? _currentAccount(BuildContext context) =>
+    ProviderScope.containerOf(context, listen: false).read(authProvider).user;
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -996,7 +1006,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onSelected: _onTabTapped,
         destinations: [
           ForgeNavDestination(
-            label: AppLocalizations.of(context)!.dashboard,
+            label: AppLocalizations.of(context)!.navDashboardShort,
             icon: Icons.dashboard_outlined,
             activeIcon: Icons.dashboard_rounded,
           ),
@@ -1011,7 +1021,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             activeIcon: Icons.fitness_center_rounded,
           ),
           ForgeNavDestination(
-            label: AppLocalizations.of(context)!.progress,
+            label: AppLocalizations.of(context)!.navProgressShort,
             icon: Icons.bar_chart_outlined,
             activeIcon: Icons.bar_chart_rounded,
           ),

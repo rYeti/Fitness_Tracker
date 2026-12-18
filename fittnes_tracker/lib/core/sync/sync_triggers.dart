@@ -235,7 +235,7 @@ const _ownedLists = [
     'workout_set_template_table',
     owner: 'workout_exercise_table',
     foreignKey: 'workout_exercise_id',
-    pushed: ['set_number', 'target_reps', 'order_position'],
+    pushed: ['set_number', 'target_reps', 'target_weight', 'order_position'],
   ),
   _OwnedList(
     'workout_set_table',
