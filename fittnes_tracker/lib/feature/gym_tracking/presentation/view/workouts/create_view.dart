@@ -15,6 +15,7 @@ import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_ima
 import 'package:flutter/material.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
 import 'package:provider/provider.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/cycle_day_list.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/plan_duration_chips.dart';
 import 'package:ForgeForm/core/services/plan_end_reminder.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
@@ -634,49 +635,19 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
               else if (_cyclePattern.isEmpty)
                 _buildEmptyState(theme, l10n)
               else
-                ReorderableListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(
-                    left: 16,
-                    right: 16,
-                    top: 16,
-                    bottom: 88,
+                CycleDayList(
+                  slots: [for (final s in _cyclePattern) s!],
+                  exerciseCountOf: (name) => _workoutExercises[name]?.length ?? 0,
+                  colorOf: (name) => _workoutColors[name],
+                  onReorder: (oldIndex, newIndex) => setState(
+                    () => _cyclePattern.insert(newIndex, _cyclePattern.removeAt(oldIndex)),
                   ),
-                  itemCount: _cyclePattern.length,
-                  onReorder: (oldIndex, newIndex) {
-                    setState(() {
-                      if (newIndex > oldIndex) newIndex -= 1;
-                      final item = _cyclePattern.removeAt(oldIndex);
-                      _cyclePattern.insert(newIndex, item);
-                    });
-                  },
-                  itemBuilder: (context, index) {
-                    final entry = _cyclePattern[index];
-                    final isRestDay = entry == "Rest Day";
-                    return _WorkoutDayCard(
-                      key: ValueKey('$entry-$index'),
-                      dayNumber: index + 1,
-                      workoutName: entry!,
-                      isRestDay: isRestDay,
-                      exerciseCount: _workoutExercises[entry]?.length ?? 0,
-                      workoutColor: _workoutColors[entry],
-                      onTap: () {
-                        if (!isRestDay) _showWorkoutDetails(entry);
-                      },
-                      onDelete: () {
-                        setState(() {
-                          _cyclePattern.removeAt(index);
-                          if (!isRestDay) {
-                            _workoutExercises.remove(entry);
-                          }
-                        });
-                      },
-                      onColorChanged: (color) {
-                        setState(() => _workoutColors[entry] = color);
-                      },
-                    );
-                  },
+                  onRemove: (index) => setState(() {
+                    final entry = _cyclePattern.removeAt(index);
+                    if (entry != "Rest Day") _workoutExercises.remove(entry);
+                  }),
+                  onOpenWorkout: _showWorkoutDetails,
+                  onColorChanged: (name, color) => setState(() => _workoutColors[name] = color),
                 ),
             ],
           ),
@@ -1011,230 +982,6 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// Workout Day Card Widget
-class _WorkoutDayCard extends StatelessWidget {
-  final int dayNumber;
-  final String workoutName;
-  final bool isRestDay;
-  final int exerciseCount;
-  final int? workoutColor;
-  final VoidCallback onTap;
-  final VoidCallback onDelete;
-  final ValueChanged<int> onColorChanged;
-
-  const _WorkoutDayCard({
-    super.key,
-    required this.dayNumber,
-    required this.workoutName,
-    required this.isRestDay,
-    required this.exerciseCount,
-    this.workoutColor,
-    required this.onTap,
-    required this.onDelete,
-    required this.onColorChanged,
-  });
-
-  static const List<int> _presetColors = [
-    0xFFE53935, // red
-    0xFFE91E63, // pink
-    0xFF9C27B0, // purple
-    0xFF3F51B5, // indigo
-    0xFF2196F3, // blue
-    0xFF00BCD4, // cyan
-    0xFF009688, // teal
-    0xFF4CAF50, // green
-    0xFF8BC34A, // light green
-    0xFFCDDC39, // lime
-    0xFFFFEB3B, // yellow
-    0xFFFF9800, // orange
-    0xFFFF5722, // deep orange
-    0xFF795548, // brown
-    0xFF9E9E9E, // grey
-    0xFF607D8B, // blue grey
-  ];
-
-  void _showColorPicker(BuildContext context) {
-    showDialog<int>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(workoutName),
-        content: SizedBox(
-          width: 280,
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: _presetColors.map((colorValue) {
-              final isSelected = workoutColor == colorValue;
-              return GestureDetector(
-                onTap: () => Navigator.pop(ctx, colorValue),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Color(colorValue),
-                    border: isSelected
-                        ? Border.all(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            width: 3,
-                          )
-                        : null,
-                    boxShadow: isSelected
-                        ? [BoxShadow(color: Color(colorValue).withValues(alpha: 0.6), blurRadius: 6)]
-                        : null,
-                  ),
-                  child: isSelected
-                      ? const Icon(Icons.check, color: Colors.white, size: 20)
-                      : null,
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-          ),
-        ],
-      ),
-    ).then((picked) {
-      if (picked != null) onColorChanged(picked);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: theme.dividerColor, width: 1),
-        ),
-        child: InkWell(
-          onTap: isRestDay ? null : onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                // Drag handle
-                Icon(
-                  Icons.drag_handle,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 12),
-
-                // Day number badge
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '$dayNumber',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // Icon
-                Icon(
-                  isRestDay ? Icons.hotel : Icons.fitness_center,
-                  color:
-                      isRestDay
-                          ? theme.colorScheme.onSurfaceVariant
-                          : theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 12),
-
-                // Color dot — tap to pick a color
-                GestureDetector(
-                  onTap: () => _showColorPicker(context),
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: workoutColor != null
-                          ? Color(workoutColor!)
-                          : theme.colorScheme.surfaceContainerHighest,
-                      border: Border.all(
-                        color: theme.colorScheme.outline,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: workoutColor == null
-                        ? Icon(Icons.palette_outlined, size: 14,
-                            color: theme.colorScheme.onSurfaceVariant)
-                        : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // Content
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        workoutName,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (!isRestDay)
-                        Text(
-                          exerciseCount == 0
-                              ? l10n.noExercisesCount
-                              : l10n.exerciseCount(exerciseCount),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-
-                // Arrow for workouts
-                if (!isRestDay)
-                  Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-
-                const SizedBox(width: 8),
-
-                // Delete button
-                IconButton(
-                  icon: Icon(
-                    Icons.delete_outline,
-                    color: theme.colorScheme.error,
-                  ),
-                  tooltip: '${l10n.deleteWorkout}: $workoutName',
-                  onPressed: onDelete,
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -1820,8 +1820,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get switchToCycle => 'Switch to cycle';
 
   @override
-  String get planHasNoCycleYet =>
-      'This plan has no cycle yet. Create a cycle plan to follow one.';
+  String get editCycleHint =>
+      'Choose its days, their order and how long it runs.';
+
+  @override
+  String cycleDayOneOn(String date) {
+    return 'Day 1 is $date. The days repeat in this order.';
+  }
+
+  @override
+  String cycleRunsUntil(String date) {
+    return 'Runs until $date';
+  }
+
+  @override
+  String get cycleNeedsAWorkout =>
+      'Add a workout to this plan first, then build its cycle.';
+
+  @override
+  String get saveCycleTitle => 'Save this cycle?';
+
+  @override
+  String saveCycleBody(String date) {
+    return 'From $date your plan follows this cycle. Workouts from that day on that you haven\'t started are replaced. Today\'s workout and everything you\'ve done stay.';
+  }
 
   @override
   String get confirm => 'Confirm';

@@ -950,7 +950,12 @@
   "switchToCyclePlanBody": "Dein Zyklus geht nach dem letzten Training weiter, das du gemacht hast. Wähle, wie lange er läuft.",
   "cycleResumesWith": "Beginnt mit {workout} am {date}",
   "switchToCycle": "Zum Zyklus wechseln",
-  "planHasNoCycleYet": "Dieser Plan hat noch keinen Zyklus. Erstelle einen Zyklus-Plan, um einem zu folgen.",
+  "editCycleHint": "Wähle die Tage, ihre Reihenfolge und wie lange er läuft.",
+  "cycleDayOneOn": "Tag 1 ist {date}. Die Tage wiederholen sich in dieser Reihenfolge.",
+  "cycleRunsUntil": "Läuft bis {date}",
+  "cycleNeedsAWorkout": "Füge diesem Plan zuerst ein Training hinzu, dann kannst du seinen Zyklus erstellen.",
+  "saveCycleTitle": "Diesen Zyklus speichern?",
+  "saveCycleBody": "Ab {date} folgt dein Plan diesem Zyklus. Trainings ab diesem Tag, die du noch nicht begonnen hast, werden ersetzt. Das heutige Training und alles, was du schon gemacht hast, bleiben.",
   "confirm": "Bestätigen",
   "addWorkoutForDate": "Training für {date} hinzufügen",
   "@addWorkoutForDate": {

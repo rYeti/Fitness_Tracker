@@ -233,6 +233,85 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// The cycle of the user's own plan [planId] as its editor opens it
+  /// (`docs/trainer-plan-schedules.md` §15): the day the edited cycle starts on
+  /// ([_cycleFirstDay]), the days, and how many days from then the plan runs. A Cycle's
+  /// days are turned round so the first is the one that day already holds, so saving them
+  /// unchanged lays every workout on the day it was on. Null for a trainer's plan, whose
+  /// schedule is the trainer's (§9).
+  Future<({DateTime firstDay, List<String> slots, int days})?> cycleDraft(int planId, {DateTime? now}) async {
+    final plan = await (select(workoutPlanTable)..where((p) => p.id.equals(planId))).getSingleOrNull();
+    if (plan == null || plan.assignedByTrainer) return null;
+    final firstDay = _cycleFirstDay(plan, await _sessionsOf(planId), now ?? DateTime.now());
+    final slots = _decodeSlots(plan.cyclePatternJson);
+    const newCycleDays = 12 * 7; // the create flow's default length
+    // A Free-choice plan has no rhythm on the calendar to keep: its days read as stored.
+    if (plan.isFreeChoice || slots.isEmpty) return (firstDay: firstDay, slots: slots, days: newCycleDays);
+
+    final offset = calendarDaysBetween(plan.startDate, firstDay);
+    final shift = offset % slots.length;
+    final left = (plan.durationDays ?? 0) - offset;
+    return (
+      firstDay: firstDay,
+      slots: [...slots.sublist(shift), ...slots.sublist(0, shift)],
+      days: left > 0 ? left : newCycleDays,
+    );
+  }
+
+  /// Gives the user's own plan [planId] the cycle [slots], run for [days] days from the
+  /// day [cycleDraft] showed as Day 1, and returns how many sessions it laid.
+  ///
+  /// The cycle is the end state from that day on, as a trainer's schedule change is
+  /// (§5): a session already on the day the new cycle puts the same workout on is kept
+  /// under its id, an untrained one that doesn't match is removed, and a day left empty
+  /// gets one. Today's session, the past and anything trained stay as they are. The plan
+  /// starts on that day now ([WorkoutPlanTableData.startDate] is the anchor every reader
+  /// counts slots from), and a plan on Free choice becomes a Cycle.
+  Future<int> setOwnCycle(int planId, List<String> slots, int days, {DateTime? now}) {
+    return transaction(() async {
+      final plan = await (select(workoutPlanTable)..where((p) => p.id.equals(planId))).getSingleOrNull();
+      if (plan == null || plan.assignedByTrainer || !slots.any((s) => s != 'Rest Day')) return 0;
+      final firstDay = _cycleFirstDay(plan, await _sessionsOf(planId), now ?? DateTime.now());
+      final wanted = cycleDays(anchor: firstDay, slots: slots, fromIndex: 0, toIndex: days);
+      final idOf = {for (final name in slots.toSet()) name: await _workoutIdFor(planId, name)};
+      final wantedOn = {for (final d in wanted) _dayKey(d.day): idOf[d.name]};
+
+      await _removeUntrainedSessions(
+        planId,
+        from: firstDay,
+        keep: (s) => wantedOn[_dayKey(s.scheduledDate)] == (s.templateWorkoutId ?? s.workoutId),
+      );
+      final laid = {for (final s in await _sessionsOf(planId)) _dayKey(s.scheduledDate)};
+      final added = await _lay(planId, wanted, laid);
+
+      await (update(workoutPlanTable)..where((p) => p.id.equals(planId))).write(
+        WorkoutPlanTableCompanion(
+          isFreeChoice: const Value(false),
+          cyclePatternJson: Value(jsonEncode(slots)),
+          startDate: Value(firstDay),
+          durationDays: Value(days),
+        ),
+      );
+      return added;
+    });
+  }
+
+  /// The day an edited cycle starts on: today, unless today already holds a session of
+  /// the plan (the workout of the day stays, whatever the edit), then tomorrow. A Cycle
+  /// that hasn't started yet keeps its first day.
+  DateTime _cycleFirstDay(WorkoutPlanTableData plan, List<ScheduledWorkoutTableData> sessions, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final first = sessions.any((s) => _dayKey(s.scheduledDate) == _dayKey(today))
+        ? DateTime(today.year, today.month, today.day + 1)
+        : today;
+    final start = DateTime(plan.startDate.year, plan.startDate.month, plan.startDate.day);
+    return !plan.isFreeChoice && start.isAfter(first) ? start : first;
+  }
+
+  Future<List<ScheduledWorkoutTableData>> _sessionsOf(int planId) =>
+      (select(attachedDatabase.scheduledWorkoutTable)
+        ..where((s) => s.workoutPlanId.equals(planId) & s.syncStatus.isNotValue(3))).get();
+
   /// Schedules each of [days] for plan [planId], except a day in [laid] (one that
   /// already holds a session of the plan); returns how many it laid.
   Future<int> _lay(int planId, List<({DateTime day, String name})> days, Set<String> laid) async {
@@ -454,7 +533,12 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
   Future<void> removeUntrainedSessions(int planId, {required DateTime from}) =>
       transaction(() => _removeUntrainedSessions(planId, from: from));
 
-  Future<void> _removeUntrainedSessions(int planId, {DateTime? from}) async {
+  /// [keep] spares a session the caller still wants where it is.
+  Future<void> _removeUntrainedSessions(
+    int planId, {
+    DateTime? from,
+    bool Function(ScheduledWorkoutTableData session)? keep,
+  }) async {
     final db = attachedDatabase;
     final sessions =
         await (select(db.scheduledWorkoutTable)..where(
@@ -465,7 +549,7 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
                   : sw.scheduledDate.isBiggerOrEqualValue(from)),
         )).get();
     for (final session in sessions) {
-      if (session.isCompleted) continue;
+      if (session.isCompleted || (keep?.call(session) ?? false)) continue;
       final exercises =
           await (select(db.scheduledWorkoutExerciseTable)
             ..where((se) => se.scheduledWorkoutId.equals(session.id))).get();

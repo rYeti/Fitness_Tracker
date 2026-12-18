@@ -6,6 +6,7 @@ import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
 import 'package:ForgeForm/feature/premium/plan_limit.dart';
 import 'package:ForgeForm/core/utils/app_logger.dart';
 import 'package:ForgeForm/core/utils/display_format.dart';
+import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/cycle_editor_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/edit_single_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/view/workouts/workouts_list_view.dart';
 import 'package:ForgeForm/feature/gym_tracking/presentation/widgets/exercise_selection_modal.dart';
@@ -371,9 +372,26 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
       );
     }
 
+    // The user's own plan: its cycle is theirs to build or change (§15).
+    final cycleTile = plan.assignedByTrainer
+        ? null
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Card(
+              child: ListTile(
+                leading: const Icon(Icons.repeat),
+                title: Text(l10n.cyclePattern),
+                subtitle: Text(l10n.editCycleHint),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _editCycle(plan),
+              ),
+            ),
+          );
+
     return Column(
       children: [
         modeHeader,
+        if (cycleTile != null) cycleTile,
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -440,14 +458,11 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
   /// for as many weeks as they choose (docs/trainer-plan-schedules.md §14).
   Future<void> _switchToCycle(WorkoutPlan plan) async {
     final l10n = AppLocalizations.of(context)!;
-    final messenger = ScaffoldMessenger.of(context);
     final db = sl<AppDatabase>();
     final next = await db.workoutPlanDao.cycleResumePreview(plan.id!);
     if (!mounted) return;
-    if (next == null) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.planHasNoCycleYet)));
-      return;
-    }
+    // A plan made as Free choice has no cycle to go back to: build one.
+    if (next == null) return _editCycle(plan);
     final weeks = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
@@ -459,6 +474,15 @@ class _EditWorkoutViewState extends State<EditWorkoutView> {
     await db.workoutPlanDao.resumeCyclePlan(plan.id!, weeks);
     await _rearmPlanEndReminder(db, l10n);
     await _loadPlans();
+  }
+
+  /// Builds or changes the cycle of the user's own plan (docs/trainer-plan-schedules.md
+  /// §15); the editor arms the plan-end reminder itself.
+  Future<void> _editCycle(WorkoutPlan plan) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => CycleEditorView(planId: plan.id!)),
+    );
+    if (saved == true && mounted) await _loadPlans();
   }
 
   /// The plan's last session has moved, and with it the day to be reminded on.
