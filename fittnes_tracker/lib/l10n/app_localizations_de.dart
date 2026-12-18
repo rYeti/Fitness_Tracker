@@ -3975,6 +3975,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String saveMealAsTemplate(String category) {
+    return '$category als Vorlage speichern';
+  }
+
+  @override
   String addFoodToCategory(String category) {
     return 'Lebensmittel zu $category hinzufügen';
   }

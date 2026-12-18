@@ -1,4 +1,5 @@
 import 'package:ForgeForm/core/app_database.dart';
+import 'package:ForgeForm/core/nutrition/extended_nutrients.dart';
 import 'package:ForgeForm/core/dao/meal_template_dao.dart';
 import '../models/meal_template.dart';
 
@@ -44,6 +45,44 @@ class MealTemplateRepository {
     }
 
     return templateId;
+  }
+
+  /// Saves a logged meal's foods as a new template, each at the amount and
+  /// with the nutrients it was logged with (a logged row already stores them
+  /// scaled to its own `gramm`). See docs/meal-as-template.md.
+  Future<int> saveMealAsTemplate({
+    required String name,
+    required String category,
+    required List<FoodItemData> foods,
+  }) {
+    return createMealTemplate(
+      MealTemplate(
+        name: name,
+        category: category,
+        items: [
+          for (final food in foods)
+            MealTemplateItem(
+              templateId: -1,
+              // Not tied to the logged row: applying the template must log a
+              // fresh copy, never link this entry into a second meal.
+              foodId: 0,
+              foodName: food.name,
+              // `gramm` 0 means "per 100 g" to every reader; say so here.
+              quantity: (food.gramm > 0 ? food.gramm : 100).toDouble(),
+              unit: 'g',
+              calories: food.calories.toDouble(),
+              protein: food.protein.toDouble(),
+              carbs: food.carbs.toDouble(),
+              fat: food.fat.toDouble(),
+              extendedNutrients: food.extendedNutrientsJson == null
+                  ? null
+                  : ExtendedNutrients.fromJsonString(
+                      food.extendedNutrientsJson!,
+                    ),
+            ),
+        ],
+      ),
+    );
   }
 
   // Get all meal templates

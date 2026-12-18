@@ -3935,6 +3935,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String saveMealAsTemplate(String category) {
+    return 'Save $category as a template';
+  }
+
+  @override
   String addFoodToCategory(String category) {
     return 'Add food to $category';
   }

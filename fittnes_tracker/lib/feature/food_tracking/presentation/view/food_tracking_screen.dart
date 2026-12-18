@@ -18,6 +18,7 @@ import 'package:ForgeForm/core/widgets/trainer_targets_note.dart';
 import 'package:ForgeForm/feature/dashboard/view/dashboard_screen.dart';
 import 'package:ForgeForm/l10n/app_localizations.dart';
 import 'package:ForgeForm/feature/food_tracking/presentation/meal_category_label.dart';
+import 'package:ForgeForm/feature/premium/paywall_launcher.dart';
 import 'package:ForgeForm/feature/progress/presentation/view/progress_dashboard_view.dart';
 import 'package:ForgeForm/core/design_tokens.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/food_item_model.dart';
+import '../../data/repositories/meal_template_repository.dart';
 import '../../data/repositories/nutrition_repository.dart';
 import 'food_add_screen.dart';
 import 'food_detail_view.dart';
@@ -48,6 +50,7 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
   late final NutritionRepository _repository;
   Map<String, List<FoodItemData>> _mealFoods = {};
   bool _isLoading = false;
+  bool _savingTemplate = false;
   DateTime _selectedDate = DateTime.now();
 
   /// Whether [_selectedDate] is a training day, which picks between a
@@ -179,6 +182,53 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
     );
     loadNutritionData();
     _refreshDashboard();
+  }
+
+  /// Guarded before its first await, so a double tap opens one dialog.
+  Future<void> _saveMealAsTemplate(
+    String category,
+    List<FoodItemData> foods,
+  ) async {
+    if (_savingTemplate) return;
+    setState(() => _savingTemplate = true);
+    try {
+      final l10n = AppLocalizations.of(context)!;
+      final repo = context.read<MealTemplateRepository>();
+      // The same free-plan limit both create buttons on the templates
+      // screen ask.
+      if (!context.read<AccessProvider>().hasPremiumAccess &&
+          !await repo.canCreateOnFreePlan()) {
+        if (mounted) openPaywall(context);
+        return;
+      }
+      if (!mounted) return;
+      final label = mealCategoryLabel(l10n, category);
+      final name = await showDialog<String>(
+        context: context,
+        builder: (_) => _TemplateNameDialog(
+          title: l10n.saveMealAsTemplate(label),
+          initialName: label,
+        ),
+      );
+      if (name == null || !mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await repo.saveMealAsTemplate(
+          name: name,
+          category: category,
+          foods: foods,
+        );
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.templateCreatedSuccessfully)),
+        );
+      } catch (e) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.errorCreatingTemplate(e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingTemplate = false);
+    }
   }
 
   // Nutrition mutations (add/edit/delete) only update this screen's own
@@ -608,6 +658,20 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
+                        if (foods.isNotEmpty)
+                          IconButton(
+                            icon: const Icon(Icons.bookmark_add_outlined),
+                            tooltip: AppLocalizations.of(context)!
+                                .saveMealAsTemplate(
+                              mealCategoryLabel(
+                                AppLocalizations.of(context)!,
+                                category,
+                              ),
+                            ),
+                            onPressed: _savingTemplate
+                                ? null
+                                : () => _saveMealAsTemplate(category, foods),
+                          ),
                         TextButton(
                           onPressed: () async {
                             await Navigator.push(
@@ -723,6 +787,63 @@ class _FoodTrackingScreenState extends State<FoodTrackingScreen> {
               ),
             ),
           ),
+    );
+  }
+}
+
+/// Asks for a template's name, prefilled. Pops the trimmed name, or null on
+/// cancel. A widget of its own so the controller outlives the close animation.
+class _TemplateNameDialog extends StatefulWidget {
+  const _TemplateNameDialog({required this.title, required this.initialName});
+
+  final String title;
+  final String initialName;
+
+  @override
+  State<_TemplateNameDialog> createState() => _TemplateNameDialogState();
+}
+
+class _TemplateNameDialogState extends State<_TemplateNameDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _controller = TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_formKey.currentState!.validate()) {
+      Navigator.pop(context, _controller.text.trim());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.templateName),
+          textInputAction: TextInputAction.done,
+          onFieldSubmitted: (_) => _submit(),
+          validator: (value) => (value == null || value.trim().isEmpty)
+              ? l10n.pleaseEnterAName
+              : null,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(onPressed: _submit, child: Text(l10n.saveTemplate)),
+      ],
     );
   }
 }

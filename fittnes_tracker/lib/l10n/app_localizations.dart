@@ -6805,6 +6805,12 @@ abstract class AppLocalizations {
   /// **'Delete {food}'**
   String deleteFoodEntry(String food);
 
+  /// No description provided for @saveMealAsTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {category} as a template'**
+  String saveMealAsTemplate(String category);
+
   /// No description provided for @addFoodToCategory.
   ///
   /// In en, this message translates to:

@@ -1837,6 +1837,14 @@
       }
     }
   },
+  "saveMealAsTemplate": "{category} als Vorlage speichern",
+  "@saveMealAsTemplate": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "addFoodToCategory": "Lebensmittel zu {category} hinzufügen",
   "@addFoodToCategory": {
     "placeholders": {

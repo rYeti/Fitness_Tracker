@@ -2730,6 +2730,14 @@
       }
     }
   },
+  "saveMealAsTemplate": "Save {category} as a template",
+  "@saveMealAsTemplate": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "addFoodToCategory": "Add food to {category}",
   "@addFoodToCategory": {
     "placeholders": {
