@@ -2894,6 +2894,8 @@ class WorkoutSummaryDialog extends StatelessWidget {
                   topRight: Radius.circular(28),
                 ),
               ),
+              // No close button: Done, pinned below, does the same, and at
+              // 200 % text the title needed its 48dp ("Workou / t Compl / ete!").
               child: Row(
                 children: [
                   const Icon(Icons.check_circle, color: Colors.white, size: 32),
@@ -2917,12 +2919,6 @@ class WorkoutSummaryDialog extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                  IconButton(
-                    tooltip: AppLocalizations.of(context)!.close,
-                    icon: const Icon(Icons.close),
-                    color: Colors.white,
-                    onPressed: () => Navigator.pop(context, true),
                   ),
                 ],
               ),
@@ -3036,8 +3032,11 @@ class WorkoutSummaryDialog extends StatelessWidget {
                                               .surfaceContainerHighest,
                                       child: Row(
                                         children: [
+                                          // Sized for "Satz" at 200 % text,
+                                          // with Weight given the most room
+                                          // after it ("Gewich / t").
                                           SizedBox(
-                                            width: 50,
+                                            width: 56,
                                             child: Text(
                                               l10n.setLabel,
                                               style: theme.textTheme.labelMedium
@@ -3047,6 +3046,7 @@ class WorkoutSummaryDialog extends StatelessWidget {
                                             ),
                                           ),
                                           Expanded(
+                                            flex: 3,
                                             child: Text(
                                               l10n.weight,
                                               style: theme.textTheme.labelMedium
@@ -3056,6 +3056,7 @@ class WorkoutSummaryDialog extends StatelessWidget {
                                             ),
                                           ),
                                           Expanded(
+                                            flex: 2,
                                             child: Text(
                                               l10n.repsShort,
                                               style: theme.textTheme.labelMedium
@@ -3102,12 +3103,13 @@ class WorkoutSummaryDialog extends StatelessWidget {
                                               child: Row(
                                                 children: [
                                                   SizedBox(
-                                                    width: 50,
+                                                    width: 56,
                                                     child: Text(
                                                       '${template.setNumber}',
                                                     ),
                                                   ),
                                                   Expanded(
+                                                    flex: 3,
                                                     child: Text(
                                                       weightController?.text ??
                                                           '--',
@@ -3118,6 +3120,7 @@ class WorkoutSummaryDialog extends StatelessWidget {
                                                     ),
                                                   ),
                                                   Expanded(
+                                                    flex: 2,
                                                     child: Text(
                                                       repsController?.text ??
                                                           '--',

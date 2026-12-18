@@ -3021,7 +3021,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get consoleNavNutritionShort => 'Ernährung';
 
   @override
-  String get consoleNavSessionReviewShort => 'Rückblick';
+  String get consoleNavSessionReviewShort => 'Verlauf';
 
   @override
   String get consoleMyTraining => 'Mein Training';

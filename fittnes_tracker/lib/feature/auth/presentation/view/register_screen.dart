@@ -433,28 +433,54 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  SegmentedButton<AccountType>(
-                    segments: [
-                      ButtonSegment(
-                        value: AccountType.trainee,
-                        icon: const Icon(Icons.person_outline),
-                        label: Text(l10n.accountTypeTrainee),
-                        tooltip: l10n.accountTypeTrainee,
-                      ),
-                      ButtonSegment(
-                        value: AccountType.trainer,
-                        icon: const Icon(Icons.groups_outlined),
-                        label: Text(l10n.accountTypeTrainer),
-                        tooltip: l10n.accountTypeTrainer,
-                      ),
-                    ],
-                    selected: {_accountType},
-                    onSelectionChanged:
-                        (selection) =>
-                            setState(() => _accountType = selection.first),
-                    style: SegmentedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                    ),
+                  // Side by side, each label gets half the width less its
+                  // icon (18 + 8) and padding (2 × 12): at 200 % text "For
+                  // clients" wrapped there, so the segments stack instead.
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final room = constraints.maxWidth / 2 - 52;
+                      final stack = [
+                        l10n.accountTypeTrainee,
+                        l10n.accountTypeTrainer,
+                      ].any((label) {
+                        final painter = TextPainter(
+                          text: TextSpan(
+                            text: label,
+                            style: theme.textTheme.labelLarge,
+                          ),
+                          textScaler: MediaQuery.textScalerOf(context),
+                          textDirection: Directionality.of(context),
+                          maxLines: 1,
+                        )..layout();
+                        final width = painter.width;
+                        painter.dispose();
+                        return width > room;
+                      });
+                      return SegmentedButton<AccountType>(
+                        direction: stack ? Axis.vertical : Axis.horizontal,
+                        segments: [
+                          ButtonSegment(
+                            value: AccountType.trainee,
+                            icon: const Icon(Icons.person_outline),
+                            label: Text(l10n.accountTypeTrainee),
+                            tooltip: l10n.accountTypeTrainee,
+                          ),
+                          ButtonSegment(
+                            value: AccountType.trainer,
+                            icon: const Icon(Icons.groups_outlined),
+                            label: Text(l10n.accountTypeTrainer),
+                            tooltip: l10n.accountTypeTrainer,
+                          ),
+                        ],
+                        selected: {_accountType},
+                        onSelectionChanged:
+                            (selection) =>
+                                setState(() => _accountType = selection.first),
+                        style: SegmentedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 8),
                   Text(

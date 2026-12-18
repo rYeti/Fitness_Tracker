@@ -195,3 +195,65 @@ The lesson is the one this repo keeps relearning (`docs/trainer-console-duplicat
 is the same shape on the server): a rule fixed in one copy of a computation is
 fixed in that copy only. When the fix is "skip X", grep for every other place
 that computes the same figure before writing it a second time.
+
+## 8. Axes sized for one text size
+
+At 200 % text every chart on the Progress screen broke the same way the
+weight chart had (`docs/agent-tester-findings-2026-12.md` §8). "100 kg" wrapped
+to "100 / kg" in the exercise card's 48 px right axis, "3.500 kcal" to "3.500 /
+kcal" in the correlation chart's 56 px, and the calorie trend's "3.500" broke
+into "3.50 / 0" in its 44 px. Five of those wrapped labels, one per grid line,
+were stacked into 200 and 250 px charts, so they ran into each other, and the
+dates were cut in half by their 28 px bottom strip. At 100 % text nothing was
+wrong, which is where every reserved size had been chosen.
+
+The cause was two numbers per axis, both fixed: a `reservedSize` in pixels and
+four steps (`ChartScale.nice`'s default) whatever the chart's height. The date
+axis had a third, `⌈n / 4⌉`, which fits five dates at 100 % and not at 200 %.
+A label grows with the user's text size; none of these did.
+
+**Why nothing caught it.** A `reservedSize` is a `double`, and every double
+type-checks. fl_chart doesn't report a label that doesn't fit its strip: the
+`Text` wraps inside it, a valid layout, and nothing overflows. The tests run
+at a text scale of 1.0, and §5's advice to render the screen named themes and
+German but not text size.
+
+**The fix** is the weight chart's, shared by the three charts here rather than
+copied three times. Each chart sits in a `LayoutBuilder`
+(`progress_dashboard_view.dart:520`, `:871`, `:1159`) and is sized from its
+labels as the user's text size draws them: `_axisLabelSize` (`:1519`) lays a
+label out with a `TextPainter`, the context's `TextScaler` and the style the
+`Text` will draw it in.
+
+- `_ticksThatFit` (`:1537`) gives each value label twice its own height and
+  takes as many steps as fit, between one and four. Both axes of a dual-axis
+  chart are built with that one count, so §3's rule still holds: two scales,
+  the same tick count, one grid. At 200 % the exercise card shows 6 / 9 / 12
+  reps against 60 / 80 / 100 kg.
+- `_tickTitles` (`:1545`) reserves the width of its widest label plus a gap,
+  draws each label on one line, and keeps the top one inside the chart
+  (`SideTitleFitInsideData`) instead of half above it, where the card clipped
+  it.
+- `_axes` (`:1583`) measures the widest date and labels every n-th point, as
+  many as fit side by side in the width left between the two value axes
+  (`:1604`). With no right axis, an empty one half a date wide (`:1598`) keeps
+  the last date, centred on its dot, inside the card.
+
+The legends under the charts, and the exercise card's Max weight / Avg sets
+row, were `Row`s and ran off the card at 200 % in German ("Wiederholungen"
+beside "Gewicht"); they are `Wrap`s now.
+
+Labels stay at their own size; nothing shrinks the font to make them fit
+(`docs/text-wrap-check.md`). What gives way at large text is how many labels
+are drawn, never their size.
+
+**The rule.** A size that holds text is measured from that text at the user's
+text size, never written down in pixels. A chart's axis strips, its tick count
+and its date spacing are all such sizes. Check a chart at 200 % text as well as
+in German, at 360 dp; it is checked by looking, not by a test
+(`docs/testing-guidelines.md`).
+
+**Not fixed here.** At 200 % the Progress screen's card headers
+("Trainingshäufigkeit", "Zusammenfassung") overflow their rows, the Adaptive
+TDEE card's two figure rows overflow by about 200 px, and the section headings
+and "Kohlenhydrate" break mid-word. None of them is a chart.

@@ -407,9 +407,10 @@ a `LayoutBuilder` (`:51`), and sizes everything from that:
 - an empty right axis half a date wide (`:80`) keeps the last date, centred on
   the last dot, inside the card.
 
-**Not fixed.** The Progress screen's charts still use fixed reserved sizes
-(`progress_dashboard_view.dart:546`, `:553`, `:891`, `:1182`, `:1190`,
-`:1541`). They weren't in the report and have the same fault.
+**Fixed in a follow-up.** The Progress screen's charts had the same fixed
+reserved sizes. They weren't in the report; a follow-up sized their axes the
+same way, and `docs/progress-charts.md` §8 records it, with the rest of that
+screen that still overflows at 200 % text.
 
 **Why nothing caught it.** A fixed `reservedSize` is a number, and every
 number type-checks. fl_chart doesn't report a label that doesn't fit; it lays
@@ -463,14 +464,72 @@ colour. White on `forgeOrangeFill` is the pairing
 `docs/trainee-screens-audit-2026-10.md` fixed for every orange surface; this
 one had been missed because it isn't a button.
 
-**Still broken**, reported by the agent that made these fixes and not fixed
-here: the Trainer Console's bottom-bar labels at 130 % text; "ForgeFor / m"
-on the login screen at 200 %; "Passwort bes…" and "Für Kunden" on sign-up at
-200 %; the workout summary's title at 200 %.
+**Left for a follow-up**, as the agent that made these fixes reported them:
+the Trainer Console's bottom-bar labels at 130 % text; "ForgeFor / m" on the
+login screen at 200 %; "Passwort bes…" and "Für Kunden" on sign-up at 200 %;
+the workout summary's title at 200 %. They were fixed in the follow-up below.
 
 **Why nothing caught them.** A wrapped or clipped label is a valid layout.
 Flutter reports an overflow only in a debug build, and only on the screen in
 front of someone. The tests run at a text scale of 1.0.
+
+### 9a. The follow-up
+
+Each screen was pumped at 360 × 740 dp, in English and German, with the app's
+own fonts loaded (the test font, Ahem, has square glyphs and measures nothing
+real), at 200 % text, and the bottom bars at 130 %. A wrapped word raises no
+error, so every laid-out paragraph was re-measured to find a line that starts
+inside a word, and every screen was looked at.
+
+**The console's bottom bar.** The console already had short labels for its
+bar; two of them didn't fit. A label gets about 70 dp of its 72, and the
+selected one is bold: "Workouts" needs 72 and read "Workout / s", German
+"Rückblick" needs 71 bold and read "Rückblic / k". They are now "Plans" (41,
+matching German "Pläne") and "Verlauf" (54) — `consoleNavBuilderShort`,
+`consoleNavSessionReviewShort`. The sidebar and the screen titles keep
+"Workout Builder" and "Trainingsrückblick". `_BottomNav`
+(`trainer_console_shell.dart:387`) now states the 72 dp rule. "Rückblick" was
+about a dp over, which is the warning: a label within a few dp of its slot is
+one font update from breaking.
+
+**"ForgeFor / m".** At 200 % the login screen's heading is 324 dp wide and the
+form 304. A brand word can't be reworded and mustn't break, and the form's
+padding is the same on every auth screen, so the heading alone is in a
+`FittedBox(fit: BoxFit.scaleDown)` (`login_screen.dart:129`). It is drawn at
+the user's size whenever it fits, and at 200 % about 6 % smaller. This is the
+one place a font gets smaller to fit, and only because the text is a name,
+not a label: the rule for labels stands.
+
+**"Passwort bes…".** `labelText` is drawn with an ellipsis, and at 200 % a
+label beside the eye icon has about 240 dp. The shared field decoration
+(`onboarding_screen.dart:30`) now passes the label as a `Text`, which wraps at
+a space while it rests in the field and, floated onto the border at 75 %,
+fits on one line. English "Confirm Password" had been cut the same way.
+
+**"Für Kunden".** A segmented button splits its width in two; at 200 % each
+label had about 100 dp and both wrapped, in both languages. The register
+screen measures the two labels at the user's text size and stacks the
+segments (`direction: Axis.vertical`) when either is wider than its half
+(`register_screen.dart:439`), as the weight chart sizes its axes. At 100 %
+they stay side by side (seen), and at 130 % by measurement.
+
+**The workout summary.** Its title had 196 dp beside the check icon and the
+close button, and "Complete!" needs 236 at 200 %: it read "Workou / t Compl /
+ete!". The close button is gone (`active_workout_view.dart:2897`); Done,
+pinned under the list, did the same thing. The sets table on the same dialog
+broke too: "Satz" in a 50 dp column and "Gewicht" in an equal half of the
+rest. The set column is 56 dp and Weight takes three fifths of the rest
+(`active_workout_view.dart:3039`).
+
+**Not fixed.** On sign-up in German at 200 %, the health-consent checkbox's
+"Ernährungstagebuch," is wider than its line and breaks inside the word. That
+text is consent wording: changing it means a new `healthConsentVersion` here
+and in `ConsentVersions.cs` together (`consent_versions.dart`,
+`docs/legal-compliance-eu-de.md` §7), which is not a layout fix. It should go
+with the next change to that wording ("Ernährungs-Tagebuch" gives the line a
+place to break). The completed workout's read-only overview, which the summary opens
+over, also breaks "Wiederholungen" and "Satz" at 200 %; the same check saw
+it, but it is a different view and was left for its own fix.
 
 ## 10. #247 and #255: words that didn't match
 

@@ -5290,7 +5290,7 @@ abstract class AppLocalizations {
   /// No description provided for @consoleNavBuilderShort.
   ///
   /// In en, this message translates to:
-  /// **'Workouts'**
+  /// **'Plans'**
   String get consoleNavBuilderShort;
 
   /// No description provided for @consoleNavNutritionShort.

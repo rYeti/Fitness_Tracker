@@ -123,11 +123,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      'ForgeForm',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
+                    // A brand word can't be reworded or broken, so at 200 %
+                    // text, where it is wider than the form, it scales down
+                    // just enough to fit rather than read "ForgeFor / m".
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'ForgeForm',
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),

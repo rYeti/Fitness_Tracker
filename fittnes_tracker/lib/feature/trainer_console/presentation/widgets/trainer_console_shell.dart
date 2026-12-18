@@ -381,7 +381,9 @@ class _SidebarItem extends StatelessWidget {
 /// [NavigationBar] splits the width equally, so each got ~51dp at 360dp and
 /// "Check-ins" wrapped (German "Bibliothek" and "Rückblick" cannot fit at all).
 /// A bar holds at most five, so the four a trainer reaches for most stay and the
-/// rest sit behind "More". See docs/text-wrap-check.md.
+/// rest sit behind "More". See docs/text-wrap-check.md. Each label must fit
+/// its 72dp at 130 % text, where [NavigationBar] caps it
+/// (docs/agent-tester-findings-2026-12.md §9).
 class _BottomNav extends StatelessWidget {
   static const _tabs = [
     TrainerConsoleRoute.dashboard,
