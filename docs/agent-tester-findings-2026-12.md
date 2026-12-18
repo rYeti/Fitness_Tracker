@@ -551,4 +551,54 @@ phone that nobody owns.
 
 ## 14. #254: accessibility labels and tap targets
 
-*To be filled in from the parallel fix's report.*
+The testers' accessibility check flagged two kinds of thing on every device:
+text fields with no accessible name, and tap targets under 48 dp. The two
+halves turned out very differently.
+
+**Names: mostly a false alarm, with a few real ones under it.** In Flutter a
+`TextField` takes its accessible name from `decoration.labelText` (or
+`label`). A `hintText` is announced, but it is not the name, and it disappears
+once the field holds text. Almost every field the report listed already had a
+`labelText`: the login and sign-up fields through the shared
+`onboardingFieldDecoration`, About You and Your Goals, the Delete Account
+password, the food search, custom-food and template fields, and the set
+weight and reps, which merge with their visible heading. The checker most
+likely reads a native Android field's text and content description, which a
+Flutter field doesn't have, so it flags every one. That is a guess, and the
+issue itself asked for TalkBack to confirm before fixing; nobody has done
+that yet.
+
+The fields that really were named only by a hint were the exercise search
+(now labelled with `searchExercises`, which replaces `searchExercisesHint`,
+used only there) and the workout-name and workout-notes dialogs. RPE and the
+exercise note now merge with their visible heading, as weight and reps
+already did. Icon buttons with no tooltip have no name either: the password
+show/hide toggles on reset password and user settings, the barcode torch
+(`torchOn`/`torchOff`), the exercise picker's back and close, the exercise
+sheet's close and the search's clear button (`clearSearch`) now have one.
+
+**Tap targets: real, and each one a local override of a correct theme.** The
+theme already gives icon buttons a 44 px minimum. Each small target was a
+call site that stepped out of it:
+
+| Target | Was | Why it was small | Now |
+| --- | --- | --- | --- |
+| forgeform.de link (Settings, Welcome) | 81 × 19 | A `GestureDetector` around `Text`: no minimum and no button role | `TextButton`, which takes the theme's minimum and is announced as a button |
+| "Add Rest Day" / "Add Workout" | 36 px high | The speed-dial label's 8 px padding was its whole height | 48 px minimum; the icon square beside it is excluded from semantics, so a screen reader hears one named button |
+| Delete icons on plan days, exercises, sets | 40 px | `visualDensity: VisualDensity.compact` on each button overrode the theme | The three overrides removed |
+| Calendar day cells | ≈ 45.7 dp on a 360 dp phone | The 4 px grid gap sat between cells, outside the tap area | The gap moved inside each cell, so the whole ≈ 49 dp slot takes the tap; it looks the same |
+
+The "Set 1" marker the report also named became a plain pill with no tap
+action in §9, so the rule no longer applies to it.
+
+**The lesson** is the one `docs/test-phone-findings-2026-10.md` already drew
+for compact density, now with more cases. A theme-wide minimum only protects
+the call sites that don't override it. A `visualDensity`, a zero padding or a
+`GestureDetector` used in place of a button quietly opts out, and nothing
+reports it: the compiler takes all three, and tap targets are checked by
+looking, not by tests (`docs/testing-guidelines.md`). When a target is small,
+look first for the line that opted out of the theme, before adding a size of
+your own.
+
+Not done: a few fields named only by a hint that the report didn't list (the
+dashboard weight card, the check-in note and the chat composer).
