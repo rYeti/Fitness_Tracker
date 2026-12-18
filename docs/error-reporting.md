@@ -123,8 +123,10 @@ To be told instead of having to look, create a log-based alert on that filter
 
 A report is personal data: user id, device platform, and whatever an error's
 message contains. The basis is legitimate interest (Art. 6(1)(f) GDPR: keeping
-the app working), and the privacy policy has to say so: "error reports
-(platform, app version, error message and stack trace, your account id if
-signed in), kept in the server logs for Cloud Logging's default 30 days". No
-new processor: it is the same Cloud Run and Cloud Logging that already hold
-every request log.
+the app working). The privacy policy says so under "What we process" /
+"Was wir verarbeiten" (`website/privacy.html`, `website/de/datenschutz.html`),
+including that a message can carry part of what the user was typing. Its
+legal-basis line ("fixing faults") and its retention line ("server logs: 30
+days", Cloud Logging's default) already covered reports, so neither changed.
+No new processor: it is the same Cloud Run and Cloud Logging that already hold
+every request log. A change to what a report carries changes both pages.
