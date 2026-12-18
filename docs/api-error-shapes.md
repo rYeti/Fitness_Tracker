@@ -1,6 +1,8 @@
 # Consistent error response shapes (issue #19)
 
 > **Note (2026-11-16):** `ApiErrorShapeTests` is named below but no longer exists. It was removed when the test suites were cut down to feature tests; `docs/testing-guidelines.md` says why. The rule it checked still stands; no test enforces it any more.
+>
+> **Note (2026-12-18):** §9 finishes the issue: the text refusals that §6 kept as text now answer the shape too. A new `ApiErrorShapeTests` holds one test, for that rule. The other test names in §4–§7 are still the removed ones.
 
 Issue #19 was filed in March 2026, before most of the API existed. It asked that every
 error look like `{ "status": 400, "message": "...", "errors": [] }`, that validation
@@ -57,6 +59,7 @@ before it is written:
 | Unknown route 404, 405, the rate limiter's 429, the JWT challenge 401, `Forbid()` 403 | responses with no body at all | `UseStatusCodePages()`, which writes `ProblemDetails` |
 | Unhandled exception | nothing caught it | `UseExceptionHandler()`, which writes `ProblemDetails` |
 | `BadRequest(new { error = … })` and the like | a controller or filter's own object | `ErrorBodyFilter`, a global `IAlwaysRunResultFilter` |
+| `NotFound("Workout not found")` and the other text refusals | a controller's own string | `ErrorBodyFilter` (since §9) |
 
 `CustomizeProblemDetails` runs for every `ProblemDetails` ASP.NET makes: MVC's
 `DefaultProblemDetailsFactory` applies it, and so do status code pages and the exception
@@ -65,7 +68,7 @@ reason phrase) and an empty `errors`. The status is already there.
 
 `ErrorBodyFilter` is the one piece of our own. It covers about fifty coded bodies across
 the controllers and the `ClientIds`, `BatchLimit` and licence filters. For an
-`ObjectResult` of 400 or more whose value is neither a string nor a `ProblemDetails`, it
+`ObjectResult` of 400 or more whose value is neither a string (§9 covers those) nor a `ProblemDetails`, it
 serialises the value with MVC's own JSON options, so the property names come out exactly
 as they would have been written. If the result is a JSON object, it adds `status`,
 `message` (the reason phrase) and `errors` with `TryAdd`, which never replaces a key that
@@ -145,7 +148,7 @@ only signal. `Only_the_Bearer_challenge_carries_WWW_Authenticate` pins both halv
 
 ## 6. What keeps its old shape, and why
 
-**Text bodies.** `NotFound("Workout not found")`, `BadRequest("Password is incorrect.")`,
+**Text bodies (until §9).** `NotFound("Workout not found")`, `BadRequest("Password is incorrect.")`,
 `Unauthorized("Invalid username or password.")`, `Conflict("This workout has logged
 history…")` and the rest are written by MVC's string formatter as `text/plain`, not JSON.
 Dio hands them to the app as a `String`. An object in their place would change their type,
@@ -155,10 +158,9 @@ and `ErrorBodyFilter` skips strings for that reason. There are about 55 of them,
 `TrainerConsoleController`, `DeviceTokenController`, `ChatKeyController` and
 `AuthController` (find them with
 `grep -rE '(NotFound|BadRequest|Conflict|Unauthorized)\("' FitTracker.Api/Controllers`).
-`A_string_body_stays_plain_text` pins this. To give one the shape, change it to a coded
-object (`NotFound(new { error = "workout_not_found" })`). That is safe, because every
-reader in §1 tests `data is Map` before it reads a key. Make that change one endpoint at a
-time, as a deliberate change.
+`A_string_body_stays_plain_text` pinned this. §9 reverses it. The reason given here was
+that an object would change the body's type for a client that reads a `String`. No such
+reader exists, and §9 records the search that showed it.
 
 **A JSON array or scalar error body.** None exists today. The filter adds fields only to
 an object.
@@ -198,3 +200,106 @@ ones are free. A field that changes type, or a key that suddenly exists, is a br
 change, even when the issue asking for it predates the client. Before reshaping an answer,
 list who reads it. Add to the answer, never replace in it. Then check what the new layer
 catches that something further down used to answer differently: here, Kestrel's 413.
+
+## 9. The text refusals get the shape too (December 2026)
+
+§6 left about fifty-five refusals as plain text: `NotFound("Workout not found")`,
+`BadRequest("Password is incorrect.")`, `Unauthorized("Invalid username or password.")`,
+`Conflict("This workout has logged history and can't be deleted.")` and the rest. So the API
+still had two kinds of error, and the issue's "every error has one shape" was not true. They
+now answer the same shape as everything else:
+
+```json
+{ "status": 404, "message": "Workout not found", "errors": {} }
+```
+
+The change is in `ErrorBodyFilter`, not in the controllers. When the value of an error
+`ObjectResult` is a string, the filter builds the body from it. The string becomes `message`,
+because it is the one human-readable thing the refusal has, and the reason phrase is used only
+when a body has nothing better. `status` and an empty `errors` are added as for every coded
+body. No call site changed, so no wording and no status code changed.
+
+### Why §6's reason didn't hold
+
+§6 kept text as text because an object in its place "would change its type". That is a claim
+about readers: it matters only if some client reads the body as a `String`. So the readers were
+listed again, this time in **every build that shipped**, not only in today's code. A phone can
+run any of them, and none can be updated. The 34 `play/*` tags (`play/1.0.2+12` to
+`play/1.0.2+46`) were each searched for every way of reading an error body: `response?.data`,
+`data is String`, `data as String`, `data.toString()`, `['message']`, `contains(` on any
+refusal's wording, `ResponseType.plain` and `validateStatus`. The web console is deployed from
+`main`, so today's `lib/` is the only console build there is.
+
+| What a build does with an error body | Where | What a text refusal turned into an object does to it |
+|---|---|---|
+| Reads a key only after `data is Map` (`apiErrorCode`, `classifyAuthError`, the licence repository, check-ins, the sync's `id`/`ids`) | every build | A `String` and an object without that key give the same `null` and the same fallback. The new body carries no `error`, `id` or `ids` |
+| Tests whether a 400 has the key `unknownExerciseIds` | console | The new body never has it |
+| Logs it (`api_client.dart`) | every build | A map is logged instead of a string |
+| Matches a refusal's wording, asks Dio for plain text, or lets an error status through `validateStatus` | none | Nothing to break |
+| Shows a map body's `message` in a snackbar, else a localised generic message (`_toggleMyPin`, `PUT api/TrainerClient/my-nutrient-pins`) | `+23` to `+32` only | See below |
+
+The last row is the one reader that notices the change, and only today's code was searched in
+§1, so it was missed there. It had already left `lib/` by the time anyone looked. The endpoint has one text refusal,
+`BadRequest("Unrecognised nutrient key.")`. On those builds that 400 used to show the generic
+"couldn't save" message. It now shows the English sentence. This was accepted for three
+reasons. First, the 400 needs the app to send a nutrient key the server doesn't know, and the
+server's catalogue only ever gains keys. Second, those builds already show an English
+`message` for every other error on that endpoint (a validation 400 or a 500), and have done
+since §2. Third, the sentence names the problem, which the generic message didn't.
+
+The content type changes from `text/plain` to `application/json`. That change is exactly
+the change of type the search was about: Dio decodes a JSON response into a `Map`, and a
+`text/plain` one into a `String`. Every shipped lockfile pins the same Dio (5.8.0+1, the same
+hash). That version decodes `application/json` and any `+json` type. No build overrides the
+response type for an API call.
+
+### What was checked to stay as it was
+
+- **The 401 verdict.** `Unauthorized("Invalid username or password.")` and the refresh
+  endpoint's `Unauthorized("The refresh token is invalid or has expired.")` are
+  `UnauthorizedObjectResult`s. They carry no `WWW-Authenticate` header, and the filter adds
+  none. §5 still holds: the header decides whether a session ended, and the body never does.
+  `classifyAuthError` reads `error` first and the status after it, and the new body has no
+  `error`, so a wrong password is still `invalidCredentials`.
+- **Pages and forms.** The reset, confirm-email, verify-email, invite and cancellation pages
+  are `ContentResult`s. The two `[SkipStatusCodePages]` actions in `AuthController` and the
+  `CancellationController` return only pages, plus a bodiless 415. The filter acts only on an
+  `ObjectResult`, so none of them changes.
+- **The Playwright suite.** It reads no API error body. `app-boot.spec.ts` checks statuses and
+  the manifest.
+- **Success bodies.** `Ok("Password updated successfully.")` is a 200, and the filter acts
+  only from 400 up.
+
+### Why the filter and not fifty-five edits
+
+The alternative was what §6 had suggested: change each refusal to a coded object, such as
+`NotFound(new { error = "workout_not_found" })`. That would mean fifty-five edits, and each
+one would invent a code that no client asks for. It would also add an `error` key where none
+existed, and `error` is the one key every reader in §1 does branch on. Wrapping the string
+keeps the wording the refusal already had. It needs one change in the one place a test can
+pin. A text refusal added tomorrow gets the shape without anyone remembering to give it one.
+A code is still the right change for a refusal that a client needs to tell apart from
+another. That change is made for that endpoint, when a client needs it.
+
+### Why the tests had nothing to say, again
+
+Every controller test calls the action itself. It sees a `NotFoundObjectResult` whose value
+is the string `"Workout not found"`, before any filter runs, which is why those tests needed no
+edits. So a test of the shape has to go through MVC. `ApiErrorShapeTests` starts a
+`TestServer` with `AddApiErrorShapes`/`UseApiErrorShapes` and one controller that refuses in
+text, as the API's controllers do. It checks that the answer is JSON with that `status`, that
+`message` is the text, and that `errors` is an empty object. On the code before this change it
+fails: the answer was `text/plain`.
+
+A first version of that test declared its controller inside the test class. MVC doesn't
+discover a nested controller, so every request was an unknown route. Status code pages
+answered `application/problem+json` with the message "Not Found", and the test failed on the
+message for a reason that had nothing to do with text refusals. A test written to pass would
+have passed it.
+
+### The lesson
+
+"This would change the type" is a claim about readers, and readers live in every build still
+installed, not only in today's source. The one reader that noticed this change had already
+left `lib/`; only searching each release tag found it. Before reshaping an answer a
+shipped client gets, search the tags, not the working tree.
