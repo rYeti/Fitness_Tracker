@@ -166,8 +166,10 @@ class _WelcomeBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          GestureDetector(
-            onTap: () => launchUrl(Uri.parse('https://forgeform.de/')),
+          // A TextButton, not a GestureDetector round the text: that was
+          // 81x19 and announced no button.
+          TextButton(
+            onPressed: () => launchUrl(Uri.parse('https://forgeform.de/')),
             child: Text(
               'forgeform.de',
               style: TextStyle(

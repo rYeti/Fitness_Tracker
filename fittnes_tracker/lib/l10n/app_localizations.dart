@@ -3032,11 +3032,29 @@ abstract class AppLocalizations {
   /// **'Use selected dates'**
   String get useSelectedDates;
 
-  /// No description provided for @searchExercisesHint.
+  /// No description provided for @searchExercises.
   ///
   /// In en, this message translates to:
-  /// **'Search exercises...'**
-  String get searchExercisesHint;
+  /// **'Search exercises'**
+  String get searchExercises;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// No description provided for @torchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn flashlight on'**
+  String get torchOn;
+
+  /// No description provided for @torchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn flashlight off'**
+  String get torchOff;
 
   /// No description provided for @invalidAgeHeight.
   ///

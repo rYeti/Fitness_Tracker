@@ -105,6 +105,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           controller: _newPasswordController,
           decoration: onboardingFieldDecoration(context, l10n.newPassword).copyWith(
             suffixIcon: IconButton(
+              tooltip: _obscureNew ? l10n.showPassword : l10n.hidePassword,
               icon: Icon(
                 _obscureNew
                     ? Icons.visibility_outlined
@@ -122,6 +123,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           controller: _confirmPasswordController,
           decoration: onboardingFieldDecoration(context, l10n.confirmPassword).copyWith(
             suffixIcon: IconButton(
+              tooltip:
+                  _obscureConfirm ? l10n.showPassword : l10n.hidePassword,
               icon: Icon(
                 _obscureConfirm
                     ? Icons.visibility_outlined
