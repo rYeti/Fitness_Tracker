@@ -181,6 +181,23 @@ public class ScheduledWorkoutController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Records the exercise the client did in place of the planned one in this
+    /// session (the active workout's swap), or, with null, that they did the planned one.</summary>
+    /// <param name="scheduledExerciseId">The ID of the scheduled exercise.</param>
+    /// <param name="dto">The exercise done instead, or null.</param>
+    /// <returns>204 No Content on success, or 404 if the entry isn't the caller's or the
+    /// exercise is another user's.</returns>
+    [HttpPut("exercises/{scheduledExerciseId}/override")]
+    public async Task<IActionResult> UpdateExerciseOverride([FromRoute] Guid scheduledExerciseId, [FromBody] ScheduledExerciseOverrideRequestDto dto)
+    {
+        if (!User.TryGetUserId(out var userId)) return Unauthorized();
+
+        var result = await _scheduledService.UpdateExerciseOverrideAsync(scheduledExerciseId, userId, dto.OverrideExerciseId);
+        if (!result) return NotFound("Scheduled exercise not found");
+
+        return NoContent();
+    }
+
     /// <summary>Marks a scheduled exercise as completed.</summary>
     /// <param name="scheduledExerciseId">The ID of the scheduled exercise to complete.</param>
     /// <returns>200 OK on success, or 404 if not found.</returns>

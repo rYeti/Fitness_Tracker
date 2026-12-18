@@ -168,4 +168,26 @@ public class ForeignReferenceTests : IDisposable
         Assert.Equal(sent, stored!.Select(e => e.ExerciseId));
     }
 
+    // ── A session's swap ───────────────────────────────────
+
+    [Fact]
+    public async Task AnotherUsersExerciseIsRefusedAsASwapAndAnyOtherIsStored()
+    {
+        var workout = _fx.AddWorkout(_me.Id);
+        var slot = _fx.AddWorkoutExercise(workout.Id, AddExercise(ownerId: null).Id);
+        var session = _fx.AddSession(workout.Id, new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc));
+        var entryId = _fx.AddLoggedSet(session.Id, slot.Id, weight: 65).ScheduledWorkoutExerciseId;
+        var sessions = new ScheduledWorkoutService(new ScheduledWorkoutRepository(_fx.Db), new SyncTombstoneRepository(_fx.Db));
+        Guid? Stored() => _fx.Db.ScheduledWorkoutExercises.AsNoTracking().Single(e => e.Id == entryId).OverrideExerciseId;
+
+        Assert.False(await sessions.UpdateExerciseOverrideAsync(entryId, _me.Id, AddExercise(_other.Id).Id));
+        Assert.Null(Stored());
+
+        // As for a workout's entries: a built-in, my own, or one the server doesn't hold.
+        foreach (var id in new[] { AddExercise(ownerId: null).Id, AddExercise(_me.Id).Id, Guid.NewGuid() })
+        {
+            Assert.True(await sessions.UpdateExerciseOverrideAsync(entryId, _me.Id, id));
+            Assert.Equal(id, Stored());
+        }
+    }
 }

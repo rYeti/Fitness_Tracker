@@ -97,6 +97,16 @@ public interface IScheduledWorkoutService
     /// <returns><c>true</c> if updated; <c>false</c> if not found or not owned.</returns>
     Task<bool> UpdateExerciseNotesAsync(Guid scheduledExerciseId, Guid userId, string? notes);
 
+    /// <summary>Records the exercise done in place of the planned one in one exercise of a
+    /// session, or with null the planned one, if the parent scheduled workout is owned by
+    /// the specified user.</summary>
+    /// <param name="scheduledExerciseId">The ID of the scheduled exercise.</param>
+    /// <param name="userId">The ID of the user who must own the parent scheduled workout.</param>
+    /// <param name="overrideExerciseId">The exercise done instead, or null.</param>
+    /// <returns><c>true</c> if stored; <c>false</c> if not found, not owned, or the exercise
+    /// is another user's.</returns>
+    Task<bool> UpdateExerciseOverrideAsync(Guid scheduledExerciseId, Guid userId, Guid? overrideExerciseId);
+
     /// <summary>Marks a scheduled exercise as completed, if owned by the specified user.</summary>
     /// <param name="scheduledExerciseId">The ID of the scheduled exercise to complete.</param>
     /// <param name="userId">The ID of the user who must own the parent scheduled workout.</param>
