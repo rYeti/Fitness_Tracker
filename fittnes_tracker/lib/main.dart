@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:ForgeForm/feature/exercise_demo/data/exercise_demo_store.dart';
 import 'package:ForgeForm/feature/exercise_demo/presentation/providers/client_demo_provider.dart';
 import 'package:ForgeForm/core/app_database.dart';
+import 'package:ForgeForm/core/settings/user_settings_limits.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:ForgeForm/core/app_router.dart';
@@ -230,8 +231,7 @@ void main() async {
   BootTimeline.mark('database open');
 
   // Loaded before runApp so providers start with correct values.
-  final initialTheme =
-      userSettings?.themeMode == 'dark' ? ThemeMode.dark : ThemeMode.light;
+  final initialTheme = UserSettingsLimits.themeModeOf(userSettings?.themeMode);
   final localeCode = prefs.getString('app_locale');
   final initialLocale = localeCode != null ? Locale(localeCode) : null;
 

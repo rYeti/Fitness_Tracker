@@ -535,7 +535,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final calorieGoalProvider = Provider.of<UserGoalsProvider>(context);
     final targetsLocked = calorieGoalProvider.targetsSetByTrainer;
     final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDark = themeProvider.themeMode == ThemeMode.dark;
     final localeProvider = Provider.of<LocaleProvider>(context);
     final hasPremium = context.watch<AccessProvider>().hasPremiumAccess;
     final isTrainer = context.watch<AccessProvider>().isTrainer;
@@ -1052,16 +1051,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   child: Column(
                     children: [
-                      SwitchListTile(
-                        secondary: Icon(
-                          isDark ? Icons.dark_mode : Icons.light_mode,
+                      // Three values, not a switch: "follow the system" is
+                      // a choice of its own (docs/system-theme.md). Laid out
+                      // like Language below, for the same reason.
+                      ListTile(
+                        leading: Icon(
+                          Icons.contrast,
                           color: colorScheme.onSurfaceVariant,
                         ),
-                        // The switch is "dark mode on"; titled "Light Mode"
-                        // while off, it read as light mode switched off.
-                        title: Text(l10n.darkMode),
-                        value: isDark,
-                        onChanged: (_) => themeProvider.toggleTheme(),
+                        title: Text(l10n.theme),
+                        subtitle: DropdownButton<ThemeMode>(
+                          isExpanded: true,
+                          value: themeProvider.themeMode,
+                          underline: const SizedBox(),
+                          items: [
+                            DropdownMenuItem(
+                              value: ThemeMode.system,
+                              child: Text(l10n.themeSystem),
+                            ),
+                            DropdownMenuItem(
+                              value: ThemeMode.light,
+                              child: Text(l10n.lightMode),
+                            ),
+                            DropdownMenuItem(
+                              value: ThemeMode.dark,
+                              child: Text(l10n.darkMode),
+                            ),
+                          ],
+                          onChanged: (mode) {
+                            if (mode != null) themeProvider.setThemeMode(mode);
+                          },
+                        ),
                       ),
                       Divider(height: 1, indent: 16, endIndent: 16),
                       ListTile(

@@ -1987,10 +1987,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exercisesSubtitle => 'Browse, create & edit exercises';
 
   @override
-  String get darkMode => 'Dark Mode';
+  String get theme => 'Theme';
 
   @override
-  String get lightMode => 'Light Mode';
+  String get themeSystem => 'System default';
+
+  @override
+  String get darkMode => 'Dark mode';
+
+  @override
+  String get lightMode => 'Light mode';
 
   @override
   String get language => 'Language';

@@ -2000,6 +2000,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get exercisesSubtitle => 'Übungen durchsuchen, erstellen & bearbeiten';
 
   @override
+  String get theme => 'Design';
+
+  @override
+  String get themeSystem => 'Systemstandard';
+
+  @override
   String get darkMode => 'Dunkelmodus';
 
   @override

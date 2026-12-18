@@ -1,5 +1,6 @@
 import '../app_database.dart';
 import '../design_tokens.dart';
+import '../settings/user_settings_limits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,18 +8,16 @@ class ThemeProvider with ChangeNotifier {
   ThemeMode _themeMode;
   final AppDatabase db;
 
-  ThemeProvider(this.db, {ThemeMode initialTheme = ThemeMode.light})
+  ThemeProvider(this.db, {ThemeMode initialTheme = ThemeMode.system})
     : _themeMode = initialTheme;
 
   ThemeMode get themeMode => _themeMode;
 
-  Future<void> toggleTheme() async {
-    _themeMode =
-        _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
-    await db.userSettingsDao.updateThemeMode(
-      _themeMode == ThemeMode.dark ? 'dark' : 'light',
-    );
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (mode == _themeMode) return;
+    _themeMode = mode;
     notifyListeners();
+    await db.userSettingsDao.updateThemeMode(mode.name);
   }
 
   /// Re-reads the theme from the database — after a pull, which can bring
@@ -26,7 +25,7 @@ class ThemeProvider with ChangeNotifier {
   Future<void> reload() async {
     final settings = await db.userSettingsDao.getSettings();
     if (settings == null) return;
-    final mode = settings.themeMode == 'dark' ? ThemeMode.dark : ThemeMode.light;
+    final mode = UserSettingsLimits.themeModeOf(settings.themeMode);
     if (mode == _themeMode) return;
     _themeMode = mode;
     notifyListeners();
