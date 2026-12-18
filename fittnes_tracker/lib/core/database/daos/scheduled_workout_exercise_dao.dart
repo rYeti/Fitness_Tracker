@@ -288,9 +288,9 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
   /// earlier completed session of the same workout, to show beside the one in
   /// progress. Empty and null when there is no such session.
   ///
-  /// The earlier session is found by `templateWorkoutId` (free-choice plans
-  /// store the same id in both columns) and, failing that, by `workoutId`, so
-  /// an older record or a post-sync edge case still finds its predecessor. In
+  /// The earlier sessions are those matching `templateWorkoutId` *or*
+  /// `workoutId`, in one list: a session this device pulled has no template
+  /// id (the server never stores one), one it made has it. In
   /// it, only an entry whose exercise that day (its swap, else the slot's
   /// planned exercise) was [exerciseId] counts: the same slot first, then any
   /// slot, then by position for a slot deleted outright, because editing a
@@ -311,43 +311,28 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
         '[PrevSets] weId=$workoutExerciseId templateId=$templateWorkoutId workoutId=$workoutId scheduledDate=$before',
       );
 
-      // Build candidate sets: try templateWorkoutId match first (free-choice
-      // plans store the same ID in both columns), then fall back to workoutId.
-      // Using both means we find the previous session even when templateWorkoutId
-      // was not stored (e.g. older records or post-sync edge cases).
-      Future<List<ScheduledWorkoutTableData>> queryCandidates(
-        bool byTemplateId,
-      ) {
-        final baseQuery =
-            select(scheduledWorkoutTable)
-              ..where(
-                (t) =>
-                    byTemplateId
-                        ? t.templateWorkoutId.equals(templateWorkoutId!)
-                        : t.workoutId.equals(workoutId),
-              )
-              ..where((t) => t.id.isNotValue(currentSessionId))
-              ..where((t) => t.isCompleted.equals(true))
-              ..where((t) => t.scheduledDate.isSmallerThanValue(before))
-              ..orderBy([(t) => OrderingTerm.desc(t.scheduledDate)]);
-        return baseQuery.get();
-      }
-
-      List<ScheduledWorkoutTableData> previousScheduledWorkouts =
-          templateWorkoutId != null ? await queryCandidates(true) : [];
+      // Either key, in one list: the server never stores a template id, so a
+      // session this device pulled has none while one it made has it, and a
+      // list by one key alone loses the other's sessions
+      // (docs/active-workout-swap.md §7).
+      final previousScheduledWorkouts =
+          await (select(scheduledWorkoutTable)
+                ..where(
+                  (t) =>
+                      templateWorkoutId != null
+                          ? t.templateWorkoutId.equals(templateWorkoutId) |
+                              t.workoutId.equals(workoutId)
+                          : t.workoutId.equals(workoutId),
+                )
+                ..where((t) => t.id.isNotValue(currentSessionId))
+                ..where((t) => t.isCompleted.equals(true))
+                ..where((t) => t.scheduledDate.isSmallerThanValue(before))
+                ..orderBy([(t) => OrderingTerm.desc(t.scheduledDate)]))
+              .get();
 
       AppLogger.i(
-        '[PrevSets] templateId lookup found ${previousScheduledWorkouts.length} sessions',
+        '[PrevSets] found ${previousScheduledWorkouts.length} earlier sessions',
       );
-
-      // Fall back to workoutId lookup if the templateWorkoutId search found
-      // nothing (handles records created before templateWorkoutId was populated).
-      if (previousScheduledWorkouts.isEmpty) {
-        previousScheduledWorkouts = await queryCandidates(false);
-        AppLogger.i(
-          '[PrevSets] workoutId fallback found ${previousScheduledWorkouts.length} sessions',
-        );
-      }
 
       if (previousScheduledWorkouts.isEmpty) {
         return (<WorkoutSetTableData>[], null);
@@ -456,23 +441,27 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
         ..where((e) => e.scheduledWorkoutId.equals(scheduledWorkoutId))).get();
 
   /// Links a local entry to the server row it corresponds to, leaving it
-  /// pending (2) rather than synced when its note differs from [serverNotes].
+  /// pending (2) rather than synced when its note differs from [serverNotes]
+  /// or its swap from [serverOverrideExerciseId].
   ///
   /// A link is not a push. The server creates its entries itself when a
-  /// scheduled workout is POSTed, with no note, so an entry the client wrote
-  /// a note on before the session ever synced would otherwise be marked
-  /// synced here and its note would never leave the device.
+  /// scheduled workout is POSTed, with no note and no swap, so an entry the
+  /// client wrote a note on, or swapped, before the session ever synced would
+  /// otherwise be marked synced here and never leave the device.
   Future<void> linkScheduledExerciseToServer(
     int localId,
     String serverId, {
     required String? serverNotes,
+    required String? serverOverrideExerciseId,
   }) async {
     final local =
         await (select(scheduledWorkoutExerciseTable)
           ..where((e) => e.id.equals(localId))).getSingleOrNull();
     if (local == null) return;
     String? normalise(String? n) => (n == null || n.trim().isEmpty) ? null : n;
-    final inStep = normalise(local.notes) == normalise(serverNotes);
+    final inStep =
+        normalise(local.notes) == normalise(serverNotes) &&
+        await overrideServerIdOf(local) == serverOverrideExerciseId;
     await (update(scheduledWorkoutExerciseTable)
       ..where((e) => e.id.equals(localId))).write(
       ScheduledWorkoutExerciseTableCompanion(
@@ -480,6 +469,17 @@ class ScheduledWorkoutExerciseDao extends DatabaseAccessor<AppDatabase>
         syncStatus: Value(inStep ? 1 : 2),
       ),
     );
+  }
+
+  /// The server id of the exercise [entry] was swapped for, or null for no
+  /// swap. A custom exercise's id is minted here, so it can name one the
+  /// server doesn't hold yet; the push asks whether it is on the server.
+  Future<String?> overrideServerIdOf(
+    ScheduledWorkoutExerciseTableData entry,
+  ) async {
+    final id = entry.overrideExerciseId;
+    if (id == null) return null;
+    return (await attachedDatabase.exerciseDao.getExerciseById(id))?.serverId;
   }
 
   Future<ScheduledWorkoutExerciseTableData?> getByServerId(String serverId) =>

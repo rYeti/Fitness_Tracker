@@ -517,6 +517,29 @@ public class ScheduledWorkoutRepository : IScheduledWorkoutRepository
     }
 
     /// <inheritdoc/>
+    /// <remarks>An exercise is refused only when it exists and has another owner, and only
+    /// when it changes: the rule and its reasons are WorkoutRepository's
+    /// (docs/security-low-findings-data-chat-platform.md §2). A built-in, the caller's own
+    /// exercise, or an id the server doesn't hold is stored as sent.</remarks>
+    public async Task<bool> UpdateExerciseOverrideAsync(Guid scheduledExerciseId, Guid userId, Guid? overrideExerciseId)
+    {
+        var exercise = await _context.ScheduledWorkoutExercises
+            .FirstOrDefaultAsync(e => e.Id == scheduledExerciseId && e.ScheduledWorkout.Workout.UserId == userId);
+        if (exercise == null) return false;
+        if (exercise.OverrideExerciseId == overrideExerciseId) return true;
+
+        if (overrideExerciseId is { } id &&
+            await _context.Exercise.AnyAsync(e => e.Id == id && e.UserId != null && e.UserId != userId))
+        {
+            return false;
+        }
+
+        exercise.OverrideExerciseId = overrideExerciseId;
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    /// <inheritdoc/>
     public async Task<bool> CompleteExerciseAsync(Guid scheduledExerciseId, Guid userId)
     {
         var exercise = await _context.ScheduledWorkoutExercises
