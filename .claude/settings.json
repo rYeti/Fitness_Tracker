@@ -5,9 +5,16 @@
         "source": "github",
         "repo": "anthropics/claude-plugins-official"
       }
+    },
+    "mobile-agent-testers": {
+      "source": {
+        "source": "github",
+        "repo": "pierridotite/mobile-agent-testers"
+      }
     }
   },
   "enabledPlugins": {
-    "mattpocock-skills@claude-plugins-official": true
+    "mattpocock-skills@claude-plugins-official": true,
+    "mobile-agent-testers@mobile-agent-testers": true
   }
 }
