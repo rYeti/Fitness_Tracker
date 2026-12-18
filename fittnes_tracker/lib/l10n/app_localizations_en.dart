@@ -1711,7 +1711,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get useSelectedDates => 'Use selected dates';
 
   @override
-  String get searchExercisesHint => 'Search exercises...';
+  String get searchExercises => 'Search exercises';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get torchOn => 'Turn flashlight on';
+
+  @override
+  String get torchOff => 'Turn flashlight off';
 
   @override
   String get invalidAgeHeight => 'Please enter valid age and height';

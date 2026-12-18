@@ -1719,7 +1719,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get useSelectedDates => 'Ausgewählte Daten verwenden';
 
   @override
-  String get searchExercisesHint => 'Übungen suchen...';
+  String get searchExercises => 'Übungen suchen';
+
+  @override
+  String get clearSearch => 'Suche leeren';
+
+  @override
+  String get torchOn => 'Taschenlampe einschalten';
+
+  @override
+  String get torchOff => 'Taschenlampe ausschalten';
 
   @override
   String get invalidAgeHeight =>

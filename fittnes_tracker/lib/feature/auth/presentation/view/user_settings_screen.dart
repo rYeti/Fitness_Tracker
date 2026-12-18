@@ -473,6 +473,10 @@ class _PasswordField extends StatelessWidget {
       obscureText: obscure,
       decoration: onboardingFieldDecoration(context, label).copyWith(
         suffixIcon: IconButton(
+          tooltip:
+              obscure
+                  ? AppLocalizations.of(context)!.showPassword
+                  : AppLocalizations.of(context)!.hidePassword,
           icon: Icon(
             obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
             color: theme.colorScheme.onSurfaceVariant,

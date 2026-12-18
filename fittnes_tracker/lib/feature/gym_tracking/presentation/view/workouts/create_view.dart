@@ -844,6 +844,9 @@ class _CreateWorkoutViewState extends State<CreateWorkoutView> {
           content: TextField(
             controller: controller,
             decoration: InputDecoration(
+              // The dialog's title is not the field's name; a hint alone is
+              // read but does not name it.
+              labelText: l10n.workoutNameLabel,
               hintText: l10n.workoutDayHint,
               border: const OutlineInputBorder(),
             ),
@@ -1227,7 +1230,6 @@ class _WorkoutDayCard extends StatelessWidget {
                   ),
                   tooltip: '${l10n.deleteWorkout}: $workoutName',
                   onPressed: onDelete,
-                  visualDensity: VisualDensity.compact,
                 ),
               ],
             ),
@@ -1656,7 +1658,6 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                           '${l10n.deleteExercise}: '
                           '${widget.exercise.localizedName(Localizations.localeOf(context).languageCode)}',
                       onPressed: widget.onDelete,
-                      visualDensity: VisualDensity.compact,
                     ),
                   ],
                 ),
@@ -1772,7 +1773,6 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                                 ),
                                 tooltip: '${l10n.removeSet}: ${l10n.setLabel} ${set.setNumber}',
                                 onPressed: () => _removeSet(index),
-                                visualDensity: VisualDensity.compact,
                               ),
                             ],
                           ),
@@ -1970,21 +1970,34 @@ class _AddDaySpeedDialState extends State<_AddDaySpeedDial>
       mainAxisSize: MainAxisSize.min,
       children: [
         // Label
-        Material(
-          elevation: 2,
-          borderRadius: BorderRadius.circular(8),
-          color: backgroundColor.withValues(alpha: 0.9),
-          child: InkWell(
-            onTap: onTap,
+        Semantics(
+          button: true,
+          child: Material(
+            elevation: 2,
             borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: foregroundColor,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
+            color: backgroundColor.withValues(alpha: 0.9),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(8),
+              // 48 tall like the icon square beside it: the padding alone
+              // made a 36 px target. heightFactor keeps it from stretching
+              // to the Stack's height.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Align(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: foregroundColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1992,8 +2005,11 @@ class _AddDaySpeedDialState extends State<_AddDaySpeedDial>
         ),
         const SizedBox(width: 12),
 
-        // Icon button
-        Material(
+        // Icon button: the same action as the label beside it, so a screen
+        // reader hears it once, by name, instead of an unlabelled second
+        // button.
+        ExcludeSemantics(
+          child: Material(
           elevation: 4,
           borderRadius: BorderRadius.circular(12),
           color: backgroundColor,
@@ -2009,6 +2025,7 @@ class _AddDaySpeedDialState extends State<_AddDaySpeedDial>
               child: Icon(icon, color: foregroundColor),
             ),
           ),
+        ),
         ),
       ],
     );

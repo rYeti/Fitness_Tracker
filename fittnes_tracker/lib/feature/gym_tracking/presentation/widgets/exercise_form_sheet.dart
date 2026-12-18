@@ -251,6 +251,7 @@ class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
                     ),
                   ),
                   IconButton(
+                    tooltip: AppLocalizations.of(context)!.close,
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(),
                   ),

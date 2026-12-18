@@ -1827,6 +1827,9 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
+                // The heading names the field, as for weight and reps above;
+                // the hint alone ("6-10") is not a name.
+                child: MergeSemantics(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1854,6 +1857,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                     ),
                   ],
                 ),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -1863,6 +1867,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
             elevation: 2,
             child: Padding(
               padding: const EdgeInsets.all(16.0),
+              // The heading names the field; the hint alone is not a name.
+              child: MergeSemantics(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1892,6 +1898,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                     maxLines: 3,
                   ),
                 ],
+              ),
               ),
             ),
           ),
@@ -2291,6 +2298,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
             content: TextField(
               controller: _workoutNoteController,
               decoration: InputDecoration(
+                labelText: l10n.workoutNotes,
                 hintText: l10n.overallWorkoutHint,
                 border: const OutlineInputBorder(),
               ),

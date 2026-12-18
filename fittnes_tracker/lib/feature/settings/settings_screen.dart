@@ -1418,8 +1418,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 16),
 
                 Center(
-                  child: GestureDetector(
-                    onTap:
+                  // A TextButton, not a GestureDetector round the text: that
+                  // was 81x19 and announced no button.
+                  child: TextButton(
+                    onPressed:
                         () => launchUrl(
                           Uri.parse('https://forgeform.de/'),
                         ),
