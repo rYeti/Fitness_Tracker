@@ -11,6 +11,10 @@ heading to the version it went out as, so a `## <version>` section is history:
 it is what those users have, and nothing new belongs in it. See
 `docs/android-release.md`.
 
+## Unreleased
+
+- Website, web app and console: a design polish pass. The German privacy policy's title ("Datenschutzerklärung") made the page scroll sideways on a 320 px phone; headings now hyphenate. The underlined link-buttons never wrap, and the German "Bei Google Play laden" fits its column. The white button on the orange band has a shadow in the band's hue instead of grey. `app.forgeform.de` shows a preview card when pasted into a chat (Open Graph tags and `theme-color`). The Client Detail sparkline's fill fades on an eased curve, without a hard bottom edge (not compiled in this change). See `docs/design-polish-pass.md`.
+
 ## 1.0.2+47
 
 - App and console: the four larger-text faults #245 still had. The console's bottom bar says "Plans" (was "Workouts") and, in German, "Verlauf" (was "Rückblick"), which broke mid-word at 130 % text; "ForgeForm" on the login screen scales down to fit instead of reading "ForgeFor / m" at 200 %; sign-in, sign-up, setup and settings field labels wrap instead of ending in "…" ("Passwort bes…"); sign-up's account-type choice stacks its two segments when the labels don't fit side by side; the workout summary drops its close button (Done does the same) so the title fits, and its sets table no longer breaks "Satz" and "Gewicht". The German consent text's "Ernährungstagebuch" still breaks at 200 %; changing it needs a new consent version. See `docs/agent-tester-findings-2026-12.md` §9a.

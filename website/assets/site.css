@@ -67,7 +67,8 @@ body {
 img { max-width: 100%; display: block; }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-h1, h2, h3 { font-family: var(--font-head); font-weight: 700; letter-spacing: -0.02em; line-height: 1.12; margin: 0; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 700; letter-spacing: -0.02em; line-height: 1.12; margin: 0; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+/* hyphens: German compounds ("Datenschutzerklärung") are wider than a 320px screen at heading size; overflow-wrap is the fallback where the browser has no dictionary. */
 p { margin: 0; }
 .num { font-family: var(--font-head); font-variant-numeric: tabular-nums; font-weight: 700; }
 .icon { width: 1.25em; height: 1.25em; fill: currentColor; flex: none; }
@@ -89,9 +90,9 @@ p { margin: 0; }
 .btn:active { transform: scale(0.97); }
 .btn .icon { width: 20px; height: 20px; transition: transform 200ms var(--ease); }
 .btn:hover .icon { transform: translateX(3px); }
-.btn--on-fill { background: #fff; color: var(--orange-fill); }
+.btn--on-fill { background: #fff; color: var(--orange-fill); box-shadow: 0 1px 2px rgb(90 30 12 / 0.45); } /* a grey shadow on orange reads as dirt; this one is the fill's own hue, darker */
 .btn--on-fill:hover { background: #fdf1ed; }
-.link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
+.link { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
 .link:hover { text-decoration-thickness: 2px; }
 
 /* Nav: the app bar, charcoal in both themes. */

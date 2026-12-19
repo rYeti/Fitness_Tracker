@@ -31,6 +31,17 @@
   <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-LEIgqV9+9hWnNcFZ7vYClnAB0Fj6CI1idm4CgGmnQ5g=' 'sha256-NwUpzSDe1Pl8MQruzH0RJ7Ww/tgkkEAiqYNFhy5EilY=' 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="ForgeForm – training and nutrition tracking, and the console for coaching your clients.">
+  <!-- A link to the app pasted into a chat shows a card instead of a bare URL. The image is
+       the website's (an absolute address is required; a crawler fetches it, the browser never
+       does), and there is no og:url because this bundle is served from more than one host. -->
+  <meta name="theme-color" content="#333333">
+  <meta property="og:title" content="ForgeForm">
+  <meta property="og:description" content="Training, calories and weight in one app, and the console for coaching your clients.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://forgeform.de/assets/og/app-en.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">

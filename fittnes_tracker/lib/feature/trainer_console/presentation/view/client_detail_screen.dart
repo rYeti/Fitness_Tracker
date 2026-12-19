@@ -878,7 +878,12 @@ class _SparklinePainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)],
+        // Eased, not linear: a two-stop fade ends in a visible hard line at the bottom.
+        colors: [
+          for (final a in const [0.22, 0.16, 0.09, 0.03, 0.0])
+            color.withValues(alpha: a),
+        ],
+        stops: const [0, 0.25, 0.5, 0.75, 1],
       ).createShader(Offset.zero & size);
     final area = Path.from(path)
       ..lineTo(points.last.dx, size.height)
